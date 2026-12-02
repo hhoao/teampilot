@@ -1115,11 +1115,12 @@ git commit -m "feat(send): own send state and transitions in the session pod"
 - Consumes: Task 3 store.
 - Produces:
   - `SendProgressSink` with `void worktree(SendWorktreeStep step)`.
-  - `SendSessionPort` with `Future<void> ensureSession(SendTransaction tx, SendProgressSink progress)`, `Future<void> ensureConnected(SendTransaction tx, {required bool Function() cancelled})`.
+  - `SendSessionPort` with `Future<void> ensureSession(SendTransaction tx)`, `Future<void> ensureConnected(SendTransaction tx, {required bool Function() cancelled})`.
+  - `SendWorktreePort` with `Future<bool> runWorktree(SendTransaction tx, SendProgressSink progress)` — optional, runs only after the journal is durable.
   - `SendTranscriptPort` with `Future<bool> awaitLanded(SendTransaction tx, {required bool Function() cancelled})` and `Future<bool> hasLanded(SendTransaction tx)`.
   - `SendChannel` with `SendChannelKind get kind; Future<SendChannelResult> deliver(SendTransaction tx);`.
   - `SendChannelResult({required bool accepted, String? mailId, Object? error})`.
-  - `SendPorts({required SendSessionPort session, required SendChannel channel, required SendTranscriptPort transcript})`.
+  - `SendPorts({required SendSessionPort session, required SendChannel channel, required SendTranscriptPort transcript, SendWorktreePort? worktree})`.
   - `SendPipeline()` and `Future<void> run(SendTransaction tx, SendTransactionStore store, SendPorts ports)`.
 
 - [ ] **Step 1: Write the failing pipeline tests**
@@ -1130,27 +1131,23 @@ Create `client/test/services/chat/send/send_pipeline_test.dart`:
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_journal.dart';
 import 'package:teampilot/services/chat/send/send_pipeline.dart';
 import 'package:teampilot/services/chat/send/send_ports.dart';
-import 'package:teampilot/services/chat/send/send_state.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/services/chat/send/send_transaction_store.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 class _Session implements SendSessionPort {
-  _Session({this.failOn}='');
+  _Session({this.failOn = '', this.onConnect});
   final String failOn;
+  final void Function()? onConnect;
   final calls = <String>[];
 
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {
+  Future<void> ensureSession(SendTransaction tx) async {
     calls.add('session');
     if (failOn == 'session') throw StateError('session failed');
   }
@@ -1161,14 +1158,36 @@ class _Session implements SendSessionPort {
     required bool Function() cancelled,
   }) async {
     calls.add('connect');
+    onConnect?.call();
     if (failOn == 'connect') throw StateError('connect failed');
   }
 }
 
-class _Channel implements SendChannel {
-  _Channel({this.accepted = true, this.fail = false});
-  final bool accepted;
+class _Worktree implements SendWorktreePort {
+  _Worktree({this.result = true, this.fail = false, this.onRun});
+  final bool result;
   final bool fail;
+  final void Function()? onRun;
+  final calls = <String>[];
+
+  @override
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  ) async {
+    calls.add('worktree');
+    onRun?.call();
+    progress.worktree(
+      const SendWorktreeStep(phase: SendWorktreePhase.creating),
+    );
+    if (fail) throw StateError('worktree failed');
+    return result;
+  }
+}
+
+class _Channel implements SendChannel {
+  _Channel({this.accepted = true});
+  final bool accepted;
   final calls = <String>[];
 
   @override
@@ -1177,7 +1196,6 @@ class _Channel implements SendChannel {
   @override
   Future<SendChannelResult> deliver(SendTransaction tx) async {
     calls.add('deliver');
-    if (fail) throw StateError('delivery failed');
     return SendChannelResult(accepted: accepted, mailId: accepted ? 'm1' : null);
   }
 }
@@ -1200,14 +1218,74 @@ class _Transcript implements SendTranscriptPort {
   Future<bool> hasLanded(SendTransaction tx) async => landed;
 }
 
+class _GateSession implements SendSessionPort {
+  _GateSession(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {
+    started.complete();
+    await gate.future;
+  }
+}
+
+class _GateChannel implements SendChannel {
+  _GateChannel(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  SendChannelKind get kind => SendChannelKind.acp;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    started.complete();
+    await gate.future;
+    return const SendChannelResult(accepted: true);
+  }
+}
+
+class _GateTranscript implements SendTranscriptPort {
+  _GateTranscript(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  Future<bool> awaitLanded(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {
+    started.complete();
+    await gate.future;
+    return true;
+  }
+
+  @override
+  Future<bool> hasLanded(SendTransaction tx) async => false;
+}
+
+class _FailingWrites extends InMemoryFilesystem {
+  @override
+  Future<void> atomicWrite(String path, String content) async {
+    throw StateError('disk full');
+  }
+}
+
 void main() {
   late InMemoryFilesystem fs;
   late SendJournal journal;
   late SendTransactionStore store;
   late SendPipeline pipeline;
 
-  setUp(() {
-    fs = InMemoryFilesystem();
+  void buildStore({InMemoryFilesystem? filesystem}) {
+    fs = filesystem ?? InMemoryFilesystem();
     journal = SendJournal(fs: fs, rootPath: '/teampilot');
     store = SendTransactionStore(
       journal: journal,
@@ -1216,6 +1294,13 @@ void main() {
       newId: () => 'tx-1',
       onChanged: (_) {},
     );
+  }
+
+  bool journaled() =>
+      fs.files.keys.any((path) => path.endsWith('send-journal.json'));
+
+  setUp(() {
+    buildStore();
     pipeline = SendPipeline();
   });
 
@@ -1229,19 +1314,32 @@ void main() {
     ),
   );
 
-  test('runs session -> journal -> connect -> deliver -> landed', () async {
+  test('journals before worktree, connect, and delivery', () async {
     final tx = begin();
-    final session = _Session();
+    var journaledAtWorktree = false;
+    var journaledAtConnect = false;
+    final worktree = _Worktree(onRun: () => journaledAtWorktree = journaled());
+    final session = _Session(
+      onConnect: () => journaledAtConnect = journaled(),
+    );
     final channel = _Channel();
     final transcript = _Transcript();
 
     await pipeline.run(
       tx,
       store,
-      SendPorts(session: session, channel: channel, transcript: transcript),
+      SendPorts(
+        session: session,
+        channel: channel,
+        transcript: transcript,
+        worktree: worktree,
+      ),
     );
 
+    expect(journaledAtWorktree, isTrue);
+    expect(journaledAtConnect, isTrue);
     expect(session.calls, ['session', 'connect']);
+    expect(worktree.calls, ['worktree']);
     expect(channel.calls, ['deliver']);
     expect(transcript.calls, ['await']);
     expect(store.state.byId(tx.id), isNull);
@@ -1264,6 +1362,65 @@ void main() {
     expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.sessionOpen);
   });
 
+  test('journal write failure fails before connect and delivery', () async {
+    buildStore(filesystem: _FailingWrites());
+    final tx = begin();
+    final session = _Session();
+    final channel = _Channel();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(session: session, channel: channel, transcript: _Transcript()),
+    );
+
+    expect(session.calls, ['session']);
+    expect(channel.calls, isEmpty);
+    expect(store.state.byId(tx.id)!.phase, SendPhase.failed);
+    expect(
+      store.state.byId(tx.id)!.failure!.code,
+      SendFailureCode.journalWrite,
+    );
+  });
+
+  test('worktree failure fails before connect and delivery', () async {
+    final tx = begin();
+    final session = _Session();
+    final channel = _Channel();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: session,
+        channel: channel,
+        transcript: _Transcript(),
+        worktree: _Worktree(fail: true),
+      ),
+    );
+
+    expect(session.calls, ['session']);
+    expect(channel.calls, isEmpty);
+    expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.worktree);
+  });
+
+  test('connect failure lands in failed with the connect code', () async {
+    final tx = begin();
+    final session = _Session(failOn: 'connect');
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: session,
+        channel: _Channel(),
+        transcript: _Transcript(),
+      ),
+    );
+
+    expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.connect);
+  });
+
   test('delivery rejection lands in failed and is retryable', () async {
     final tx = begin();
     final session = _Session();
@@ -1277,6 +1434,22 @@ void main() {
 
     expect(store.state.byId(tx.id)!.phase, SendPhase.failed);
     expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.delivery);
+  });
+
+  test('a transcript that never lands keeps the accepted row', () async {
+    final tx = begin();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: _Channel(),
+        transcript: _Transcript(landed: false),
+      ),
+    );
+
+    expect(store.state.byId(tx.id)!.phase, SendPhase.accepted);
   });
 
   test('cancel during connect stops before delivery', () async {
@@ -1298,27 +1471,50 @@ void main() {
     expect(channel.calls, isEmpty);
     expect(store.state.byId(tx.id), isNull);
   });
-}
 
-class _GateSession implements SendSessionPort {
-  _GateSession(this.gate);
-  final Completer<void> gate;
-  final started = Completer<void>();
+  test('cancel during delivery removes the row', () async {
+    final tx = begin();
+    final gate = Completer<void>();
+    final channel = _GateChannel(gate);
 
-  @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
+    final run = pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: channel,
+        transcript: _Transcript(),
+      ),
+    );
+    await channel.started.future;
+    pipeline.cancel(tx.id, store);
+    gate.complete();
+    await run;
 
-  @override
-  Future<void> ensureConnected(
-    SendTransaction tx, {
-    required bool Function() cancelled,
-  }) async {
-    started.complete();
-    await gate.future;
-  }
+    expect(store.state.byId(tx.id), isNull);
+  });
+
+  test('cancel while awaiting landing removes the accepted row', () async {
+    final tx = begin();
+    final gate = Completer<void>();
+    final transcript = _GateTranscript(gate);
+
+    final run = pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: _Channel(),
+        transcript: transcript,
+      ),
+    );
+    await transcript.started.future;
+    pipeline.cancel(tx.id, store);
+    gate.complete();
+    await run;
+
+    expect(store.state.byId(tx.id), isNull);
+  });
 }
 ```
 
@@ -1350,14 +1546,22 @@ class SendProgressSink {
 }
 
 abstract interface class SendSessionPort {
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  );
+  Future<void> ensureSession(SendTransaction tx);
   Future<void> ensureConnected(
     SendTransaction tx, {
     required bool Function() cancelled,
   });
+}
+
+/// Optional step between the journal write and connect.
+///
+/// Kept separate from [SendSessionPort] so the pipeline can prove the
+/// transaction is durable before a worktree is created (spec §发送管线).
+abstract interface class SendWorktreePort {
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  );
 }
 
 abstract interface class SendTranscriptPort {
@@ -1378,11 +1582,13 @@ class SendPorts {
     required this.session,
     required this.channel,
     required this.transcript,
+    this.worktree,
   });
 
   final SendSessionPort session;
   final SendChannel channel;
   final SendTranscriptPort transcript;
+  final SendWorktreePort? worktree;
 }
 ```
 
@@ -1406,12 +1612,13 @@ class SendPipeline {
   void cancel(String id, SendTransactionStore store) {
     _cancelled.add(id);
     final phase = store.state.byId(id)?.phase;
-    if (phase == SendPhase.submitted ||
-        phase == SendPhase.launching ||
-        phase == SendPhase.delivering) {
-      store.remove(id);
-      unawaited(_persist(store));
+    if (phase == null ||
+        phase == SendPhase.failed ||
+        phase == SendPhase.landed) {
+      return;
     }
+    store.remove(id);
+    unawaited(_persist(store));
   }
 
   Future<void> run(
@@ -1420,28 +1627,50 @@ class SendPipeline {
     SendPorts ports,
   ) async {
     bool cancelled() => isCancelled(tx.id);
+    var stage = SendFailureCode.sessionOpen;
 
     try {
-      final progress = SendProgressSink((step) {
-        final current = store.state.byId(tx.id);
-        if (current == null) return;
-        store.transition(tx.id, SendPhase.launching, worktree: step);
-      });
-      await ports.session.ensureSession(tx, progress);
-      if (cancelled()) return;
+      await ports.session.ensureSession(tx);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
 
-      await store.persist();
-      final phase = store.state.byId(tx.id)?.phase;
-      if (phase == SendPhase.submitted) {
+      stage = SendFailureCode.journalWrite;
+      try {
+        await store.persist();
+      } on Object catch (error, stackTrace) {
+        _logFailure(tx.id, error, stackTrace);
+        _fail(tx.id, store, SendFailureCode.journalWrite, error);
+        return;
+      }
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      if (store.state.byId(tx.id)!.phase == SendPhase.submitted) {
         store.transition(tx.id, SendPhase.launching);
       }
 
-      await ports.session.ensureConnected(tx, cancelled: cancelled);
-      if (cancelled()) return;
+      final worktree = ports.worktree;
+      if (worktree != null) {
+        stage = SendFailureCode.worktree;
+        final progress = SendProgressSink((step) {
+          final current = store.state.byId(tx.id);
+          if (current == null || current.phase != SendPhase.launching) return;
+          store.transition(tx.id, SendPhase.launching, worktree: step);
+        });
+        final ok = await worktree.runWorktree(tx, progress);
+        if (cancelled() || store.state.byId(tx.id) == null) return;
+        if (!ok) {
+          _fail(tx.id, store, SendFailureCode.worktree, null);
+          return;
+        }
+      }
 
+      stage = SendFailureCode.connect;
+      await ports.session.ensureConnected(tx, cancelled: cancelled);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      stage = SendFailureCode.delivery;
       store.transition(tx.id, SendPhase.delivering);
       final result = await ports.channel.deliver(tx);
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (!result.accepted) {
         _fail(tx.id, store, SendFailureCode.delivery, result.error);
         return;
@@ -1452,26 +1681,28 @@ class SendPipeline {
         tx,
         cancelled: cancelled,
       );
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (landed) {
         store.remove(tx.id);
         await _persist(store);
+      } else {
+        appLogger.i('[send] not landed id=${tx.id}; keeping the bubble');
       }
     } on Object catch (error, stackTrace) {
       if (cancelled()) return;
-      appLogger.w(
-        '[send] pipeline failed id=${tx.id}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      final phase = store.state.byId(tx.id)?.phase;
-      final code = switch (phase) {
-        SendPhase.submitted => SendFailureCode.sessionOpen,
-        SendPhase.launching => SendFailureCode.connect,
-        _ => SendFailureCode.delivery,
-      };
-      _fail(tx.id, store, code, error);
+      _logFailure(tx.id, error, stackTrace);
+      _fail(tx.id, store, stage, error);
+    } finally {
+      _cancelled.remove(tx.id);
     }
+  }
+
+  void _logFailure(String id, Object error, StackTrace stackTrace) {
+    appLogger.w(
+      '[send] pipeline failed id=$id',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   void _fail(
@@ -1481,7 +1712,14 @@ class SendPipeline {
     Object? error,
   ) {
     final current = store.state.byId(id);
-    if (current == null || current.phase == SendPhase.failed) return;
+    if (current == null) return;
+    final phase = current.phase;
+    final canFail =
+        phase == SendPhase.submitted ||
+        phase == SendPhase.launching ||
+        phase == SendPhase.delivering ||
+        phase == SendPhase.accepted;
+    if (!canFail) return;
     store.transition(
       id,
       SendPhase.failed,
@@ -1500,7 +1738,7 @@ class SendPipeline {
 }
 ```
 
-Note: only the row's existence must be durable before delivery. Phase updates are persisted best-effort on failure and on landed; recovery treats `submitted` / `launching` / `delivering` identically, so a stale phase is harmless.
+Note: only the row's existence must be durable before worktree/connect/delivery. Phase updates are persisted best-effort on failure and on landed; recovery treats `submitted` / `launching` / `delivering` identically, so a stale phase is harmless. `ensureSession` must not create a worktree — the optional `SendWorktreePort` runs after the journal write so the spec's write-ahead ordering holds.
 
 - [ ] **Step 5: Run the tests**
 
@@ -1807,10 +2045,7 @@ Add these fakes at the bottom of the test file:
 ```dart
 class _NoopSession implements SendSessionPort {
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
+  Future<void> ensureSession(SendTransaction tx) async {}
 
   @override
   Future<void> ensureConnected(
@@ -1964,16 +2199,27 @@ class LandingSendSessionPort implements SendSessionPort {
   final Future<void> Function({required bool Function() cancelled}) connect;
 
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) => createAndOpen();
+  Future<void> ensureSession(SendTransaction tx) => createAndOpen();
 
   @override
   Future<void> ensureConnected(
     SendTransaction tx, {
     required bool Function() cancelled,
   }) => connect(cancelled: cancelled);
+}
+
+/// Optional worktree step. Runs after the journal is durable and before
+/// connect; the entry supplies the callback so this class stays context-free.
+class LandingWorktreePort implements SendWorktreePort {
+  LandingWorktreePort(this.run);
+
+  final Future<bool> Function(SendProgressSink progress) run;
+
+  @override
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  ) => run(progress);
 }
 ```
 
@@ -2055,33 +2301,6 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
         sessionId: staged.sessionId,
         prompt: trimmed,
       );
-      if (autoWorktree != null || autoCreateWorktree) {
-        final gate = await runAutoWorktreeBeforeLaunch(
-          enabled: true,
-          plan: autoWorktree,
-          fallbackDirectory: workingDirectory,
-          add: (plan) => git!.addLogged(
-            plan.mainRepoPath,
-            plan.worktreePath,
-            branch: plan.branch,
-            baseRef: plan.baseOid,
-          ),
-          onStatus: (phase, log) {
-            switch (phase) {
-              case WorktreeLaunchPhase.creating:
-                chatCubit.beginWorktreeLaunch(plannedSessionId);
-              case WorktreeLaunchPhase.created:
-                chatCubit.completeWorktreeLaunch(plannedSessionId, log: log);
-              case WorktreeLaunchPhase.failed:
-                chatCubit.failWorktreeLaunch(plannedSessionId, log: log);
-            }
-          },
-          cancelled: () => false,
-        );
-        if (!gate) {
-          throw StateError('landing worktree gate stopped');
-        }
-      }
     },
     connect: ({required cancelled}) async {
       await chatCubit.enqueueDeferredCreateConnect(plannedSessionId);
@@ -2094,10 +2313,37 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
     },
   );
 
+  final worktree = LandingWorktreePort((report) async {
+    if (autoWorktree == null && !autoCreateWorktree) return true;
+    return runAutoWorktreeBeforeLaunch(
+      enabled: true,
+      plan: autoWorktree,
+      fallbackDirectory: workingDirectory,
+      add: (plan) => git!.addLogged(
+        plan.mainRepoPath,
+        plan.worktreePath,
+        branch: plan.branch,
+        baseRef: plan.baseOid,
+      ),
+      onStatus: (phase, log) {
+        switch (phase) {
+          case WorktreeLaunchPhase.creating:
+            chatCubit.beginWorktreeLaunch(plannedSessionId);
+          case WorktreeLaunchPhase.created:
+            chatCubit.completeWorktreeLaunch(plannedSessionId, log: log);
+          case WorktreeLaunchPhase.failed:
+            chatCubit.failWorktreeLaunch(plannedSessionId, log: log);
+        }
+      },
+      cancelled: () => false,
+    );
+  });
+
   chatCubit.beginSend(
     intent,
     SendPorts(
       session: port,
+      worktree: worktree,
       channel: DeferredSendChannel((tx) {
         if (landingPromptUsesAcp(openedSession, memberId)) {
           return AcpSendChannel((tx) {
@@ -2773,27 +3019,13 @@ git commit -m "feat(send): recover, retry, and stop sends"
 - Consumes: `SendWorktreeStep`, `SendProgressSink`.
 - Produces: the thread renders `SendWorktreeStep` from the head transaction; `WorktreeLaunchRows` takes a `SendWorktreeStep`.
 
-- [ ] **Step 1: Move worktree execution into the port**
+- [ ] **Step 1: Report worktree steps through the progress sink**
 
-In `submitWorkspaceLandingMessage`, move the existing `runAutoWorktreeBeforeLaunch` block from `createAndOpen` into the port's `ensureSession` and report through `progress`:
-
-```dart
-@override
-Future<void> ensureSession(
-  SendTransaction tx,
-  SendProgressSink progress,
-) async {
-  await createAndOpen();
-  final gate = await worktree(progress.worktree);
-  if (!gate) throw StateError('worktree gate stopped');
-}
-```
-
-`worktree` is injected from the entry and wraps the existing `runAutoWorktreeBeforeLaunch` body:
+`LandingWorktreePort` already runs the worktree after the journal write (Task 6). Replace the `chatCubit.beginWorktreeLaunch` / `completeWorktreeLaunch` / `failWorktreeLaunch` calls in its `onStatus` with `report`:
 
 ```dart
-worktree: (report) async {
-  if (autoWorktree == null) return true;
+final worktree = LandingWorktreePort((report) async {
+  if (autoWorktree == null && !autoCreateWorktree) return true;
   return runAutoWorktreeBeforeLaunch(
     enabled: true,
     plan: autoWorktree,
@@ -2816,10 +3048,8 @@ worktree: (report) async {
     ),
     cancelled: () => false,
   );
-},
+});
 ```
-
-`LandingSendSessionPort` gains `required this.worktree` typed as `Future<bool> Function(void Function(SendWorktreeStep step) report)`.
 
 - [ ] **Step 2: Delete `worktreeLaunches`**
 
@@ -2973,10 +3203,7 @@ class _HistorySendSessionPort implements SendSessionPort {
   final Future<void> Function({required bool Function() cancelled}) connect;
 
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
+  Future<void> ensureSession(SendTransaction tx) async {}
 
   @override
   Future<void> ensureConnected(
