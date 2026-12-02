@@ -3703,6 +3703,40 @@ git commit -m "refactor(send): route generation's first delivery through the tra
 
 ---
 
+### Task 11d: Follow-up drain and edit-resend create transactions
+
+The entry table also requires the follow-up drainer and edit-resend to create transactions. They run below the widget layer, so they build their own ports.
+
+**Files:**
+- Modify: `client/lib/cubits/chat_cubit.dart` (`_deliverFollowUpAtSeat`)
+- Modify: `client/lib/cubits/session/seat_edit_coordinator.dart` (edit-resend delivery)
+- Test: `client/test/cubits/chat_cubit_follow_up_test.dart`
+
+- [ ] **Step 1: Follow-up drain**
+
+`_deliverFollowUpAtSeat(seatKey, content)` resolves the session/member and calls `beginSend(origin: history)` with cubit-level ports:
+- session: ensures the member's input is ready (`memberMaterializer.ensureMemberInputReady`);
+- channel: ACP `sendPrompt(content, clientTurnId: tx.id)` when the seat uses ACP, else the PTY deliver helper;
+- transcript: `sendTransactionLanded`.
+Await `awaitSendAccepted` and return `HistoryContinueSubmitResult` from the phase.
+
+- [ ] **Step 2: Edit-resend**
+
+`SeatEditCoordinator.submit` keeps its optimistic edit UI but the resend itself calls `beginSend(origin: edit, replacesMessageId: messageId)` with the same ports; the coordinator's `busy` derives from the transaction's phase instead of its own latch. A cancelled edit removes the row and reopens the editor.
+
+- [ ] **Step 3: Test and commit**
+
+Run: `cd client && dart run tool/run_tests.dart test/cubits/chat_cubit_follow_up_test.dart test/pages/chat`
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route follow-up drain and edit-resend through beginSend"
+```
+
+---
+
+---
+
 ### Task 12: Remove the seat pending bubble path
 
 **Files:**

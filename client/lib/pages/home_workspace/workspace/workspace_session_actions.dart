@@ -480,6 +480,7 @@ Future<bool> submitWorkspaceLandingMessage(
   void Function(String sessionId)? onSessionOpened,
   AutoWorktreePlan? autoWorktree,
   bool autoCreateWorktree = false,
+  SendOrigin origin = SendOrigin.landing,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -558,7 +559,7 @@ Future<bool> submitWorkspaceLandingMessage(
     sessionId: plannedSessionId,
     memberId: memberId,
     text: trimmed,
-    origin: SendOrigin.landing,
+    origin: origin,
     channelHint: launch.acp ? SendChannelKind.acp : SendChannelKind.pty,
     workingDirectory: autoWorktree?.worktreePath ?? (workingDirectory ?? ''),
     autoWorktree: autoWorktree,

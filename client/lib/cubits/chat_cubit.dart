@@ -913,15 +913,20 @@ class ChatCubit extends Cubit<ChatState>
     SendTransaction tx,
     SendPorts ports,
   ) {
-    pod.update((p) {
-      p.setPhase(SessionPhase.provisioning);
-      p.setLaunchError(null);
-    });
+    // Only a landing send launches the session; a history/automation send on
+    // an open seat must not flip the pod back to provisioning/error.
+    final launching = tx.intent.origin == SendOrigin.landing;
+    if (launching) {
+      pod.update((p) {
+        p.setPhase(SessionPhase.provisioning);
+        p.setLaunchError(null);
+      });
+    }
     unawaited(
       _sendPipeline.run(tx, store, ports).then((_) {
         final row = store.state.byId(tx.id);
         if (row == null) _sendPorts.remove(tx.id);
-        if (row == null || row.phase != SendPhase.failed) return;
+        if (!launching || row == null || row.phase != SendPhase.failed) return;
         pod.update((p) {
           p.setPhase(SessionPhase.error);
           p.setLaunchError(row.failure?.raw ?? row.failure?.code.name);
@@ -978,6 +983,38 @@ class ChatCubit extends Cubit<ChatState>
       for (final tx in store.state.transactions)
         if (_sendPorts.containsKey(tx.id)) tx.id,
     };
+  }
+
+  /// Completes once the transaction leaves `submitted`/`launching`/
+  /// `delivering`: `accepted`, `failed`, `landed`, or `cancelled`.
+  ///
+  /// Entries use this to report delivery outcome without waiting for the
+  /// transcript to prove the turn landed.
+  Future<SendPhase> awaitSendAccepted(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) completer.complete(SendPhase.cancelled);
+        return;
+      }
+      if ((row.phase == SendPhase.accepted ||
+              row.phase == SendPhase.failed ||
+              row.phase == SendPhase.landed ||
+              row.phase == SendPhase.cancelled) &&
+          !completer.isCompleted) {
+        completer.complete(row.phase);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
   }
 
   Future<SendPhase> awaitSendSettled(String sessionId, String id) {

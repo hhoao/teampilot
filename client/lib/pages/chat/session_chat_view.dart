@@ -1556,171 +1556,188 @@ class _SessionChatViewState extends State<SessionChatView> {
     String text, {
     FailedMessageRecord? retryRecord,
     bool clearCompose = true,
+    SendOrigin origin = SendOrigin.history,
   }) async {
     if (text.isEmpty) return const HistoryContinueSubmitResult.failed();
-    // Read before any await so the ACP race fallback below does not touch
-    // BuildContext across an async gap.
     final chat = context.read<ChatCubit>();
-    // Terminal-less ACP session: the ACP runtime owns the turn and the
-    // app-side transcript. The failed-message store is a PTY delivery concern —
-    // a persisted pending record here would never be reconciled (the cubit's
-    // messages are the single source) and would leak a stale bubble. Deliver
-    // straight to the runtime and skip the pending-record machinery entirely.
-    // Do not fall through to PTY inject when the runtime cubit is not
-    // attached yet — that path waits up to 10 minutes for a shell that
-    // ACP sessions never spawn.
-    if (_usesAcpTranscript) {
-      final acpRuntime = widget.acpRuntime;
-      if (acpRuntime == null && !isAcpChatSession(widget.session)) {
-        // A mixed ACP seat has no lazy attach-then-send funnel; failing is
-        // safer than leaking into the host's PTY delivery (which waits for a
-        // shell these seats never spawn).
-        return const HistoryContinueSubmitResult.failed();
-      }
-      // Paint the optimistic user bubble on the tap frame, before ANY await:
-      // clearing the compose draft is disk/SSH I/O and lazy attach / hydrate
-      // can take seconds. Both ACP branches own the turn through the same seat
-      // overlay; the hydrated runtime publish is the only point that replaces
-      // it (adoptExternalMessages with dropPendings=true).
-      final seat = _seat;
-      seat?.enqueuePendingUser(text);
-      if (clearCompose) {
-        await _discardComposeDraftForSubmit();
-      }
-      if (acpRuntime == null) {
-        final result = await widget.onSubmit(text);
-        if (!result.ok) seat?.removePendingMatching(text);
-        return result;
-      }
-      final sent = acpRuntime.sendPrompt(text);
-      if (!sent) {
-        // sendPrompt refused the turn (already in turn / ended). Drop the
-        // overlay so a message that never started leaves no fake bubble.
-        seat?.removePendingMatching(text);
-        if (!acpRuntime.isClosed && acpRuntime.state.inTurn) {
-          // Race: the compose gate saw an idle seat, but the runtime latched a
-          // turn before `sendPrompt` ran. Queue it instead of losing it.
-          chat.followUpQueue.enqueue(_followUpSeatKey, text);
-          _notifyFollowUpMemberWorking(chat);
-          return const HistoryContinueSubmitResult(
-            ok: true,
-            channel: HistoryContinueChannel.pty,
-          );
-        }
-        return const HistoryContinueSubmitResult(
-          ok: false,
-          channel: HistoryContinueChannel.pty,
-        );
-      }
-      return const HistoryContinueSubmitResult(
-        ok: true,
-        channel: HistoryContinueChannel.pty,
-      );
-    }
-    final selectedMemberId = widget.selectedMemberId;
-    if (AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-      attention: context.read<AgentAttentionCubit>(),
-      session: widget.session,
-      selectedMemberId: selectedMemberId,
-    )) {
+    if (_usesAcpTranscript &&
+        widget.acpRuntime == null &&
+        !isAcpChatSession(widget.session)) {
+      // Mixed ACP seat without a lazy-attach funnel: failing is safer than
+      // leaking into the host's PTY delivery (waits for a shell it never spawns).
       return const HistoryContinueSubmitResult.failed();
     }
+    if (!_usesAcpTranscript) {
+      if (_seat == null) return const HistoryContinueSubmitResult.failed();
+      if (AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+        attention: context.read<AgentAttentionCubit>(),
+        session: widget.session,
+        selectedMemberId: widget.selectedMemberId,
+      )) {
+        return const HistoryContinueSubmitResult.failed();
+      }
+    }
+    final peek = _usesAcpTranscript
+        ? HistoryContinueChannel.pty
+        : (widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty);
+    final mailbox = peek == HistoryContinueChannel.mailbox;
 
-    final seat = _seat;
-    if (seat == null) return const HistoryContinueSubmitResult.failed();
-    // Peek before connect so mailbox continues skip optimistic thread pending.
-    // onSubmit re-resolves after connect; rollback if peek was wrong.
-    final peek =
-        widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty;
-    final optimisticPty = peek == HistoryContinueChannel.pty;
-    final retryingRecord = retryRecord?.copyWith(text: text);
-    // Flip the busy state before the pending-record write: the send button must
-    // react on the tap frame. That write is disk I/O and must not gate the
-    // first visible feedback (mobile storage / a contended store lock can take
-    // long enough to read as an ignored tap).
+    // Flip busy before beginSend so the send button reacts on the tap frame.
     _historyContinueInFlight = true;
     _submitBusy.value = true;
-    try {
-      final pendingRecord = retryingRecord != null
-          ? await seat.retryPendingUser(
-              store: _failedMessageStore,
-              workspaceId: widget.session.workspaceId,
-              sessionId: widget.session.sessionId,
-              record: retryingRecord,
-            )
-          : optimisticPty
-          ? await seat.persistPendingUser(
-              store: _failedMessageStore,
-              workspaceId: widget.session.workspaceId,
-              sessionId: widget.session.sessionId,
-              text: text,
-            )
-          : null;
-      if (!mounted) return const HistoryContinueSubmitResult.failed();
-      if (optimisticPty) {
-        _syncAwaitingFromWorkingSessions(context.read<ChatCubit>().state);
-      }
-      // Clear drafts as soon as send starts. Recovery for failed delivery is
-      // the optimistic / failed history bubble — not the compose field.
-      if (clearCompose) {
-        await _discardComposeDraftForSubmit();
-      }
+    if (clearCompose) {
+      await _discardComposeDraftForSubmit();
+    }
+    if (!mounted) return const HistoryContinueSubmitResult.failed();
 
-      final result = await _submitLock.run(() => widget.onSubmit(text));
-      if (!mounted) return const HistoryContinueSubmitResult.failed();
-      if (!result.ok) {
-        _suppressComposeDraftPersistence = false;
-        _cancelAwaitingIdleGrace();
-        if (pendingRecord != null) {
-          await seat.markPendingFailed(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            record: pendingRecord,
-          );
+    SendTransaction? tx;
+    try {
+      tx = chat.beginSend(
+        SendIntent(
+          workspaceId: widget.session.workspaceId,
+          sessionId: widget.session.sessionId,
+          memberId: widget.selectedMemberId,
+          text: text,
+          origin: origin,
+          channelHint: mailbox
+              ? SendChannelKind.mailbox
+              : _usesAcpTranscript
+              ? SendChannelKind.acp
+              : SendChannelKind.pty,
+          replacesMessageId: retryRecord?.id,
+        ),
+        _historySendPorts(mailbox: mailbox),
+      );
+    } on Object {
+      // Host without a usable send journal (tests / minimal hosts): deliver
+      // directly instead of losing the message.
+      tx = null;
+    }
+    if (!_usesAcpTranscript) {
+      _syncAwaitingFromWorkingSessions(chat.state);
+    }
+
+    try {
+      if (tx == null) {
+        // Journal-less host: keep the legacy pending-record delivery.
+        final pending = retryRecord != null
+            ? await _seat?.retryPendingUser(
+                store: _failedMessageStore,
+                workspaceId: widget.session.workspaceId,
+                sessionId: widget.session.sessionId,
+                record: retryRecord.copyWith(text: text),
+              )
+            : null;
+        if (retryRecord == null) {
+          _seat?.enqueuePendingUser(text);
         }
-        if (retryingRecord != null) {
-          _editingFailedMessage = retryingRecord.copyWith(
-            status: FailedMessageStatus.failed,
-          );
+        if (_usesAcpTranscript) {
+          final runtime = widget.acpRuntime;
+          if (runtime != null) {
+            final sent = runtime.sendPrompt(text);
+            if (!sent) _seat?.removePendingMatching(text);
+            return HistoryContinueSubmitResult(
+              ok: sent,
+              channel: HistoryContinueChannel.pty,
+            );
+          }
         }
-        setState(() {});
+        final result = await widget.onSubmit(text);
+        if (!result.ok) {
+          if (pending != null) {
+            await _seat?.markPendingFailed(
+              store: _failedMessageStore,
+              workspaceId: widget.session.workspaceId,
+              sessionId: widget.session.sessionId,
+              record: pending,
+            );
+          } else {
+            _seat?.removePendingMatching(text);
+          }
+          if (retryRecord != null) {
+            _editingFailedMessage = retryRecord.copyWith(
+              status: FailedMessageStatus.failed,
+            );
+            if (mounted) setState(() {});
+          }
+        } else if (retryRecord != null) {
+          _editingFailedMessage = null;
+        }
         return result;
       }
-
-      if (retryingRecord != null) _editingFailedMessage = null;
-      if (!mounted) return result;
-
-      if (result.isMailbox) {
-        _cancelAwaitingIdleGrace();
-        if (optimisticPty) seat.removePendingMatching(text);
-        if (pendingRecord != null) {
+      final phase = await chat.awaitSendAccepted(
+        widget.session.sessionId,
+        tx.id,
+      );
+      // Stop cancels the row; _onUserStoppedTurn restores the draft.
+      final failed =
+          phase == SendPhase.failed || phase == SendPhase.cancelled;
+      if (!failed) {
+        if (retryRecord != null) {
+          _editingFailedMessage = null;
           await _failedMessageStore.remove(
             widget.session.workspaceId,
             widget.session.sessionId,
-            pendingRecord.id,
+            retryRecord.id,
           );
         }
-        // Mailbox text is not in the CLI transcript — skip live refresh churn.
-        return result;
+        if (!mounted) return const HistoryContinueSubmitResult.failed();
+        if (mailbox) {
+          _cancelAwaitingIdleGrace();
+          final mailId = chat
+              .podRuntime(widget.session.sessionId)
+              ?.sendStore
+              ?.state
+              .byId(tx.id)
+              ?.mailId;
+          return HistoryContinueSubmitResult(
+            ok: true,
+            channel: HistoryContinueChannel.mailbox,
+            mailId: mailId,
+          );
+        }
+        unawaited(_startLiveRefresh());
+        return const HistoryContinueSubmitResult(
+          ok: true,
+          channel: HistoryContinueChannel.pty,
+        );
       }
 
-      if (!optimisticPty && pendingRecord == null) {
-        // Peek said mailbox but post-connect path was PTY — show the bubble now.
-        seat.enqueuePendingUser(text);
-        _syncAwaitingFromWorkingSessions(context.read<ChatCubit>().state);
+      _suppressComposeDraftPersistence = false;
+      _cancelAwaitingIdleGrace();
+      final runtime = widget.acpRuntime;
+      if (phase == SendPhase.failed &&
+          _usesAcpTranscript &&
+          runtime != null &&
+          !runtime.isClosed &&
+          runtime.state.inTurn) {
+        // Race: the compose gate saw an idle seat, but the runtime latched a
+        // turn before the prompt could be sent. Queue instead of losing it.
+        chat.dismissSend(widget.session.sessionId, tx.id);
+        chat.followUpQueue.enqueue(_followUpSeatKey, text);
+        _notifyFollowUpMemberWorking(chat);
+        return const HistoryContinueSubmitResult(
+          ok: true,
+          channel: HistoryContinueChannel.pty,
+        );
       }
-      // Keep the optimistic bubble until the CLI transcript gains a user turn
-      // (_reconcilePendings). Removing here left History blank while the CLI
-      // was still processing.
-      unawaited(_startLiveRefresh());
-      return result;
+      if (retryRecord != null) {
+        _editingFailedMessage = retryRecord.copyWith(
+          status: FailedMessageStatus.failed,
+        );
+      }
+      if (mounted) setState(() {});
+      return HistoryContinueSubmitResult(
+        ok: false,
+        channel: mailbox
+            ? HistoryContinueChannel.mailbox
+            : HistoryContinueChannel.pty,
+      );
     } finally {
       _historyContinueInFlight = false;
       if (mounted) {
         _submitBusy.value = false;
         _suppressComposeDraftPersistence = false;
-        // Stop during Starting may race deliver settle — keep tip cleared.
         if (_userStoppedTurn.value) {
           _seat?.flushHeldTip(endAwaiting: true);
         }
@@ -1789,13 +1806,26 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// The channel reuses [SessionChatView.onSubmit], which already routes ACP vs
   /// PTY and connects on demand. Only the restart fallback needs this: a row
   /// recorded in this process's store keeps its original ports.
-  SendPorts _historySendPorts() {
+  SendPorts _historySendPorts({bool mailbox = false}) {
     final chat = context.read<ChatCubit>();
     return SendPorts(
       session: const _RecoveredSendSessionPort(),
-      channel: PtySendChannel(
-        (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
-      ),
+      channel: mailbox
+          ? MailboxSendChannel(
+              (tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId),
+            )
+          : (_usesAcpTranscript && widget.acpRuntime != null)
+          ? AcpSendChannel(
+              (tx) =>
+                  widget.acpRuntime?.sendPrompt(
+                    tx.intent.text,
+                    clientTurnId: tx.id,
+                  ) ??
+                  false,
+            )
+          : PtySendChannel(
+              (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
+            ),
       transcript: SendTranscriptProbe(
         hasLanded: (tx) => sendTransactionLanded(
           chat,
@@ -1965,9 +1995,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         const SendState();
     final mailboxMails = [
       for (final tx in sends.transactions)
-        if (tx.channel == SendChannelKind.mailbox &&
-            tx.phase == SendPhase.accepted)
-          tx,
+        if (tx.mailId != null && tx.phase == SendPhase.accepted) tx,
     ];
 
     final registry = AgentCatalogScope.of(context);
