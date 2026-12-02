@@ -347,7 +347,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   StreamSubscription<AcpSessionUpdate>? _updatesSub;
   StreamSubscription<AgentPermissionRequest>? _permissionSub;
   StreamSubscription<AcpPendingClientRequest>? _clientRequestsSub;
-  ({String text, int serial})? _queuedPrompt;
+  ({String text, int serial, String? clientTurnId})? _queuedPrompt;
   int _turnSerial = 0;
   bool _closing = false;
   Future<void>? _hydrateInFlight;
@@ -765,7 +765,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       // update stream (`session/load` buffers instead of emitting) and park
       // the turn behind the replay. Defer it to the end of this turn.
       _reconcileAfterTurn = true;
-      _dispatchPrompt(queued.text, queued.serial);
+      _dispatchPrompt(
+        queued.text,
+        queued.serial,
+        clientTurnId: queued.clientTurnId,
+      );
     } else {
       // A resumed session may have finished out-of-turn work after the last
       // live update; reconcile once so the reopening UI is not stale.
@@ -812,7 +816,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Sends one prompt turn. Returns false (and does nothing) when a turn is
   /// already in flight, the session has ended, or the text is blank — the
   /// runtime is strictly sequential.
-  bool sendPrompt(String text) {
+  bool sendPrompt(String text, {String? clientTurnId}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
     if (state.inTurn || _queuedPrompt != null) return false;
@@ -828,13 +832,17 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         // A history reconcile owns the connection's update stream; queue the
         // prompt so its live chunks are not swallowed by the replay buffer.
         _historySyncInFlight != null) {
-      _queuedPrompt = (text: trimmed, serial: serial);
-      _showUserMessage(trimmed);
+      _queuedPrompt = (
+        text: trimmed,
+        serial: serial,
+        clientTurnId: clientTurnId,
+      );
+      _showUserMessage(trimmed, clientTurnId: clientTurnId);
       _resetTurnTrackers();
       emit(state.copyWith(inTurn: true, activity: AcpChatActivity.thinking));
       return true;
     }
-    _dispatchPrompt(trimmed, serial);
+    _dispatchPrompt(trimmed, serial, clientTurnId: clientTurnId);
     return true;
   }
 
@@ -850,7 +858,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     _queuedPrompt = null;
     if (!_runtime.isStarted) return;
-    _dispatchPrompt(queued.text, queued.serial);
+    _dispatchPrompt(
+      queued.text,
+      queued.serial,
+      clientTurnId: queued.clientTurnId,
+    );
   }
 
   Future<void> _hydrateTranscript() async {
@@ -888,9 +900,16 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (!identical(history, loaded) && !_closing) await _persist();
   }
 
-  void _showUserMessage(String trimmed) {
+  void _showUserMessage(String trimmed, {String? clientTurnId}) {
     if (_hasMatchingTipUser(trimmed)) return;
-    emit(state.copyWith(messages: [...state.messages, _userMessage(trimmed)]));
+    emit(
+      state.copyWith(
+        messages: [
+          ...state.messages,
+          _userMessage(trimmed, id: clientTurnId),
+        ],
+      ),
+    );
   }
 
   bool _hasMatchingTipUser(String trimmed) {
@@ -901,8 +920,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         trimmed;
   }
 
-  void _dispatchPrompt(String trimmed, int serial) {
-    _showUserMessage(trimmed);
+  void _dispatchPrompt(String trimmed, int serial, {String? clientTurnId}) {
+    _showUserMessage(trimmed, clientTurnId: clientTurnId);
     _ignoreLiveTurnUpdates = false;
     _disarmCancelSettle();
     _resetTurnTrackers();
@@ -2453,8 +2472,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   // ----- helpers -----
 
-  AiMessage _userMessage(String text) => AiMessage(
-    id: 'acp-u-${_uuid.v4()}',
+  AiMessage _userMessage(String text, {String? id}) => AiMessage(
+    id: id ?? 'acp-u-${_uuid.v4()}',
     role: AiRole.user,
     parts: [AiTextPart(text: text)],
     createdAt: DateTime.now(),

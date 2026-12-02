@@ -742,6 +742,22 @@ void main() {
     await cubit.close();
   });
 
+  test(
+    'sendPrompt keeps the client turn id on the optimistic user message',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      expect(cubit.state.messages.last.id, 'turn-1');
+      await cubit.close();
+    },
+  );
+
   test('a prompt queued during launch skips the launch replay and reconciles '
       'after the turn', () async {
     final cubit = bootCubit();
