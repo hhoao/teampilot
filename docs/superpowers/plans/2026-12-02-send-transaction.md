@@ -2986,8 +2986,12 @@ git commit -m "feat(send): render sends from the first chat frame"
 **Files:**
 - Modify: `client/lib/services/chat/send/send_transaction_store.dart` (add `restoreWithRecovery`)
 - Modify: `client/lib/services/chat/send/send_pipeline.dart` (bind ports for retry)
-- Modify: `client/lib/pages/chat/session_history_thread.dart` (failed bubble + retry)
-- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_retryFailedMessage`, Stop)
+- Modify: `client/lib/cubits/chat_cubit.dart` (store per-transaction ports; optional ports on retry)
+- Create: `client/lib/pages/chat/send_failure_row.dart`
+- Modify: `client/lib/pages/chat/transcript_block_registry.dart` (`kTranscriptSendFailureKind`)
+- Modify: `client/lib/pages/chat/session_history_thread.dart` (failed bubble block)
+- Modify: `client/lib/pages/chat/session_chat_message_area.dart` (per-instance registry + `onRetrySend`)
+- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_retrySend`, Stop, recovery)
 - Test: `client/test/services/chat/send/send_recovery_test.dart`
 - Test: `client/test/pages/chat/session_chat_send_retry_test.dart`
 
@@ -3086,29 +3090,113 @@ Make `LandingSendSessionPort.createAndOpen` idempotent for retries: if `chatCubi
 
 - [ ] **Step 4: Add the failed bubble + retry**
 
-In `session_history_thread.dart`, render a failed transaction as a bubble plus a retry button:
+There is no `AiErrorPart`; a failed send is a transcript block, not an `AiMessage` part. Add `const String kTranscriptSendFailureKind = 'transcript.sendFailure';` in `transcript_block_registry.dart` and a new widget `client/lib/pages/chat/send_failure_row.dart`:
 
 ```dart
-if (tx.phase == SendPhase.failed)
-  TranscriptOverlay(
-    entry: MessageEntry(
-      AiMessage(
-        id: tx.id,
-        role: AiRole.user,
-        parts: [
-          AiTextPart(text: tx.intent.text),
-          AiErrorPart(message: l10n.session.sendFailureFailed),
-        ],
-      ),
-    ),
-    anchor: const TranscriptTailAnchor(),
-    order: 10,
-  )
+class SendFailureRow extends StatelessWidget {
+  const SendFailureRow({super.key, required this.tx, required this.onRetry});
+
+  final SendTransaction tx;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n.session;
+    return _SendFailureCard(
+      text: tx.intent.text,
+      message: sendFailureText(context, tx.failure?.code),
+      retryLabel: l10n.sendFailureRetry,
+      onRetry: onRetry,
+    );
+  }
+}
+
+String sendFailureText(BuildContext context, SendFailureCode? code) {
+  final l10n = context.l10n.session;
+  return switch (code) {
+    SendFailureCode.journalWrite => l10n.sendFailureJournalWrite,
+    SendFailureCode.sessionOpen => l10n.sendFailureSessionOpen,
+    SendFailureCode.worktree => l10n.sendFailureWorktree,
+    SendFailureCode.connect => l10n.sendFailureConnect,
+    SendFailureCode.delivery => l10n.sendFailureDelivery,
+    SendFailureCode.interrupted => l10n.sendFailureInterrupted,
+    null => l10n.sendFailureFailed,
+  };
+}
 ```
 
-Add `onRetrySend(String id)` to the thread → `SessionChatView._retrySend(id)` → `chat.retrySend(sessionId, id, _historySendPorts())`.
+`_SendFailureCard` is a small `Column` (the prompt text, the failure copy, a `TextButton`) styled like a user bubble; keep it in the same file.
 
-Extract `SendPorts _historySendPorts({String? replacesMessageId})` from `_deliverComposeMessage` in this step; Task 11 reuses the same builder instead of duplicating the channel/transcript wiring.
+In `session_history_thread.dart`, for each visible transaction:
+
+```dart
+for (final tx in widget.sends.visible) {
+  if (_hasLandedSend(base, tx)) continue;
+  if (tx.phase == SendPhase.failed) {
+    overlays.add(
+      TranscriptOverlay(
+        entry: BlockEntry(
+          id: 'send-failure-${tx.id}',
+          kind: kTranscriptSendFailureKind,
+          payload: tx,
+        ),
+        anchor: const TranscriptTailAnchor(),
+        order: sendOrder++,
+      ),
+    );
+    continue;
+  }
+  // ...existing MessageEntry bubble...
+}
+```
+
+`SessionChatMessageArea` gains `required this.onRetrySend` (`void Function(String id)`) and builds its registry per instance:
+
+```dart
+TranscriptBlockRegistry(
+  {
+    kTranscriptWorktreeStepKind: (context, entry) =>
+        WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+    kTranscriptSendFailureKind: (context, entry) => SendFailureRow(
+      tx: entry.payload as SendTransaction,
+      onRetry: () => onRetrySend((entry.payload as SendTransaction).id),
+    ),
+  },
+)
+```
+
+`SessionChatView` passes `onRetrySend: _retrySend`.
+
+- [ ] **Step 4b: Let retry reuse the transaction's ports**
+
+`ChatCubit.beginSend` records the ports per transaction id:
+
+```dart
+final Map<String, SendPorts> _sendPorts = {};
+
+// in beginSend, before starting the run:
+_sendPorts[tx.id] = ports;
+```
+
+`retrySend` prefers them, so a landing retry reuses `LandingSendSessionPort` (whose `createAndOpen` is now idempotent) instead of the history ports:
+
+```dart
+void retrySend(String sessionId, String id, {SendPorts? ports}) {
+  final pod = podRuntime(sessionId);
+  final store = pod?.sendStore;
+  if (pod == null || store == null) return;
+  final resolved = _sendPorts[id] ?? ports;
+  if (resolved == null) return;
+  store.retry(id);
+  final tx = store.state.byId(id);
+  if (tx == null) return;
+  _runSend(pod, store, tx, resolved);
+}
+```
+
+Drop the mapping when the row leaves the store (landed/cancelled/dismissed) — after `_runSend` settles, `if (store.state.byId(tx.id) == null) _sendPorts.remove(tx.id);`, and in `dismissSend`/`cancelSend`.
+
+`SessionChatView._retrySend(String id)` calls `chat.retrySend(sessionId, id, ports: _historySendPorts())`; `_historySendPorts` is the extracted builder from Step 4 (history compose path) and is only the fallback for rows recovered after a restart.
 
 - [ ] **Step 5: Stop**
 
@@ -3161,7 +3249,7 @@ Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add -A client/lib/services/chat/send client/lib/pages/chat client/lib/i18n client/test/services/chat/send client/test/pages/chat
+git add -A client/lib/services/chat/send client/lib/cubits/chat_cubit.dart client/lib/pages/chat client/lib/i18n client/test/services/chat/send client/test/pages/chat
 git commit -m "feat(send): recover, retry, and stop sends"
 ```
 
