@@ -8,11 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
     show RevisionLaunchPlanResolver;
 import 'package:teampilot/services/agent_runtime/production_seat_connector.dart';
+import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
-import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test(
@@ -56,6 +56,36 @@ void main() {
       expect(await channel.signals.first, isA<SeatReadySignal>());
     },
   );
+
+  test('ACP connector taps frames into the supplied logger', () async {
+    final agent = MockAgent();
+    _registerHandshake(agent);
+    agent.connection.onRequest(
+      'session/new',
+      (params) async => {'sessionId': 'native-1'},
+    );
+    final channel = _PairChannel(agent.clientTransport);
+    final logger = AcpFrameLogger(mirrorToLog: false);
+    final plan = _launchPlan(arguments: const ['--rejected']);
+    final connector = ProductionSeatConnector(
+      registry: AgentRegistry.fromDefinitions([const _Definition()]),
+      transport: _Transport([channel]),
+      launchPlanResolver: RevisionLaunchPlanResolver()..register(plan),
+      planApplier: const _Applier(),
+      acpOptionsResolver: (_) => AcpConnectionOptions(
+        config: const AcpProtocolConfig(sessionCwd: '/work'),
+        frameLogger: logger,
+      ),
+    );
+    addTearDown(agent.close);
+
+    final seat = await connector.connect(_bindingFor(plan));
+    addTearDown(seat.close);
+    expect(await seat.signals.first, isA<SeatReadySignal>());
+
+    expect(logger.snapshot(direction: AcpFrameDirection.outgoing), isNotEmpty);
+    expect(logger.snapshot(direction: AcpFrameDirection.incoming), isNotEmpty);
+  });
 
   test('ACP connector does not retry non-flag handshake failures', () async {
     final agent = MockAgent();

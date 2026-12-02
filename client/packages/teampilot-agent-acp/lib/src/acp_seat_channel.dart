@@ -273,6 +273,24 @@ final class AcpSeatChannel implements SeatChannel {
     _publishContent(notification);
   }
 
+  /// Publishes a rewritten `session/update` that standard ACP decoding cannot
+  /// represent (agent-private child-agent lifecycle). The runtime interprets
+  /// it through the usual client-notification path.
+  @internal
+  void handlePrivateSessionUpdate(
+    Map<String, Object?> params,
+    Map<String, Object?> update,
+  ) {
+    if (_closed || params['sessionId'] != _sessionId) return;
+    if (_suppressBootstrapUpdates && _historyBuffer == null) return;
+    if (_discardContentAfterCancel) return;
+    _publishDecoded([
+      SeatContentEvent(
+        payload: ClientNotification(method: 'session/update', params: update),
+      ),
+    ], collecting: _historyBuffer != null);
+  }
+
   @internal
   void handleRawSessionUpdate(Map<String, Object?> params) {
     if (_closed || params['sessionId'] != _sessionId) return;

@@ -242,10 +242,9 @@ final class PackageAcpSessionRuntime
         requestTimeout: capability.startupTimeout,
         suppressBootstrapUpdates: true,
         supportsInPlaceSessionLoad: capability.supportsInPlaceSessionLoad,
-        clientCapabilitiesMeta:
-            capability.translator.advertisesBackgroundSubagents
-            ? const {'subagents': true}
-            : const {},
+        clientCapabilitiesMeta: capability.translator.clientCapabilitiesMeta,
+        clientCapabilitiesExtensions:
+            capability.translator.clientCapabilitiesExtensions,
         blockingClientMethods: capability.translator.blockingClientMethods,
         notificationClientMethods:
             capability.translator.notificationClientMethods,
@@ -262,6 +261,7 @@ final class PackageAcpSessionRuntime
             : null,
         translatePrivateSessionUpdate:
             capability.translator.translatePrivateSessionUpdate,
+        routeSessionUpdate: capability.translator.routeSessionUpdate,
         encodeClientRequestCancelled: () => const {
           'outcome': {'outcome': 'cancelled'},
         },
@@ -284,6 +284,7 @@ final class PackageAcpSessionRuntime
         AcpConnectionOptions(
           config: config,
           transport: transportOverride,
+          frameLogger: logger,
           onAcpChannel: (value) => _bindChannel(value, generation),
         ),
       );

@@ -18,6 +18,14 @@ final class ClaudeAcpTranslator extends AcpAgentTranslator {
   @override
   List<String> get notificationClientMethods => const [];
 
+  /// `claude-agent-acp` routes native child sessions only when the client
+  /// advertises an object here; otherwise it flattens the child's text,
+  /// thinking and tool calls onto the parent session.
+  @override
+  Map<String, Object?> get clientCapabilitiesExtensions => const {
+    'subagents': <String, Object?>{},
+  };
+
   @override
   String translateStopError(Object error, {required bool suppressAbort}) {
     if (error is RpcError) {

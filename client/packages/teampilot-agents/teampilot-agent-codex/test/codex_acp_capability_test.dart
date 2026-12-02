@@ -13,6 +13,36 @@ Map<String, String> _env(
 );
 
 void main() {
+  test('advertises the subagents capability as a top-level object', () {
+    final extensions = const CodexAcpTranslator().clientCapabilitiesExtensions;
+    expect(extensions['subagents'], isA<Map<String, Object?>>());
+    expect(extensions['subagents'], isEmpty);
+  });
+
+  test('publishes native subagent lifecycle frames unchanged', () {
+    const translator = CodexAcpTranslator();
+    final spawned = {
+      'sessionUpdate': 'subagent_spawned',
+      'subagentSessionId': 'child-1',
+      'name': 'explorer',
+    };
+    expect(translator.translatePrivateSessionUpdate(spawned), same(spawned));
+    expect(
+      translator.translatePrivateSessionUpdate({
+        'sessionUpdate': 'subagent_state_update',
+        'subagentSessionId': 'child-1',
+        'state': 'completed',
+      }),
+      isNotNull,
+    );
+    expect(
+      translator.translatePrivateSessionUpdate({
+        'sessionUpdate': 'agent_message_chunk',
+      }),
+      isNull,
+    );
+  });
+
   test('declares the Codex adapter copy variant', () {
     expect(const CodexAcpCapability().copyStyle, AcpCopyStyle.codexAdapter);
   });

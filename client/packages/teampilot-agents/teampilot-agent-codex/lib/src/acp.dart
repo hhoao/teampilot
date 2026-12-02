@@ -14,6 +14,26 @@ final class CodexAcpTranslator extends AcpAgentTranslator {
   @override
   List<String> get notificationClientMethods => const [];
 
+  /// `codex-acp` routes native child threads only when the client advertises
+  /// an object here; otherwise it flattens their events onto the root thread.
+  @override
+  Map<String, Object?> get clientCapabilitiesExtensions => const {
+    'subagents': <String, Object?>{},
+  };
+
+  /// `codex-acp` lifecycle frames are already in TeamPilot's dialect; the raw
+  /// path publishes them so the chat can track live child sessions.
+  @override
+  Map<String, Object?>? translatePrivateSessionUpdate(
+    Map<String, Object?> update,
+  ) {
+    final kind = update['sessionUpdate'];
+    if (kind == 'subagent_spawned' || kind == 'subagent_state_update') {
+      return update;
+    }
+    return null;
+  }
+
   @override
   String translateStopError(Object error, {required bool suppressAbort}) {
     if (error is RpcError) {

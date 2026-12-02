@@ -17,6 +17,12 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 final class CodebuddyAcpTranslator extends AcpAgentTranslator {
   const CodebuddyAcpTranslator();
 
+  static const _subagentMetaKey = 'codebuddy.ai/subagent';
+
+  /// Child output is forwarded onto the parent session tagged with the
+  /// spawning tool call id, not the `subagent` ref above.
+  static const _parentToolCallIdMetaKey = 'codebuddy.ai/parentToolCallId';
+
   @override
   List<String> get flagCandidates => const ['--acp'];
 
@@ -28,6 +34,63 @@ final class CodebuddyAcpTranslator extends AcpAgentTranslator {
     '_codebuddy.ai/command',
     '_codebuddy.ai/modResidentInvalidate',
   ];
+
+  /// CodeBuddy multiplexes child-agent frames onto the parent ACP session.
+  /// Content frames carry `_meta["codebuddy.ai/parentToolCallId"]` (the
+  /// spawning tool call); older builds tag them with
+  /// `_meta["codebuddy.ai/subagent"]`. Rendered as ordinary parent updates
+  /// they duplicate the child's reasoning, tool calls and final report into
+  /// the main conversation.
+  ///
+  /// Child content is dropped; the child's `subagent_status`
+  /// `session_info_update` (a full lifecycle snapshot) is rewritten into the
+  /// client-private `subagent_spawned` / `subagent_state_update` shape so the
+  /// runtime binds the spawning tool card to the side transcript.
+  @override
+  AcpSessionUpdateRoute routeSessionUpdate(Map<String, Object?> update) {
+    final meta = update['_meta'];
+    if (meta is! Map) return (drop: false, privateFrame: null);
+    final ref = meta[_subagentMetaKey];
+    if (ref is! Map) {
+      return _text(meta[_parentToolCallIdMetaKey]) != null
+          ? (drop: true, privateFrame: null)
+          : (drop: false, privateFrame: null);
+    }
+    final snapshot = Map<String, Object?>.from(ref);
+    if (!_isLifecycleSnapshot(snapshot)) {
+      return (drop: true, privateFrame: null);
+    }
+
+    final sessionId = _text(snapshot['sessionId']);
+    if (sessionId == null) return (drop: true, privateFrame: null);
+    final status = _text(snapshot['status']);
+    final running = status == null || status == 'running';
+    final parentToolCallId = _text(snapshot['parentToolCallId']);
+    final name = _text(snapshot['agentNickname']) ?? _text(snapshot['role']);
+    final description = _text(snapshot['description']);
+    return (
+      drop: false,
+      privateFrame: {
+        'sessionUpdate': running ? 'subagent_spawned' : 'subagent_state_update',
+        'subagentSessionId': sessionId,
+        if (parentToolCallId != null) 'parentToolCallId': parentToolCallId,
+        if (name != null) 'name': name,
+        if (description != null) 'task': description,
+        if (!running) 'state': status,
+      },
+    );
+  }
+
+  /// Content frames carry only `{version, sessionId}`; lifecycle snapshots add
+  /// `parentToolCallId` / `status`.
+  static bool _isLifecycleSnapshot(Map<String, Object?> snapshot) =>
+      snapshot['parentToolCallId'] != null || snapshot['status'] != null;
+
+  static String? _text(Object? value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    return text.isEmpty ? null : text;
+  }
 
   @override
   String translateStopError(Object error, {required bool suppressAbort}) {

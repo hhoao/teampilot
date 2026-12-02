@@ -15,6 +15,12 @@ Map<String, String> _env(
 );
 
 void main() {
+  test('advertises the subagents capability as a top-level object', () {
+    final extensions = const ClaudeAcpTranslator().clientCapabilitiesExtensions;
+    expect(extensions['subagents'], isA<Map<String, Object?>>());
+    expect(extensions['subagents'], isEmpty);
+  });
+
   test('mixed ACP session/new meta forwards disallowed tools from env', () {
     const cap = ClaudeAcpCapability();
     expect(cap.sessionNewMeta(const {}), isEmpty);

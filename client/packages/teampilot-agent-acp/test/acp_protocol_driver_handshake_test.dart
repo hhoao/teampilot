@@ -55,6 +55,38 @@ void main() {
     },
   );
 
+  test(
+    'initialize places extensions beside fs and meta under clientCapabilities',
+    () async {
+      final agent = MockAgent();
+      Map<String, Object?>? capabilities;
+      agent.connection.onRequest('initialize', (params) async {
+        capabilities =
+            (params as Map)['clientCapabilities'] as Map<String, Object?>;
+        return {'protocolVersion': 1};
+      });
+      agent.connection.onRequest(
+        'session/new',
+        (params) async => {'sessionId': 'acp-1'},
+      );
+
+      final channel = PairByteChannel(agent.clientTransport);
+      final seat = await AcpProtocolDriver(
+        const AcpProtocolConfig(
+          sessionCwd: '/work',
+          clientCapabilitiesMeta: {'metaKey': true},
+          clientCapabilitiesExtensions: {'subagents': <String, Object?>{}},
+        ),
+      ).attach(channel, _context());
+
+      expect(capabilities?['subagents'], <String, Object?>{});
+      expect(capabilities?['_meta'], {'metaKey': true});
+
+      await seat.close();
+      await agent.close();
+    },
+  );
+
   test('native session handle resumes when load is not advertised', () async {
     final agent = MockAgent();
     final resumed = <Object?>[];
