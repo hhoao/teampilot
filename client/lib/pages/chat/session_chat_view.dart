@@ -399,6 +399,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (seat.state.awaitingAssistant != runtime.state.inTurn) {
       seat.setAwaitingAssistant(runtime.state.inTurn);
     }
+    // Hydration is the moment a journal-restored accepted row becomes
+    // answerable; recovery keeps its latch open while it is not.
+    if (runtime.state.historyHydrated) {
+      unawaited(_recoverSendsOnce(context.read<ChatCubit>()));
+    }
   }
 
   /// Cold ACP seat with no attached runtime (history-only open, or a runtime
