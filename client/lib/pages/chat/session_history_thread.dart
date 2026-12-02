@@ -20,6 +20,7 @@ import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
+import '../../services/chat/send/send_state.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
 import 'chat_message_action_menu.dart';
 import 'edit_retry_button.dart';
@@ -33,12 +34,6 @@ import 'session_live_status_row.dart';
 import 'transcript_block_registry.dart';
 
 export 'session_live_status_row.dart' show kSessionHistoryRunningFooterKey;
-
-/// Synthetic user bubble for a landing create+send that is still connecting.
-///
-/// Rendered only from [SessionHistoryThread.pendingUserText]; never enters the
-/// runtime or the history store.
-const String kSessionHistoryPendingLandingUserId = 'pending:landing';
 
 /// Whether [chrome] means a turn is actively producing output (as opposed to
 /// idle history review or a background task that outlived the turn).
@@ -92,7 +87,8 @@ class SessionHistoryThread extends StatefulWidget {
     this.seatEdit,
     this.onOptimisticLanded,
     this.turnInFlight = false,
-    this.pendingUserText = '',
+    this.sends = const SendState(),
+    this.sendStatus = const NoSessionLiveStatus(),
     this.worktreeLaunch,
     this.worktreeTaskLaunching = false,
     this.blockRegistry = const TranscriptBlockRegistry({}),
@@ -123,12 +119,13 @@ class SessionHistoryThread extends StatefulWidget {
   /// [liveChrome]. Null keeps the existing Starting… / Running… copy.
   final String? provisioningLabel;
 
-  /// Transient first prompt of a landing create+send, painted as a user bubble
-  /// until the runtime owns that turn (ACP `sendPrompt` / PTY pending).
-  ///
-  /// Memory-only: the bubble is synthesized per build and never written to the
-  /// runtime, the history store, or disk. Empty for every non-landing path.
-  final String pendingUserText;
+  /// Send transactions projected as user bubbles at the tail until the runtime
+  /// owns a turn with the same text.
+  final SendState sends;
+
+  /// Resolved live footer status. [NoSessionLiveStatus] falls back to
+  /// [liveChrome] / [provisioningLabel] for non-send paths.
+  final SessionLiveStatus sendStatus;
 
   /// Automatic worktree launch status, painted as a prelude step at the top of
   /// the transcript. Null when the session has no launch status.
@@ -542,10 +539,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         _scheduleStickFrames();
       }
     }
-    if (oldWidget.pendingUserText != widget.pendingUserText &&
-        widget.pendingUserText.trim().isNotEmpty &&
+    if (oldWidget.sends != widget.sends &&
+        widget.sends.visible.isNotEmpty &&
         _stickToEnd) {
-      // Landing bubble arrives after mount (tab opens first): keep it pinned.
+      // A send bubble arrives after mount (tab opens first): keep it pinned.
       _scheduleStickFrames();
     }
     if (oldWidget.revealRequest != widget.revealRequest) {
@@ -1223,7 +1220,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       pending?.text,
       widget.worktreeLaunch?.phase,
       widget.worktreeLaunch?.log,
-      widget.pendingUserText,
+      widget.sends,
+      widget.sendStatus.identity,
       widget.liveChrome,
       widget.provisioningLabel,
       widget.backgroundLabel,
@@ -1258,25 +1256,18 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    // The transient landing prompt: a user bubble at the tail until the runtime
-    // owns a turn with the same text. Matching by role + text (not id) keeps the
-    // swap seamless.
-    final pendingText = widget.pendingUserText.trim();
-    final pendingPresent =
-        pendingText.isNotEmpty &&
-        base.any(
-          (m) =>
-              m.role == AiRole.user &&
-              m.parts.any((p) => p is AiTextPart && p.text.trim() == pendingText),
-        );
-    if (pendingText.isNotEmpty && !pendingPresent) {
+    // Send transactions are user bubbles at the tail until the runtime owns a
+    // turn with the same text. Matching by role + text (not id) keeps the swap
+    // seamless.
+    for (final tx in widget.sends.visible) {
+      if (_hasUserText(base, tx.intent.text)) continue;
       overlays.add(
         TranscriptOverlay(
           entry: MessageEntry(
             AiMessage(
-              id: kSessionHistoryPendingLandingUserId,
+              id: tx.id,
               role: AiRole.user,
-              parts: [AiTextPart(text: pendingText)],
+              parts: [AiTextPart(text: tx.intent.text)],
             ),
           ),
           anchor: const TranscriptTailAnchor(),
@@ -1285,16 +1276,19 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    // Every status source collapses into one tail block. The resolver owns
-    // precedence, so the transcript can never paint two live states at once.
-    final liveStatus = resolveSessionLiveStatus(
-      liveChrome: widget.liveChrome,
-      provisioningLabel: widget.provisioningLabel,
-      backgroundLabel: widget.backgroundLabel,
-      worktreeLaunch: status,
-      worktreeTaskLaunching: widget.worktreeTaskLaunching,
-      pendingEdit: _pendingEdit != null,
-    );
+    // Every status source collapses into one tail block. The send resolver owns
+    // precedence when a transaction is live; otherwise the legacy chrome /
+    // provisioning fallback resolves for non-send paths.
+    final liveStatus = widget.sendStatus is NoSessionLiveStatus
+        ? resolveSessionLiveStatus(
+            liveChrome: widget.liveChrome,
+            provisioningLabel: widget.provisioningLabel,
+            backgroundLabel: widget.backgroundLabel,
+            worktreeLaunch: status,
+            worktreeTaskLaunching: widget.worktreeTaskLaunching,
+            pendingEdit: _pendingEdit != null,
+          )
+        : widget.sendStatus;
     if (liveStatus is! NoSessionLiveStatus) {
       overlays.add(
         TranscriptOverlay(
@@ -1313,6 +1307,17 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     return const TranscriptComposer().compose(
       history: [for (final m in base) MessageEntry(m)],
       overlays: overlays,
+    );
+  }
+
+  /// Whether [messages] already carries a user turn with [text] — the send
+  /// bubble drops once the runtime owns that prompt.
+  bool _hasUserText(List<AiMessage> messages, String text) {
+    final trimmed = text.trim();
+    return messages.any(
+      (m) =>
+          m.role == AiRole.user &&
+          m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == trimmed),
     );
   }
 

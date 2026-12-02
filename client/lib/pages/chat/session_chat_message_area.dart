@@ -14,6 +14,7 @@ import '../../cubits/chat_cubit.dart';
 import '../../cubits/editor_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
+import '../../cubits/session/session_phase.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
@@ -27,6 +28,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_status_resolver.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
@@ -337,16 +340,18 @@ class SessionChatMessageArea extends StatelessWidget {
                                             memberId: shellMemberId,
                                           ),
                                         );
-                                    // Landing create+send paints its first
-                                    // prompt before the seat owns a turn.
-                                    final pendingUserText =
-                                        seatSelect<ChatCubit, String>(
+                                    // Send transactions are the bubble source
+                                    // from the first frame of a landing send.
+                                    final sends = seatSelect<ChatCubit, SendState>(
+                                      context,
+                                      (c) =>
+                                          c.podFor(sid)?.sends ??
+                                          const SendState(),
+                                    );
+                                    final podPhase =
+                                        seatSelect<ChatCubit, SessionPhase?>(
                                           context,
-                                          (c) =>
-                                              c
-                                                  .state
-                                                  .pendingLandingPrompts[sid] ??
-                                              '',
+                                          (c) => c.podFor(sid)?.phase,
                                         );
                                     final worktreeLaunch =
                                         seatSelect<
@@ -402,23 +407,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                             isAttention: activity.isAttention,
                                             sessionHasLeases: sessionHasLeases,
                                           );
-                                      // Background work keeps its own label;
-                                      // provisioning only labels the send/wait
-                                      // window. If no footer would otherwise
-                                      // show, force `starting` so the label is
-                                      // actually visible.
-                                      final labelForChrome =
-                                          liveChrome ==
-                                              SessionHistoryLiveChrome
-                                                  .background
-                                          ? null
-                                          : provisioningLabel;
-                                      final effectiveLiveChrome =
-                                          labelForChrome != null &&
-                                              liveChrome ==
-                                                  SessionHistoryLiveChrome.none
-                                          ? SessionHistoryLiveChrome.starting
-                                          : liveChrome;
+                                      // One resolver owns the footer: the send
+                                      // projection wins when it has anything to
+                                      // say, otherwise the thread falls back to
+                                      // liveChrome / provisioningLabel.
+                                      final sendStatus = resolveSendStatus(
+                                        sends: sends,
+                                        phase: sessionConnecting
+                                            ? SessionPhase.connecting
+                                            : (podPhase ?? SessionPhase.idle),
+                                        provisioningLabel: provisioningLabel,
+                                        turnInProgress: turnInFlight,
+                                        sessionHasLeases: sessionHasLeases,
+                                        backgroundLabel: backgroundLabel,
+                                      );
                                       return MarkdownDisplayModeScope(
                                         userMessageMode: prefs.userMessageMode,
                                         codeBlockMode: prefs.chatCodeBlockMode,
@@ -468,9 +470,11 @@ class SessionChatMessageArea extends StatelessWidget {
                                               onRetry: onRetry,
                                               onLoadOlder:
                                                   historySeat.loadOlder,
-                                              liveChrome: effectiveLiveChrome,
+                                              sends: sends,
+                                              sendStatus: sendStatus,
+                                              liveChrome: liveChrome,
                                               backgroundLabel: backgroundLabel,
-                                              provisioningLabel: labelForChrome,
+                                              provisioningLabel: provisioningLabel,
                                               pendingDeliveryStatuses:
                                                   historySeat
                                                       .pendingDeliveryStatuses,
@@ -485,10 +489,6 @@ class SessionChatMessageArea extends StatelessWidget {
                                               scrollAnchors: context
                                                   .read<ChatCubit>()
                                                   .sessionScrollAnchors,
-                                              suppressEmptyPane:
-                                                  sessionConnecting ||
-                                                  activity.isDelivering,
-                                              pendingUserText: pendingUserText,
                                               worktreeLaunch: worktreeLaunch,
                                               worktreeTaskLaunching:
                                                   taskLaunching,

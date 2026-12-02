@@ -566,13 +566,6 @@ Future<bool> submitWorkspaceLandingMessage(
     workflowId: workflowId,
   );
 
-  // Temporary until Task 7 deletes the old chat projection: keep the existing
-  // landing bubble alive for the current UI.
-  chatCubit.beginPendingLandingPrompt(
-    sessionId: plannedSessionId,
-    text: trimmed,
-  );
-
   late AppSession openedSession;
   final port = LandingSendSessionPort(
     createAndOpen: () async {

@@ -8,6 +8,7 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/failed_message_record.dart';
+import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
@@ -15,7 +16,10 @@ import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/pages/chat/transcript_block_registry.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
+import 'package:teampilot/services/chat/send/send_state.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+
+import '../../support/send_fixtures.dart';
 
 final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
   kTranscriptWorktreeStepKind: (context, entry) =>
@@ -27,9 +31,9 @@ Widget _harness({
   required AiThreadRuntime runtime,
   Map<String, FailedMessageStatus> pendingDeliveryStatuses = const {},
   ValueChanged<String>? onRetryFailedMessage,
-  bool suppressEmptyPane = false,
+  SendState sends = const SendState(),
+  SessionLiveStatus sendStatus = const NoSessionLiveStatus(),
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
-  String pendingUserText = '',
   String? provisioningLabel,
   WorktreeLaunchStatus? worktreeLaunch,
   bool worktreeTaskLaunching = false,
@@ -48,11 +52,11 @@ Widget _harness({
           runtime: runtime,
           onRetry: () {},
           onLoadOlder: () async {},
+          sends: sends,
+          sendStatus: sendStatus,
           pendingDeliveryStatuses: pendingDeliveryStatuses,
           onRetryFailedMessage: onRetryFailedMessage,
-          suppressEmptyPane: suppressEmptyPane,
           liveChrome: liveChrome,
-          pendingUserText: pendingUserText,
           provisioningLabel: provisioningLabel,
           worktreeLaunch: worktreeLaunch,
           worktreeTaskLaunching: worktreeTaskLaunching,
@@ -131,15 +135,11 @@ void main() {
         log: 'fatal: boom',
       );
 
-      Future<void> show(
-        AiHistoryState state, {
-        bool suppressEmptyPane = false,
-      }) async {
+      Future<void> show(AiHistoryState state) async {
         await tester.pumpWidget(
           _harness(
             state: state,
             runtime: runtime,
-            suppressEmptyPane: suppressEmptyPane,
             worktreeLaunch: status,
           ),
         );
@@ -183,28 +183,22 @@ void main() {
   });
 
   testWidgets(
-    'launching session keeps the loading pane instead of empty history',
+    'empty history with an active send paints the bubble and Starting on the first pump',
     (tester) async {
-      // Landing create+send mounts Chat with a brand-new seat (status empty)
-      // while the session is still connecting. Painting "no prior messages"
-      // there is wrong — the first turn has not been delivered yet.
-      final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
-
+      final runtime = ExternalStoreAiThreadRuntime();
       await tester.pumpWidget(
         _harness(
           state: const AiHistoryState(status: AiHistoryViewStatus.empty),
           runtime: runtime,
-          suppressEmptyPane: true,
+          sends: SendState(transactions: [activeTx()]),
+          sendStatus: const SessionStartingStatus(),
         ),
       );
-      // The loading pane spins a progress indicator forever, so settle on
-      // fixed frames instead of pumpAndSettle.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
+      expect(find.text('hello'), findsOneWidget);
+      expect(find.text('Starting…'), findsOneWidget);
       expect(find.text('No prior messages for this member yet.'), findsNothing);
-      expect(find.text('Loading conversation history…'), findsOneWidget);
-      expect(find.byType(SessionHistoryThread), findsNothing);
     },
   );
 
@@ -220,9 +214,8 @@ void main() {
         _harness(
           state: const AiHistoryState(status: AiHistoryViewStatus.empty),
           runtime: runtime,
-          suppressEmptyPane: true,
-          liveChrome: SessionHistoryLiveChrome.starting,
-          pendingUserText: 'landing hello',
+          sends: SendState(transactions: [activeTx('landing hello')]),
+          sendStatus: const SessionStartingStatus(),
         ),
       );
       // The Starting footer spins forever; settle on fixed frames.
@@ -247,12 +240,9 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        suppressEmptyPane: true,
-        liveChrome: SessionHistoryLiveChrome.starting,
-        // A synthetic user bubble is what mounts the thread (and its running
-        // footer); matches the landing-prompt harness above and the spec's
-        // "bubble + status row" case.
-        pendingUserText: 'landing hello',
+        // A send bubble is what mounts the thread (and its running footer);
+        // the status itself comes from the non-send fallback path.
+        sends: SendState(transactions: [activeTx('landing hello')]),
         provisioningLabel: 'Preparing remote environment…',
       ),
     );
@@ -284,8 +274,8 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        liveChrome: SessionHistoryLiveChrome.starting,
-        pendingUserText: 'landing hello',
+        sends: SendState(transactions: [activeTx('landing hello')]),
+        sendStatus: const SessionStartingStatus(),
       ),
     );
     for (var i = 0; i < 5; i++) {
@@ -431,7 +421,7 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        pendingUserText: 'hello',
+        sends: SendState(transactions: [activeTx()]),
         worktreeLaunch: const WorktreeLaunchStatus(
           phase: WorktreeLaunchPhase.created,
         ),
@@ -455,7 +445,7 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        pendingUserText: 'hello',
+        sends: SendState(transactions: [activeTx()]),
         worktreeLaunch: const WorktreeLaunchStatus(
           phase: WorktreeLaunchPhase.created,
         ),
@@ -480,7 +470,7 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        pendingUserText: 'hello',
+        sends: SendState(transactions: [activeTx()]),
         liveChrome: SessionHistoryLiveChrome.running,
         worktreeLaunch: const WorktreeLaunchStatus(
           phase: WorktreeLaunchPhase.created,
