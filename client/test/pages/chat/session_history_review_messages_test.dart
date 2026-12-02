@@ -447,7 +447,7 @@ void main() {
     );
   });
 
-  testWidgets('starting task stays a tail live indicator below the prompt', (
+  testWidgets('worktree task start shows Starting below the prompt', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
@@ -465,14 +465,14 @@ void main() {
     await tester.pump();
 
     expect(find.text('hello'), findsOneWidget);
-    expect(find.text('Starting task'), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('hello')).dy,
-      lessThan(tester.getTopLeft(find.text('Starting task')).dy),
+      lessThan(tester.getTopLeft(find.text('Starting…')).dy),
     );
   });
 
-  testWidgets('starting task replaces the generic running footer', (
+  testWidgets('worktree task start replaces the generic running footer', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
@@ -490,7 +490,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Starting task'), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
     expect(find.text('Running…'), findsNothing);
   });
 }

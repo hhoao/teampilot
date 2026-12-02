@@ -31,7 +31,8 @@ SessionLiveStatus resolveSessionLiveStatus({
   }
   if (worktreeLaunch?.phase == WorktreeLaunchPhase.created &&
       worktreeTaskLaunching) {
-    return const SessionStartingTaskStatus();
+    // The created worktree's task is connecting — that is just "Starting…".
+    return const SessionStartingStatus();
   }
   if (pendingEdit) {
     return const SessionRunningStatus();
@@ -59,11 +60,6 @@ class SessionLiveStatusRow extends StatelessWidget {
     final l10n = context.l10n;
     final Widget? content = switch (status) {
       NoSessionLiveStatus() => null,
-      SessionStartingTaskStatus() => _row(
-        context,
-        marker: _spinner(scheme),
-        label: l10n.workspace.chatLandingStartingTask,
-      ),
       SessionProvisioningStatus(:final label) => _row(
         context,
         marker: _spinner(scheme),
