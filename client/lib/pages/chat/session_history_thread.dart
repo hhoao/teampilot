@@ -1356,7 +1356,16 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    if (widget.liveChrome.isActive &&
+    // "Starting task" is the specific worktree status while the created task
+    // connects; it replaces the generic Running footer so only one live state
+    // shows at the tail.
+    final startingTask =
+        status != null &&
+        status.phase == WorktreeLaunchPhase.created &&
+        widget.worktreeTaskLaunching;
+
+    if (!startingTask &&
+        widget.liveChrome.isActive &&
         !base.any((m) => m.id == kSessionHistoryRunningPlaceholder.id)) {
       overlays.add(
         const TranscriptOverlay(
@@ -1367,9 +1376,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    if (status != null &&
-        status.phase == WorktreeLaunchPhase.created &&
-        widget.worktreeTaskLaunching) {
+    if (startingTask) {
       overlays.add(
         const TranscriptOverlay(
           entry: BlockEntry(
