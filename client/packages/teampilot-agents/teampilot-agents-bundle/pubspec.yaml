@@ -25,6 +25,8 @@ dependencies:
     path: ../teampilot-agent-antigravity
   teampilot_agent_codebuddy:
     path: ../teampilot-agent-codebuddy
+  teampilot_agent_copilot:
+    path: ../teampilot-agent-copilot
   teampilot_agent_codex:
     path: ../teampilot-agent-codex
   teampilot_agent_cursor:

@@ -8,6 +8,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart';
 import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
+import 'package:teampilot_agent_copilot/teampilot_agent_copilot.dart';
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
 import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';
