@@ -11,12 +11,14 @@ import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
+import 'package:teampilot/pages/chat/send_failure_row.dart';
 import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/pages/chat/transcript_block_registry.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
 import 'package:teampilot/services/chat/send/send_state.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
 import '../../support/send_fixtures.dart';
@@ -24,6 +26,10 @@ import '../../support/send_fixtures.dart';
 final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
   kTranscriptWorktreeStepKind: (context, entry) =>
       WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+  kTranscriptSendFailureKind: (context, entry) => SendFailureRow(
+    tx: entry.payload as SendTransaction,
+    onRetry: () {},
+  ),
 });
 
 Widget _harness({

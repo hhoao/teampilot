@@ -82,7 +82,7 @@ void main() {
     cubit.retrySend(
       's1',
       tx.id,
-      SendPorts(
+      ports: SendPorts(
         session: _NoopSession(),
         channel: _NoopChannel(),
         transcript: _NoopTranscript(),

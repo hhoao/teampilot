@@ -7331,6 +7331,30 @@ class AppLocalizations$session$en {
 	/// en: 'Try again'
 	String get retryButton => 'Try again';
 
+	/// en: 'Could not start the agent'
+	String get sendFailureConnect => 'Could not start the agent';
+
+	/// en: 'Could not deliver the message'
+	String get sendFailureDelivery => 'Could not deliver the message';
+
+	/// en: 'Send did not complete'
+	String get sendFailureFailed => 'Send did not complete';
+
+	/// en: 'The app interrupted this send'
+	String get sendFailureInterrupted => 'The app interrupted this send';
+
+	/// en: 'Could not record the message'
+	String get sendFailureJournalWrite => 'Could not record the message';
+
+	/// en: 'Retry'
+	String get sendFailureRetry => 'Retry';
+
+	/// en: 'Could not open the conversation'
+	String get sendFailureSessionOpen => 'Could not open the conversation';
+
+	/// en: 'Could not create the worktree'
+	String get sendFailureWorktree => 'Could not create the worktree';
+
 	/// en: 'Date created'
 	String get sortCreatedDesc => 'Date created';
 
@@ -12468,6 +12492,14 @@ extension on AppLocalizations {
 			'session.remoteProvisionPreparingOnHost' => ({required String host}) => 'Preparing remote environment (${host})',
 			'session.remoteProvisionTitle' => ({required String member, required String host}) => 'Preparing ${member} on ${host}',
 			'session.retryButton' => 'Try again',
+			'session.sendFailureConnect' => 'Could not start the agent',
+			'session.sendFailureDelivery' => 'Could not deliver the message',
+			'session.sendFailureFailed' => 'Send did not complete',
+			'session.sendFailureInterrupted' => 'The app interrupted this send',
+			'session.sendFailureJournalWrite' => 'Could not record the message',
+			'session.sendFailureRetry' => 'Retry',
+			'session.sendFailureSessionOpen' => 'Could not open the conversation',
+			'session.sendFailureWorktree' => 'Could not create the worktree',
 			'session.sortCreatedDesc' => 'Date created',
 			'session.sortManual' => 'Manual order',
 			'session.sortRecentlyUpdated' => 'Recently updated',
@@ -12833,6 +12865,8 @@ extension on AppLocalizations {
 			'sshProfile.edit' => 'Edit',
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
 			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formAuthChangeTitle' => 'Switch authentication?',
 			'sshProfile.formAuthPrivateKey' => 'Private key',
 			'sshProfile.formAuthType' => 'Authentication',
@@ -12841,8 +12875,6 @@ extension on AppLocalizations {
 			'sshProfile.formFieldRequired' => 'Required',
 			'sshProfile.formHost' => 'Host or alias',
 			'sshProfile.formHostHint' => 'server, deploy@server:2222',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formIdentityFile' => 'Private key',
 			'sshProfile.formIdentityFileHelper' => 'Paste the private key, or import it from a file.',
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
@@ -13347,6 +13379,8 @@ extension on AppLocalizations {
 			'workspace.sidebarGroupsView' => 'Groups',
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.skillsManage' => 'Manage skills',
 			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
 			'workspace.targetTitle' => 'Workspace machine',
@@ -13355,8 +13389,6 @@ extension on AppLocalizations {
 			'workspace.terminalCloseSession' => 'Close terminal',
 			'workspace.terminalNewSession' => 'New terminal',
 			'workspace.terminalNewSessionMenu' => 'New terminal session menu',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.terminalNewSshSession' => 'New SSH Session…',
 			'workspace.terminalNoWorkingDirectory' => 'Connect a session to open the shell terminal',
 			'workspace.terminalRestoring' => 'Restoring terminal…',

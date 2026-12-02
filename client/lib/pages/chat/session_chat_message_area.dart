@@ -30,6 +30,7 @@ import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
 import '../../services/chat/send/send_state.dart';
 import '../../services/chat/send/send_status_resolver.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
@@ -49,14 +50,20 @@ import 'session_history_review_messages.dart';
 import 'transcript_block_registry.dart';
 import 'worktree_launch_rows.dart';
 import 'session_history_rewind_host.dart';
+import 'send_failure_row.dart';
 import 'subagent_preview_controller.dart';
 
 /// Transcript blocks this host knows how to render. New process bubbles are
 /// added here; the transcript renderer itself stays generic.
-final TranscriptBlockRegistry _sessionTranscriptBlocks = TranscriptBlockRegistry({
-  kTranscriptWorktreeStepKind: (context, entry) =>
-      WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
-});
+TranscriptBlockRegistry _sessionBlocks(void Function(String id) onRetrySend) =>
+    TranscriptBlockRegistry({
+      kTranscriptWorktreeStepKind: (context, entry) =>
+          WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+      kTranscriptSendFailureKind: (context, entry) {
+        final tx = entry.payload as SendTransaction;
+        return SendFailureRow(tx: tx, onRetry: () => onRetrySend(tx.id));
+      },
+    });
 
 /// The scrollable message thread area of a session chat view.
 ///
@@ -89,6 +96,7 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.hasLoadedUserMessages,
     required this.onRetry,
     required this.onRetryFailedMessage,
+    required this.onRetrySend,
     this.onPickEditAttachments,
     required this.onCloseFind,
     required this.onNavigateFind,
@@ -126,6 +134,9 @@ class SessionChatMessageArea extends StatelessWidget {
 
   final VoidCallback onRetry;
   final ValueChanged<String> onRetryFailedMessage;
+
+  /// Re-runs a failed send transaction identified by id.
+  final void Function(String id) onRetrySend;
   final Future<List<String>> Function()? onPickEditAttachments;
   final VoidCallback onCloseFind;
   final void Function(TranscriptHit) onNavigateFind;
@@ -492,8 +503,9 @@ class SessionChatMessageArea extends StatelessWidget {
                                               worktreeLaunch: worktreeLaunch,
                                               worktreeTaskLaunching:
                                                   taskLaunching,
-                                              blockRegistry:
-                                                  _sessionTranscriptBlocks,
+                                              blockRegistry: _sessionBlocks(
+                                                onRetrySend,
+                                              ),
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,

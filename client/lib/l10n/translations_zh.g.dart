@@ -2954,6 +2954,14 @@ class _AppLocalizations$session$zh extends AppLocalizations$session$en {
 	@override String remoteProvisionPreparingOnHost({required String host}) => '正在准备远程环境（${host}）';
 	@override String remoteProvisionTitle({required String member, required String host}) => '正在准备 ${member}（${host}）';
 	@override String get retryButton => '重试';
+	@override String get sendFailureConnect => '无法启动智能体';
+	@override String get sendFailureDelivery => '无法投递这条消息';
+	@override String get sendFailureFailed => '发送未完成';
+	@override String get sendFailureInterrupted => '应用中断了这次发送';
+	@override String get sendFailureJournalWrite => '无法记录这条消息';
+	@override String get sendFailureRetry => '重试';
+	@override String get sendFailureSessionOpen => '无法打开这个会话';
+	@override String get sendFailureWorktree => '无法创建 worktree';
 	@override String get sortCreatedDesc => '创建时间';
 	@override String get sortManual => '手动排序';
 	@override String get sortRecentlyUpdated => '最近更新';
@@ -6234,6 +6242,14 @@ extension on AppLocalizationsZh {
 			'session.remoteProvisionPreparingOnHost' => ({required String host}) => '正在准备远程环境（${host}）',
 			'session.remoteProvisionTitle' => ({required String member, required String host}) => '正在准备 ${member}（${host}）',
 			'session.retryButton' => '重试',
+			'session.sendFailureConnect' => '无法启动智能体',
+			'session.sendFailureDelivery' => '无法投递这条消息',
+			'session.sendFailureFailed' => '发送未完成',
+			'session.sendFailureInterrupted' => '应用中断了这次发送',
+			'session.sendFailureJournalWrite' => '无法记录这条消息',
+			'session.sendFailureRetry' => '重试',
+			'session.sendFailureSessionOpen' => '无法打开这个会话',
+			'session.sendFailureWorktree' => '无法创建 worktree',
 			'session.sortCreatedDesc' => '创建时间',
 			'session.sortManual' => '手动排序',
 			'session.sortRecentlyUpdated' => '最近更新',
@@ -6599,6 +6615,8 @@ extension on AppLocalizationsZh {
 			'sshProfile.edit' => '编辑',
 			'sshProfile.formAuthChangeBody' => '保存后会清除该目标另一种认证方式已保存的凭据。',
 			'sshProfile.formAuthChangeConfirm' => '切换并保存',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formAuthChangeTitle' => '切换认证方式？',
 			'sshProfile.formAuthPrivateKey' => '私钥',
 			'sshProfile.formAuthType' => '认证方式',
@@ -6607,8 +6625,6 @@ extension on AppLocalizationsZh {
 			'sshProfile.formFieldRequired' => '必填',
 			'sshProfile.formHost' => '主机或别名',
 			'sshProfile.formHostHint' => 'server、deploy@server:2222',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formIdentityFile' => '私钥内容',
 			'sshProfile.formIdentityFileHelper' => '可直接粘贴私钥，或从文件导入。',
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
@@ -7113,6 +7129,8 @@ extension on AppLocalizationsZh {
 			'workspace.sidebarGroupsView' => '分组',
 			'workspace.sidebarProjectTreeView' => '项目树',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.skillsManage' => '管理 Skills',
 			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
 			'workspace.targetTitle' => '工作区所在机器',
@@ -7121,8 +7139,6 @@ extension on AppLocalizationsZh {
 			'workspace.terminalCloseSession' => '关闭终端',
 			'workspace.terminalNewSession' => '新建终端',
 			'workspace.terminalNewSessionMenu' => '新建终端会话菜单',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.terminalNewSshSession' => '新建 SSH 会话…',
 			'workspace.terminalNoWorkingDirectory' => '请先连接会话以打开 Shell 终端',
 			'workspace.terminalRestoring' => '正在恢复终端…',

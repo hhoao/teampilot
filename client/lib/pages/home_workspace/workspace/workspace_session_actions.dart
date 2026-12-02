@@ -569,6 +569,37 @@ Future<bool> submitWorkspaceLandingMessage(
   late AppSession openedSession;
   final port = LandingSendSessionPort(
     createAndOpen: () async {
+      // Retry path: a connect/delivery failure re-runs the whole pipeline, so
+      // create+open runs again. The session document already exists; opening it
+      // again must not create a second session.
+      final existing =
+          chatCubit.tabStore.getOpenTabBySessionId(plannedSessionId)
+              ?.persistedSession ??
+          await _sessionById(
+            chatCubit: chatCubit,
+            repo: repo,
+            sessionId: plannedSessionId,
+            workspaceId: liveWorkspace.workspaceId,
+          );
+      if (existing != null) {
+        openedSession = existing;
+        if (context.mounted) {
+          context.read<WorkbenchCubit>().openSession(
+            liveWorkspace.workspaceId,
+            plannedSessionId,
+          );
+        }
+        await applyLandingPromptTitleBestEffort(
+          chatCubit: chatCubit,
+          sessionId: existing.sessionId,
+          prompt: trimmed,
+        );
+        onSessionOpened?.call(plannedSessionId);
+        return;
+      }
+      if (!context.mounted) {
+        throw StateError('landing context unmounted before session create');
+      }
       final status = await _requestCreateWorkspaceConversation(
         context,
         liveWorkspace,

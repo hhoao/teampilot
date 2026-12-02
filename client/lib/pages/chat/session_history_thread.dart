@@ -1264,6 +1264,24 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     var sendOrder = 10;
     for (final tx in widget.sends.visible) {
       if (_hasLandedSend(base, tx)) continue;
+      if (tx.phase == SendPhase.failed) {
+        overlays.add(
+          TranscriptOverlay(
+            entry: BlockEntry(
+              id: 'send-failure-${tx.id}',
+              kind: kTranscriptSendFailureKind,
+              payload: tx,
+              // The viewport caches a block body by its identity; a retried
+              // row re-fails with a new code and must rebuild the card.
+              identity:
+                  '${tx.phase.name}|${tx.failure?.code.name ?? ''}|${tx.failure?.raw ?? ''}',
+            ),
+            anchor: const TranscriptTailAnchor(),
+            order: sendOrder++,
+          ),
+        );
+        continue;
+      }
       overlays.add(
         TranscriptOverlay(
           entry: MessageEntry(

@@ -52,6 +52,10 @@ import '../../services/chat/conversation/history/history_seat_key.dart';
 import '../../services/session_sync/session_content_invalidation_bus.dart';
 import '../../services/session_sync/session_content_stream_bus.dart';
 import '../../widgets/remote_activity_builder.dart';
+import '../../services/chat/send/send_channels.dart';
+import '../../services/chat/send/send_ports.dart';
+import '../../services/chat/send/send_transaction.dart';
+import '../../services/chat/send/send_transcript_probe.dart';
 import '../../services/chat/session/chat_tab.dart';
 import 'ai_message_strings_from_l10n.dart';
 import '../../services/chat/conversation/history/history_hydration_scope.dart';
@@ -75,6 +79,7 @@ import 'chat_reveal_controller.dart';
 import 'chat_user_message_jump_dialog.dart';
 import 'session_follow_up_compose_submit.dart';
 import 'history_continue_delivery.dart';
+import '../home_workspace/workspace/workspace_session_actions.dart';
 import 'operator_history_send.dart';
 import 'session_history_review_submit.dart';
 import 'subagent_preview_controller.dart';
@@ -181,6 +186,9 @@ class _SessionChatViewState extends State<SessionChatView> {
   Future<_HistoryLoadOutcome>? _historyLoadInFlight;
   AiHistorySeat? _seat;
   CliTaskBoardController? _taskBoardController;
+
+  /// Journal recovery runs once per bound seat, after its first completed load.
+  var _sendRecoveryDone = false;
 
   final _submitLock = HistoryContinueSubmitLock();
   final _mailboxQueued = StreamController<PendingUserMessage>.broadcast();
@@ -581,6 +589,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
     if (seatChanged) {
       _userStoppedTurn.value = false;
+      _sendRecoveryDone = false;
       _acpSnapshotSeatKey = null;
       _lastContentStreamAt = null;
       _locator.cancel();
@@ -667,11 +676,47 @@ class _SessionChatViewState extends State<SessionChatView> {
         )) {
       return;
     }
+    // A journal row is only ambiguous once its transcript is on screen: a
+    // deferred (cold/offstage) seat has not loaded, so it must not be marked
+    // interrupted yet.
+    if (outcome != _HistoryLoadOutcome.deferred) {
+      await _recoverSendsOnce(context.read<ChatCubit>());
+      if (!mounted ||
+          !scope.isCurrent(
+            seat: _seat,
+            sessionId: widget.session.sessionId,
+            memberId: widget.selectedMemberId,
+          )) {
+        return;
+      }
+    }
     // Terminal-less ACP: the cubit owns the app-side message table; the
     // failed-message store is a PTY delivery concern and must not resurrect
     // stale pending bubbles. Deferred seats have not loaded anything yet.
     if (outcome != _HistoryLoadOutcome.pty) return;
     await _hydratePersistedPendingUsers();
+  }
+
+  /// Reconciles journal rows whose send pipeline died with the app.
+  ///
+  /// Runs once per bound seat, after the first load completes so [hasLanded]
+  /// can see the transcript. Any in-flight row becomes a retryable failure;
+  /// accepted rows whose turn already landed are dropped.
+  Future<void> _recoverSendsOnce(ChatCubit chat) async {
+    if (_sendRecoveryDone) return;
+    final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
+    // No pod yet: leave the latch open so a later load (after the pod is
+    // seeded) can still reconcile the journal.
+    if (store == null) return;
+    _sendRecoveryDone = true;
+    await store.restoreWithRecovery(
+      hasLanded: (tx) => sendTransactionLanded(
+        chat,
+        widget.session,
+        widget.selectedMemberId,
+        tx,
+      ),
+    );
   }
 
   String _mailboxSeatKey() => historySeatKey(
@@ -1067,9 +1112,19 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (_userStoppedTurn.value) return;
     _userStoppedTurn.value = true;
     _seat?.flushHeldTip(endAwaiting: true);
-    context.read<ChatCubit>().endOperatorDeliveryInFlight(
-      widget.session.sessionId,
-    );
+    final chat = context.read<ChatCubit>();
+    final sessionId = widget.session.sessionId;
+    // Stop during a send: cancel the send transaction (not just the PTY turn)
+    // and hand the prompt back to the compose field. `endOperatorDeliveryInFlight`
+    // below still owns the PTY turn-stop path.
+    final tx = chat.podFor(sessionId)?.sends.head;
+    if (tx != null) {
+      chat.cancelSend(sessionId, tx.id);
+      if (tx.intent.text.isNotEmpty) {
+        _controller.text = tx.intent.text;
+      }
+    }
+    chat.endOperatorDeliveryInFlight(sessionId);
   }
 
   /// Starting tip without PTY working yet — still offer Stop to cancel wait.
@@ -1713,6 +1768,41 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
+  /// Re-runs a failed send transaction in place.
+  ///
+  /// The cubit prefers the ports recorded at send time; [_historySendPorts] is
+  /// the fallback for a row recovered from the journal after a restart.
+  void _retrySend(String id) {
+    context.read<ChatCubit>().retrySend(
+      widget.session.sessionId,
+      id,
+      ports: _historySendPorts(),
+    );
+  }
+
+  /// Ports for re-sending on an already-open history seat.
+  ///
+  /// The channel reuses [SessionChatView.onSubmit], which already routes ACP vs
+  /// PTY and connects on demand. Only the restart fallback needs this: a row
+  /// recorded in this process's store keeps its original ports.
+  SendPorts _historySendPorts() {
+    final chat = context.read<ChatCubit>();
+    return SendPorts(
+      session: const _RecoveredSendSessionPort(),
+      channel: PtySendChannel(
+        (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
+      ),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) => sendTransactionLanded(
+          chat,
+          widget.session,
+          widget.selectedMemberId,
+          tx,
+        ),
+      ),
+    );
+  }
+
   Future<void> _retryLaunchOrLatestFailed() async {
     await runLaunchErrorCardRetry(
       loadRecords: () => _failedMessageStore.load(
@@ -2105,6 +2195,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                   unawaited(
                                                     _retryFailedMessage(id),
                                                   ),
+                                              onRetrySend: _retrySend,
                                               onPickEditAttachments:
                                                   _pickEditAttachments,
                                               onCloseFind: _closeFind,
@@ -2265,4 +2356,22 @@ List<String> _runningSubagentIds(AiHistorySeat seat, AiHistoryCapability? cap) {
     }
   }
   return out;
+}
+
+/// Session port for a send replayed on an already-open history seat.
+///
+/// The session exists and [SessionChatView.onSubmit] connects on demand, so
+/// both steps are no-ops. Only used as the restart fallback for journal rows
+/// that have no recorded ports.
+class _RecoveredSendSessionPort implements SendSessionPort {
+  const _RecoveredSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
 }

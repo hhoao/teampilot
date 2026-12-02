@@ -883,6 +883,13 @@ class ChatCubit extends Cubit<ChatState>
   /// construct a pipeline themselves.
   final SendPipeline _sendPipeline = SendPipeline();
 
+  /// Ports captured at send time, keyed by transaction id.
+  ///
+  /// A retry reuses the original send's ports (a landing retry keeps its
+  /// idempotent create/open port instead of the history fallback). The entry
+  /// is dropped as soon as the row leaves the store.
+  final Map<String, SendPorts> _sendPorts = <String, SendPorts>{};
+
   /// Records the intent and starts the pipeline without awaiting it, so the
   /// caller can return to its synchronous stack (e.g. staging a tab) with the
   /// transaction already in the pod store.
@@ -894,6 +901,7 @@ class ChatCubit extends Cubit<ChatState>
       throw StateError('SendJournal is not wired for session $id');
     }
     final tx = store.begin(intent);
+    _sendPorts[tx.id] = ports;
     _runSend(pod, store, tx, ports);
     return tx;
   }
@@ -913,6 +921,7 @@ class ChatCubit extends Cubit<ChatState>
     unawaited(
       _sendPipeline.run(tx, store, ports).then((_) {
         final row = store.state.byId(tx.id);
+        if (row == null) _sendPorts.remove(tx.id);
         if (row == null || row.phase != SendPhase.failed) return;
         pod.update((p) {
           p.setPhase(SessionPhase.error);
@@ -927,6 +936,7 @@ class ChatCubit extends Cubit<ChatState>
     final store = pod?.sendStore;
     if (pod != null && store != null) {
       _sendPipeline.cancel(id, store);
+      _sendPorts.remove(id);
     }
     if (pod != null &&
         pod.state.sends.isEmpty &&
@@ -935,17 +945,28 @@ class ChatCubit extends Cubit<ChatState>
     }
   }
 
-  void retrySend(String sessionId, String id, SendPorts ports) {
+  /// Re-arms a failed transaction and re-runs it with its original ports.
+  ///
+  /// [ports] is the restart fallback: a row recovered from the journal has no
+  /// recorded ports, so the caller supplies freshly built ones. A row without
+  /// either cannot be retried.
+  void retrySend(String sessionId, String id, {SendPorts? ports}) {
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
     if (pod == null || store == null) return;
+    final current = store.state.byId(id);
+    if (current == null || current.phase != SendPhase.failed) return;
+    final resolved = _sendPorts[id] ?? ports;
+    if (resolved == null) return;
+    _sendPorts[id] = resolved;
     store.retry(id);
     final tx = store.state.byId(id);
     if (tx == null) return;
-    _runSend(pod, store, tx, ports);
+    _runSend(pod, store, tx, resolved);
   }
 
   void dismissSend(String sessionId, String id) {
+    _sendPorts.remove(id);
     podRuntime(sessionId)?.sendStore?.remove(id);
   }
 
