@@ -688,6 +688,7 @@ void main() {
         team: team,
         member: lead,
         workingDirectory: Directory.systemTemp.path,
+        executable: _ptyTestExecutable,
       );
       leadSession.connect(
         workingDirectory: Directory.systemTemp.path,
@@ -699,6 +700,7 @@ void main() {
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -766,6 +768,7 @@ void main() {
           team: team,
           member: lead,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       devSession.connect(
@@ -774,6 +777,7 @@ void main() {
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 500));

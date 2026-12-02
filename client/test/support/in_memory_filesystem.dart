@@ -116,10 +116,20 @@ class InMemoryFilesystem with PathAddressingFromContext implements Filesystem {
   Future<void> rename(String from, String to) async {
     final fromStat = await stat(from);
     if (!fromStat.exists) return;
+    if (from == to) return;
 
     await ensureDir(pathContext.dirname(to));
 
+    // rename(2) replaces the destination. Atomic writes rely on that: they
+    // stage a temp file and rename it over the target, so a stale entry in
+    // either map must not shadow the new bytes.
     if (fromStat.isDirectory) {
+      final toStat = await stat(to);
+      if (toStat.exists &&
+          !pathContext.isWithin(from, to) &&
+          !pathContext.isWithin(to, from)) {
+        await removeRecursive(to);
+      }
       directories.add(to);
       directories.remove(from);
 
@@ -159,6 +169,10 @@ class InMemoryFilesystem with PathAddressingFromContext implements Filesystem {
       }
       return;
     }
+
+    files.remove(to);
+    byteFiles.remove(to);
+    symlinks.remove(to);
 
     final content = files.remove(from);
     if (content != null) {
