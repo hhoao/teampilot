@@ -43,10 +43,30 @@ void main() {
     expect(result.accepted, isFalse);
   });
 
+  test('PTY submit true is an accepted result', () async {
+    final channel = PtySendChannel((_) async => true);
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isTrue);
+  });
+
   test('mailbox carries the mail id', () async {
     final channel = MailboxSendChannel((_) async => 'mail-9');
     final result = await channel.deliver(_tx());
     expect(result.accepted, isTrue);
     expect(result.mailId, 'mail-9');
+  });
+
+  test('mailbox empty id is a rejected result with no mail id', () async {
+    final channel = MailboxSendChannel((_) async => '');
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.mailId, isNull);
+  });
+
+  test('a throwing callback becomes a rejected result', () async {
+    final channel = AcpSendChannel((_) => throw StateError('boom'));
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.error, isA<StateError>());
   });
 }

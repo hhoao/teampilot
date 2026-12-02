@@ -723,13 +723,14 @@ void main() {
 
   test('sendPrompt during launching is flushed after start', () async {
     final cubit = bootCubit();
-    expect(cubit.sendPrompt('hello'), isTrue);
+    expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
     expect(runtime.prompts, isEmpty);
     expect(cubit.state.messages.single.role, AiRole.user);
     expect(
       (cubit.state.messages.single.parts.single as AiTextPart).text,
       'hello',
     );
+    expect(cubit.state.messages.single.id, 'turn-1');
     await cubit.start(
       executable: 'gemini',
       sessionToolDir: '/tmp/tool',
@@ -739,8 +740,26 @@ void main() {
     expect(runtime.prompts, ['hello']);
     expect(cubit.state.messages, hasLength(1));
     expect(cubit.state.messages.single.role, AiRole.user);
+    expect(cubit.state.messages.single.id, 'turn-1');
     await cubit.close();
   });
+
+  test(
+    'a stale optimistic bubble does not swallow the client turn id',
+    () async {
+      final cubit = bootCubit();
+      // First send leaves a user bubble with the same text as the tip; a
+      // cancel keeps it in the transcript.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      cubit.cancelTurn();
+      // The next send carries a new transaction id. The text-based dedupe must
+      // not drop it behind the stale bubble, or the probe never lands.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-2'), isTrue);
+      expect(cubit.state.messages, hasLength(2));
+      expect(cubit.state.messages.last.id, 'turn-2');
+      await cubit.close();
+    },
+  );
 
   test(
     'sendPrompt keeps the client turn id on the optimistic user message',

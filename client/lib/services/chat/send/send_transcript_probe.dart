@@ -27,9 +27,23 @@ class SendTranscriptProbe implements SendTranscriptPort {
   }) async {
     final started = DateTime.now();
     var diagnosed = false;
+    final interval = pollInterval <= Duration.zero
+        ? const Duration(milliseconds: 1)
+        : pollInterval;
     while (true) {
       if (cancelled()) return false;
-      if (await _hasLanded(tx)) return true;
+      var landed = false;
+      try {
+        landed = await _hasLanded(tx);
+      } on Object catch (error, stackTrace) {
+        // A read failure must not fail an already-accepted send: keep polling.
+        appLogger.w(
+          '[send] transcript probe failed id=${tx.id}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      if (landed) return true;
       if (!diagnosed && DateTime.now().difference(started) >= diagnosticAfter) {
         diagnosed = true;
         appLogger.i(
@@ -37,7 +51,7 @@ class SendTranscriptProbe implements SendTranscriptPort {
           'id=${tx.id}; keeping the bubble',
         );
       }
-      await Future<void>.delayed(pollInterval);
+      await Future<void>.delayed(interval);
     }
   }
 }

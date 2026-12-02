@@ -36,4 +36,17 @@ void main() {
     );
     expect(await probe.awaitLanded(_tx(), cancelled: () => true), isFalse);
   });
+
+  test('a throwing predicate keeps polling instead of failing', () async {
+    var checks = 0;
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async {
+        if (++checks < 2) throw StateError('read failed');
+        return true;
+      },
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
+    expect(checks, 2);
+  });
 }

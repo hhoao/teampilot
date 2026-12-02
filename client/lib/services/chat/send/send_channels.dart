@@ -11,8 +11,13 @@ class AcpSendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.acp;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: _send(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: _send(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class PtySendChannel implements SendChannel {
@@ -24,8 +29,13 @@ class PtySendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.pty;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: await _submit(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: await _submit(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class MailboxSendChannel implements SendChannel {
@@ -38,10 +48,15 @@ class MailboxSendChannel implements SendChannel {
 
   @override
   Future<SendChannelResult> deliver(SendTransaction tx) async {
-    final mailId = await _send(tx);
-    return SendChannelResult(
-      accepted: mailId != null && mailId.isNotEmpty,
-      mailId: mailId,
-    );
+    try {
+      final mailId = await _send(tx);
+      final accepted = mailId != null && mailId.isNotEmpty;
+      return SendChannelResult(
+        accepted: accepted,
+        mailId: accepted ? mailId : null,
+      );
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
   }
 }

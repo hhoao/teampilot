@@ -901,7 +901,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   }
 
   void _showUserMessage(String trimmed, {String? clientTurnId}) {
-    if (_hasMatchingTipUser(trimmed)) return;
+    // An explicit turn id is the transaction's durable dedupe key: skip only
+    // when that exact bubble is already the tip. The text-based dedupe would
+    // drop it behind a stale optimistic bubble with the same text (for
+    // example after cancelTurn), so the transaction id would never reach the
+    // transcript and the probe would wait forever.
+    if (clientTurnId != null) {
+      if (state.messages.isNotEmpty && state.messages.last.id == clientTurnId) {
+        return;
+      }
+    } else if (_hasMatchingTipUser(trimmed)) {
+      return;
+    }
     emit(
       state.copyWith(
         messages: [
