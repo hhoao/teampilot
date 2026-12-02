@@ -692,6 +692,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         );
         return;
       }
+    } on AcpAdapterMissingException catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _endWith(
+        AcpChatErrorKind.launchFailedAdapter,
+        _strings?.launchFailedAdapter ??
+            defaultAcpChatStrings.launchFailedAdapter,
+      );
+      return;
     } on Object catch (error, stackTrace) {
       appLogger.e(
         '[acp-chat] session $sessionId launch failed: $error',

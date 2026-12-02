@@ -39,9 +39,12 @@ List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
   required List<CliPreset> globalPresets,
   required List<RuntimeTarget> selectableTargets,
   MemberAcpSeed? acpSeed,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final byId = {for (final t in selectableTargets) t.id: t};
   final out = <String, RemoteCliRequirement>{};
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
 
   for (final entry in placement.entries) {
     final targetId = entry.key;
@@ -75,7 +78,7 @@ List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
         targetId: target.id,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !executionCapabilities.usesSeparateAcpAdapter(cli)) {
+      if (!memberAcp || !usesSeparateAdapter(cli)) {
         continue;
       }
       final adapter = RemoteCliRequirement(
@@ -144,8 +147,9 @@ RuntimeTarget? sshTargetForProjectFolder({
 
 /// Required remote binaries for a Simple (personal) launch on an SSH folder.
 ///
-/// When [requestedAcp] is true and the CLI needs a separate ACP adapter
-/// (Claude / Codex), a second `kind: adapter` requirement is appended.
+/// When [requestedAcp] is true and the CLI needs a separate ACP adapter, a
+/// second `kind: adapter` requirement is appended. [separateAdapterFor]
+/// overrides the package-only execution-view lookup for host-owned settings.
 List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
@@ -155,6 +159,7 @@ List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   required RuntimeTarget home,
   required bool usesPosixPaths,
   bool requestedAcp = false,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final target = sshTargetForProjectFolder(
     workspace: workspace,
@@ -165,10 +170,12 @@ List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   );
   if (target == null) return const [];
 
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
   final hostLabel = target.label.trim().isNotEmpty ? target.label : target.id;
   return [
     RemoteCliRequirement(target: target, cli: cli, hostLabel: hostLabel),
-    if (requestedAcp && executionCapabilities.usesSeparateAcpAdapter(cli))
+    if (requestedAcp && usesSeparateAdapter(cli))
       RemoteCliRequirement(
         target: target,
         cli: cli,

@@ -38,9 +38,12 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
   required List<CliPreset> globalPresets,
   required RuntimeTarget home,
   MemberAcpSeed? acpSeed,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final out = <LocalBinaryRequirement>[];
   final seen = <String>{};
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
 
   for (final entry in placement.entries) {
     final target = WorkTargetCanonicalizer.resolve(entry.key, home: home);
@@ -66,7 +69,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
         cli: cli,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !executionCapabilities.usesSeparateAcpAdapter(cli)) {
+      if (!memberAcp || !usesSeparateAdapter(cli)) {
         continue;
       }
       final adapterRequirement = LocalBinaryRequirement(
@@ -81,8 +84,9 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
 
 /// Local binaries required by a Simple (personal) launch.
 ///
-/// When [requestedAcp] is true and the CLI needs a separate ACP adapter
-/// (Claude / Codex / OpenCode), a second `kind: adapter` requirement is added.
+/// When [requestedAcp] is true and the CLI needs a separate ACP adapter, a
+/// second `kind: adapter` requirement is added. [separateAdapterFor] overrides
+/// the package-only execution-view lookup for host-owned adapter settings.
 List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
@@ -91,6 +95,7 @@ List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   required bool requestedAcp,
   required RuntimeTarget home,
   required bool usesPosixPaths,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final target = projectFolderTarget(
     workspace: workspace,
@@ -100,9 +105,11 @@ List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   );
   if (target == null || usesSshTransport(target.kind)) return const [];
 
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
   return [
     LocalBinaryRequirement(cli),
-    if (requestedAcp && executionCapabilities.usesSeparateAcpAdapter(cli))
+    if (requestedAcp && usesSeparateAdapter(cli))
       LocalBinaryRequirement(cli, kind: CliBinaryKind.adapter),
   ];
 }

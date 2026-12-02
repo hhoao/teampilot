@@ -2483,6 +2483,28 @@ void main() {
   );
 
   test(
+    'missing ACP adapter → launchFailedAdapter kind + adapter copy',
+    () async {
+      runtime.startError = const AcpAdapterMissingException(
+        'agy_acp_server.par',
+      );
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'agy',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+
+      expect(cubit.state.phase, AcpChatPhase.ended);
+      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedAdapter);
+      final message = cubit.state.messages.single;
+      expect(message.role, AiRole.system);
+      expect((message.parts.single as AiTextPart).text, 'Adapter missing');
+      await cubit.close();
+    },
+  );
+
+  test(
     'authenticate TimeoutException uses generic launch-failed copy',
     () async {
       runtime.startError = TimeoutException(
