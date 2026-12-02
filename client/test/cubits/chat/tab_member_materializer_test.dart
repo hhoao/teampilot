@@ -654,7 +654,7 @@ class _RecordingPromptCubit extends AcpChatRuntimeCubit {
   final prompts = <String>[];
 
   @override
-  bool sendPrompt(String text) {
+  bool sendPrompt(String text, {String? clientTurnId}) {
     prompts.add(text);
     return true;
   }
