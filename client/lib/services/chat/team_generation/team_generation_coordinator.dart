@@ -201,6 +201,8 @@ final class TeamGenerationCoordinator {
         // Surface the builder before kickoff so Chat owns the seat when the
         // pending user bubble is persisted (same order as normal landing send).
         preserveWorkbenchView: false,
+        // The auto-worktree gate enqueues connect after git worktree add.
+        scheduleConnect: beforeRuntime == null,
       );
       try {
         await _sessionPort.applyFirstPromptTitle(

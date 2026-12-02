@@ -2783,6 +2783,18 @@ class ChatCubit extends Cubit<ChatState>
     SessionCreateRequest request,
   ) => _launchService.requestCreateAndOpenSession(request);
 
+  /// Starts the CLI for a create that staged the tab with `scheduleConnect`
+  /// false. No-ops when that create did not defer a connect.
+  Future<void> enqueueDeferredCreateConnect(String sessionId) async {
+    await _launchService.enqueueDeferredCreateConnect(sessionId);
+  }
+
+  /// Drops a deferred create connect so a failed worktree gate never starts
+  /// the CLI.
+  void discardDeferredCreateConnect(String sessionId) {
+    _launchService.discardDeferredCreateConnect(sessionId);
+  }
+
   /// Creates (or reuses) the workspace for [primaryPath], seeds a first session,
   /// reloads workspace data, and returns the workspace id so callers can navigate
   /// straight to the new workspace.

@@ -149,8 +149,14 @@ Future<bool> submitWorkspaceLandingGeneration(
                 capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
               },
       );
-      gateProceed = gate.proceed;
-      return gate.proceed;
+      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+        gate: gate,
+        sessionId: builderSessionId,
+        enqueue: chatCubit.enqueueDeferredCreateConnect,
+        discard: chatCubit.discardDeferredCreateConnect,
+      );
+      gateProceed = released;
+      return released;
     };
   }
 

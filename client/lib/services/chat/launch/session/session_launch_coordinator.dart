@@ -89,6 +89,7 @@ class SessionLaunchCoordinator
   final Uuid _uuid;
   final OpenMemberIntent? _openMemberIntent;
   final LaunchGenerationStore _generations;
+  final Map<String, SessionOpenRequest> _deferredCreateConnect = {};
 
   Workspace? _workspaceById(String workspaceId) =>
       _workspaceIndex().byId(workspaceId);
@@ -219,31 +220,36 @@ class SessionLaunchCoordinator
         timestamp: DateTime.now(),
       ),
     );
-    final status = await open(
-      SessionOpenRequest(
-        session: provisional,
-        workspace: request.workspace,
-        team: request.team,
-        member: request.member,
-        repo: request.repo,
-        emptyDisplayTitleFallback: request.emptyDisplayTitleFallback,
-        preserveWorkbenchView: request.preserveWorkbenchView,
-        persistParams: SessionPersistParams(
-          sessionTeamId: sessionTeamId,
-          purpose: request.purpose,
-          workflowId: workflowId,
-          rosterMembers: request.isPersonal ? const [] : rosterMembers,
-          cli: request.cli,
-          simpleIdentity: request.simpleIdentity,
-          workingDirectory: request.workingDirectory,
-          expertKey: request.expertKey,
-          continueOverrides: request.continueOverrides,
-          acp: request.acp,
-          acpPermission: request.acpPermission,
-        ),
+    final openRequest = SessionOpenRequest(
+      session: provisional,
+      workspace: request.workspace,
+      team: request.team,
+      member: request.member,
+      repo: request.repo,
+      emptyDisplayTitleFallback: request.emptyDisplayTitleFallback,
+      preserveWorkbenchView: request.preserveWorkbenchView,
+      scheduleConnect: request.scheduleConnect,
+      persistParams: SessionPersistParams(
+        sessionTeamId: sessionTeamId,
+        purpose: request.purpose,
+        workflowId: workflowId,
+        rosterMembers: request.isPersonal ? const [] : rosterMembers,
+        cli: request.cli,
+        simpleIdentity: request.simpleIdentity,
+        workingDirectory: request.workingDirectory,
+        expertKey: request.expertKey,
+        continueOverrides: request.continueOverrides,
+        acp: request.acp,
+        acpPermission: request.acpPermission,
       ),
-      reason: LaunchReason.create,
     );
+    if (!request.scheduleConnect) {
+      _deferredCreateConnect[sessionId] = openRequest;
+    }
+    final status = await open(openRequest, reason: LaunchReason.create);
+    if (!request.scheduleConnect && status != SessionOpenStatus.opened) {
+      _deferredCreateConnect.remove(sessionId);
+    }
     if (status == SessionOpenStatus.opened) {
       EventPublisher.instance.dispatchSessionLifecycle(
         SessionLifecycleEvent.sessionStarted(
@@ -254,6 +260,27 @@ class SessionLaunchCoordinator
       );
     }
     return status;
+  }
+
+  /// Enqueues the create connect skipped by [SessionCreateRequest.scheduleConnect]
+  /// false. No-ops when nothing was deferred for [sessionId].
+  Future<SessionOpenStatus> enqueueDeferredCreateConnect(String sessionId) {
+    final deferred = _deferredCreateConnect.remove(sessionId.trim());
+    if (deferred == null) {
+      appLogger.w(
+        '[session-launch] no deferred create connect session=$sessionId',
+      );
+      return Future.value(SessionOpenStatus.opened);
+    }
+    return open(
+      deferred.withScheduleConnect(true),
+      reason: LaunchReason.create,
+    );
+  }
+
+  /// Drops a deferred create connect without starting the CLI.
+  void discardDeferredCreateConnect(String sessionId) {
+    _deferredCreateConnect.remove(sessionId.trim());
   }
 
   @override

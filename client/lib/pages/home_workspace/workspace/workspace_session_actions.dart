@@ -540,6 +540,7 @@ Future<bool> submitWorkspaceLandingMessage(
         .chatSubmitSwitchesToTerminal,
   );
   final plannedSessionId = _uuid.v4();
+  final deferConnect = autoWorktree != null || autoCreateWorktree;
   final status = await _requestCreateWorkspaceConversation(
     context,
     liveWorkspace,
@@ -554,6 +555,7 @@ Future<bool> submitWorkspaceLandingMessage(
     purpose: purpose,
     workflowId: workflowId,
     acp: launch.acp,
+    scheduleConnect: !deferConnect,
   );
   if (status == null) return false;
   if (status != SessionOpenStatus.opened) {
@@ -589,19 +591,28 @@ Future<bool> submitWorkspaceLandingMessage(
   // Opening the session exits new-chat mode and unmounts [WorkspaceChatPane].
   // Delivery must keep going via cubits/repos captured above — not [context.mounted].
 
-  final session = await _sessionById(
+  final lookedUp = await _sessionById(
     chatCubit: chatCubit,
     repo: repo,
     sessionId: plannedSessionId,
     workspaceId: liveWorkspace.workspaceId,
   );
-  if (session == null) {
+  // Disk persist rides the connect job, which waits until the gate proceeds.
+  final staged =
+      lookedUp ??
+      (deferConnect
+          ? chatCubit.tabStore
+                .getOpenTabBySessionId(plannedSessionId)
+                ?.persistedSession
+          : null);
+  if (staged == null) {
     appLogger.w(
       'submitWorkspaceLandingMessage: session missing after open '
       'sessionId=$plannedSessionId workspace=${liveWorkspace.workspaceId}',
     );
     return false;
   }
+  final session = staged;
 
   // Landing inject bypasses FirstUserLineCapture (keyboard path only); rename
   // before connect so the tab title appears while the session is still launching.
@@ -700,7 +711,13 @@ Future<bool> submitWorkspaceLandingMessage(
                 capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
               },
       );
-      if (!gate.proceed) return false;
+      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+        gate: gate,
+        sessionId: session.sessionId,
+        enqueue: chatCubit.enqueueDeferredCreateConnect,
+        discard: chatCubit.discardDeferredCreateConnect,
+      );
+      if (!released) return false;
     }
     late final bool connected;
     late final bool delivered;
@@ -965,6 +982,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   bool acp = false,
   MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
+  bool scheduleConnect = true,
 }) {
   return SessionCreateRequest(
     workspace: workspace,
@@ -985,6 +1003,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
     acp: isPersonal ? acp : false,
     memberAcpSeed: memberAcpSeed,
     acpPermission: acpPermission,
+    scheduleConnect: scheduleConnect,
   );
 }
 
@@ -1003,6 +1022,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool acp = false,
+  bool scheduleConnect = true,
 }) async {
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
@@ -1047,6 +1067,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         acp: acp,
         memberAcpSeed: memberAcpSeed,
         acpPermission: acpPermission,
+        scheduleConnect: scheduleConnect,
       ),
     );
   } on Object catch (error, stackTrace) {

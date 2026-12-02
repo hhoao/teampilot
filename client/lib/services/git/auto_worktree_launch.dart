@@ -61,3 +61,20 @@ Future<AutoWorktreeLaunchResult> runAutoWorktreeBeforeLaunch({
     workingDirectory: plan.worktreePath,
   );
 }
+
+/// Enqueues the create connect that was skipped while [gate] ran.
+///
+/// A gate that does not proceed discards that connect and does not enqueue.
+Future<bool> releaseDeferredConnectAfterAutoWorktreeGate({
+  required AutoWorktreeLaunchResult gate,
+  required String sessionId,
+  required Future<void> Function(String sessionId) enqueue,
+  required void Function(String sessionId) discard,
+}) async {
+  if (!gate.proceed) {
+    discard(sessionId);
+    return false;
+  }
+  await enqueue(sessionId);
+  return true;
+}

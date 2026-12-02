@@ -22,6 +22,9 @@ import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart'
 import 'package:teampilot/services/chat/launch/connect/session_connect_scheduler.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_coordinator.dart';
+import 'package:teampilot/services/git/auto_worktree_launch.dart';
+import 'package:teampilot/services/git/auto_worktree_plan.dart';
+import 'package:teampilot/services/git/git_worktree_service.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_workspace_index.dart';
 import 'package:teampilot/services/chat/launch/session/session_tab_surface_coordinator.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -95,6 +98,95 @@ void main() {
       expect(job.sessionId, 'session-create');
       expect(job.workspace, same(workspace));
       expect(host.podViews['session-create'], SessionWorkbenchView.terminal);
+    });
+
+    const deferredPlan = AutoWorktreePlan(
+      mainRepoPath: '/repo',
+      baseOid: 'abc',
+      branch: 'wt-abcdef',
+      worktreePath: '/tp/worktrees/teampilot/wt-abcdef',
+    );
+
+    test(
+      'planned auto-worktree create connects only after the gate proceeds',
+      () async {
+        final status = await coordinator.createAndOpen(
+          SessionCreateRequest(
+            workspace: workspace,
+            isPersonal: true,
+            fixedSessionId: 'session-deferred-ok',
+            workingDirectory: deferredPlan.worktreePath,
+            scheduleConnect: false,
+          ),
+        );
+        expect(status, SessionOpenStatus.opened);
+        expect(scheduler.jobs, isEmpty);
+
+        final gate = await runAutoWorktreeBeforeLaunch(
+          enabled: true,
+          plan: deferredPlan,
+          fallbackDirectory: '/workspace',
+          add: (_) async => const WorktreeAddLog(ok: true, log: 'ok'),
+          onStatus: (_, _) {},
+          cancelled: () => false,
+        );
+        expect(scheduler.jobs, isEmpty);
+
+        final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+          gate: gate,
+          sessionId: 'session-deferred-ok',
+          enqueue: (sessionId) async {
+            await coordinator.enqueueDeferredCreateConnect(sessionId);
+          },
+          discard: coordinator.discardDeferredCreateConnect,
+        );
+        expect(released, isTrue);
+        expect(scheduler.jobs, hasLength(1));
+        final job = scheduler.jobs.single;
+        expect(job.connectShell, isTrue);
+        expect(job.reason, LaunchReason.create);
+        expect(job.request.scheduleConnect, isTrue);
+        expect(job.request.persistParams, isNotNull);
+        expect(
+          job.request.persistParams!.workingDirectory,
+          deferredPlan.worktreePath,
+        );
+      },
+    );
+
+    test('a failed auto-worktree gate does not enqueue connect', () async {
+      final status = await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: true,
+          fixedSessionId: 'session-deferred-fail',
+          workingDirectory: deferredPlan.worktreePath,
+          scheduleConnect: false,
+        ),
+      );
+      expect(status, SessionOpenStatus.opened);
+      expect(scheduler.jobs, isEmpty);
+
+      final gate = await runAutoWorktreeBeforeLaunch(
+        enabled: true,
+        plan: deferredPlan,
+        fallbackDirectory: '/workspace',
+        add: (_) async => const WorktreeAddLog(ok: false, log: 'fatal'),
+        onStatus: (_, _) {},
+        cancelled: () => false,
+      );
+      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+        gate: gate,
+        sessionId: 'session-deferred-fail',
+        enqueue: (sessionId) async {
+          await coordinator.enqueueDeferredCreateConnect(sessionId);
+        },
+        discard: coordinator.discardDeferredCreateConnect,
+      );
+      expect(released, isFalse);
+      expect(scheduler.jobs, isEmpty);
+      await coordinator.enqueueDeferredCreateConnect('session-deferred-fail');
+      expect(scheduler.jobs, isEmpty);
     });
 
     test('create persists the runtime-expanded roster for replicas', () async {

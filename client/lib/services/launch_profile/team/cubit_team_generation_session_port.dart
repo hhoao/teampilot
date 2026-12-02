@@ -40,6 +40,7 @@ final class CubitTeamGenerationSessionPort
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = false,
+    bool scheduleConnect = true,
   }) async {
     final status = await _openSession(
       workspace: workspace,
@@ -52,6 +53,7 @@ final class CubitTeamGenerationSessionPort
       expertKey: expertKey,
       emptyDisplayTitleFallback: emptyDisplayTitleFallback,
       preserveWorkbenchView: preserveWorkbenchView,
+      scheduleConnect: scheduleConnect,
     );
     return SessionPortOpenResult(
       status: status.name,
@@ -123,6 +125,7 @@ final class CubitTeamGenerationSessionPort
     String emptyDisplayTitleFallback = '',
     String initialDisplayTitle = '',
     required bool preserveWorkbenchView,
+    bool scheduleConnect = true,
   }) {
     return _chatCubit.requestCreateAndOpenSession(
       SessionCreateRequest(
@@ -141,6 +144,7 @@ final class CubitTeamGenerationSessionPort
         purpose: purpose,
         workflowId: workflowId,
         preserveWorkbenchView: preserveWorkbenchView,
+        scheduleConnect: scheduleConnect,
       ),
     );
   }
