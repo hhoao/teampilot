@@ -83,6 +83,7 @@ import '../services/chat/send/send_journal.dart';
 import '../services/chat/send/send_pipeline.dart';
 import '../services/chat/send/send_ports.dart';
 import '../services/chat/send/send_transaction.dart';
+import '../services/chat/send/send_transaction_store.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -892,8 +893,23 @@ class ChatCubit extends Cubit<ChatState>
     if (store == null) {
       throw StateError('SendJournal is not wired for session $id');
     }
-    pod.update((p) => p.setPhase(SessionPhase.provisioning));
     final tx = store.begin(intent);
+    _runSend(pod, store, tx, ports);
+    return tx;
+  }
+
+  /// Marks the pod as launching, runs the pipeline, and reflects a failed
+  /// outcome on the pod once the pipeline settles.
+  void _runSend(
+    SessionPod pod,
+    SendTransactionStore store,
+    SendTransaction tx,
+    SendPorts ports,
+  ) {
+    pod.update((p) {
+      p.setPhase(SessionPhase.provisioning);
+      p.setLaunchError(null);
+    });
     unawaited(
       _sendPipeline.run(tx, store, ports).then((_) {
         final row = store.state.byId(tx.id);
@@ -904,7 +920,6 @@ class ChatCubit extends Cubit<ChatState>
         });
       }),
     );
-    return tx;
   }
 
   void cancelSend(String sessionId, String id) {
@@ -923,11 +938,11 @@ class ChatCubit extends Cubit<ChatState>
   void retrySend(String sessionId, String id, SendPorts ports) {
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
-    if (store == null) return;
+    if (pod == null || store == null) return;
     store.retry(id);
     final tx = store.state.byId(id);
     if (tx == null) return;
-    unawaited(_sendPipeline.run(tx, store, ports));
+    _runSend(pod, store, tx, ports);
   }
 
   void dismissSend(String sessionId, String id) {

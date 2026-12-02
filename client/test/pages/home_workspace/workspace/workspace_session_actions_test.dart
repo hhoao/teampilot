@@ -21,7 +21,6 @@ import 'package:teampilot/cubits/workbench/workbench_tab.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';

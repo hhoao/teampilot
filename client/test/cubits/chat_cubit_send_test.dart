@@ -61,6 +61,36 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(cubit.podFor('s1')!.phase, SessionPhase.error);
   });
+
+  test('retry re-enters provisioning', () async {
+    final tx = cubit.beginSend(
+      const SendIntent(
+        workspaceId: 'ws',
+        sessionId: 's1',
+        memberId: 'team-lead',
+        text: 'hello',
+        origin: SendOrigin.landing,
+      ),
+      SendPorts(
+        session: _FailSession(),
+        channel: _NoopChannel(),
+        transcript: _NoopTranscript(),
+      ),
+    );
+    expect(await cubit.awaitSendSettled('s1', tx.id), SendPhase.failed);
+
+    cubit.retrySend(
+      's1',
+      tx.id,
+      SendPorts(
+        session: _NoopSession(),
+        channel: _NoopChannel(),
+        transcript: _NoopTranscript(),
+      ),
+    );
+
+    expect(cubit.podFor('s1')!.phase, SessionPhase.provisioning);
+  });
 }
 
 class _FailSession implements SendSessionPort {
