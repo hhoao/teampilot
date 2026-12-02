@@ -91,4 +91,23 @@ class SessionOpenRequest {
       firstPrompt: firstPrompt,
     );
   }
+
+  SessionOpenRequest withScheduleConnect(bool value) {
+    return SessionOpenRequest(
+      session: session,
+      workspace: workspace,
+      team: team,
+      member: member,
+      repo: repo,
+      emptyDisplayTitleFallback: emptyDisplayTitleFallback,
+      connectImmediately: connectImmediately,
+      scheduleConnect: value,
+      waitForCompletion: waitForCompletion,
+      preserveWorkbenchView: preserveWorkbenchView,
+      persistParams: persistParams,
+      preview: preview,
+      shellAcquisition: shellAcquisition,
+      firstPrompt: firstPrompt,
+    );
+  }
 }

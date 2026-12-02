@@ -137,6 +137,7 @@ Future<LandingLaunchContext> resolveLandingDraft({
   return LandingLaunchContext(
     isPersonal: prefs.isPersonal,
     generateLaunch: prefs.generateLaunch,
+    autoCreateWorktree: prefs.autoCreateWorktree,
     presetId: prefs.presetId,
     teamId: prefs.teamId,
     projectFolderPath: prefs.projectFolderPath,
@@ -160,6 +161,7 @@ Future<void> persistLandingDraft(
     LandingPrefs(
       isPersonal: draft.isPersonal,
       generateLaunch: draft.generateLaunch,
+      autoCreateWorktree: draft.autoCreateWorktree,
       presetId: draft.presetId,
       teamId: draft.teamId,
       projectFolderPath: draft.projectFolderPath,

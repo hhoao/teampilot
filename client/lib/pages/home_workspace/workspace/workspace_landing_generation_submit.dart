@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 
 import '../../../cubits/ai_feature_settings_cubit.dart';
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
+import '../../../cubits/worktree_cubit.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../cubits/workbench/workbench_cubit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/ai_feature_setting.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/workspace.dart';
+import '../../../models/worktree_launch_status.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/team_generation/team_generation_coordinator.dart';
+import '../../../services/git/auto_worktree_launch.dart';
+import '../../../services/git/auto_worktree_plan.dart';
+import '../../../services/git/git_worktree_service.dart';
+import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/logging/logger.dart';
 
 /// Generation-mode landing submit: preflight → create job → open the visible
@@ -27,6 +34,10 @@ Future<bool> submitWorkspaceLandingGeneration(
   required LandingLaunchContext launch,
   required String message,
   String? workingDirectory,
+  AutoWorktreePlan? autoWorktree,
+  bool autoCreateWorktree = false,
+  @visibleForTesting
+  Future<WorktreeAddLog> Function(AutoWorktreePlan plan)? worktreeAdd,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -64,6 +75,101 @@ Future<bool> submitWorkspaceLandingGeneration(
           globalPresets: presets,
         )
       : null;
+
+  String? paintedSessionId;
+  ChatCubit? paintedChat;
+  Future<bool> Function(String builderSessionId)? beforeRuntime;
+  var gateProceed = true;
+  if (autoWorktree != null || autoCreateWorktree) {
+    final chatCubit = context.read<ChatCubit>();
+    paintedChat = chatCubit;
+    WorktreeCubit? worktreeCubit;
+    try {
+      worktreeCubit = context.read<WorktreeCubit>();
+    } on ProviderNotFoundException {
+      worktreeCubit = null;
+    }
+    final tools = WorkspaceToolsScope.maybeOf(context)?.tools;
+    final git = tools == null
+        ? null
+        : GitWorktreeService.forContext(tools.context);
+    final l10n = context.l10n;
+    final capturedWorktree = worktreeCubit;
+    final capturedPlan = autoWorktree;
+    beforeRuntime = (builderSessionId) async {
+      paintedSessionId = builderSessionId;
+      chatCubit.beginPendingLandingPrompt(
+        sessionId: builderSessionId,
+        text: trimmed,
+      );
+      return chatCubit.withCancellableOperatorDelivery(builderSessionId, (
+        cancelled,
+      ) async {
+        final gate = await runAutoWorktreeBeforeLaunch(
+          enabled: true,
+          plan: autoWorktree,
+          fallbackDirectory: workingDirectory,
+          add:
+              worktreeAdd ??
+              (plan) {
+                final service = git;
+                if (service == null) {
+                  return Future.value(
+                    const WorktreeAddLog(
+                      ok: false,
+                      log: 'git executable not found on PATH',
+                    ),
+                  );
+                }
+                return service.addLogged(
+                  plan.mainRepoPath,
+                  plan.worktreePath,
+                  branch: plan.branch,
+                  baseRef: plan.baseOid,
+                );
+              },
+          onStatus: (phase, log) {
+            switch (phase) {
+              case WorktreeLaunchPhase.creating:
+                chatCubit.beginWorktreeLaunch(builderSessionId);
+              case WorktreeLaunchPhase.created:
+                chatCubit.completeWorktreeLaunch(builderSessionId, log: log);
+              case WorktreeLaunchPhase.failed:
+                chatCubit.failWorktreeLaunch(
+                  builderSessionId,
+                  log: log.isEmpty
+                      ? l10n.worktree.createFailed(
+                          error: 'missing main worktree HEAD',
+                        )
+                      : log,
+                );
+            }
+          },
+          cancelled: cancelled,
+          onCreated: capturedWorktree == null || capturedPlan == null
+              ? null
+              : () async {
+                  await capturedWorktree.load(
+                    capturedPlan.mainRepoPath,
+                    force: true,
+                  );
+                  capturedWorktree.setCurrentWorktree(
+                    capturedPlan.worktreePath,
+                  );
+                },
+        );
+        final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+          gate: gate,
+          sessionId: builderSessionId,
+          enqueue: chatCubit.enqueueDeferredCreateConnect,
+          discard: chatCubit.discardDeferredCreateConnect,
+        );
+        gateProceed = released;
+        return released;
+      });
+    };
+  }
+
   final preflight = await coordinator.preflight(
     workspace: workspace,
     originalPrompt: trimmed,
@@ -92,12 +198,15 @@ Future<bool> submitWorkspaceLandingGeneration(
       generatorIdentity: generatorIdentity,
       projectFolderPath: launch.projectFolderPath ?? workspace.firstFolderPath,
       workingDirectoryPath:
+          autoWorktree?.worktreePath ??
           workingDirectory ??
           launch.workingDirectoryPath ??
           workspace.firstFolderPath,
       folderIds: [for (final f in workspace.folders) f.path],
       targetIds: [for (final f in workspace.folders) f.targetId],
+      beforeRuntime: beforeRuntime,
     );
+    if (!gateProceed) return false;
     if (context.mounted) {
       context.read<WorkbenchCubit>().openSession(
         workspace.workspaceId,
@@ -122,6 +231,14 @@ Future<bool> submitWorkspaceLandingGeneration(
       stackTrace: stackTrace,
     );
     return false;
+  } finally {
+    final sessionId = paintedSessionId;
+    final chat = paintedChat;
+    // The gate never persisted a replacement prompt. Keep the bubble so a
+    // stopped or failed add does not drop the only copy of the text.
+    if (gateProceed && sessionId != null && chat != null) {
+      chat.clearPendingLandingPrompt(sessionId);
+    }
   }
 }
 

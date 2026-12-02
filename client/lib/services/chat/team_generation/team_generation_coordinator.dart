@@ -159,6 +159,7 @@ final class TeamGenerationCoordinator {
     required List<String> folderIds,
     required List<String> targetIds,
     String workspaceRevision = '',
+    Future<bool> Function(String builderSessionId)? beforeRuntime,
   }) async {
     final workflowId = _uuidFactory();
     final builderSessionId = teamGenerationSessionUuid(workflowId, 'builder');
@@ -200,6 +201,8 @@ final class TeamGenerationCoordinator {
         // Surface the builder before kickoff so Chat owns the seat when the
         // pending user bubble is persisted (same order as normal landing send).
         preserveWorkbenchView: false,
+        // The auto-worktree gate enqueues connect after git worktree add.
+        scheduleConnect: beforeRuntime == null,
       );
       try {
         await _sessionPort.applyFirstPromptTitle(
@@ -214,6 +217,19 @@ final class TeamGenerationCoordinator {
         );
       }
       await _sessionPort.select(builderSessionId);
+      if (beforeRuntime != null) {
+        final proceed = await beforeRuntime(builderSessionId);
+        if (!proceed) {
+          // Phase `created` is still active, so recovery would reopen the
+          // builder and connect. Cancel without throwing: a throw is the
+          // generate-error toast, and this return is a normal gate stop.
+          await _jobStore.beginCancel(workspace.workspaceId, workflowId);
+          return TeamGenerationStartResult(
+            workflowId: workflowId,
+            builderSessionId: builderSessionId,
+          );
+        }
+      }
       await _sessionPort.waitForInputReady(
         builderSessionId,
         builderSessionId,

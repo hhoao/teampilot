@@ -17,6 +17,7 @@ import '../../cubits/seat_lease_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
+import '../../models/worktree_launch_status.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -42,6 +43,7 @@ import 'session_chat_markdown_link_scope.dart';
 import 'session_history_live_chrome.dart';
 import 'session_seat_working.dart';
 import 'session_history_review_messages.dart';
+import 'worktree_launch_rows.dart';
 import 'session_history_rewind_host.dart';
 import 'subagent_preview_controller.dart';
 
@@ -338,6 +340,16 @@ class SessionChatMessageArea extends StatelessWidget {
                                                   .pendingLandingPrompts[sid] ??
                                               '',
                                         );
+                                    final worktreeLaunch =
+                                        seatSelect<
+                                          ChatCubit,
+                                          WorktreeLaunchStatus?
+                                        >(
+                                          context,
+                                          (c) => c.state.worktreeLaunches[sid],
+                                        );
+                                    // Already computed from pod phase isLaunching.
+                                    final taskLaunching = sessionConnecting;
                                     // Live remote-provision status for this
                                     // seat. Read independently of
                                     // chat_workbench.dart:429 — both Chat body
@@ -469,6 +481,14 @@ class SessionChatMessageArea extends StatelessWidget {
                                                   sessionConnecting ||
                                                   activity.isDelivering,
                                               pendingUserText: pendingUserText,
+                                              worktreeLaunch:
+                                                  worktreeLaunch == null
+                                                  ? null
+                                                  : WorktreeLaunchRows(
+                                                      status: worktreeLaunch,
+                                                      taskLaunching:
+                                                          taskLaunching,
+                                                    ),
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,

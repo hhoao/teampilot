@@ -29,6 +29,7 @@ class SessionCreateRequest {
     this.acp = false,
     this.memberAcpSeed = alwaysAcpMemberSeed,
     this.acpPermission = LaunchSecurityPolicy.fullAccess,
+    this.scheduleConnect = true,
   });
 
   final Workspace workspace;
@@ -80,4 +81,8 @@ class SessionCreateRequest {
 
   /// ACP compose permission seed for personal sessions and mixed ACP seats.
   final LaunchSecurityPolicy acpPermission;
+
+  /// When false, stage the tab and skip the connect job. The caller enqueues
+  /// that same create connect later. Ordinary creates leave this true.
+  final bool scheduleConnect;
 }

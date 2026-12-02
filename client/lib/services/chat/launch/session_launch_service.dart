@@ -264,6 +264,13 @@ class SessionLaunchService
     SessionCreateRequest request,
   ) => _coordinator.createAndOpen(request);
 
+  Future<SessionOpenStatus> enqueueDeferredCreateConnect(String sessionId) =>
+      _coordinator.enqueueDeferredCreateConnect(sessionId);
+
+  void discardDeferredCreateConnect(String sessionId) {
+    _coordinator.discardDeferredCreateConnect(sessionId);
+  }
+
   Future<AppSession> _persistSessionIfNeeded({
     required SessionOpenRequest request,
     required AppSession session,

@@ -3815,6 +3815,10 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get chatLandingSelectProject => '选择项目 >';
 	@override String get chatLandingSelectWorkspace => '选择工作空间 >';
 	@override String get chatLandingSelectWorktree => '选择 worktree >';
+	@override String get chatLandingAutoCreateWorktree => '自动创建工作树';
+	@override String get chatLandingCreatingWorktree => '正在创建 worktree';
+	@override String get chatLandingStartingTask => '正在启动任务';
+	@override String get chatLandingWorktreeCreated => '已创建 worktree';
 	@override String get chatLandingSkills => '技能';
 	@override String get chatLandingTeamLaunchBlocked => '请先在团队设置中配置团队与成员的模型预设，再发送消息。';
 	@override String get chatLandingUsePreset => '使用预设';
@@ -6962,6 +6966,10 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectProject' => '选择项目 >',
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
+			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
+			'workspace.chatLandingStartingTask' => '正在启动任务',
+			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',
 			'workspace.chatLandingSkills' => '技能',
 			'workspace.chatLandingTeamLaunchBlocked' => '请先在团队设置中配置团队与成员的模型预设，再发送消息。',
 			'workspace.chatLandingUsePreset' => '使用预设',
@@ -7101,12 +7109,12 @@ extension on AppLocalizationsZh {
 			'workspace.terminalNewSessionMenu' => '新建终端会话菜单',
 			'workspace.terminalNewSshSession' => '新建 SSH 会话…',
 			'workspace.terminalNoWorkingDirectory' => '请先连接会话以打开 Shell 终端',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.terminalRestoring' => '正在恢复终端…',
 			'workspace.terminalSettings' => '设置',
 			'workspace.terminalSshConnectFailed' => 'SSH 配置未找到或连接失败',
 			'workspace.terminalThemeAdaptive' => '跟随主题',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.terminalThemeClassicDark' => '经典暗色',
 			'workspace.terminalThemeHighContrast' => '高对比',
 			'workspace.toolsResolveFailed' => '无法打开工作区工具',

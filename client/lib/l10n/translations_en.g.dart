@@ -9678,6 +9678,18 @@ class AppLocalizations$workspace$en {
 	/// en: 'Select worktree >'
 	String get chatLandingSelectWorktree => 'Select worktree >';
 
+	/// en: 'Auto-create worktree'
+	String get chatLandingAutoCreateWorktree => 'Auto-create worktree';
+
+	/// en: 'Creating worktree'
+	String get chatLandingCreatingWorktree => 'Creating worktree';
+
+	/// en: 'Starting task'
+	String get chatLandingStartingTask => 'Starting task';
+
+	/// en: 'Worktree created'
+	String get chatLandingWorktreeCreated => 'Worktree created';
+
 	/// en: 'Skills'
 	String get chatLandingSkills => 'Skills';
 
@@ -13184,6 +13196,10 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectProject' => 'Select project >',
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
+			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
+			'workspace.chatLandingStartingTask' => 'Starting task',
+			'workspace.chatLandingWorktreeCreated' => 'Worktree created',
 			'workspace.chatLandingSkills' => 'Skills',
 			'workspace.chatLandingTeamLaunchBlocked' => 'Configure team and member model presets in Team Settings before sending.',
 			'workspace.chatLandingUsePreset' => 'Use preset',
@@ -13323,12 +13339,12 @@ extension on AppLocalizations {
 			'workspace.terminalNewSessionMenu' => 'New terminal session menu',
 			'workspace.terminalNewSshSession' => 'New SSH Session…',
 			'workspace.terminalNoWorkingDirectory' => 'Connect a session to open the shell terminal',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.terminalRestoring' => 'Restoring terminal…',
 			'workspace.terminalSettings' => 'Settings',
 			'workspace.terminalSshConnectFailed' => 'SSH profile not found or connection failed',
 			'workspace.terminalThemeAdaptive' => 'Match app theme',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.terminalThemeClassicDark' => 'Classic dark',
 			'workspace.terminalThemeHighContrast' => 'High contrast',
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
