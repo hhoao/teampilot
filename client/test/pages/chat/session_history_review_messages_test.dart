@@ -472,4 +472,26 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Starting task')).dy),
     );
   });
+
+  testWidgets('starting task replaces the generic running footer', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        pendingUserText: 'hello',
+        liveChrome: SessionHistoryLiveChrome.running,
+        worktreeLaunch: const WorktreeLaunchStatus(
+          phase: WorktreeLaunchPhase.created,
+        ),
+        worktreeTaskLaunching: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Starting task'), findsOneWidget);
+    expect(find.text('Running…'), findsNothing);
+  });
 }
