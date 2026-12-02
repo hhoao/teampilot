@@ -1781,6 +1781,8 @@ Change `bool sendPrompt(String text)` to `bool sendPrompt(String text, {String? 
 
 The queued prompt record becomes `({String text, int serial, String? clientTurnId})`. `_showUserMessage(trimmed, clientTurnId: clientTurnId)` passes `id: clientTurnId` to `_userMessage`; when null, keep the current generated id.
 
+`_showUserMessage` must not drop the explicit id through its tip-text dedupe: when `clientTurnId != null`, skip only if the tip's `id` already equals it; use the text-based `_hasMatchingTipUser` only when no id is supplied. Otherwise a stale optimistic bubble with the same text (for example after `cancelTurn`) makes the transaction's id never appear in the transcript, and `SendTranscriptProbe` waits forever.
+
 Add a unit test in `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` (reuse its existing ready-runtime helper):
 
 ```dart
@@ -1790,6 +1792,8 @@ test('sendPrompt keeps the client turn id on the optimistic user message', () {
   expect(runtime.state.messages.last.id, 'turn-1');
 });
 ```
+
+Also extend the existing "sendPrompt during launching is flushed after start" test to pass `clientTurnId` and assert the flushed bubble keeps that id.
 
 If the existing test harness cannot build a ready runtime, instead assert through a pure helper: extract `AiMessage acpUserMessage(String text, {String? id})` in the same file and test that it uses `id` when provided.
 
@@ -1845,11 +1849,31 @@ void main() {
     expect(result.accepted, isFalse);
   });
 
+  test('PTY submit true is an accepted result', () async {
+    final channel = PtySendChannel((_) async => true);
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isTrue);
+  });
+
   test('mailbox carries the mail id', () async {
     final channel = MailboxSendChannel((_) async => 'mail-9');
     final result = await channel.deliver(_tx());
     expect(result.accepted, isTrue);
     expect(result.mailId, 'mail-9');
+  });
+
+  test('mailbox empty id is a rejected result with no mail id', () async {
+    final channel = MailboxSendChannel((_) async => '');
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.mailId, isNull);
+  });
+
+  test('a throwing callback becomes a rejected result', () async {
+    final channel = AcpSendChannel((_) => throw StateError('boom'));
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.error, isA<StateError>());
   });
 }
 ```
@@ -1863,6 +1887,7 @@ Expected: compilation failure, `AcpSendChannel` not found.
 - [ ] **Step 4: Write `send_channels.dart`**
 
 ```dart
+import 'send_intent.dart';
 import 'send_ports.dart';
 import 'send_transaction.dart';
 
@@ -1875,8 +1900,13 @@ class AcpSendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.acp;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: _send(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: _send(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class PtySendChannel implements SendChannel {
@@ -1888,8 +1918,13 @@ class PtySendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.pty;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: await _submit(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: await _submit(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class MailboxSendChannel implements SendChannel {
@@ -1902,11 +1937,16 @@ class MailboxSendChannel implements SendChannel {
 
   @override
   Future<SendChannelResult> deliver(SendTransaction tx) async {
-    final mailId = await _send(tx);
-    return SendChannelResult(
-      accepted: mailId != null && mailId.isNotEmpty,
-      mailId: mailId,
-    );
+    try {
+      final mailId = await _send(tx);
+      final accepted = mailId != null && mailId.isNotEmpty;
+      return SendChannelResult(
+        accepted: accepted,
+        mailId: accepted ? mailId : null,
+      );
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
   }
 }
 ```
@@ -1943,9 +1983,23 @@ class SendTranscriptProbe implements SendTranscriptPort {
   }) async {
     final started = DateTime.now();
     var diagnosed = false;
+    final interval = pollInterval <= Duration.zero
+        ? const Duration(milliseconds: 1)
+        : pollInterval;
     while (true) {
       if (cancelled()) return false;
-      if (await _hasLanded(tx)) return true;
+      var landed = false;
+      try {
+        landed = await _hasLanded(tx);
+      } on Object catch (error, stackTrace) {
+        // A read failure must not fail an already-accepted send: keep polling.
+        appLogger.w(
+          '[send] transcript probe failed id=${tx.id}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      if (landed) return true;
       if (!diagnosed &&
           DateTime.now().difference(started) >= diagnosticAfter) {
         diagnosed = true;
@@ -1954,7 +2008,7 @@ class SendTranscriptProbe implements SendTranscriptPort {
           'id=${tx.id}; keeping the bubble',
         );
       }
-      await Future<void>.delayed(pollInterval);
+      await Future<void>.delayed(interval);
     }
   }
 }
@@ -2002,6 +2056,19 @@ void main() {
       pollInterval: Duration.zero,
     );
     expect(await probe.awaitLanded(_tx(), cancelled: () => true), isFalse);
+  });
+
+  test('a throwing predicate keeps polling instead of failing', () async {
+    var checks = 0;
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async {
+        if (++checks < 2) throw StateError('read failed');
+        return true;
+      },
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
+    expect(checks, 2);
   });
 }
 ```
