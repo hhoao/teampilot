@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
+import 'package:teampilot/models/worktree_launch_status.dart';
 
 import '../support/post_frame_test_harness.dart';
 
@@ -40,5 +41,29 @@ void main() {
     final before = cubit.state;
     cubit.clearPendingLandingPrompt('missing');
     expect(identical(cubit.state, before), isTrue);
+  });
+
+  test('worktree launch status survives clearing the pending prompt', () {
+    cubit.beginWorktreeLaunch('s1');
+    expect(
+      cubit.state.worktreeLaunches['s1']?.phase,
+      WorktreeLaunchPhase.creating,
+    );
+    cubit.beginPendingLandingPrompt(sessionId: 's1', text: 'hello');
+    cubit.completeWorktreeLaunch('s1', log: 'HEAD is now at abc');
+    cubit.clearPendingLandingPrompt('s1');
+    expect(cubit.state.pendingLandingPrompts, isEmpty);
+    expect(
+      cubit.state.worktreeLaunches['s1']?.phase,
+      WorktreeLaunchPhase.created,
+    );
+    expect(cubit.state.worktreeLaunches['s1']?.log, 'HEAD is now at abc');
+
+    cubit.failWorktreeLaunch('s1', log: 'fatal');
+    expect(
+      cubit.state.worktreeLaunches['s1']?.phase,
+      WorktreeLaunchPhase.failed,
+    );
+    expect(cubit.state.worktreeLaunches['s1']?.log, 'fatal');
   });
 }
