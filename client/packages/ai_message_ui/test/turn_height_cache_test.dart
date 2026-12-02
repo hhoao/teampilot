@@ -6,8 +6,8 @@ void main() {
   test('estimate used until measured', () {
     final cache = TurnHeightCache(estimate: 200);
     final turns = [
-      const ThreadTurn(id: 'a', messageIds: ['a']),
-      const ThreadTurn(id: 'b', messageIds: ['b']),
+      const ThreadTurn(id: 'a', entryIds: ['a']),
+      const ThreadTurn(id: 'b', entryIds: ['b']),
     ];
     expect(cache.heightOf('a'), 200);
     cache.setMeasured('a', 120);
@@ -19,7 +19,7 @@ void main() {
     final cache = TurnHeightCache(estimate: 100);
     final turns = List.generate(
       10,
-      (i) => ThreadTurn(id: 't$i', messageIds: ['t$i']),
+      (i) => ThreadTurn(id: 't$i', entryIds: ['t$i']),
     );
     final range = cache.visibleRange(
       turns: turns,
@@ -39,7 +39,7 @@ void main() {
     }
     final turns = List.generate(
       10,
-      (i) => ThreadTurn(id: 't$i', messageIds: ['t$i']),
+      (i) => ThreadTurn(id: 't$i', entryIds: ['t$i']),
     );
     final range = cache.visibleRange(
       turns: turns,
@@ -64,7 +64,7 @@ void main() {
     final cache = TurnHeightCache(estimate: 100);
     final turns = List.generate(
       20,
-      (i) => ThreadTurn(id: 't$i', messageIds: ['t$i']),
+      (i) => ThreadTurn(id: 't$i', entryIds: ['t$i']),
     );
     final wide = cache.visibleRange(
       turns: turns,
@@ -93,7 +93,7 @@ void main() {
     final cache = TurnHeightCache(estimate: 100);
     final turns = List.generate(
       12,
-      (i) => ThreadTurn(id: 't$i', messageIds: ['t$i']),
+      (i) => ThreadTurn(id: 't$i', entryIds: ['t$i']),
     );
     for (var i = 0; i < 4; i++) {
       cache.setMeasured('t$i', 100);

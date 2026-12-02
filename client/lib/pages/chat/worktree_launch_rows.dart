@@ -4,19 +4,16 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/worktree_launch_status.dart';
 
-/// Create row, and the starting row while a created worktree is still launching.
+/// The worktree process step: one phase row that evolves
+/// creating → created/failed in place, expandable to its git log.
 ///
-/// The create row is collapsed until tapped. Failure keeps the creating title
-/// and never shows the starting row, even when [taskLaunching] is true.
+/// Rendered as a transcript `BlockEntry` (see `kTranscriptWorktreeStepKind`),
+/// so it lives above the conversation and never needs top/bottom placement
+/// special cases.
 class WorktreeLaunchRows extends StatefulWidget {
-  const WorktreeLaunchRows({
-    required this.status,
-    required this.taskLaunching,
-    super.key,
-  });
+  const WorktreeLaunchRows({required this.status, super.key});
 
   final WorktreeLaunchStatus status;
-  final bool taskLaunching;
 
   @override
   State<WorktreeLaunchRows> createState() => _WorktreeLaunchRowsState();
@@ -32,8 +29,6 @@ class _WorktreeLaunchRowsState extends State<WorktreeLaunchRows> {
     final title = phase == WorktreeLaunchPhase.created
         ? workspace.chatLandingWorktreeCreated
         : workspace.chatLandingCreatingWorktree;
-    final showStarting =
-        phase == WorktreeLaunchPhase.created && widget.taskLaunching;
     final log = widget.status.log;
 
     return Column(
@@ -57,13 +52,22 @@ class _WorktreeLaunchRowsState extends State<WorktreeLaunchRows> {
                     ).smColored(Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
-        if (showStarting)
-          _WorktreeLaunchRow(
-            title: workspace.chatLandingStartingTask,
-            spinning: true,
-            onTap: null,
-          ),
       ],
+    );
+  }
+}
+
+/// The live "starting task" indicator, shown at the transcript tail while a
+/// created worktree's task is still connecting. Not expandable.
+class WorktreeStartingRow extends StatelessWidget {
+  const WorktreeStartingRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _WorktreeLaunchRow(
+      title: context.l10n.workspace.chatLandingStartingTask,
+      spinning: true,
+      onTap: null,
     );
   }
 }
@@ -104,14 +108,15 @@ class _WorktreeLaunchRow extends StatelessWidget {
             title,
             style: TpTextStyles.of(context).smColored(scheme.onSurfaceVariant),
           ),
-          RotatedBox(
-            quarterTurns: expanded ? 1 : 0,
-            child: Icon(
-              Icons.chevron_right,
-              size: 16,
-              color: scheme.onSurfaceVariant,
+          if (onTap != null)
+            RotatedBox(
+              quarterTurns: expanded ? 1 : 0,
+              child: Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ),
         ],
       ),
     );

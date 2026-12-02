@@ -58,13 +58,20 @@ Widget _harness({
   void Function(double deltaPixels)? onMeasureScrollCorrection,
   Widget Function(BuildContext context, AiMessage message)? messageBuilder,
 }) {
+  final builder =
+      messageBuilder ??
+      (BuildContext _, AiMessage m) => SizedBox(
+        height: 100,
+        width: double.infinity,
+        child: Text(m.id, key: ValueKey('msg-${m.id}')),
+      );
   return MaterialApp(
     home: SizedBox(
       height: 400,
       child: SingleChildScrollView(
         controller: controller,
         child: VirtualThreadViewport(
-          messages: messages,
+          entries: [for (final m in messages) MessageEntry(m)],
           scrollController: controller,
           overscan: overscan,
           estimateHeight: estimateHeight,
@@ -78,12 +85,8 @@ Widget _harness({
           fillDataWindow: fillDataWindow,
           clock: clock,
           onMeasureScrollCorrection: onMeasureScrollCorrection,
-          messageBuilder: messageBuilder ??
-              (_, m) => SizedBox(
-                    height: 100,
-                    width: double.infinity,
-                    child: Text(m.id, key: ValueKey('msg-${m.id}')),
-                  ),
+          entryBuilder: (context, entry) =>
+              builder(context, (entry as MessageEntry).message),
         ),
       ),
     ),
@@ -176,13 +179,14 @@ void main() {
               child: SingleChildScrollView(
                 controller: controller,
                 child: VirtualThreadViewport(
-                  messages: messages,
+                  entries: [for (final m in messages) MessageEntry(m)],
                   scrollController: controller,
                   // Keep turn0 mounted in overscan while viewport top is past it.
                   overscan: 3,
                   estimateHeight: 100,
                   onMeasureScrollCorrection: corrections.add,
-                  messageBuilder: (_, m) {
+                  entryBuilder: (_, entry) {
+                    final m = (entry as MessageEntry).message;
                     final text = (m.parts.first as AiTextPart).text;
                     final tall = text.endsWith('+tall');
                     return SizedBox(
@@ -238,12 +242,13 @@ void main() {
               child: SingleChildScrollView(
                 controller: controller,
                 child: VirtualThreadViewport(
-                  messages: messages,
+                  entries: [for (final m in messages) MessageEntry(m)],
                   scrollController: controller,
                   overscan: 1,
                   estimateHeight: 100,
                   onMeasureScrollCorrection: corrections.add,
-                  messageBuilder: (_, m) {
+                  entryBuilder: (_, entry) {
+                    final m = (entry as MessageEntry).message;
                     final text = (m.parts.first as AiTextPart).text;
                     final tall = text.endsWith('+tall');
                     return SizedBox(
@@ -298,13 +303,14 @@ void main() {
               child: SingleChildScrollView(
                 controller: controller,
                 child: VirtualThreadViewport(
-                  messages: messages,
+                  entries: [for (final m in messages) MessageEntry(m)],
                   scrollController: controller,
                   overscan: 3,
                   estimateHeight: 100,
                   suppressMeasureScrollCorrection: true,
                   onMeasureScrollCorrection: corrections.add,
-                  messageBuilder: (_, m) {
+                  entryBuilder: (_, entry) {
+                    final m = (entry as MessageEntry).message;
                     final text = (m.parts.first as AiTextPart).text;
                     final tall = text.endsWith('+tall');
                     return SizedBox(

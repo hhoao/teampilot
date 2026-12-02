@@ -4,7 +4,7 @@ import 'package:teampilot/cubits/file_tree_cubit.dart';
 import 'package:teampilot/cubits/file_tree_root_mount.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FakeFilesystem(this._dirs);

@@ -10,9 +10,9 @@ import 'turn_mount_keep_alive.dart';
 
 class VirtualThreadViewport extends StatefulWidget {
   const VirtualThreadViewport({
-    required this.messages,
+    required this.entries,
     required this.scrollController,
-    required this.messageBuilder,
+    required this.entryBuilder,
     this.header,
     this.overscan = 3,
     this.estimateHeight = 200,
@@ -67,9 +67,9 @@ class VirtualThreadViewport extends StatefulWidget {
     super.key,
   });
 
-  final List<AiMessage> messages;
+  final List<TranscriptEntry> entries;
   final ScrollController scrollController;
-  final Widget Function(BuildContext context, AiMessage message) messageBuilder;
+  final Widget Function(BuildContext context, TranscriptEntry entry) entryBuilder;
   final Widget? header;
   final int overscan;
   final double estimateHeight;
@@ -123,7 +123,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   late List<ThreadTurn> _turns;
   late TurnHeightCache _cache;
   final Map<String, String> _identityByTurnId = {};
-  Map<String, AiMessage> _messageById = const {};
+  Map<String, TranscriptEntry> _entryById = const {};
 
   int _firstIndex = 0;
   int _lastIndex = -1;
@@ -182,7 +182,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     if (widget.header == null) {
       _headerHeight = 0;
     }
-    if (!identical(oldWidget.messages, widget.messages)) {
+    if (!identical(oldWidget.entries, widget.entries)) {
       final previousTurns = _turns;
       final prevFirst = _firstIndex;
       final prevLast = _lastIndex;
@@ -212,7 +212,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           final turnIndex = _turns.indexWhere(
-            (t) => t.messageIds.contains(targetId),
+            (t) => t.entryIds.contains(targetId),
           );
           if (turnIndex < 0) return;
           onOffset(_headerHeight + _cache.offsetBefore(_turns, turnIndex));
@@ -231,7 +231,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   void _rebuildTurns({required List<ThreadTurn> previous}) {
     _turns = reuseTurnsIfSameMembership(
       previous: previous,
-      messages: widget.messages,
+      entries: widget.entries,
     );
     // Host builders often close over tip/lastId chrome. Membership changes
     // (append/prepend) can restyle neighbors without changing message content;
@@ -241,11 +241,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     if (!identical(_turns, previous)) {
       _invalidateChangedTurnBodies(previous);
     }
-    // Snapshot the previous message map BEFORE overwriting _messageById so we
-    // can detect which message objects changed (reference-comparison — AiMessage
-    // is immutable, so a new object for the same id means content changed).
-    final prevMessagesById = _messageById;
-    _messageById = {for (final m in widget.messages) m.id: m};
+    // Snapshot the previous entry map BEFORE overwriting it so we can detect
+    // which entry objects changed (reference-comparison — entries are immutable,
+    // so a new object for the same id means content changed).
+    final prevEntriesById = _entryById;
+    _entryById = {for (final e in widget.entries) e.id: e};
     final liveIds = <String>{};
     // Build a quick lookup of previous turns by id so we can skip identity
     // recomputation for turns that are unchanged (identical object + unchanged
@@ -261,16 +261,16 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       // IDs. Also fall through to recompute when any message reference changed
       // (content edits replace the AiMessage object for a given id).
       if (identical(turn, prev) && turn.id != tipId) {
-        var allMessagesSame = true;
-        for (final id in turn.messageIds) {
-          if (!identical(_messageById[id], prevMessagesById[id])) {
-            allMessagesSame = false;
+        var allEntriesSame = true;
+        for (final id in turn.entryIds) {
+          if (!identical(_entryById[id], prevEntriesById[id])) {
+            allEntriesSame = false;
             break;
           }
         }
-        if (allMessagesSame) continue;
+        if (allEntriesSame) continue;
       }
-      final identity = turnContentIdentity(turn, widget.messages);
+      final identity = turnContentIdentity(turn, widget.entries);
       final previousIdentity = _identityByTurnId[turn.id];
       if (previousIdentity != null && previousIdentity != identity) {
         _cache.invalidate(turn.id);
@@ -291,12 +291,12 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     final stale = <String>{};
     for (final turn in _turns) {
       final prev = prevById[turn.id];
-      if (prev == null || prev.messageIds.length != turn.messageIds.length) {
+      if (prev == null || prev.entryIds.length != turn.entryIds.length) {
         stale.add(turn.id);
         continue;
       }
-      for (var i = 0; i < turn.messageIds.length; i++) {
-        if (prev.messageIds[i] != turn.messageIds[i]) {
+      for (var i = 0; i < turn.entryIds.length; i++) {
+        if (prev.entryIds[i] != turn.entryIds[i]) {
           stale.add(turn.id);
           break;
         }
@@ -725,9 +725,9 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   Widget _turnBody(ThreadTurn turn) {
     final highlightInTurn =
-        widget.buildKey != null && turn.messageIds.contains(widget.buildKey);
+        widget.buildKey != null && turn.entryIds.contains(widget.buildKey);
     final identity = Object.hash(
-      _identityByTurnId[turn.id] ?? turnContentIdentity(turn, widget.messages),
+      _identityByTurnId[turn.id] ?? turnContentIdentity(turn, widget.entries),
       highlightInTurn ? widget.buildKey : null,
       widget.bodyCacheKey,
       widget.bodyCacheKeyForTurn?.call(turn),
@@ -740,9 +740,9 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final id in turn.messageIds)
-          if (_messageById[id] case final message?)
-            widget.messageBuilder(context, message),
+        for (final id in turn.entryIds)
+          if (_entryById[id] case final entry?)
+            widget.entryBuilder(context, entry),
       ],
     );
     _builtTurnBody[turn.id] = _CachedTurnBody(identity: identity, child: child);

@@ -1530,7 +1530,7 @@ void main() {
     (tester) async {
       final store = ExternalStoreAiThreadRuntime()
         ..setMessages(_soloUserMessages(3));
-      const turn = ThreadTurn(id: 'm0', messageIds: ['m0']);
+      const turn = ThreadTurn(id: 'm0', entryIds: ['m0']);
 
       Object? keyForTurn() => tester
           .widget<VirtualThreadViewport>(find.byType(VirtualThreadViewport))
