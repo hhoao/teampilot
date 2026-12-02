@@ -3483,71 +3483,45 @@ git commit -m "refactor(send): fold mailbox queued rows into the transaction"
 
 ---
 
-### Task 11: Route history compose, automation, selection, and edit sends
+### Task 11: Route history compose, selection, and edit sends
 
 **Files:**
-- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_deliverComposeMessage`)
-- Modify: `client/lib/services/chat/conversation/follow_up/follow_up_queue_drainer.dart`
-- Modify: `client/lib/services/automation/automation_prompt_delivery.dart`
-- Modify: `client/lib/services/selection_ai/selection_ask_ai.dart`
+- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_deliverComposeMessage`, `_submitCompose`)
+- Modify: `client/lib/pages/chat/session_chat_compose_section.dart` (mailbox strip filter)
+- Modify: `client/lib/services/selection_ai/selection_ask_ai.dart` (origin)
 - Test: `client/test/pages/chat/session_chat_continue_seat_test.dart`
-- Test: `client/test/services/automation/automation_prompt_delivery_test.dart`
 
 **Interfaces:**
-- Consumes: Task 6 `beginSend`.
-- Produces: all entries call `beginSend`; `sendPrompt` calls pass `clientTurnId`.
+- Consumes: Task 6 `beginSend`, Task 8 `_historySendPorts`.
+- Produces: the history compose creates a transaction; the ACP prompt carries `clientTurnId`; selection sends origin `selection`; edit-resends origin `edit`.
 
-- [ ] **Step 1: Extract the history session port**
+- [ ] **Step 1: Use the shared history ports**
 
-Add to `session_chat_view.dart`:
-
-```dart
-class _HistorySendSessionPort implements SendSessionPort {
-  const _HistorySendSessionPort(this.connect);
-  final Future<void> Function({required bool Function() cancelled}) connect;
-
-  @override
-  Future<void> ensureSession(SendTransaction tx) async {}
-
-  @override
-  Future<void> ensureConnected(
-    SendTransaction tx, {
-    required bool Function() cancelled,
-  }) => connect(cancelled: cancelled);
-}
-```
-
-Extract the ACP lazy-attach block from `_deliverComposeMessage` (currently lines 1509–1531: the `acpRuntime == null` branch that waits for the cubit) into `Future<void> _ensureSeatAcpReady({required bool Function() cancelled})`. `ensureConnected` calls it; the channel then sends.
-
-Add to `session_chat_view.dart`: `import '../../services/chat/send/send_ports.dart';`, `import '../../services/chat/send/send_transaction.dart';`, and `import '../home_workspace/workspace/workspace_session_actions.dart';` (for `sendTransactionLanded`).
-
-- [ ] **Step 2: History compose**
-
-Replace `seat.enqueuePendingUser(text)` / `persistPendingUser` with:
+`_historySendPorts({String? replacesMessageId})` already exists (Task 8). Use it for compose sends; add the missing `replacesMessageId` pass-through:
 
 ```dart
-final tx = chat.beginSend(
-  SendIntent(
-    workspaceId: widget.session.workspaceId,
-    sessionId: widget.session.sessionId,
-    memberId: widget.selectedMemberId,
-    text: text,
-    origin: SendOrigin.history,
-    channelHint: _usesAcpTranscript ? SendChannelKind.acp : SendChannelKind.pty,
-    replacesMessageId: retryRecord?.id,
-  ),
-  SendPorts(
-    session: _HistorySendSessionPort(_ensureSeatAcpReady),
-    channel: _usesAcpTranscript
+SendPorts _historySendPorts({
+  String? replacesMessageId,
+  bool mailbox = false,
+}) {
+  final chat = context.read<ChatCubit>();
+  return SendPorts(
+    session: const _RecoveredSendSessionPort(),
+    channel: mailbox
+        ? MailboxSendChannel(
+            (tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId),
+          )
+        : (_usesAcpTranscript && widget.acpRuntime != null)
         ? AcpSendChannel(
-            (tx) => acpRuntime?.sendPrompt(
+            (tx) =>
+                widget.acpRuntime?.sendPrompt(
                   tx.intent.text,
                   clientTurnId: tx.id,
                 ) ??
                 false,
           )
         : PtySendChannel(
-            (tx) => widget.onSubmit(tx.intent.text).then((r) => r.ok),
+            (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
           ),
     transcript: SendTranscriptProbe(
       hasLanded: (tx) => sendTransactionLanded(
@@ -3557,21 +3531,59 @@ final tx = chat.beginSend(
         tx,
       ),
     ),
-  ),
-);
+  );
+}
 ```
 
-For the PTY branch keep the existing `deliverUserCommandToMember` path instead of `onSubmit` if `onSubmit` already performs connect; in that case `ensureConnected` is `Future.value()`.
+`widget.onSubmit` already connects on demand and routes ACP vs PTY vs mailbox, so the session port stays a no-op; the ACP-with-attached-runtime path delivers directly with `clientTurnId`.
 
-When `widget.peekContinueChannel()` returns `HistoryContinueChannel.mailbox`, set `channelHint: SendChannelKind.mailbox` and use `MailboxSendChannel((tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId))`; without this, Task 10's `tx.channel == mailbox` filter never matches.
+- [ ] **Step 2: History compose**
 
-- [ ] **Step 3: Follow-up drainer**
+Replace `seat.enqueuePendingUser` / `persistPendingUser` / `_submitLock.run(() => widget.onSubmit(text))` with `beginSend` + `awaitSendSettled`. Preserve these behaviors exactly:
+- Permission-attention gate and the null-seat failure stay before `beginSend`.
+- `_historyContinueInFlight = true` and `_submitBusy.value = true` on the tap frame; clear both when the transaction settles (`awaitSendSettled(...).whenComplete`), not when `beginSend` returns.
+- Clear the compose draft on the tap frame (`_discardComposeDraftForSubmit`), keep `_suppressComposeDraftPersistence` semantics.
+- ACP refusal: if `sendPrompt` returns false while the runtime latched a turn, `chat.followUpQueue.enqueue(...)` + `_notifyFollowUpMemberWorking(chat)`; otherwise the transaction fails.
+- `retryRecord` → `replacesMessageId`; clear the failed record only after the transaction settles non-failed.
+- Mailbox: the channel hint is a peek. Use `MailboxSendChannel((tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId))` and `PtySendChannel` for the PTY peek; after delivery, the transaction's `mailId` (not its channel) marks it a queued mail.
+- Keep `_startLiveRefresh()` after a non-failed settle.
 
-When the drainer pulls an item, call `chat.beginSend` with `origin: history` and the same ports; delete `enqueue` from the delivery path. The queue strip remains.
+Return `HistoryContinueSubmitResult.ok` when the transaction settles non-failed, `failed` otherwise (the widget can await the phase).
 
-- [ ] **Step 4: Automation**
+- [ ] **Step 3: Mailbox strip filter**
 
-Replace `deliverAutomationPrompt`'s `deliverSeatPrompt` call with `chat.beginSend(...)` using `AcpSendChannel`/`PtySendChannel`, then await the outcome:
+In `session_chat_compose_section.dart`, filter queued mails by `tx.mailId != null && tx.phase == SendPhase.accepted` instead of `tx.channel == SendChannelKind.mailbox` — a PTY-peeked send can still resolve to mailbox.
+
+- [ ] **Step 4: Selection and edit**
+
+`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; add an optional `origin` parameter (default `landing`) and pass `SendOrigin.selection`. `session_history_rewind_host.dart` edit-resend routes through `_deliverComposeMessage` with `replacesMessageId` = the edited message id (origin `edit`).
+
+- [ ] **Step 5: Run tests**
+
+Run: `cd client && dart run tool/run_tests.dart test/pages/chat/session_chat_continue_seat_test.dart test/pages/chat test/services/selection_ai`
+
+Expected: PASS.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route history compose and selection through beginSend"
+```
+
+---
+
+### Task 11c: Route automation delivery through the transaction
+
+**Files:**
+- Modify: `client/lib/services/automation/automation_prompt_delivery.dart`
+- Test: `client/test/services/automation/automation_prompt_delivery_test.dart`
+
+**Interfaces:**
+- Consumes: `beginSend`, `awaitSendSettled`, `AcpSendChannel`, `PtySendChannel`.
+- Produces: headless automation sends are transactions; no Chat page required.
+
+- [ ] **Step 1: Replace `deliverSeatPrompt`**
 
 ```dart
 final tx = chat.beginSend(
@@ -3593,9 +3605,13 @@ final tx = chat.beginSend(
     channel: seatUsesAcp(session, memberId)
         ? AcpSendChannel((tx) {
             final send = acpSend();
-            return send?.call(tx.intent.text) ?? false;
+            return send?.call(tx.intent.text, clientTurnId: tx.id) ?? false;
           })
-        : PtySendChannel((tx) => ptySubmit(session.sessionId, memberId, tx.intent.text).then((v) => (v ?? '').isNotEmpty)),
+        : PtySendChannel((tx) => ptySubmit(
+            session.sessionId,
+            memberId,
+            tx.intent.text,
+          ).then((v) => (v ?? '').isNotEmpty)),
     transcript: SendTranscriptProbe(hasLanded: (_) async => true),
   ),
 );
@@ -3605,25 +3621,15 @@ return phase == SendPhase.failed
     : const AutomationDeliveryOutcome.delivered();
 ```
 
-`_AutomationSendSessionPort.ensureConnected` waits for `acpReadiness()` to become `ready` (reuse the existing `_awaitReadiness` body); the ACP channel calls the resolved `AcpPromptSend` with `clientTurnId`. Map `SendFailureCode.connect` to `acp_activation_failed`, `delivery` to `acp_prompt_rejected` / `pty_submit_failed`.
+`_AutomationSendSessionPort.ensureConnected` waits for `acpReadiness()` to become `ready` (reuse the existing `_awaitReadiness` body). Map `SendFailureCode.connect` to `acp_activation_failed`, `delivery` to `acp_prompt_rejected` / `pty_submit_failed`.
 
-Keep headless behavior: no Chat page required.
+- [ ] **Step 2: Test and commit**
 
-- [ ] **Step 5: Selection and edit**
-
-`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; change it to pass `origin: SendOrigin.selection` through a new optional parameter. `session_history_rewind_host.dart` edit-resend calls `beginSend` with `origin: edit` and `replacesMessageId`.
-
-- [ ] **Step 6: Run tests**
-
-Run: `cd client && dart run tool/run_tests.dart test/pages/chat/session_chat_continue_seat_test.dart test/services/automation test/services/selection_ai`
-
-Expected: PASS.
-
-- [ ] **Step 7: Commit**
+Run: `cd client && dart run tool/run_tests.dart test/services/automation`
 
 ```bash
 git add -A client/lib client/test
-git commit -m "refactor(send): route every send entry through beginSend"
+git commit -m "refactor(send): route automation delivery through beginSend"
 ```
 
 ---
