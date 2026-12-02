@@ -589,6 +589,7 @@ class ChatCubit extends Cubit<ChatState>
     onSessionTabOpened: _forwardSessionTabOpened,
     rewindGate: _rewindGate,
     rewindPolicy: _rewindPolicy,
+    terminalResources: cliRegistry.hostEnvironment.terminalResources,
   );
 
   /// Forwards to [onSessionTabOpened], resolved at call time so wiring set by

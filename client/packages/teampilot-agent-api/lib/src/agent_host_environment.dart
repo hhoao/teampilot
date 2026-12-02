@@ -39,6 +39,7 @@ final class AgentHostEnvironment {
     this.providerCatalog,
     this.launchProviderCatalog,
     this.profileInfrastructure,
+    this.terminalResources,
   });
 
   /// Environment with safe defaults for package fixture tests and CLI paths
@@ -137,6 +138,10 @@ final class AgentHostEnvironment {
   /// Host profile metadata/settings infrastructure.
   final AgentProfileInfrastructure Function(AgentHomeStorage storage)?
   profileInfrastructure;
+
+  /// Host-owned registry for long-running terminal resources an agent runtime
+  /// starts (shared daemons, service tasks). Null in fixture/test hosts.
+  final TerminalResourceHost? terminalResources;
 
   Future<ApplyResult> applyConfigPlan(
     AgentWritableFileSystem fs,

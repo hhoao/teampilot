@@ -31,6 +31,7 @@ import '../../services/workbench/workbench_shell_actions.dart';
 import '../../services/workbench/workbench_shell_launcher.dart';
 
 import '../../widgets/app_toast/app_toast.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/managed_provider/managed_provider_usage_status_item.dart';
 import '../../widgets/workspace_status_bar/progress_activities_status_item.dart';
 import '../../widgets/workspace_status_bar/scheduled_tasks_status_item.dart';
@@ -63,6 +64,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
   final Map<String, VoidCallback> _groupListeners = {};
   String? _lastChatBindingsSignature;
   var _automationGlobalLoaded = false;
+  TerminalResourceHost? _terminalResources;
 
   @override
   void initState() {
@@ -84,14 +86,28 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       _automationGlobalLoaded = true;
       unawaited(context.read<AutomationCubit>().loadGlobal());
     }
+    _bindTerminalResourceListener();
     _bindChatListener();
     _syncTerminalGroupListeners();
+  }
+
+  void _bindTerminalResourceListener() {
+    final next = AgentCatalogScope.maybeOf(
+      context,
+    )?.hostEnvironment.terminalResources;
+    if (identical(next, _terminalResources)) return;
+    _terminalResources?.changes.removeListener(_refreshBindings);
+    _terminalResources = next;
+    _terminalResources?.changes.addListener(_refreshBindings);
+    _refreshBindings();
   }
 
   @override
   void dispose() {
     unawaited(_chatSub?.cancel());
     _chatSub = null;
+    _terminalResources?.changes.removeListener(_refreshBindings);
+    _terminalResources = null;
     _detachAllGroupListeners();
     unawaited(_cubit.close());
     super.dispose();
@@ -196,7 +212,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final l10n = context.l10n;
     final profiles = context.read<LaunchProfileCubit>();
 
-    return collectLiveResourceBindingsAllWorkspaces(
+    final bindings = collectLiveResourceBindingsAllWorkspaces(
       workspaces: chat.state.workspaces,
       allTabs: chat.tabStore.openTabs,
       terminalRegistry: registry,
@@ -216,6 +232,21 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         );
       },
     );
+    for (final resource in _terminalResources?.resources ?? const []) {
+      bindings.add(
+        ResourceBinding(
+          key: 'service:${resource.id}',
+          kind: ResourceBindingKind.hostedService,
+          groupKey: 'hosted',
+          groupLabel: '',
+          title: resource.displayName,
+          connected: resource.pid != null,
+          serviceId: resource.id,
+          livePid: resource.pid,
+        ),
+      );
+    }
+    return bindings;
   }
 
   void _refreshBindings() {
@@ -248,6 +279,9 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         },
         closeAcpSeat: (sessionId, memberId) async {
           context.read<ChatCubit>().discardAcpSeat(sessionId, memberId);
+        },
+        stopHostedService: (serviceId) async {
+          await _terminalResources?.stop(serviceId);
         },
       );
       _refreshBindings();
@@ -312,6 +346,8 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final chat = context.read<ChatCubit>();
 
     switch (leaf.kind) {
+      case ResourceBindingKind.hostedService:
+        return;
       case ResourceBindingKind.chatMember:
       case ResourceBindingKind.acpMember:
         final sessionId = leaf.sessionId?.trim() ?? '';

@@ -14,7 +14,8 @@ final class AppAgentExecutionHostServices
         GeminiExecutionHostServices,
         GrokExecutionHostServices,
         AntigravityExecutionHostServices,
-        QoderCnExecutionHostServices {
+        QoderCnExecutionHostServices,
+        TerminalResourceHostServices {
   AppAgentExecutionHostServices({
     required HomeStorage storage,
     required AgentHostEnvironment hostEnvironment,
@@ -34,6 +35,10 @@ final class AppAgentExecutionHostServices
 
   @override
   AgentHostEnvironment get hostEnvironment => _hostEnvironment;
+
+  @override
+  TerminalResourceHost? get terminalResources =>
+      _hostEnvironment.terminalResources;
 
   @override
   AgentHomeStorage get storage => _storage;

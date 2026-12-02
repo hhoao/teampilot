@@ -75,6 +75,7 @@ class SessionLaunchService
     this.prepareAcpSshLaunch,
     this.rewindGate,
     this.rewindPolicy,
+    this.terminalResources,
   }) : _storage = storage,
        _generations = generations ?? LaunchGenerationStore();
 
@@ -122,6 +123,9 @@ class SessionLaunchService
   /// Shared eligibility/path policy.
   final SeatRewindPolicy? rewindPolicy;
 
+  /// Host-owned terminal resource registry for long-running agent services.
+  final TerminalResourceHost? terminalResources;
+
   late final AcpRuntimeAttach _acpAttach = AcpRuntimeAttach(
     host: _h,
     storage: _storage,
@@ -139,6 +143,7 @@ class SessionLaunchService
     rewindGate: rewindGate,
     rewindPolicy: rewindPolicy,
     executionCapabilities: _h.executionCapabilities,
+    terminalResources: terminalResources,
   );
 
   static const _uuid = Uuid();

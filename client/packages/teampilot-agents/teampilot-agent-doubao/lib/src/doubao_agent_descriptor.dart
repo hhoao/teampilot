@@ -1,7 +1,10 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show TerminalResourceHostServices;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
 import 'doubao_cli_tool.dart';
+import 'provider/doubao_model_catalog.dart';
 
 final _doubaoLaunches = <ProtocolTransportPair>{
   ProtocolTransportPair(
@@ -84,9 +87,10 @@ final class DoubaoAgentDescriptor implements AgentDescriptor {
   @override
   AgentDefinition createDefinition(AgentBuildContext context) {
     final services = context.services.require<AgentCapabilitySource>();
-    final tool = const DoubaoCliTool(
-      acp: DoubaoAcpCapability(),
-    );
+    if (context.services case final TerminalResourceHostServices host) {
+      DoubaoModelCatalog.terminalResources = host.terminalResources;
+    }
+    final tool = const DoubaoCliTool(acp: DoubaoAcpCapability());
     final packageTypes = tool.capabilities
         .map((capability) => capability.runtimeType)
         .toSet();

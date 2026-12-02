@@ -351,6 +351,14 @@ abstract interface class ProviderCapability implements AgentCapability {
 abstract interface class RefreshableProviderModelCapability
     implements ProviderCapability {}
 
+/// A live catalog that can say a fetch is still in flight.
+///
+/// Pickers use this to show a spinner while the CLI model command runs and
+/// the candidate list is still empty.
+abstract interface class ModelCatalogLoadingCapability {
+  bool isModelCatalogLoading(String providerId);
+}
+
 /// Optional friendly label for a model id. The id stays the persisted value;
 /// only the picker text changes (`qfmodel` → `Qwen3.8-Flash`).
 abstract interface class ModelDisplayNameCapability {

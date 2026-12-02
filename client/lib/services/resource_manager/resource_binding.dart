@@ -1,12 +1,22 @@
 /// Stable binding identity for a workspace terminal row in Resource Manager.
-enum ResourceBindingKind { chatMember, acpMember, workspaceShell }
+enum ResourceBindingKind {
+  chatMember,
+  acpMember,
+  workspaceShell,
+  hostedService,
+}
 
-/// In-memory binding for one chat member shell, ACP seat, or workspace shell tab.
+/// In-memory binding for one chat member shell, ACP seat, workspace shell tab,
+/// or host-managed background service.
 ///
 /// Keys follow:
 /// - Chat (PTY): `chat:{sessionId}:{memberId}`
 /// - ACP (terminal-less): `acp:{sessionId}:{memberId}`
 /// - Shell: `shell:{workspaceId}:{entryId}`
+/// - Hosted service: `service:{serviceId}`
+///
+/// Hosted services are not sessions: they render under the app row and never
+/// count toward the "running sessions" total.
 class ResourceBinding {
   const ResourceBinding({
     required this.key,
@@ -19,6 +29,7 @@ class ResourceBinding {
     this.memberId,
     this.workspaceId,
     this.shellEntryId,
+    this.serviceId,
     this.livePid,
   });
 
@@ -32,5 +43,6 @@ class ResourceBinding {
   final String? memberId;
   final String? workspaceId;
   final String? shellEntryId;
+  final String? serviceId;
   final int? livePid;
 }

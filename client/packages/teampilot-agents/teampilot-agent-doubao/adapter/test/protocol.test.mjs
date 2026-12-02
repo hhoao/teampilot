@@ -155,6 +155,32 @@ test('model list parser accepts the shapes the CLI has used', () => {
     defaultModel: '',
     rememberedEffort: '',
   });
+  assert.deepEqual(
+    parseModelList({
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      result: {
+        type: 'model_list',
+        models: [
+          { id: '9', name: 'Auto', is_default: true },
+          { id: 'seed-lite-7b', name: '豆包 2.1 Lite', is_default: false },
+        ],
+      },
+    }),
+    {
+      models: [
+        { value: '9', name: 'Auto' },
+        { value: 'seed-lite-7b', name: '豆包 2.1 Lite' },
+      ],
+      defaultModel: '9',
+      rememberedEffort: '',
+    },
+  );
+  assert.deepEqual(
+    parseModelList('{"type":"result","is_error":true,"result":{"models":[{"id":"x"}]}}'),
+    { models: [], defaultModel: '', rememberedEffort: '' },
+  );
 });
 
 test('stream mapper emits text, tools, denials, and stop reasons', () => {
@@ -424,10 +450,114 @@ test('session controller launches doubao and streams ACP updates', async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+test('prompt starts the shared service before doubao -p', async () => {
+  const calls = [];
+  const controller = createSessionController({
+    env: { DOUBAO_BIN: '/bin/doubao' },
+    cwdExists: () => true,
+    spawn(argv) {
+      calls.push(argv);
+      if (argv[1] === '--service-start') return fakeCommand('', 0);
+      if (argv.includes('model')) return fakeCommand('{"models":[]}', 0);
+      return fakeCommand(JSON.stringify({ type: 'result', subtype: 'success' }), 0);
+    },
+  });
+  const created = await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'session/new',
+    params: { cwd: '/work' },
+  });
+  await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'session/prompt',
+    params: {
+      sessionId: created.result.sessionId,
+      prompt: [{ type: 'text', text: 'ping' }],
+    },
+  });
+  const promptAt = calls.findIndex((argv) => argv.includes('-p'));
+  assert.ok(promptAt > 0);
+  assert.deepEqual(calls[promptAt - 1], ['/bin/doubao', '--service-start']);
+  assert.equal(calls[promptAt].includes('-C'), true);
+});
+
+test('an already-running shared service still allows the prompt', async () => {
+  const calls = [];
+  const controller = createSessionController({
+    env: { DOUBAO_BIN: '/bin/doubao' },
+    cwdExists: () => true,
+    spawn(argv) {
+      calls.push(argv);
+      if (argv[1] === '--service-start') {
+        return fakeCommand('conflict: 服务任务已在运行。请先停止现有进程，再重试。', 7);
+      }
+      if (argv.includes('model')) return fakeCommand('{"models":[]}', 0);
+      return fakeCommand(JSON.stringify({ type: 'result', subtype: 'success' }), 0);
+    },
+  });
+  const created = await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'session/new',
+    params: { cwd: '/work' },
+  });
+  const prompted = await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'session/prompt',
+    params: {
+      sessionId: created.result.sessionId,
+      prompt: [{ type: 'text', text: 'ping' }],
+    },
+  });
+  assert.equal(prompted.result.stopReason, 'end_turn');
+  const promptAt = calls.findIndex((argv) => argv.includes('-p'));
+  assert.ok(promptAt > 0);
+  assert.deepEqual(calls[promptAt - 1].slice(1), ['--service-start']);
+});
+
+test('a failed shared service start does not launch the prompt', async () => {
+  const calls = [];
+  const controller = createSessionController({
+    env: { DOUBAO_BIN: '/bin/doubao' },
+    cwdExists: () => true,
+    spawn(argv) {
+      calls.push(argv);
+      if (argv[1] === '--service-start') {
+        return fakeCommand('无法启动共享服务，请稍后重试', 1);
+      }
+      if (argv.includes('model')) return fakeCommand('{"models":[]}', 0);
+      return fakeCommand(JSON.stringify({ type: 'result', subtype: 'success' }), 0);
+    },
+  });
+  const created = await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'session/new',
+    params: { cwd: '/work' },
+  });
+  calls.length = 0;
+  const prompted = await roundTrip(controller, {
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'session/prompt',
+    params: {
+      sessionId: created.result.sessionId,
+      prompt: [{ type: 'text', text: 'ping' }],
+    },
+  });
+  assert.equal(prompted.error.code, -32603);
+  assert.match(prompted.error.message, /无法启动共享服务/);
+  assert.equal(calls.some((argv) => argv.includes('-p')), false);
+});
+
 test('authenticate reports a login hint when doubao is not signed in', async () => {
   const controller = createSessionController({
     env: { DOUBAO_BIN: 'doubao' },
     spawn(argv) {
+      if (argv[1] === '--service-start') return fakeCommand('', 0);
       assert.deepEqual(argv.slice(1), ['auth', 'status', '--verify']);
       return fakeCommand('not logged in', 1);
     },
@@ -452,6 +582,7 @@ test('cancel, unknown session, and a second prompt are rejected cleanly', async 
     env: { DOUBAO_BIN: 'doubao' },
     cwdExists: () => true,
     spawn(argv) {
+      if (argv[1] === '--service-start') return fakeCommand('', 0);
       if (argv.includes('model')) return fakeCommand('{"models":[]}', 0);
       return {
         async *lines() {
@@ -589,6 +720,7 @@ test(
       `#!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2);
+if (argv[0] === '--service-start') process.exit(0);
 if (argv[0] === 'model') {
   process.stdout.write('{"models":[]}\\n');
   process.exit(0);
@@ -717,6 +849,7 @@ test(
       `#!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2);
+if (argv[0] === '--service-start') process.exit(0);
 if (argv[0] === 'model') {
   process.stdout.write('{"models":[]}\\n');
   process.exit(0);

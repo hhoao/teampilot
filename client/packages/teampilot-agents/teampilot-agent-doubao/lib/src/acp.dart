@@ -30,9 +30,13 @@ final class DoubaoAcpTranslator extends AcpAgentTranslator {
 
 /// Launch declaration for the separate `doubao-acp` adapter.
 final class DoubaoAcpCapability
-    implements AcpCapability, PackageAcpExecutionCapability {
-  const DoubaoAcpCapability({String Function(String cliExecutable)? locateAdapter})
-    : _locateAdapter = locateAdapter;
+    implements
+        AcpCapability,
+        PackageAcpExecutionCapability,
+        HostedTerminalResourceCapability {
+  const DoubaoAcpCapability({
+    String Function(String cliExecutable)? locateAdapter,
+  }) : _locateAdapter = locateAdapter;
 
   static const adapterName = 'doubao-acp';
   static const cliEnvKey = 'TEAMILOT_CLI_EXECUTABLE';
@@ -97,6 +101,34 @@ final class DoubaoAcpCapability
     }
     return env;
   }
+
+  @override
+  List<HostedTerminalResourceSpec> get hostedTerminalResources => const [
+    doubaoSharedTerminalResource,
+  ];
+}
+
+/// The shared Doubao service that headless `doubao -p` needs.
+///
+/// `--service-start` launches `doubao --type=service` and exits. Repeating it
+/// exits non-zero with "already running", so the status command decides
+/// whether the service is actually up.
+const doubaoSharedTerminalResource = HostedTerminalResourceSpec(
+  id: 'doubao-shared-service',
+  displayName: '豆包共享服务',
+  arguments: ['--service-start'],
+  stopArguments: ['--service-stop'],
+  statusArguments: ['--service-status'],
+  parsePid: parseDoubaoServicePid,
+);
+
+/// Reads the service-task pid from `doubao --service-status`.
+int? parseDoubaoServicePid(String output) {
+  final match = RegExp(
+    r'(?:进程号|PID|pid)[^0-9]*(\d+)',
+    caseSensitive: false,
+  ).firstMatch(output);
+  return match == null ? null : int.tryParse(match.group(1)!);
 }
 
 /// Maps a TeamPilot approval chip onto a Doubao `--permission-mode` value.

@@ -184,6 +184,7 @@ SessionLaunchService buildSessionLaunchService({
   onSessionTabOpened,
   RewindWorkGate? rewindGate,
   SeatRewindPolicy? rewindPolicy,
+  TerminalResourceHost? terminalResources,
 }) {
   final dataStore = host.dataStore;
   final postFrame = host.postFrameScheduler;
@@ -198,6 +199,7 @@ SessionLaunchService buildSessionLaunchService({
     generations: generations,
     rewindGate: rewindGate,
     rewindPolicy: rewindPolicy,
+    terminalResources: terminalResources,
   );
   final persistence = SessionPersistenceWriter(
     repository: host,

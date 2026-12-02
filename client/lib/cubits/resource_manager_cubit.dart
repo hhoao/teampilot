@@ -162,7 +162,10 @@ class ResourceManagerCubit extends Cubit<ResourceManagerState> {
   Future<void> killAll() async {
     final keys =
         state.tree?.groups.expand((g) => g.leaves).map((l) => l.key).toList() ??
-        state.bindings.map((b) => b.key).toList();
+        state.bindings
+            .where((b) => b.kind != ResourceBindingKind.hostedService)
+            .map((b) => b.key)
+            .toList();
     for (final key in keys) {
       await killLeaf(key);
     }
@@ -181,7 +184,7 @@ class ResourceManagerCubit extends Cubit<ResourceManagerState> {
     _replaceRegistry(bindings);
     if (isClosed) return;
     if (_bindingsVisuallyEqual(state.bindings, bindings) &&
-        state.terminalCount == bindings.length) {
+        state.terminalCount == _sessionBindingCount(bindings)) {
       // Same inventory: skip emit so closed pill / open panel do not rebuild.
       return;
     }
@@ -217,12 +220,17 @@ class ResourceManagerCubit extends Cubit<ResourceManagerState> {
           x.sessionId != y.sessionId ||
           x.memberId != y.memberId ||
           x.workspaceId != y.workspaceId ||
-          x.shellEntryId != y.shellEntryId) {
+          x.shellEntryId != y.shellEntryId ||
+          x.serviceId != y.serviceId) {
         return false;
       }
     }
     return true;
   }
+
+  static int _sessionBindingCount(List<ResourceBinding> bindings) => bindings
+      .where((binding) => binding.kind != ResourceBindingKind.hostedService)
+      .length;
 
   void _startPolling() {
     if (_pollTimer != null) return;

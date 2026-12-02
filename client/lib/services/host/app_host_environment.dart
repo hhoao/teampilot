@@ -30,6 +30,7 @@ AgentHostEnvironment buildAppHostEnvironment({
   required CliSessionCapability Function(AgentId id) sessionCapability,
   required LinkedCredentialLookup? linkedCredentialLookup,
   AgentLogger logger = const AppAgentLogger(),
+  TerminalResourceHost? terminalResources,
 }) {
   return AgentHostEnvironment(
     logger: logger,
@@ -134,6 +135,7 @@ AgentHostEnvironment buildAppHostEnvironment({
         storage: home as HomeStorage,
       ),
     ),
+    terminalResources: terminalResources,
   );
 }
 

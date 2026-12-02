@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import 'provider/doubao_model_catalog.dart';
+
 /// Effort levels accepted by `doubao --effort`.
 const doubaoEffortLevels = [
   'none',
@@ -13,12 +15,24 @@ const doubaoEffortLevels = [
   'max',
 ];
 
-/// Official Doubao login is an enterprise account. Model ids come from the
-/// live CLI, so this catalog stays empty.
+/// Official Doubao login is an enterprise account. Model ids come from
+/// `doubao model list --json` and stay empty until that command returns some.
 final class DoubaoProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability {
+    implements
+        ProviderCapability,
+        RefreshableProviderModelCapability,
+        ModelCatalogLoadingCapability,
+        ModelDisplayNameCapability {
   const DoubaoProviderCapability();
+
+  static final DoubaoModelCatalog _sharedCatalog = DoubaoModelCatalog();
+
+  /// Replaces the process-wide catalog in tests. Production leaves this null.
+  @visibleForTesting
+  static DoubaoModelCatalog? debugCatalog;
+
+  static DoubaoModelCatalog get modelCatalog => debugCatalog ?? _sharedCatalog;
 
   @override
   AgentId get catalogCli => const AgentId('doubao');
@@ -73,14 +87,38 @@ final class DoubaoProviderCapability extends CatalogModelCapability
   bool get supportsModelTiers => false;
 
   @override
-  List<ModelCatalogSource> get catalogSources => const [];
+  List<ModelCatalogSource> get catalogSources => const [_DoubaoLiveModels()];
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.hidden;
+      ProviderModelPickerMode.catalogWithCustomEntry;
 
   @override
-  Listenable get catalogUpdates => _emptyCatalogUpdates;
+  Listenable get catalogUpdates => modelCatalog.updates;
+
+  @override
+  bool isModelCatalogLoading(String providerId) =>
+      modelCatalog.isLoading(providerId);
+
+  @override
+  String? modelDisplayName({
+    required String providerId,
+    required String modelId,
+  }) => modelCatalog.displayNameFor(providerId: providerId, modelId: modelId);
+
+  @override
+  String defaultModel({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) {
+    final fromCli = modelCatalog.defaultModelFor(providerId).trim();
+    if (fromCli.isNotEmpty) return fromCli;
+    return resolveDefaultProviderModel(
+      this,
+      provider: provider,
+      providerId: providerId,
+    );
+  }
 
   @override
   Future<void> refreshModelCatalog({
@@ -88,7 +126,11 @@ final class DoubaoProviderCapability extends CatalogModelCapability
     AppProviderConfig? provider,
     String? executable,
     bool forceRefresh = false,
-  }) async {}
+  }) => modelCatalog.ensureLoaded(
+    providerId: providerId,
+    executable: executable,
+    forceRefresh: forceRefresh,
+  );
 
   @override
   bool appliesTo(AppProviderConfig provider) => false;
@@ -161,12 +203,17 @@ final class DoubaoProviderCapability extends CatalogModelCapability
       'medium';
 }
 
-final _emptyCatalogUpdates = _EmptyListenable();
-
-final class _EmptyListenable implements Listenable {
-  @override
-  void addListener(VoidCallback listener) {}
+final class _DoubaoLiveModels implements ModelCatalogSource {
+  const _DoubaoLiveModels();
 
   @override
-  void removeListener(VoidCallback listener) {}
+  List<String> modelsFor({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) {
+    final id = providerId.trim().isEmpty
+        ? (provider?.id.trim() ?? '')
+        : providerId.trim();
+    return DoubaoProviderCapability.modelCatalog.modelIdsFor(id);
+  }
 }

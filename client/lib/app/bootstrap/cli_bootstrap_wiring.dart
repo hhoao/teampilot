@@ -21,6 +21,7 @@ import '../../services/provider/oauth_credential_authority.dart';
 import '../../services/provider/session_provider_registry.dart';
 import '../../services/provider/provider_credential_host_runner.dart';
 import '../../services/remote_download/remote_downloader.dart';
+import '../../services/resource_manager/terminal_resource_service.dart';
 import '../../services/storage/home_storage.dart';
 
 /// Registers every CLI's bootstrap entry (credentials services, ACP auth
@@ -274,6 +275,7 @@ wireCliBootstrap({
     sessionCapability: (id) =>
         AgentCatalog.instance.capability<CliSessionCapability>(id) ??
         const DefaultCliConfigLayout(),
+    terminalResources: TerminalResourceService.instance,
   );
   AgentCatalog.instance.configure(
     storage: homeStorage,

@@ -37,7 +37,7 @@ class ResourceManagerTree extends StatelessWidget {
     final styles = TpTextStyles.of(context);
     final cs = Theme.of(context).colorScheme;
 
-    if (tree.groups.isEmpty) {
+    if (tree.groups.isEmpty && tree.hostedServices.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Text(

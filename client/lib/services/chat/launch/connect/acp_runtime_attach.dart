@@ -86,6 +86,7 @@ class AcpRuntimeAttach {
     this.touchUserActivity,
     this.rewindGate,
     this.rewindPolicy,
+    this.terminalResources,
     AgentExecutionCapabilities? executionCapabilities,
   }) : _host = host,
        _storage = storage,
@@ -95,6 +96,10 @@ class AcpRuntimeAttach {
   final SessionLaunchHost _host;
   final HomeStorage _storage;
   final AgentExecutionCapabilities _executionCapabilities;
+
+  /// Host-owned registry for long-running services the agent declares.
+  /// Injected by the app composition root; null in fixture/test hosts.
+  final TerminalResourceHost? terminalResources;
   final Workspace? Function(String workspaceId) workspaceById;
   final RuntimeTarget Function(AppSession session, {String? memberId})
   launchWorkTarget;
@@ -253,6 +258,11 @@ class AcpRuntimeAttach {
     // `start()` dispatches it instead of running a launch-time history replay
     // (`session/load`), which would swallow the turn's live updates.
     if (firstPrompt.isNotEmpty) cubit.sendPrompt(firstPrompt);
+    await _ensureHostedTerminalResources(
+      cli: cli,
+      executable: executable,
+      remote: remote,
+    );
     await cubit.start(
       executable: executable,
       sessionToolDir: sessionToolDir,
@@ -590,6 +600,11 @@ class AcpRuntimeAttach {
     // `materializing` until Cursor's 60s MCP timeout.
     tab.teamBus?.markMemberRunning(member.id);
     _host.memberMaterializer.markMemberReady(session.sessionId, member.id);
+    await _ensureHostedTerminalResources(
+      cli: cli,
+      executable: executable,
+      remote: remote,
+    );
     await cubit.start(
       executable: executable,
       sessionToolDir: _memberSessionToolDir(
@@ -656,6 +671,36 @@ class AcpRuntimeAttach {
       );
       tab.teamBus?.onMemberIdle(memberId);
     });
+  }
+
+  /// Starts any long-running host terminal resources the agent declares
+  /// before the ACP process spawns, so Resource Manager can show them.
+  ///
+  /// Remote launches are skipped: the registry tracks local OS pids only.
+  Future<void> _ensureHostedTerminalResources({
+    required AgentId cli,
+    required String executable,
+    required bool remote,
+  }) async {
+    if (remote) return;
+    final host = terminalResources;
+    if (host == null) return;
+    final specs =
+        _executionCapabilities
+            .capability<HostedTerminalResourceCapability>(cli)
+            ?.hostedTerminalResources ??
+        const <HostedTerminalResourceSpec>[];
+    for (final spec in specs) {
+      try {
+        await host.ensureStarted(spec, executable: executable);
+      } on Object catch (error, stackTrace) {
+        appLogger.w(
+          '[acp] hosted terminal resource ${spec.id} failed: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
   }
 
   AcpChatRuntimeCubit _cubit({

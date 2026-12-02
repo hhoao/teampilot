@@ -9,8 +9,9 @@ void main() {
     ]);
     expect(cap.agentExecutable('/usr/bin/doubao'), 'doubao-acp');
     expect(
-      DoubaoAcpCapability(locateAdapter: (cli) => '/opt/$cli-acp')
-          .agentExecutable('doubao'),
+      DoubaoAcpCapability(
+        locateAdapter: (cli) => '/opt/$cli-acp',
+      ).agentExecutable('doubao'),
       '/opt/doubao-acp',
     );
   });
@@ -62,5 +63,15 @@ void main() {
     expect(cap.sessionNewMeta(const {}), isEmpty);
     expect(cap.translator, isA<DoubaoAcpTranslator>());
     expect(cap.translator.flagCandidates, isEmpty);
+  });
+
+  test('declares the shared service Resource Manager can stop', () {
+    const cap = DoubaoAcpCapability();
+    expect(cap.hostedTerminalResources, [doubaoSharedTerminalResource]);
+    expect(doubaoSharedTerminalResource.arguments, ['--service-start']);
+    expect(doubaoSharedTerminalResource.stopArguments, ['--service-stop']);
+    expect(doubaoSharedTerminalResource.statusArguments, ['--service-status']);
+    expect(parseDoubaoServicePid('服务任务状态：已开启（运行中）\n服务任务进程号：2275948'), 2275948);
+    expect(parseDoubaoServicePid('service is not running'), isNull);
   });
 }

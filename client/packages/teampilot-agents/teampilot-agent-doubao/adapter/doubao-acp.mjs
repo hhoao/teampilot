@@ -21,6 +21,22 @@ const MODE_INFO = [
   { id: 'always_allow', name: 'Always allow', description: 'Run tools without asking' },
 ];
 
+// `doubao --service-start` exits 0 after launching the background service.
+// A second start exits non-zero and says the service is already running.
+// Both mean headless `doubao -p` can connect.
+export function sharedServiceReady(code, output) {
+  if (code === 0) return true;
+  const text = String(output ?? '');
+  const lower = text.toLowerCase();
+  return (
+    text.includes('已在运行') ||
+    text.includes('正在启动') ||
+    lower.includes('already running') ||
+    lower.includes('already started') ||
+    lower.includes('is running')
+  );
+}
+
 export function permissionModeFromApproval(raw) {
   const value = String(raw ?? '').trim();
   if (CLI_MODE_SET.has(value)) return value;
@@ -93,6 +109,16 @@ export function parseModelList(payload) {
     try {
       data = JSON.parse(trimmed);
     } catch {
+      for (const line of trimmed.split('\n')) {
+        const candidate = line.trim();
+        if (!candidate.startsWith('{') && !candidate.startsWith('[')) continue;
+        try {
+          const parsed = parseModelList(JSON.parse(candidate));
+          if (parsed.models.length) return parsed;
+        } catch {
+          // Keep scanning. Log lines are not the model list.
+        }
+      }
       return empty;
     }
   }
@@ -100,14 +126,52 @@ export function parseModelList(payload) {
     return { models: data.map(modelRecord).filter(Boolean), defaultModel: '', rememberedEffort: '' };
   }
   if (!data || typeof data !== 'object') return empty;
-  let raw = data.models ?? data.modelList ?? data.model_list ?? [];
+  if (data.is_error === true) return empty;
+  const result = data.result;
+  const source =
+    result &&
+    typeof result === 'object' &&
+    !Array.isArray(result) &&
+    (result.models != null || result.modelList != null || result.model_list != null)
+      ? result
+      : data;
+  let raw = source.models ?? source.modelList ?? source.model_list ?? [];
   if (raw && !Array.isArray(raw) && Array.isArray(raw.item_list)) raw = raw.item_list;
   if (!Array.isArray(raw)) raw = [];
   return {
     models: raw.map(modelRecord).filter(Boolean),
-    defaultModel: String(data.defaultModel ?? data.default_model ?? '').trim(),
-    rememberedEffort: String(data.rememberedEffort ?? data.remembered_effort ?? '').trim(),
+    defaultModel: defaultModelOf(source, data, raw),
+    rememberedEffort: firstText(
+      source.rememberedEffort,
+      source.remembered_effort,
+      data.rememberedEffort,
+      data.remembered_effort,
+    ),
   };
+}
+
+function defaultModelOf(source, data, raw) {
+  const named = firstText(
+    source.defaultModel,
+    source.default_model,
+    data.defaultModel,
+    data.default_model,
+  );
+  if (named) return named;
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || item.is_default !== true) continue;
+    const record = modelRecord(item);
+    if (record) return record.value;
+  }
+  return '';
+}
+
+function firstText(...values) {
+  for (const value of values) {
+    const text = String(value ?? '').trim();
+    if (text) return text;
+  }
+  return '';
 }
 
 function modelRecord(item) {
@@ -365,8 +429,25 @@ export function createSessionController({
   let currentIo = { respond() {}, notify() {} };
   const bin = () => String(env.DOUBAO_BIN || 'doubao');
 
+  async function ensureSharedService() {
+    const child = spawn([bin(), '--service-start'], { timeoutMs: 15000 });
+    let stdout = '';
+    for await (const line of child.lines()) stdout += `${line}\n`;
+    const code = await child.exitCode;
+    const stderr = await child.stderr();
+    if (sharedServiceReady(code, `${stdout}\n${stderr}`)) return;
+    const detail = `${stderr}\n${stdout}`.trim().slice(-800);
+    throw rpcError(
+      -32603,
+      detail
+        ? `Doubao shared service did not start: ${detail}`
+        : `Doubao shared service did not start (exit ${code})`,
+    );
+  }
+
   async function listModels() {
     try {
+      await ensureSharedService();
       const child = spawn([bin(), 'model', 'list', '--json'], { timeoutMs: PROBE_TIMEOUT_MS });
       let raw = '';
       for await (const line of child.lines()) raw += `${line}\n`;
@@ -453,6 +534,7 @@ export function createSessionController({
       if (params.methodId !== 'doubao-login') {
         throw rpcError(-32602, 'Unknown authentication method');
       }
+      await ensureSharedService();
       const child = spawn([bin(), 'auth', 'status', '--verify'], { timeoutMs: PROBE_TIMEOUT_MS });
       for await (const line of child.lines()) void line;
       const code = await child.exitCode;
@@ -562,6 +644,8 @@ export function createSessionController({
         cwdExists,
       });
       await appendTranscript(dir, 'user', composed.text);
+      if (session.cancelled) return { stopReason: 'cancelled' };
+      await ensureSharedService();
       if (session.cancelled) return { stopReason: 'cancelled' };
       const child = spawn(argv, {});
       session.child = child;
