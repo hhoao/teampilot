@@ -4,6 +4,14 @@ import '../storage/runtime_context.dart';
 import 'git_command_runner.dart';
 import 'git_service.dart' show GitException;
 
+/// Captured `git worktree add` outcome. [log] keeps success stderr.
+class WorktreeAddLog {
+  const WorktreeAddLog({required this.ok, required this.log});
+
+  final bool ok;
+  final String log;
+}
+
 /// Runs `git worktree …` for the worktree sidebar on the active storage
 /// backend (native, WSL, or SSH remote host).
 class GitWorktreeService {
@@ -174,6 +182,38 @@ class GitWorktreeService {
       if (baseRef != null && baseRef.isNotEmpty) args.add(baseRef);
     }
     await _run(repoPath, args);
+  }
+
+  /// New-branch `worktree add`, keeping stderr and stdout instead of throwing.
+  ///
+  /// Calls the runner directly: [_run] drops success stderr.
+  Future<WorktreeAddLog> addLogged(
+    String repoPath,
+    String worktreePath, {
+    required String branch,
+    String? baseRef,
+  }) async {
+    if (!await _runner.isAvailable) {
+      return const WorktreeAddLog(
+        ok: false,
+        log: 'git executable not found on PATH',
+      );
+    }
+    final args = <String>[
+      'worktree',
+      'add',
+      '--no-track',
+      '-b',
+      branch,
+      worktreePath,
+    ];
+    if (baseRef != null && baseRef.isNotEmpty) args.add(baseRef);
+    final result = await _runner.runInDirectory(repoPath, args);
+    final parts = <String>[
+      if (result.stderr.isNotEmpty) result.stderr,
+      if (result.stdout.isNotEmpty) result.stdout,
+    ];
+    return WorktreeAddLog(ok: result.exitCode == 0, log: parts.join('\n'));
   }
 
   /// Remove a worktree; optionally safe-delete its branch (`-d`).
