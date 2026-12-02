@@ -1634,6 +1634,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       defaultEffortLabel: l10n.compose.cascadeDefaultEffort,
       customModelIdLabel: l10n.compose.cascadeCustomModelId,
       noModelsLabel: l10n.compose.cascadeNoModels,
+      modelsLoadingLabel: l10n.compose.cascadeModelsLoading,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
       providerConfigLabel: l10n.workspace.cliProviderConfig,

@@ -2,6 +2,7 @@
   "cascadeCustomModelId": "Custom model ID…",
   "cascadeCustomModelIdTitle": "Custom model ID",
   "cascadeDefaultEffort": "Default",
+  "cascadeModelsLoading": "Loading models…",
   "cascadeNoModels": "No model catalog",
   "cascadeNoProviders": "No providers configured",
   "cascadePresets": "Presets",

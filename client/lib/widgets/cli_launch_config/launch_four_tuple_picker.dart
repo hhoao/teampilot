@@ -216,6 +216,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       defaultEffortLabel: l10n.compose.cascadeDefaultEffort,
       customModelIdLabel: l10n.compose.cascadeCustomModelId,
       noModelsLabel: l10n.compose.cascadeNoModels,
+      modelsLoadingLabel: l10n.compose.cascadeModelsLoading,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
       cliGroups: groups,

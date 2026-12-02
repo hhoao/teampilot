@@ -2,6 +2,7 @@
   "cascadeCustomModelId": "自定义模型 ID…",
   "cascadeCustomModelIdTitle": "自定义模型 ID",
   "cascadeDefaultEffort": "默认",
+  "cascadeModelsLoading": "正在读取模型…",
   "cascadeNoModels": "暂无模型目录",
   "cascadeNoProviders": "尚未配置任何服务商",
   "cascadePresets": "预设",

@@ -2479,6 +2479,9 @@ class AppLocalizations$compose$en {
 	/// en: 'Default'
 	String get cascadeDefaultEffort => 'Default';
 
+	/// en: 'Loading models…'
+	String get cascadeModelsLoading => 'Loading models…';
+
 	/// en: 'No model catalog'
 	String get cascadeNoModels => 'No model catalog';
 
@@ -10997,6 +11000,7 @@ extension on AppLocalizations {
 			'compose.cascadeCustomModelId' => 'Custom model ID…',
 			'compose.cascadeCustomModelIdTitle' => 'Custom model ID',
 			'compose.cascadeDefaultEffort' => 'Default',
+			'compose.cascadeModelsLoading' => 'Loading models…',
 			'compose.cascadeNoModels' => 'No model catalog',
 			'compose.cascadeNoProviders' => 'No providers configured',
 			'compose.cascadePresets' => 'Presets',
@@ -11295,9 +11299,9 @@ extension on AppLocalizations {
 			'fileTree.importOverwrite' => 'Overwrite',
 			'fileTree.importProgressCancel' => 'Cancel',
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
-			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => 'Importing…',
 			'fileTree.importRejectSelf' => 'Cannot move or copy an item into itself or its children.',
 			'fileTree.importSkip' => 'Skip',
@@ -11809,9 +11813,9 @@ extension on AppLocalizations {
 			'managedProviders.editTitle' => 'Edit Managed Provider',
 			'managedProviders.emptyHint' => 'Add a provider to track balances and quotas independently from CLI providers.',
 			'managedProviders.emptyTitle' => 'No managed providers',
-			'managedProviders.enable' => 'Enable',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.enable' => 'Enable',
 			'managedProviders.enabled' => 'Enabled',
 			'managedProviders.enabledSubtitle' => 'Hides the provider and stops queries when off.',
 			'managedProviders.enabledTitle' => 'Enabled',
@@ -12323,9 +12327,9 @@ extension on AppLocalizations {
 			'rtk.statusNotFound' => 'rtk not found on PATH',
 			'rtk.statusVersionTooOld' => ({required String version}) => 'rtk ${version} is too old (need >= 0.23.0)',
 			'run.acceptRecommendation' => 'Add suggested configuration to launch.json',
-			'run.action' => 'Run',
 			_ => null,
 		} ?? switch (path) {
+			'run.action' => 'Run',
 			'run.addConfiguration' => 'Add configuration',
 			'run.alreadyRunningMessage' => 'Restart the running session, or start a new instance?',
 			'run.alreadyRunningTitle' => 'Configuration already running',
@@ -12837,9 +12841,9 @@ extension on AppLocalizations {
 			'sshProfile.formFieldRequired' => 'Required',
 			'sshProfile.formHost' => 'Host or alias',
 			'sshProfile.formHostHint' => 'server, deploy@server:2222',
-			'sshProfile.formIdentityFile' => 'Private key',
 			_ => null,
 		} ?? switch (path) {
+			'sshProfile.formIdentityFile' => 'Private key',
 			'sshProfile.formIdentityFileHelper' => 'Paste the private key, or import it from a file.',
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
 			'sshProfile.formIdentityFileImport' => 'Import from file',
@@ -13351,9 +13355,9 @@ extension on AppLocalizations {
 			'workspace.terminalCloseSession' => 'Close terminal',
 			'workspace.terminalNewSession' => 'New terminal',
 			'workspace.terminalNewSessionMenu' => 'New terminal session menu',
-			'workspace.terminalNewSshSession' => 'New SSH Session…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.terminalNewSshSession' => 'New SSH Session…',
 			'workspace.terminalNoWorkingDirectory' => 'Connect a session to open the shell terminal',
 			'workspace.terminalRestoring' => 'Restoring terminal…',
 			'workspace.terminalSettings' => 'Settings',

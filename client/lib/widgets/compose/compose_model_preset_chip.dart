@@ -117,6 +117,10 @@ class ComposeCascadeProvider {
   final AppProviderConfig config;
   final Map<String, List<String>>
   effortByModel; // value empty ⇒ model is a leaf
+
+  /// True while the CLI model command is running and [models] may still be
+  /// empty. The menu shows a spinner instead of the empty-catalog row.
+  final bool catalogLoading;
   const ComposeCascadeProvider({
     required this.id,
     required this.name,
@@ -125,7 +129,27 @@ class ComposeCascadeProvider {
     required this.config,
     required this.effortByModel,
     this.groups = const [],
+    this.catalogLoading = false,
   });
+}
+
+/// Disabled cascade row shown while `model list` is still running.
+final class CascadeModelCatalogLoading {
+  const CascadeModelCatalogLoading();
+}
+
+/// Small progress indicator for [CascadeModelCatalogLoading].
+class ComposeCascadeCatalogSpinner extends StatelessWidget {
+  const ComposeCascadeCatalogSpinner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 14,
+      height: 14,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
+  }
 }
 
 class ComposeCascadeCliGroup {
@@ -233,6 +257,10 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
                   : const <String>[],
           },
           groups: groups_,
+          catalogLoading: capability is ModelCatalogLoadingCapability
+              ? (capability as ModelCatalogLoadingCapability)
+                    .isModelCatalogLoading(p.id)
+              : false,
         ),
       );
     }
@@ -484,6 +512,7 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String defaultEffortLabel,
   required String customModelIdLabel,
   required String noModelsLabel,
+  String modelsLoadingLabel = 'Loading models…',
   required String savePresetLabel,
   required String managePresetsLabel,
   String? providerConfigLabel,
@@ -650,7 +679,14 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
     final grouped = p.groups.isNotEmpty;
     final rows = <TpActionMenuSpec>[
       if (!grouped)
-        if (p.models.isEmpty)
+        if (p.catalogLoading && p.models.isEmpty)
+          TpActionMenuSpec.item(
+            value: const CascadeModelCatalogLoading(),
+            label: modelsLoadingLabel,
+            enabled: false,
+            iconWidget: const ComposeCascadeCatalogSpinner(),
+          )
+        else if (p.models.isEmpty)
           TpActionMenuSpec.item(
             value: null,
             label: noModelsLabel,

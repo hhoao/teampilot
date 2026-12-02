@@ -1030,6 +1030,7 @@ class _AppLocalizations$compose$zh extends AppLocalizations$compose$en {
 	@override String get cascadeCustomModelId => '自定义模型 ID…';
 	@override String get cascadeCustomModelIdTitle => '自定义模型 ID';
 	@override String get cascadeDefaultEffort => '默认';
+	@override String get cascadeModelsLoading => '正在读取模型…';
 	@override String get cascadeNoModels => '暂无模型目录';
 	@override String get cascadeNoProviders => '尚未配置任何服务商';
 	@override String get cascadePresets => '预设';
@@ -4765,6 +4766,7 @@ extension on AppLocalizationsZh {
 			'compose.cascadeCustomModelId' => '自定义模型 ID…',
 			'compose.cascadeCustomModelIdTitle' => '自定义模型 ID',
 			'compose.cascadeDefaultEffort' => '默认',
+			'compose.cascadeModelsLoading' => '正在读取模型…',
 			'compose.cascadeNoModels' => '暂无模型目录',
 			'compose.cascadeNoProviders' => '尚未配置任何服务商',
 			'compose.cascadePresets' => '预设',
@@ -5063,9 +5065,9 @@ extension on AppLocalizationsZh {
 			'fileTree.importOverwrite' => '覆盖',
 			'fileTree.importProgressCancel' => '取消',
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
-			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => '正在导入…',
 			'fileTree.importRejectSelf' => '无法将项目移动到自身或其子目录中。',
 			'fileTree.importSkip' => '跳过',
@@ -5577,9 +5579,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.editTitle' => '编辑管理 Provider',
 			'managedProviders.emptyHint' => '添加 Provider 以独立跟踪余额和配额。',
 			'managedProviders.emptyTitle' => '暂无管理 Provider',
-			'managedProviders.enable' => '启用',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.enable' => '启用',
 			'managedProviders.enabled' => '已启用',
 			'managedProviders.enabledSubtitle' => '关闭后隐藏并停止查询。',
 			'managedProviders.enabledTitle' => '启用',
@@ -6091,9 +6093,9 @@ extension on AppLocalizationsZh {
 			'rtk.statusNotFound' => 'PATH 中未找到 rtk',
 			'rtk.statusVersionTooOld' => ({required String version}) => 'rtk ${version} 版本过低（需要 >= 0.23.0）',
 			'run.acceptRecommendation' => '将建议配置添加到 launch.json',
-			'run.action' => '运行',
 			_ => null,
 		} ?? switch (path) {
+			'run.action' => '运行',
 			'run.addConfiguration' => '添加配置',
 			'run.alreadyRunningMessage' => '重新运行当前会话，还是再启动一个新实例？',
 			'run.alreadyRunningTitle' => '配置已在运行',
@@ -6605,9 +6607,9 @@ extension on AppLocalizationsZh {
 			'sshProfile.formFieldRequired' => '必填',
 			'sshProfile.formHost' => '主机或别名',
 			'sshProfile.formHostHint' => 'server、deploy@server:2222',
-			'sshProfile.formIdentityFile' => '私钥内容',
 			_ => null,
 		} ?? switch (path) {
+			'sshProfile.formIdentityFile' => '私钥内容',
 			'sshProfile.formIdentityFileHelper' => '可直接粘贴私钥，或从文件导入。',
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
 			'sshProfile.formIdentityFileImport' => '从文件导入',
@@ -7119,9 +7121,9 @@ extension on AppLocalizationsZh {
 			'workspace.terminalCloseSession' => '关闭终端',
 			'workspace.terminalNewSession' => '新建终端',
 			'workspace.terminalNewSessionMenu' => '新建终端会话菜单',
-			'workspace.terminalNewSshSession' => '新建 SSH 会话…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.terminalNewSshSession' => '新建 SSH 会话…',
 			'workspace.terminalNoWorkingDirectory' => '请先连接会话以打开 Shell 终端',
 			'workspace.terminalRestoring' => '正在恢复终端…',
 			'workspace.terminalSettings' => '设置',

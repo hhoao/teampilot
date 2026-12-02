@@ -536,6 +536,8 @@ class SessionChatComposeSection extends StatelessWidget {
                               customModelIdLabel:
                                   l10n.compose.cascadeCustomModelId,
                               noModelsLabel: l10n.compose.cascadeNoModels,
+                              modelsLoadingLabel:
+                                  l10n.compose.cascadeModelsLoading,
                               savePresetLabel: l10n.compose.cascadeSavePreset,
                               managePresetsLabel:
                                   l10n.workspace.cliAddPresetTitle,

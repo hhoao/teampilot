@@ -1,10 +1,14 @@
 import 'package:teampilot_common/agent_id.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/utils/ui/format_tokens.dart';
+
+import '../../support/test_agent_catalog.dart';
 
 AppProviderConfig provider(
   String id, {
@@ -148,6 +152,102 @@ void main() {
         'o',
       ]);
     });
+
+    test(
+      'a loading live catalog keeps the custom model id and the spinner',
+      () {
+        final capability = _LoadingCatalogCapability();
+        final catalog = TestAgentCatalog()
+          ..registerCapabilities(const AgentId('doubao'), [capability]);
+        final config = const AppProviderConfig(
+          id: 'doubao',
+          cli: AgentId('doubao'),
+          name: 'Doubao',
+        );
+
+        ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+          registry: catalog,
+          providersByCli: {
+            const AgentId('doubao'): [config],
+          },
+          cliItems: [const AgentId('doubao')],
+        ).single.providers.single;
+
+        capability.loading = true;
+        final loading = resolve();
+        expect(loading.supportsCustomModelEntry, isTrue);
+        expect(loading.models, isEmpty);
+        expect(loading.catalogLoading, isTrue);
+
+        final loadingSpecs = buildComposeModelCascadeMenuSpecs(
+          presets: const [],
+          selectedPresetId: null,
+          emptyHintLabel: 'x',
+          emptyProvidersLabel: 'y',
+          presetsLabel: 'Presets',
+          defaultEffortLabel: 'Default',
+          customModelIdLabel: '自定义模型 ID…',
+          noModelsLabel: '暂无模型目录',
+          modelsLoadingLabel: '正在读取模型…',
+          savePresetLabel: 'Save',
+          managePresetsLabel: 'Manage',
+          cliGroups: [
+            ComposeCascadeCliGroup(
+              cli: const AgentId('doubao'),
+              providers: [loading],
+            ),
+          ],
+          groupByCli: false,
+        );
+        final loadingRows = loadingSpecs
+            .firstWhere((spec) => spec.label == 'Doubao')
+            .children!;
+        expect(loadingRows.first.label, '正在读取模型…');
+        expect(loadingRows.first.enabled, isFalse);
+        expect(
+          loadingRows.first.iconWidget,
+          isA<ComposeCascadeCatalogSpinner>(),
+        );
+        expect(
+          loadingRows.any((spec) => spec.value is CascadeCustomModelRequest),
+          isTrue,
+        );
+        expect(loadingRows.any((spec) => spec.label == '暂无模型目录'), isFalse);
+
+        capability.loading = false;
+        final idle = resolve();
+        expect(idle.catalogLoading, isFalse);
+        expect(idle.supportsCustomModelEntry, isTrue);
+        final idleSpecs = buildComposeModelCascadeMenuSpecs(
+          presets: const [],
+          selectedPresetId: null,
+          emptyHintLabel: 'x',
+          emptyProvidersLabel: 'y',
+          presetsLabel: 'Presets',
+          defaultEffortLabel: 'Default',
+          customModelIdLabel: '自定义模型 ID…',
+          noModelsLabel: '暂无模型目录',
+          modelsLoadingLabel: '正在读取模型…',
+          savePresetLabel: 'Save',
+          managePresetsLabel: 'Manage',
+          cliGroups: [
+            ComposeCascadeCliGroup(
+              cli: const AgentId('doubao'),
+              providers: [idle],
+            ),
+          ],
+          groupByCli: false,
+        );
+        final idleRows = idleSpecs
+            .firstWhere((spec) => spec.label == 'Doubao')
+            .children!;
+        expect(idleRows.first.label, '暂无模型目录');
+        expect(
+          idleRows.any((spec) => spec.value is CascadeCustomModelRequest),
+          isTrue,
+        );
+      },
+    );
   });
 
   group('buildComposeModelCascadeMenuSpecs', () {
@@ -936,4 +1036,45 @@ void main() {
       expect(picks, containsAll([null, 128000, 200000, 300000, 1000000]));
     });
   });
+}
+
+final class _LoadingCatalogCapability
+    implements
+        RefreshableProviderModelCapability,
+        ModelCatalogLoadingCapability {
+  var loading = false;
+
+  @override
+  bool isModelCatalogLoading(String providerId) => loading;
+
+  @override
+  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
+      ProviderModelPickerMode.catalogWithCustomEntry;
+
+  @override
+  List<String> modelCandidates({
+    required AppProviderConfig? provider,
+    required String providerId,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  List<ProviderModelGroup> modelGroups({
+    required AppProviderConfig provider,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  Listenable get catalogUpdates => _NoopListenable();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _NoopListenable implements Listenable {
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }
