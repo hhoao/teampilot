@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../services/chat/send/send_journal.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_transaction_store.dart';
 import '../../services/chat/session/session_workbench_view.dart';
 import 'history_store.dart';
 import 'session_phase.dart';
@@ -15,6 +19,7 @@ class SessionPodState {
     this.launchError,
     this.selectedMemberId = '',
     this.view = SessionWorkbenchView.chat,
+    this.sends = const SendState(),
     this.revision = 0,
   });
 
@@ -25,6 +30,10 @@ class SessionPodState {
   final String selectedMemberId;
   final SessionWorkbenchView view;
 
+  /// Send transactions projected into the chat surface (in-flight bubbles,
+  /// retryable failures). Owned by [SessionPod.sendStore].
+  final SendState sends;
+
   /// Bumped on every field change so selectors can cheaply skip rebuilds.
   final int revision;
 
@@ -34,6 +43,7 @@ class SessionPodState {
     bool clearLaunchError = false,
     String? selectedMemberId,
     SessionWorkbenchView? view,
+    SendState? sends,
   }) {
     final nextPhase = phase ?? this.phase;
     final nextError = clearLaunchError
@@ -41,11 +51,13 @@ class SessionPodState {
         : (launchError ?? this.launchError);
     final nextMember = selectedMemberId ?? this.selectedMemberId;
     final nextView = view ?? this.view;
+    final nextSends = sends ?? this.sends;
     final changed =
         nextPhase != this.phase ||
         nextError != this.launchError ||
         nextMember != this.selectedMemberId ||
-        nextView != this.view;
+        nextView != this.view ||
+        nextSends != this.sends;
     return SessionPodState(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -53,6 +65,7 @@ class SessionPodState {
       launchError: nextError,
       selectedMemberId: nextMember,
       view: nextView,
+      sends: nextSends,
       revision: changed ? revision + 1 : revision,
     );
   }
@@ -66,6 +79,7 @@ class SessionPodState {
     launchError: launchError,
     selectedMemberId: selectedMemberId,
     view: view,
+    sends: sends,
     revision: revision + 1,
   );
 
@@ -90,10 +104,16 @@ class SessionPod extends ChangeNotifier {
     required this.sessionId,
     required this.workspaceId,
     this.history,
+    SendJournal? journal,
+    String Function()? newSendId,
     SessionPodState? initial,
-  }) : _state =
+  }) : _journal = journal,
+       _newSendId = newSendId,
+       _state =
            initial ??
            SessionPodState(sessionId: sessionId, workspaceId: workspaceId);
+
+  static final _uuid = Uuid();
 
   final String sessionId;
   final String workspaceId;
@@ -103,8 +123,31 @@ class SessionPod extends ChangeNotifier {
   /// null.
   final HistoryStore? history;
 
+  final SendJournal? _journal;
+  final String Function()? _newSendId;
+
+  /// Send transaction store for this session. Null when the host did not wire
+  /// a journal (tests / hosts that do not persist sends).
+  late final SendTransactionStore? sendStore = _journal == null
+      ? null
+      : SendTransactionStore(
+          journal: _journal,
+          workspaceId: workspaceId,
+          sessionId: sessionId,
+          newId: _newSendId ?? _uuid.v4,
+          onChanged: applySendState,
+        );
+
   SessionPodState _state;
   SessionPodState get state => _state;
+
+  /// Projects the store's authoritative [SendState] into pod state so chat
+  /// surfaces rebuild on send progress.
+  void applySendState(SendState sends) {
+    if (_state.sends == sends) return;
+    _state = _state.copyWith(sends: sends);
+    if (!_inBatch) notifyListeners();
+  }
 
   /// True while [update] runs; mutators suppress [notifyListeners] so one
   /// logical transition fires a single notify.

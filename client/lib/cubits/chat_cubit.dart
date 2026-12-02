@@ -78,6 +78,7 @@ import '../services/chat/conversation/approvals/ask_user_question_answer_service
 import '../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import '../services/chat/session/session_member_cli_resolver.dart';
+import '../services/chat/send/send_journal.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -830,7 +831,7 @@ class ChatCubit extends Cubit<ChatState>
   /// Seeds an idle runtime pod for [sessionId] if absent and returns it.
   /// The pod is a [ChangeNotifier] — consumers listen directly; no global emit.
   @override
-  SessionPod ensurePodRuntime(String sessionId) {
+  SessionPod ensurePodRuntime(String sessionId, {String? workspaceId}) {
     final sid = sessionId.trim();
     final existing = _pods[sid];
     if (existing != null) return existing;
@@ -838,7 +839,7 @@ class ChatCubit extends Cubit<ChatState>
     final loader = historyLoader;
     final pod = SessionPod(
       sessionId: sid,
-      workspaceId: tab?.workspaceId ?? '',
+      workspaceId: workspaceId ?? tab?.workspaceId ?? '',
       history: loader == null
           ? null
           : HistoryStore(
@@ -849,6 +850,11 @@ class ChatCubit extends Cubit<ChatState>
                 return bus.memberMailRecords(m);
               },
             ),
+      journal: SendJournal(
+        fs: _storage.fs,
+        rootPath: _storage.appDataRoot,
+        locks: _storage.locks.pool('send-journal'),
+      ),
     );
     _pods[sid] = pod;
     _podRegistry.bump();

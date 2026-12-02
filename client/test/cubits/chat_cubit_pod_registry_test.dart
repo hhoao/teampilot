@@ -60,6 +60,12 @@ void main() {
     expect(cubit.podFor('missing'), isNull);
   });
 
+  test('ensurePodRuntime keeps the workspace passed before the tab exists', () {
+    final pod = cubit.ensurePodRuntime('s-new', workspaceId: 'ws-1');
+    expect(pod.workspaceId, 'ws-1');
+    expect(cubit.podRuntime('s-new'), same(pod));
+  });
+
   test(
     'ensurePodRuntime seeds an idle pod and setPhase drives it, isolated per session',
     () {
