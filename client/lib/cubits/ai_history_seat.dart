@@ -1848,14 +1848,27 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       merged.removeWhere((id, _) => removed.contains(id));
       _setSubagentAttachments(merged);
     }
-    if (result.subagentSideIndexDirty && _subagentAttachments.isNotEmpty) {
+    final changed = result.subagentChangedToolCallIds;
+    if (changed.isNotEmpty) {
+      await _refreshMaterializedSubagentAttachments(ids: changed);
+    } else if (result.subagentSideIndexDirty &&
+        _subagentAttachments.isNotEmpty) {
       await _refreshMaterializedSubagentAttachments();
     }
   }
 
-  Future<void> _refreshMaterializedSubagentAttachments() async {
-    final ids = List<String>.from(_subagentAttachments.keys);
-    for (final id in ids) {
+  /// Re-resolves open previews in place. With [ids] only the children whose
+  /// side transcript moved are re-read; otherwise every materialized child.
+  Future<void> _refreshMaterializedSubagentAttachments({
+    Set<String>? ids,
+  }) async {
+    final targets = ids == null
+        ? List<String>.from(_subagentAttachments.keys)
+        : <String>[
+            for (final id in ids)
+              if (_subagentAttachments.containsKey(id)) id,
+          ];
+    for (final id in targets) {
       await loadSubagentAttachment(id, force: true);
     }
   }
