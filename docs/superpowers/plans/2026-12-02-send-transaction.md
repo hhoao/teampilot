@@ -2093,10 +2093,11 @@ git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
 ### Task 6: Landing send creates the transaction before the tab opens
 
 **Files:**
-- Modify: `client/lib/cubits/chat_cubit.dart` (add `beginSend`, `cancelSend`, `retrySend`, `dismissSend`, `bindSendPipeline`)
+- Modify: `client/lib/cubits/chat_cubit.dart` (add `beginSend`, `cancelSend`, `retrySend`, `dismissSend`; own the `SendPipeline`)
 - Create: `client/lib/pages/home_workspace/workspace/landing_send_session_port.dart`
-- Modify: `client/lib/pages/home_workspace/workspace/workspace_session_actions.dart` (`submitWorkspaceLandingMessage`)
+- Modify: `client/lib/pages/home_workspace/workspace/workspace_session_actions.dart` (`submitWorkspaceLandingMessage`, `sendTransactionLanded`)
 - Modify: `client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart`
+- Modify: `client/lib/services/chat/send/send_channels.dart` (`DeferredSendChannel`)
 - Test: `client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart` (add cases)
 - Test: `client/test/cubits/chat_cubit_send_test.dart`
 
@@ -2108,7 +2109,9 @@ git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
   - `void ChatCubit.cancelSend(String sessionId, String id)`.
   - `void ChatCubit.retrySend(String sessionId, String id, SendPorts ports)`.
   - `void ChatCubit.dismissSend(String sessionId, String id)`.
-  - `LandingSendSessionPort` implementing `SendSessionPort` over the extracted landing create/connect/worktree calls.
+  - `LandingSendSessionPort` implementing `SendSessionPort` over the extracted landing create/connect calls.
+  - `LandingWorktreePort` implementing `SendWorktreePort`.
+  - `sendTransactionLanded(ChatCubit, AppSession, String, SendTransaction)` in `workspace_session_actions.dart`.
 
 - [ ] **Step 1: Write the failing cubit test**
 
@@ -2118,7 +2121,6 @@ Create `client/test/cubits/chat_cubit_send_test.dart`:
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/session_phase.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_ports.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
@@ -2207,11 +2209,9 @@ Expected: compilation failure, `beginSend` not found.
 - [ ] **Step 3: Add `beginSend` and friends to `ChatCubit`**
 
 ```dart
-  SendPipeline? _sendPipeline;
-
-  void bindSendPipeline(SendPipeline pipeline) {
-    _sendPipeline = pipeline;
-  }
+  /// Owned by the cubit (spec §发送管线): entries call [beginSend] and never
+  /// construct a pipeline themselves.
+  final SendPipeline _sendPipeline = SendPipeline();
 
   SendTransaction beginSend(SendIntent intent, SendPorts ports) {
     final id = intent.sessionId.trim();
@@ -2222,11 +2222,7 @@ Expected: compilation failure, `beginSend` not found.
     }
     pod.update((p) => p.setPhase(SessionPhase.provisioning));
     final tx = store.begin(intent);
-    final pipeline = _sendPipeline;
-    if (pipeline == null) {
-      throw StateError('SendPipeline is not bound');
-    }
-    unawaited(pipeline.run(tx, store, ports));
+    unawaited(_sendPipeline.run(tx, store, ports));
     return tx;
   }
 
@@ -2234,7 +2230,7 @@ Expected: compilation failure, `beginSend` not found.
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
     if (pod != null && store != null) {
-      _sendPipeline?.cancel(id, store);
+      _sendPipeline.cancel(id, store);
     }
     if (pod != null && pod.state.sends.isEmpty && pod.state.phase == SessionPhase.provisioning) {
       pod.update((p) => p.setPhase(SessionPhase.idle));
@@ -2244,12 +2240,11 @@ Expected: compilation failure, `beginSend` not found.
   void retrySend(String sessionId, String id, SendPorts ports) {
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
-    final pipeline = _sendPipeline;
-    if (store == null || pipeline == null) return;
+    if (store == null) return;
     store.retry(id);
     final tx = store.state.byId(id);
     if (tx == null) return;
-    unawaited(pipeline.run(tx, store, ports));
+    unawaited(_sendPipeline.run(tx, store, ports));
   }
 
   void dismissSend(String sessionId, String id) {
@@ -2263,7 +2258,7 @@ Expected: compilation failure, `beginSend` not found.
       return Future.value(SendPhase.failed);
     }
     final current = store.state.byId(id);
-    if (current == null) return Future.value(SendPhase.failed);
+    if (current == null) return Future.value(SendPhase.landed);
     if (current.phase == SendPhase.failed) {
       return Future.value(SendPhase.failed);
     }
@@ -2287,15 +2282,7 @@ Expected: compilation failure, `beginSend` not found.
 
 Add imports: `send_intent.dart`, `send_ports.dart`, `send_pipeline.dart`, `send_transaction.dart`, and `dart:async` is already imported.
 
-`pod.update` is available on `SessionPod`.
-
-Bind the pipeline once in `client/lib/app/bootstrap/chat_session_wiring.dart`, immediately before `return chatCubit;`:
-
-```dart
-  chatCubit.bindSendPipeline(SendPipeline());
-```
-
-Add `import '../../services/chat/send/send_pipeline.dart';` there.
+`pod.update` is available on `SessionPod`. Owning the pipeline as a final field means tests that build `testChatCubit()` get a working pipeline with no extra wiring; do not add a `bindSendPipeline` or touch `chat_session_wiring.dart`.
 
 - [ ] **Step 4: Extract the landing session port**
 
@@ -2394,6 +2381,13 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
         scheduleConnect: false,
       );
       if (status != SessionOpenStatus.opened) {
+        if (status != null && context.mounted) {
+          _handleSessionOpenStatus(
+            context,
+            status,
+            blockedMixedMessage: l10n.mixed.workspaceCreateSessionBlocked,
+          );
+        }
         throw StateError('landing session open failed: $status');
       }
       if (context.mounted) {
@@ -2436,16 +2430,29 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
 
   final worktree = LandingWorktreePort((report) async {
     if (autoWorktree == null && !autoCreateWorktree) return true;
+    final capturedWorktree = worktreeCubit;
+    final capturedPlan = autoWorktree;
     return runAutoWorktreeBeforeLaunch(
       enabled: true,
       plan: autoWorktree,
       fallbackDirectory: workingDirectory,
-      add: (plan) => git!.addLogged(
-        plan.mainRepoPath,
-        plan.worktreePath,
-        branch: plan.branch,
-        baseRef: plan.baseOid,
-      ),
+      add: (plan) {
+        final service = git;
+        if (service == null) {
+          return Future.value(
+            const WorktreeAddLog(
+              ok: false,
+              log: 'git executable not found on PATH',
+            ),
+          );
+        }
+        return service.addLogged(
+          plan.mainRepoPath,
+          plan.worktreePath,
+          branch: plan.branch,
+          baseRef: plan.baseOid,
+        );
+      },
       onStatus: (phase, log) {
         switch (phase) {
           case WorktreeLaunchPhase.creating:
@@ -2457,6 +2464,15 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
         }
       },
       cancelled: () => false,
+      onCreated: capturedWorktree == null || capturedPlan == null
+          ? null
+          : () async {
+              await capturedWorktree.load(
+                capturedPlan.mainRepoPath,
+                force: true,
+              );
+              capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+            },
     );
   });
 
@@ -2525,7 +2541,7 @@ class DeferredSendChannel implements SendChannel {
 }
 ```
 
-Add the landed helper and export it for the chat page:
+Add the landed helper to `workspace_session_actions.dart` (public; Task 7's chat page imports it from there):
 
 ```dart
 Future<bool> sendTransactionLanded(
@@ -2573,12 +2589,17 @@ Set `scheduleConnect: false` in `_requestCreateWorkspaceConversation` and let th
 
 Run: `cd client && dart run tool/run_tests.dart test/cubits/chat_cubit_send_test.dart test/pages/home_workspace/workspace/workspace_session_actions_test.dart`
 
-Expected: the new cubit case passes; landing tests that asserted `pendingLandingPrompts` still pass (the temporary call remains) and the new store assertion passes.
+The rewrite intentionally removes the old synchronous delivery contract, so these existing landing tests no longer describe the code and must be deleted (Task 7/8 reintroduce equivalents at the widget level):
+- `a stopped auto-worktree gate marks the pending history record failed`
+- `a stopped auto-worktree gate keeps the ACP prompt bubble`
+- any other case in this file that asserts `persistCalls`, `failedPending`, `enqueued`, `discarded`, or `pendingLandingPrompts` for the landing send path.
+
+Add one replacement case: with the harness, after `submitWorkspaceLandingMessage` returns true, assert `chat.podFor(plannedSessionId)!.sends.head` is a `submitted` transaction carrying the text — proving the transaction exists before the tab is staged. If the harness cannot observe the id, at minimum assert `beginSend` ran (a submitted transaction exists in the pod for the new session).
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add client/lib/cubits/chat_cubit.dart client/lib/pages/home_workspace/workspace/landing_send_session_port.dart client/lib/pages/home_workspace/workspace/workspace_session_actions.dart client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart client/test/cubits/chat_cubit_send_test.dart client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart
+git add client/lib/cubits/chat_cubit.dart client/lib/pages/home_workspace/workspace/landing_send_session_port.dart client/lib/pages/home_workspace/workspace/workspace_session_actions.dart client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart client/lib/services/chat/send/send_channels.dart client/test/cubits/chat_cubit_send_test.dart client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart
 git commit -m "feat(send): start landing sends as transactions"
 ```
 
