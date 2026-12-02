@@ -221,22 +221,28 @@ final class ProductionSeatConnector implements SeatConnector {
       }
       final options = resolver(binding);
       final original = _launchPlanResolver.resolve(binding);
+      // `launchArgCandidates` is full argv; the plan stores argv[0] separately.
+      final originalArgv = [
+        original.spawn.executable,
+        ...original.spawn.arguments,
+      ];
       final candidates = capability.launchArgCandidates(
         original.spawn.executable,
       );
       final initialIndex = candidates.indexWhere(
-        (candidate) => _sameArguments(candidate, original.spawn.arguments),
+        (candidate) => _sameArguments(candidate, originalArgv),
       );
       var index = initialIndex < 0 ? 0 : initialIndex;
       while (index < candidates.length) {
         final arguments = candidates[index];
-        final plan = _sameArguments(arguments, original.spawn.arguments)
+        final matchesOriginal = _sameArguments(arguments, originalArgv);
+        final plan = matchesOriginal
             ? original
             : LaunchPlan(
                 intent: original.intent,
                 spawn: SpawnPlan(
-                  executable: original.spawn.executable,
-                  arguments: arguments,
+                  executable: arguments.first,
+                  arguments: arguments.skip(1).toList(growable: false),
                   environment: original.spawn.environment,
                   workingDirectory: original.spawn.workingDirectory,
                   channelRequirements: original.spawn.channelRequirements,
@@ -246,7 +252,7 @@ final class ProductionSeatConnector implements SeatConnector {
                 security: original.security,
                 diagnostics: original.diagnostics,
               );
-        final attemptBinding = plan == original
+        final attemptBinding = matchesOriginal
             ? binding
             : SeatBinding(
                 agentId: binding.agentId,

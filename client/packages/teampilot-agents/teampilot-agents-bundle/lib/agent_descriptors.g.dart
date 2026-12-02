@@ -10,12 +10,13 @@ import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart' as a2;
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart' as a3;
 import 'package:teampilot_agent_copilot/teampilot_agent_copilot.dart' as a4;
 import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart' as a5;
-import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart' as a6;
-import 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart' as a7;
-import 'package:teampilot_agent_grok/teampilot_agent_grok.dart' as a8;
-import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart' as a9;
-import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart' as a10;
-import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart' as a11;
+import 'package:teampilot_agent_doubao/teampilot_agent_doubao.dart' as a6;
+import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart' as a7;
+import 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart' as a8;
+import 'package:teampilot_agent_grok/teampilot_agent_grok.dart' as a9;
+import 'package:teampilot_agent_opencode/teampilot_agent_opencode.dart' as a10;
+import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart' as a11;
+import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart' as a12;
 
 const common.AgentId builtInDescriptorDefaultAgentId = common.AgentId('claude');
 
@@ -27,12 +28,13 @@ List<kernel.AgentDescriptor> createAgentDescriptors() => [
   a3.CodexAgentDescriptor(),
   a4.CopilotAgentDescriptor(),
   a5.CursorAgentDescriptor(),
-  a6.FlashskyaiAgentDescriptor(),
-  a7.GeminiAgentDescriptor(),
-  a8.GrokAgentDescriptor(),
-  a9.OpencodeAgentDescriptor(),
-  a10.QoderAgentDescriptor(),
-  a11.QoderCnAgentDescriptor(),
+  a6.DoubaoAgentDescriptor(),
+  a7.FlashskyaiAgentDescriptor(),
+  a8.GeminiAgentDescriptor(),
+  a9.GrokAgentDescriptor(),
+  a10.OpencodeAgentDescriptor(),
+  a11.QoderAgentDescriptor(),
+  a12.QoderCnAgentDescriptor(),
 ];
 
 /// Every identity emitted by [createAgentDescriptors], in id order.
@@ -43,6 +45,7 @@ const List<common.AgentId> builtInDescriptorAgentIds = <common.AgentId>[
   common.AgentId('codex'),
   common.AgentId('copilot'),
   common.AgentId('cursor'),
+  common.AgentId('doubao'),
   common.AgentId('flashskyai'),
   common.AgentId('gemini'),
   common.AgentId('grok'),

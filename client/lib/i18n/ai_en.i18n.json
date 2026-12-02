@@ -42,8 +42,12 @@
     "one": "1 search",
     "other": "{count: int} searches"
   },
+  "messageSearchContent": "Search content",
+  "messageSearchContentRunning": "Searching content",
   "messageTerminalCommandRan": "Terminal command ran",
   "messageTerminalCommandRunning": "Running terminal command",
+  "messageToolInput": "Input",
+  "messageToolResponse": "Response",
   "messageToolResult": "Result",
   "messageToolRunning": "Running tool",
   "messageToolsUsed": "Used {count} tools",

@@ -216,8 +216,8 @@ final class _Capability
 
   @override
   List<List<String>> launchArgCandidates(String executable) => [
-    ['--rejected'],
-    ['--accepted'],
+    [executable, '--rejected'],
+    [executable, '--accepted'],
   ];
 
   @override

@@ -41,6 +41,9 @@ void main() {
       strings.toolActivityLabel(AiToolCallCategory.read, running: false),
       'Read file',
     );
+    expect(strings.searchContent, 'Search content');
+    expect(strings.toolInput, 'Input');
+    expect(strings.toolResponse, 'Response');
   });
 
   test('activity labels use unified Chinese action copy', () {
@@ -63,5 +66,9 @@ void main() {
       strings.toolActivityLabel(AiToolCallCategory.read, running: false),
       '读取文件',
     );
+    expect(strings.searchContent, '搜索内容');
+    expect(strings.searchContentRunning, '正在搜索内容');
+    expect(strings.toolInput, '输入');
+    expect(strings.toolResponse, '响应');
   });
 }

@@ -31,6 +31,8 @@ dependencies:
     path: ../teampilot-agent-codex
   teampilot_agent_cursor:
     path: ../teampilot-agent-cursor
+  teampilot_agent_doubao:
+    path: ../teampilot-agent-doubao
   teampilot_agent_flashskyai:
     path: ../teampilot-agent-flashskyai
   teampilot_agent_gemini:

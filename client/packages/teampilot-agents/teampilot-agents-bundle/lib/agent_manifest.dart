@@ -11,6 +11,7 @@ import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
 import 'package:teampilot_agent_copilot/teampilot_agent_copilot.dart';
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
+import 'package:teampilot_agent_doubao/teampilot_agent_doubao.dart';
 import 'package:teampilot_agent_flashskyai/teampilot_agent_flashskyai.dart';
 import 'package:teampilot_agent_gemini/teampilot_agent_gemini.dart';
 import 'package:teampilot_agent_grok/teampilot_agent_grok.dart';

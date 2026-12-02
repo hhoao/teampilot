@@ -815,6 +815,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_doubao:
+    dependency: "direct main"
+    description:
+      path: "../teampilot-agent-doubao"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_flashskyai:
     dependency: "direct main"
     description:

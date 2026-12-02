@@ -9,6 +9,7 @@ export 'src/session_usage.dart';
 export 'src/acp.dart';
 export 'src/hook_writer.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_tool_call_mapper.dart';
 export 'src/prompt.dart';
 export 'src/provider.dart';
 export 'src/capabilities/workspace_base_info.dart';

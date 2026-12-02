@@ -2,6 +2,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 import 'acp.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/acp_adapter_installer.dart';
 import 'capabilities/executable.dart';
@@ -115,6 +116,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     chatInteraction,
     runtimeEvents,
     aiHistory,
+    const ClaudeAcpToolCallMapper(),
     sessionUsage,
     skill,
     nativeCommands,

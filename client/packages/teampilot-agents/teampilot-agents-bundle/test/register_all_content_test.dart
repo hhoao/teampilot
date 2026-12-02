@@ -9,6 +9,7 @@ const _builtInIds = [
   'codex',
   'copilot',
   'cursor',
+  'doubao',
   'flashskyai',
   'gemini',
   'grok',
@@ -24,6 +25,7 @@ const _expectedClasses = {
   'codex': 'CodexAgentDefinition',
   'copilot': 'CopilotAgentDefinition',
   'cursor': 'CursorAgentDefinition',
+  'doubao': 'DoubaoAgentDefinition',
   'flashskyai': 'FlashskyaiAgentDefinition',
   'gemini': 'GeminiAgentDefinition',
   'grok': 'GrokAgentDefinition',
@@ -51,12 +53,12 @@ void main() {
     );
   });
 
-  test('createAgentDefinitions emits all 12 built-in definitions', () {
+  test('createAgentDefinitions emits all 13 built-in definitions', () {
     expect(
       generated,
       contains('List<api.AgentDefinition> createAgentDefinitions('),
     );
-    expect(definitionLines, hasLength(12));
+    expect(definitionLines, hasLength(13));
     expect(
       generated,
       contains(

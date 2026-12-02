@@ -52,6 +52,7 @@ class AppProviderConfig {
     this.credentialUpdatedAt = 0,
     this.credentialLink = '',
     this.unknownFields = const {},
+    this.replaceApiKey = false,
   });
 
   factory AppProviderConfig.fromJson(
@@ -154,6 +155,10 @@ class AppProviderConfig {
   final String credentialLink;
   final Map<String, Object?> unknownFields;
 
+  /// Not serialized. An empty [apiKey] on a save with this set replaces a
+  /// previously stored key instead of leaving it in place.
+  final bool replaceApiKey;
+
   bool get hasCredentialsReady => credentialStatus == 'ready';
 
   bool get requiresApiKey =>
@@ -186,6 +191,7 @@ class AppProviderConfig {
     int? credentialUpdatedAt,
     String? credentialLink,
     Map<String, Object?>? unknownFields,
+    bool? replaceApiKey,
   }) {
     return AppProviderConfig(
       id: id ?? this.id,
@@ -212,6 +218,7 @@ class AppProviderConfig {
       credentialUpdatedAt: credentialUpdatedAt ?? this.credentialUpdatedAt,
       credentialLink: credentialLink ?? this.credentialLink,
       unknownFields: unknownFields ?? this.unknownFields,
+      replaceApiKey: replaceApiKey ?? this.replaceApiKey,
     );
   }
 

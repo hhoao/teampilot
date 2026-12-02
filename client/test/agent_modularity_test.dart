@@ -10,6 +10,7 @@ const _builtInAgentIds = {
   'copilot',
   'codex',
   'cursor',
+  'doubao',
   'flashskyai',
   'gemini',
   'grok',
@@ -60,7 +61,7 @@ void main() {
         }
       }
       if (RegExp(
-        r"package:teampilot_agent_(?:antigravity|claude|codebuddy|codex|cursor|flashskyai|gemini|grok|opencode|qoder|qoder_cn)/",
+        r"package:teampilot_agent_(?:antigravity|claude|codebuddy|codex|copilot|cursor|doubao|flashskyai|gemini|grok|opencode|qoder|qoder_cn)/",
       ).hasMatch(source)) {
         violations.add('$path imports a concrete agent package');
       }
@@ -174,10 +175,10 @@ void main() {
   test('app localization resolves agent messages without namespace branches', () {
     final violations = <String>[];
     final namespacePattern = RegExp(
-      r'l10n\s*\.\s*(?:antigravity|claude|codebuddy|codex|cursor|flashskyai|gemini|grok|opencode|qoder|qoderCn)\s*\.',
+      r'l10n\s*\.\s*(?:antigravity|claude|codebuddy|codex|copilot|cursor|doubao|flashskyai|gemini|grok|opencode|qoder|qoderCn)\s*\.',
     );
     final qualifiedKeyPattern = RegExp(
-      '''['"](?:antigravity|claude|codebuddy|codex|cursor|flashskyai|gemini|grok|opencode|qoder)\\.[A-Z][A-Za-z]''',
+      '''['"](?:antigravity|claude|codebuddy|codex|copilot|cursor|doubao|flashskyai|gemini|grok|opencode|qoder)\\.[A-Z][A-Za-z]''',
     );
 
     for (final file
@@ -202,7 +203,7 @@ void main() {
 
   test('shared feature translations stay agent-neutral', () {
     final agentName = RegExp(
-      r'\b(?:antigravity|claude|codebuddy|codex|cursor|flashskyai|gemini|grok|opencode|qoder)\b',
+      r'\b(?:antigravity|claude|codebuddy|codex|copilot|cursor|doubao|flashskyai|gemini|grok|opencode|qoder)\b',
       caseSensitive: false,
     );
     final violations = <String>[];

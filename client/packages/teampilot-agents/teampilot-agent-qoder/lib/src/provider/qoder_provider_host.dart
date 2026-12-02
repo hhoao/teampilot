@@ -5,7 +5,6 @@ import 'package:teampilot_common/agent_id.dart';
 import '../capabilities/defaults.dart';
 import '../qoder_flavor.dart';
 import '../widgets/qoder_login_dialog.dart';
-import '../widgets/qoder_provider_form_section.dart';
 import 'qoder_auth_store.dart';
 import 'qoder_provider.dart';
 import 'qoder_provider_settings_resolver.dart';
@@ -17,29 +16,8 @@ int? _positiveInt(Object? raw) {
   return value == null || value <= 0 ? null : value;
 }
 
-/// App-supplied strings for the Qoder form section.
-final class QoderFormLabels {
-  const QoderFormLabels({
-    required this.advancedOptionsLabel,
-    required this.effortLabel,
-  });
-
-  final String advancedOptionsLabel;
-  final String effortLabel;
-}
-
-/// Builds the CLI reasoning-effort picker (app widget).
-typedef QoderEffortFieldBuilder =
-    Widget Function(
-      BuildContext context, {
-      required String value,
-      required String model,
-      required AppProviderConfig provider,
-      required ValueChanged<String> onChanged,
-    });
-
 /// Host side of the Qoder provider: per-session settings files and `.auth`
-/// seeding, the login terminal, and the effort/context-window form fields.
+/// seeding, and the login terminal.
 final class QoderProviderHost
     implements
         ProviderSessionHomeHost,
@@ -49,8 +27,6 @@ final class QoderProviderHost
     required this.flavor,
     this.storage,
     this.catalog,
-    this.formLabels,
-    this.effortFieldBuilder,
     this.loginLabels,
     this.starter,
     this.hostEnvironment = const AgentHostEnvironment.standard(),
@@ -65,12 +41,6 @@ final class QoderProviderHost
 
   /// Provider catalog injected at registry construction.
   final AppProviderCatalog? catalog;
-
-  /// App-supplied form copy; null keeps the section hidden (pre-configure).
-  final QoderFormLabels Function(BuildContext context)? formLabels;
-
-  /// App-supplied effort picker; null keeps the section hidden.
-  final QoderEffortFieldBuilder? effortFieldBuilder;
 
   /// App-supplied login copy + terminal transport.
   final QoderLoginLabels Function(BuildContext context)? loginLabels;
@@ -104,39 +74,8 @@ final class QoderProviderHost
     BuildContext context,
     ProviderFormSectionProps props,
   ) {
-    final labels = formLabels;
-    final effortBuilder = effortFieldBuilder;
-    if (labels == null || effortBuilder == null) {
-      return const SizedBox.shrink();
-    }
-    final copy = labels(context);
-    final effort = props.extra[QoderFormExtraKeys.effort]?.toString() ?? '';
-    return QoderProviderFormSection(
-      flavor: flavor,
-      effort: effort,
-      defaultModel: props.defaultModel,
-      onEffortChanged: (value) => props.onExtraChanged({
-        ...props.extra,
-        QoderFormExtraKeys.effort: value,
-      }),
-      effortField: effortBuilder(
-        context,
-        value: effort,
-        model: props.defaultModel,
-        provider: AppProviderConfig(
-          id: '${flavor.cli.value}-form',
-          cli: flavor.cli,
-          name: flavor.providerLabel,
-          defaultModel: props.defaultModel,
-        ),
-        onChanged: (value) => props.onExtraChanged({
-          ...props.extra,
-          QoderFormExtraKeys.effort: value,
-        }),
-      ),
-      advancedOptionsLabel: copy.advancedOptionsLabel,
-      effortLabel: copy.effortLabel,
-    );
+    // Reasoning effort is chosen with the session, not while adding a provider.
+    return const SizedBox.shrink();
   }
 
   // ---- ProviderLoginHost ----

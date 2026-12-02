@@ -761,8 +761,9 @@ class AcpRuntimeAttach {
               ?.translator
               .reportsOutOfTurnRunEnd ??
           false,
-      toolBubbles: AcpToolBubbleAdapter.forHistory(
-        _executionCapabilities.capability<AiHistoryCapability>(cli),
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: _executionCapabilities.capability<AcpToolCallMapper>(cli),
+        history: _executionCapabilities.capability<AiHistoryCapability>(cli),
       ),
       // `auth_required` from `session/new`: re-mint the launch lease through
       // the CLI's credential capability, then retry the launch once.

@@ -18,6 +18,8 @@ import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/acp_tool_bubble.dart';
 import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
+import 'package:teampilot_agent_grok/teampilot_agent_grok.dart';
+import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/session_sync/session_content_stream_bus.dart';
 
@@ -1673,8 +1675,8 @@ void main() {
     await cubit.close();
   });
 
-  test('execute update becomes a shell card for the shared adapter', () async {
-    final cubit = bootCubit(toolBubbles: AcpToolBubbleAdapter.forHistory(null));
+  test('execute update stays unmapped until an agent maps it', () async {
+    final cubit = bootCubit(toolBubbles: AcpToolBubbleAdapter.forAgent());
     await cubit.start(
       executable: 'gemini',
       sessionToolDir: '/tmp/tool',
@@ -1691,11 +1693,9 @@ void main() {
     );
     await pumpEventQueue();
     var part = cubit.state.messages.single.parts.single as AiToolCallPart;
-    expect(part.category, AiToolCallCategory.command);
-    final shell = const SharedToolCallResolvers().shellResolver.resolve(part);
-    expect(shell?.command, 'dart test');
-    expect(shell?.description, 'Run tests');
-    expect(part.toolName.toLowerCase(), isNot('execute'));
+    expect(part.toolName, 'Run tests');
+    expect(part.category, AiToolCallCategory.other);
+    expect(part.args?['command'], 'dart test');
 
     runtime.emit(
       const AcpToolCallUpdate(
@@ -1706,11 +1706,8 @@ void main() {
     await pumpEventQueue();
     part = cubit.state.messages.single.parts.single as AiToolCallPart;
     expect(part.status, AiToolCallStatus.complete);
-    expect(part.toolName, 'bash');
-    expect(
-      const SharedToolCallResolvers().shellResolver.resolve(part)?.command,
-      'dart test',
-    );
+    expect(part.toolName, 'Run tests');
+    expect(part.args?['command'], 'dart test');
     await cubit.close();
   });
 
@@ -1718,7 +1715,10 @@ void main() {
     'native Agent name stays a subagent card when a title is prose',
     () async {
       final cubit = bootCubit(
-        toolBubbles: AcpToolBubbleAdapter.forHistory(null),
+        toolBubbles: AcpToolBubbleAdapter.forAgent(
+          mapper: const QoderAcpToolCallMapper(),
+          history: const QoderAiHistoryCapability(),
+        ),
       );
       await cubit.start(
         executable: 'gemini',
@@ -1743,13 +1743,11 @@ void main() {
   );
 
   test('cursor adapter keeps the Shell tool name', () async {
-    const resolvers = CursorToolCallResolvers();
+    final history = CursorAiHistoryCapability();
     final cubit = bootCubit(
-      toolBubbles: AcpToolBubbleAdapter(
-        shell: resolvers.shellResolver,
-        file: resolvers.fileResolver,
-        edit: resolvers.editResolver,
-        category: resolvers.categoryResolver,
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: const CursorAcpToolCallMapper(),
+        history: history,
       ),
     );
     await cubit.start(
@@ -1770,11 +1768,11 @@ void main() {
     final part = cubit.state.messages.single.parts.single as AiToolCallPart;
     expect(part.toolName, 'Shell');
     expect(part.category, AiToolCallCategory.command);
-    expect(resolvers.shellResolver.resolve(part)?.command, 'pwd');
+    expect(history.shellResolver.resolve(part)?.command, 'pwd');
     await cubit.close();
   });
 
-  test('hydrate rewrites a stored command title into a shell card', () async {
+  test('hydrate rewrites a stored Grok Bash variant into a shell card', () async {
     const command =
         'cd /home/hhoa/git/hhoa/teampilot/client/packages/flutter_alacritty && cat .gitmodules';
     final fs = InMemoryFilesystem();
@@ -1786,15 +1784,24 @@ void main() {
         parts: [
           AiToolCallPart(
             toolCallId: 't-old',
-            toolName: command,
+            toolName: 'Execute `$command`',
             status: AiToolCallStatus.complete,
+            args: const {
+              'variant': 'Bash',
+              'command': command,
+              'description': 'Show submodules',
+              'is_background': false,
+            },
           ),
         ],
       ),
     ]);
     final cubit = bootCubit(
       transcript: transcript,
-      toolBubbles: AcpToolBubbleAdapter.forHistory(null),
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: const GrokAcpToolCallMapper(),
+        history: const GrokAiHistoryCapability(),
+      ),
     );
     await cubit.start(
       executable: 'gemini',
@@ -1803,16 +1810,18 @@ void main() {
     );
 
     final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'bash');
     expect(part.category, AiToolCallCategory.command);
     expect(
-      const SharedToolCallResolvers().shellResolver.resolve(part)?.command,
+      const GrokAiHistoryCapability().shellResolver.resolve(part)?.command,
       command,
     );
     final stored =
         (await transcript.loadMessages()).single.parts.single as AiToolCallPart;
+    expect(stored.toolName, 'bash');
     expect(stored.category, AiToolCallCategory.command);
     expect(
-      const SharedToolCallResolvers().shellResolver.resolve(stored)?.command,
+      const GrokAiHistoryCapability().shellResolver.resolve(stored)?.command,
       command,
     );
     await cubit.close();

@@ -13,6 +13,7 @@ export 'src/cursor_role_rule_writer.dart';
 export 'src/cursor_session_config_dir.dart';
 export 'src/cursor_windows_home_junction.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_tool_call_mapper.dart';
 export 'src/ai_transcript.dart';
 export 'src/side_resolver.dart';
 export 'src/terminal_file.dart';

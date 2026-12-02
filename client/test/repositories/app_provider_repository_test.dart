@@ -194,6 +194,24 @@ void main() {
     },
   );
 
+  test('clears a stored apiKey when the save drops it on purpose', () async {
+    const original = AppProviderConfig(
+      id: 'xai',
+      cli: AgentId('grok'),
+      name: 'xAI',
+      apiKey: 'xai-secret',
+    );
+    await repo.saveProviders(const AgentId('grok'), [original]);
+
+    await repo.saveProviders(const AgentId('grok'), [
+      original.copyWith(apiKey: '', credentialLink: '', replaceApiKey: true),
+    ]);
+
+    final loaded = await repo.loadProviders(const AgentId('grok'));
+    expect(loaded.single.apiKey, isEmpty);
+    expect(loaded.single.replaceApiKey, isFalse);
+  });
+
   test('writes native codex files for codex providers only', () async {
     const provider = AppProviderConfig(
       id: 'deepseek',

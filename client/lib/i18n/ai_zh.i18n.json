@@ -38,8 +38,12 @@
   "messageThinkingSearches(param=count)": {
     "other": "{count: int} 次搜索"
   },
+  "messageSearchContent": "搜索内容",
+  "messageSearchContentRunning": "正在搜索内容",
   "messageTerminalCommandRan": "终端命令已运行",
   "messageTerminalCommandRunning": "正在运行终端命令",
+  "messageToolInput": "输入",
+  "messageToolResponse": "响应",
   "messageToolResult": "结果",
   "messageToolRunning": "正在运行工具",
   "messageToolsUsed": "已使用 {count} 个工具",

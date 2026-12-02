@@ -52,11 +52,19 @@ final class AcpLaunchPlanBuilder {
         discovered.contains('/') || discovered.contains(r'\')
         ? discovered
         : capability.agentExecutable(executable);
-    final arguments = capability.launchArgCandidates(agentExecutable).first;
+    // `launchArgCandidates` yields full argv (executable + ACP flags), while a
+    // [SpawnPlan] pairs `executable` with the arguments *after* argv[0].
+    final argv = capability.launchArgCandidates(agentExecutable).first;
+    final spawnExecutable = argv.first;
+    final arguments = argv.skip(1).toList(growable: false);
     final spawnEnvironment = capability.buildEnvironment(
       sessionToolDir: sessionToolDir,
       workingDirectory: workingDirectory,
-      baseEnv: baseEnv,
+      baseEnv: acpLaunchBaseEnvironment(
+        baseEnv: baseEnv,
+        executable: executable,
+        securityPolicy: securityPolicy,
+      ),
     );
     final provider = _AcpResourceProvider(
       contribution: ResourceContribution(
@@ -86,7 +94,7 @@ final class AcpLaunchPlanBuilder {
         addressing: fileSystem.addressing,
       ),
       spawnContributor: _AcpSpawnContributor(
-        executable: agentExecutable,
+        executable: spawnExecutable,
         arguments: arguments,
         environment: spawnEnvironment,
         workingDirectory: workingDirectory,
@@ -96,7 +104,7 @@ final class AcpLaunchPlanBuilder {
       id: environment.planeId,
       kind: targetKind,
       path: workingDirectory,
-      executable: agentExecutable,
+      executable: spawnExecutable,
       configDirectory: sessionToolDir,
       // A remote target must declare the environment its process runs with; the
       // caller already computed the remote-appropriate env, so surface it here
@@ -124,6 +132,27 @@ final class AcpLaunchPlanBuilder {
       ),
     );
   }
+}
+
+/// Keys every ACP adapter can read without a per-CLI branch in this planner.
+///
+/// [executable] is the CLI the user selected. On SSH that is already the
+/// remote path. Adapters copy it into their own bin variable. An explicit
+/// value already present in [baseEnv] is left alone.
+Map<String, String> acpLaunchBaseEnvironment({
+  required Map<String, String> baseEnv,
+  required String executable,
+  required LaunchSecurityPolicy securityPolicy,
+}) {
+  final env = Map<String, String>.of(baseEnv);
+  env.putIfAbsent('TEAMILOT_CLI_EXECUTABLE', () => executable);
+  env.putIfAbsent(
+    'TEAMILOT_ACP_APPROVAL',
+    () => securityPolicy.requiresDangerousExecution
+        ? 'full_access'
+        : securityPolicy.approval.name,
+  );
+  return env;
 }
 
 /// ACP seats run over a local pipe or SSH exec only. Unlike

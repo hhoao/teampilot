@@ -4,8 +4,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
-/// Tool identity the ACP chat can hand to the agent's existing bubble
-/// resolvers.
+/// Tool identity the ACP chat stores after the owning agent has mapped it.
 class AcpToolBubble {
   const AcpToolBubble({
     required this.toolName,
@@ -18,100 +17,52 @@ class AcpToolBubble {
   final AiToolCallCategory category;
 }
 
-/// Maps an ACP tool call onto one agent's shell, file, and edit resolvers.
+/// Applies one agent's [AcpToolCallMapper] and category resolver.
 ///
-/// The protocol kind (`execute`, `read`, `edit`, …) is shared. The tool name
-/// and argument keys are not, so the adapter asks this agent's resolvers
-/// which name they already understand and keeps that name.
+/// There is no shared name list. A missing mapper, or a call that mapper
+/// declines, stays [AiToolCallCategory.other] and shows the tool title.
 class AcpToolBubbleAdapter {
-  const AcpToolBubbleAdapter({
-    required this.shell,
-    required this.file,
-    required this.edit,
-    required this.category,
-  });
+  const AcpToolBubbleAdapter({required this.category, this.mapper});
 
-  factory AcpToolBubbleAdapter.forHistory(AiHistoryCapability? history) {
-    const shared = SharedToolCallResolvers();
+  factory AcpToolBubbleAdapter.forAgent({
+    AcpToolCallMapper? mapper,
+    AiHistoryCapability? history,
+  }) {
     return AcpToolBubbleAdapter(
-      shell: history?.shellResolver ?? shared.shellResolver,
-      file: history?.fileResolver ?? shared.fileResolver,
-      edit: history?.editResolver ?? shared.editResolver,
-      category: history?.categoryResolver ?? shared.categoryResolver,
+      mapper: mapper,
+      category: history?.categoryResolver ?? defaultToolCallCategoryResolver,
     );
   }
 
-  final AiShellToolTargetResolver shell;
-  final AiToolFileTargetResolver file;
-  final AiEditToolTargetResolver edit;
+  final AcpToolCallMapper? mapper;
   final AiToolCallCategoryResolver category;
-
-  static const _kinds = {
-    'read',
-    'edit',
-    'delete',
-    'move',
-    'search',
-    'execute',
-    'think',
-    'fetch',
-    'switch_mode',
-    'other',
-  };
-
-  static const _shellNames = [
-    'bash',
-    'shell_command',
-    'exec_command',
-    'execute',
-    'shell',
-    'Shell',
-    'run_terminal_cmd',
-    'run_shell_command',
-    'run_command',
-  ];
-
-  static const _editNames = [
-    'edit',
-    'strreplace',
-    'StrReplace',
-    'replace_file_content',
-    'notebookedit',
-    'multi_replace_file_content',
-  ];
-
-  static const _writeNames = ['write', 'write_to_file', 'create_file'];
-
-  static const _readNames = ['read', 'view_file', 'read_file', 'readfile'];
 
   AcpToolBubble adapt({
     required String name,
     String? title,
     Map<String, Object?>? args,
   }) {
-    final kind = _kinds.contains(name) ? name : null;
-    final aliased = _aliasArgs(args);
-    final prepared = _shellArgs(aliased, kind: kind, title: title, name: name);
-    final seen = <String>{};
-    for (final candidate in [
-      if (title != null && title.trim().isNotEmpty) title.trim(),
-      if (kind == null || kind != 'other') name,
-      ..._candidates(kind, prepared, title: title, name: name),
-    ]) {
-      if (!seen.add(candidate)) continue;
-      final hit = _card(candidate, prepared);
-      if (hit != null) return hit;
+    final mapped = mapper?.mapToolCall(name: name, title: title, args: args);
+    if (mapped == null) {
+      final titled = title?.trim() ?? '';
+      final named = name.trim();
+      return AcpToolBubble(
+        toolName: titled.isNotEmpty ? titled : named,
+        args: args,
+        category: AiToolCallCategory.other,
+      );
     }
-    final display = _displayName(name, title);
+    final toolArgs = mapped.args ?? args;
     return AcpToolBubble(
-      toolName: display,
-      args: args,
-      category: category.resolve(_part(display, args)),
+      toolName: mapped.toolName,
+      args: toolArgs,
+      category: category.resolve(_part(mapped.toolName, toolArgs)),
     );
   }
 
-  /// Rewrites stored ACP parts that were saved with the command string as
-  /// the tool name. Returns [messages] itself when nothing changes.
+  /// Rewrites stored ACP parts through this agent's mapper.
+  ///
+  /// Returns [messages] itself when nothing changes.
   List<AiMessage> refineMessages(List<AiMessage> messages) {
     var changed = false;
     final next = <AiMessage>[];
@@ -127,23 +78,32 @@ class AcpToolBubbleAdapter {
           parts.add(part);
           continue;
         }
-        final bubble = adapt(
+        // A mapper that declines leaves the stored part alone. Forcing
+        // `other` here would strip a card the transcript already classified,
+        // such as a TodoWrite written without `args.variant`.
+        final mapped = mapper?.mapToolCall(
           name: part.toolName,
           title: part.toolName,
           args: part.args,
         );
-        if (bubble.toolName == part.toolName &&
-            bubble.category == part.category &&
-            _sameArgs(bubble.args, part.args)) {
+        if (mapped == null) {
+          parts.add(part);
+          continue;
+        }
+        final toolArgs = mapped.args ?? part.args;
+        final resolved = category.resolve(_part(mapped.toolName, toolArgs));
+        if (mapped.toolName == part.toolName &&
+            resolved == part.category &&
+            _sameArgs(toolArgs, part.args)) {
           parts.add(part);
           continue;
         }
         partChanged = true;
         parts.add(
           part.copyWith(
-            toolName: bubble.toolName,
-            args: bubble.args,
-            category: bubble.category,
+            toolName: mapped.toolName,
+            args: toolArgs,
+            category: resolved,
           ),
         );
       }
@@ -156,117 +116,13 @@ class AcpToolBubbleAdapter {
     }
     return changed ? next : messages;
   }
-
-  AcpToolBubble? _card(String toolName, Map<String, Object?> args) {
-    final part = _part(toolName, args.isEmpty ? null : args);
-    final shellTarget = shell.resolve(part);
-    if (shellTarget != null) {
-      return AcpToolBubble(
-        toolName: toolName,
-        args: args.isEmpty ? null : args,
-        category: AiToolCallCategory.command,
-      );
-    }
-    final editTarget = edit.resolve(part);
-    if (editTarget != null) {
-      final resolved = category.resolve(part);
-      return AcpToolBubble(
-        toolName: toolName,
-        args: args.isEmpty ? null : args,
-        category: resolved == AiToolCallCategory.other
-            ? AiToolCallCategory.edit
-            : resolved,
-      );
-    }
-    final fileTarget = file.resolve(part);
-    if (fileTarget != null) {
-      final resolved = category.resolve(part);
-      return AcpToolBubble(
-        toolName: toolName,
-        args: args.isEmpty ? null : args,
-        category: resolved == AiToolCallCategory.other
-            ? AiToolCallCategory.read
-            : resolved,
-      );
-    }
-    return null;
-  }
-
-  List<String> _candidates(
-    String? kind,
-    Map<String, Object?> args, {
-    required String? title,
-    required String name,
-  }) {
-    final command = _string(args, const ['command']);
-    final path = _string(args, const ['file_path', 'path']);
-    final oldText = _string(args, const ['old_string']);
-    final newText = _string(args, const ['new_string']);
-    final content = _string(args, const ['content']);
-    final shellLike =
-        kind == 'execute' ||
-        acpTextLooksLikeShell(title ?? '') ||
-        acpTextLooksLikeShell(name) ||
-        command != null;
-    return [
-      if (shellLike) ..._shellNames,
-      if (kind == 'edit' || oldText != null || newText != null) ..._editNames,
-      if (kind == 'edit' || content != null) ..._writeNames,
-      if (kind == 'read' || kind == 'delete' || kind == 'move' || path != null)
-        ..._readNames,
-    ];
-  }
-
-  Map<String, Object?> _shellArgs(
-    Map<String, Object?> args, {
-    required String? kind,
-    required String? title,
-    required String name,
-  }) {
-    final next = Map<String, Object?>.of(args);
-    final command = _string(next, const ['command']);
-    final trimmed = title?.trim() ?? '';
-    final useTitle =
-        trimmed.isNotEmpty &&
-        !_knownShellName(trimmed) &&
-        (kind == 'execute' ||
-            acpTextLooksLikeShell(trimmed) ||
-            acpTextLooksLikeShell(name));
-    if (command == null && useTitle) {
-      next['command'] = trimmed;
-    } else if (command != null &&
-        trimmed.isNotEmpty &&
-        trimmed != command &&
-        !_knownShellName(trimmed) &&
-        next['description'] == null) {
-      next['description'] = trimmed;
-    }
-    return next;
-  }
-
-  bool _knownShellName(String toolName) {
-    return shell.resolve(
-          AiToolCallPart(
-            toolCallId: 'probe',
-            toolName: toolName,
-            args: const {'command': 'x'},
-          ),
-        ) !=
-        null;
-  }
-
-  String _displayName(String name, String? title) {
-    if (name.isNotEmpty && !_kinds.contains(name)) return name;
-    final trimmed = title?.trim() ?? '';
-    if (trimmed.isNotEmpty) return trimmed;
-    return name;
-  }
 }
 
-/// Decodes ACP `rawInput` into the map the bubble adapter reads.
+/// Decodes ACP `rawInput` without deciding which tool it is.
 ///
-/// A JSON object is kept. A plain execute string becomes `command`. A plain
-/// read or edit string becomes `file_path` and `path`.
+/// A JSON object is kept. Any other non-empty text is stored as `input` so
+/// the owning agent can interpret it. Kind-based keys such as `command` or
+/// `file_path` are not invented here.
 Map<String, Object?>? acpToolArgsFromInput({
   required String name,
   String? inputText,
@@ -275,124 +131,11 @@ Map<String, Object?>? acpToolArgsFromInput({
   if (text == null || text.isEmpty) return null;
   try {
     final decoded = jsonDecode(text);
-    if (decoded is Map) {
-      return Map<String, Object?>.from(decoded);
-    }
+    if (decoded is Map) return Map<String, Object?>.from(decoded);
   } on FormatException {
     // Plain tool text, not a JSON object.
   }
-  switch (name) {
-    case 'execute':
-      return {'command': text};
-    case 'read':
-    case 'edit':
-    case 'delete':
-    case 'move':
-      return {'file_path': text, 'path': text};
-    default:
-      if (acpTextLooksLikeShell(text)) return {'command': text};
-      return null;
-  }
-}
-
-/// True when [text] is a shell line rather than a tool title.
-bool acpTextLooksLikeShell(String text) {
-  final trimmed = text.trim();
-  if (trimmed.isEmpty) return false;
-  if (trimmed.contains('&&') ||
-      trimmed.contains('||') ||
-      trimmed.contains('|') ||
-      trimmed.contains(';') ||
-      trimmed.contains('\n') ||
-      trimmed.contains('`')) {
-    return true;
-  }
-  final first = trimmed.split(RegExp(r'\s+')).first;
-  const bins = {
-    'cd',
-    'ls',
-    'cat',
-    'find',
-    'grep',
-    'git',
-    'npm',
-    'pnpm',
-    'yarn',
-    'dart',
-    'flutter',
-    'rm',
-    'mkdir',
-    'cp',
-    'mv',
-    'python',
-    'python3',
-    'bash',
-    'sh',
-    'zsh',
-    'curl',
-    'wget',
-    'sed',
-    'awk',
-    'chmod',
-    'make',
-    'cargo',
-    'go',
-    'docker',
-    'rg',
-    'pwd',
-  };
-  return bins.contains(first) &&
-      (trimmed.contains(' ') || trimmed.contains('/'));
-}
-
-Map<String, Object?> _aliasArgs(Map<String, Object?>? args) {
-  if (args == null || args.isEmpty) return const {};
-  final next = Map<String, Object?>.of(args);
-  final path = _string(next, const [
-    'file_path',
-    'path',
-    'file',
-    'target_file',
-    'filePath',
-    'AbsolutePath',
-    'TargetFile',
-    'notebook_path',
-  ]);
-  if (path != null) {
-    next.putIfAbsent('file_path', () => path);
-    next.putIfAbsent('path', () => path);
-    next.putIfAbsent('filePath', () => path);
-  }
-  final command = _string(next, const ['command', 'cmd', 'CommandLine']);
-  if (command != null) next.putIfAbsent('command', () => command);
-  final oldText = _string(next, const [
-    'old_string',
-    'oldString',
-    'TargetContent',
-  ]);
-  final newText = _string(next, const [
-    'new_string',
-    'newString',
-    'new_source',
-    'ReplacementContent',
-  ]);
-  if (oldText != null) next.putIfAbsent('old_string', () => oldText);
-  if (newText != null) next.putIfAbsent('new_string', () => newText);
-  final oldCamel = _string(next, const ['old_string']);
-  final newCamel = _string(next, const ['new_string']);
-  if (oldCamel != null) next.putIfAbsent('oldString', () => oldCamel);
-  if (newCamel != null) next.putIfAbsent('newString', () => newCamel);
-  final content = _string(next, const ['content', 'contents', 'CodeContent']);
-  if (content != null) next.putIfAbsent('content', () => content);
-  return next;
-}
-
-String? _string(Map<String, Object?> args, List<String> keys) {
-  for (final key in keys) {
-    final value = args[key];
-    if (value is String && value.trim().isNotEmpty) return value;
-  }
-  return null;
+  return {'input': text};
 }
 
 AiToolCallPart _part(String toolName, Map<String, Object?>? args) {

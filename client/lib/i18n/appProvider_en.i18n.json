@@ -2,6 +2,7 @@
   "advancedJson": "Advanced JSON editor",
   "advancedOptions": "Advanced options",
   "apiKeyEditHint": "Leave blank to keep the existing key",
+  "authMethod": "Authentication",
   "catalogHint": "TeamPilot stores unified providers here; team launches generate per-tool configs.",
   "catalogLabel": "App provider catalog",
   "credentialLinkEmpty": "No secret-backed balance entries yet",

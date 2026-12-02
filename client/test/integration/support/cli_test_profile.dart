@@ -160,6 +160,7 @@ abstract final class CliTestProfiles {
       'qoder' => _qoder,
       'qoder-cn' => _qoderCn,
       'grok' => _grok,
+      'doubao' => _doubao,
       _ => throw ArgumentError.value(
         tool.value,
         'tool',
@@ -372,6 +373,22 @@ abstract final class CliTestProfiles {
     dismissBootGates: dismissBootGatesStub,
     gatewayRedirectNotes:
         'N/A: grok targets ACP (`grok agent stdio`), not the '
+        'mock-gateway matrix.',
+  );
+
+  /// Doubao speaks ACP through `doubao-acp`, which wraps headless
+  /// `doubao -p`. It stays outside the mock-gateway matrix.
+  static final CliTestProfile _doubao = CliTestProfile(
+    tool: const AgentId('doubao'),
+    wire: CliTestWire.openaiChat,
+    binaryName: 'doubao',
+    resolveBinary: () => whichOnPath('doubao'),
+    toolName: mapShortMcpToolRef,
+    assistantVisibleMarkers: const [markA1, markA2, markA3],
+    bootToPrompt: bootToPromptStub,
+    dismissBootGates: dismissBootGatesStub,
+    gatewayRedirectNotes:
+        'N/A: doubao targets ACP (`doubao-acp`), not the '
         'mock-gateway matrix.',
   );
 

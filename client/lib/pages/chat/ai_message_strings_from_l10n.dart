@@ -131,6 +131,10 @@ AiMessageStrings _buildAiMessageStrings(
     formatToolActivity: (category, {required running}) =>
         _toolActivityLabel(l10n, category, running: running),
     result: l10n.ai.messageToolResult,
+    searchContent: l10n.ai.messageSearchContent,
+    searchContentRunning: l10n.ai.messageSearchContentRunning,
+    toolInput: l10n.ai.messageToolInput,
+    toolResponse: l10n.ai.messageToolResponse,
     copy: l10n.copy,
     copied: l10n.ai.messageCopied,
     attachFile: l10n.workspace.chatLandingAttach,

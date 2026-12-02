@@ -22,12 +22,12 @@ import '../../theme/workspace_surface_layers.dart';
 import '../../utils/debounce/debounce.dart';
 import 'brand_dropdown_rows.dart';
 import '../../pages/vault/vault_secret_reveal.dart';
-import 'cli_effort_picker_field.dart';
-
 import 'provider_credential_action_bar.dart';
 import 'provider_credential_messages.dart';
 import 'provider_model_picker_field.dart';
 import 'provider_models_editor.dart';
+
+enum _ProviderAuthMethod { login, apiKey }
 
 class AppProviderFormPage extends StatefulWidget {
   const AppProviderFormPage({
@@ -74,6 +74,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   late Map<String, Object?> _config;
   late Map<String, Object?> _extra;
   late CredentialBindingKind _credentialBinding;
+  late _ProviderAuthMethod _authMethod;
   late bool _showAdvancedJson;
   String? _prospectiveId;
   String? _prospectiveIdName;
@@ -118,6 +119,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _credentialBinding = e != null
         ? resolveCredentialBinding(e, registry: widget.registry)
         : CredentialBindingKind.linked;
+    _authMethod = _initialAuthMethod(e);
     _extra = formCap.extraFromExisting(e);
     _showAdvancedJson = false;
     _jsonCtl = TextEditingController(
@@ -289,7 +291,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     final baseId = _resolvedId();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final config = _formCap().buildConfig(_formInput());
-    final draft = AppProviderConfig(
+    var draft = AppProviderConfig(
       id: baseId,
       cli: widget.cli,
       name: name,
@@ -323,11 +325,32 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     if (bindingCap != null &&
         bindingCap.supportsCredentialBinding &&
         bindingCap.appliesTo(draft)) {
-      return draft.copyWith(
+      draft = draft.copyWith(
         config: bindingCap.withBinding(draft.config, _credentialBinding),
       );
     }
+    if (_authMethod == _ProviderAuthMethod.login &&
+        bindingCap != null &&
+        bindingCap.appliesTo(draft) &&
+        !bindingCap.hidesApiKeyFields(draft)) {
+      // Login is the only credential this save keeps. An empty key must
+      // replace a stored one, or launch keeps using the key.
+      draft = draft.copyWith(
+        apiKey: '',
+        credentialLink: '',
+        replaceApiKey: true,
+      );
+    }
     return draft;
+  }
+
+  _ProviderAuthMethod _initialAuthMethod(AppProviderConfig? existing) {
+    if (existing == null) return _ProviderAuthMethod.login;
+    if (existing.apiKey.trim().isNotEmpty ||
+        existing.credentialLink.trim().isNotEmpty) {
+      return _ProviderAuthMethod.apiKey;
+    }
+    return _ProviderAuthMethod.login;
   }
 
   AppProviderConfig _credentialProvider(AppProviderState state) {
@@ -356,9 +379,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     if (_nameCtl.text.trim().isEmpty) return null;
     return _buildNormalDraft();
   }
-
-  String get _effort =>
-      _extra[_formCap(context).effortConfigKey]?.toString() ?? '';
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +479,35 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                   },
                 ),
                 const SizedBox(height: 14),
-                if (!_showAdvancedJson && _usesCredentialSetup(context)) ...[
+                if (!_showAdvancedJson && _offersLoginOrApiKey(context)) ...[
+                  ..._labeledControl(
+                    label: l10n.appProvider.authMethod,
+                    field: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TpSegmentedControl(
+                        key: const Key('app-provider-auth-method'),
+                        totalSwitches: 2,
+                        initialLabelIndex:
+                            _authMethod == _ProviderAuthMethod.login ? 0 : 1,
+                        labels: [l10n.provider.credentialsLogin, l10n.apiKey],
+                        onToggle: (index) {
+                          if (index == null) return;
+                          setState(() {
+                            _authMethod = index == 0
+                                ? _ProviderAuthMethod.login
+                                : _ProviderAuthMethod.apiKey;
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                  if (_authMethod == _ProviderAuthMethod.apiKey) ...[
+                    const SizedBox(height: 12),
+                    ..._apiKeyControls(context),
+                  ],
+                  const SizedBox(height: 12),
+                ],
+                if (!_showAdvancedJson && _showsLoginActions(context)) ...[
                   if (_showsCredentialBinding(context)) ...[
                     formCap.buildCredentialBindingSection(
                       context,
@@ -547,6 +595,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     },
                   ),
                 ),
+                const SizedBox(height: 20),
                 if (_showAdvancedJson)
                   Builder(
                     builder: (context) {
@@ -566,78 +615,50 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     },
                   )
                 else ...[
-                  TpInput(
-                    key: const Key('app-provider-name'),
-                    controller: _nameCtl,
-                    onChanged: (_) => setState(() {
-                      _prospectiveId = null;
-                    }),
-                    decoration: InputDecoration(
-                      labelText: l10n.appProvider.displayName,
-                    ),
-                  ),
-                  if (!_isEditing) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.appProvider.internalIdPreview(id: _resolvedId()),
-                      style: TpTextStyles.of(context).mutedSm,
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TpInput(
-                    controller: _websiteCtl,
-                    decoration: InputDecoration(
-                      labelText: l10n.appProvider.website,
+                  ..._labeledControl(
+                    label: l10n.appProvider.displayName,
+                    field: TpInput(
+                      key: const Key('app-provider-name'),
+                      controller: _nameCtl,
+                      onChanged: (_) => setState(() {
+                        _prospectiveId = null;
+                      }),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Builder(
-                    builder: (context) {
-                      final bodyStyle = TpTextStyles.of(context).md;
-                      return TpTextarea(
-                        controller: _notesCtl,
-                        minHeight: tpTextareaHeightForLines(
-                          bodyStyle,
-                          lines: 2,
-                        ),
-                        maxHeight: tpTextareaHeightForLines(
-                          bodyStyle,
-                          lines: 4,
-                        ),
-                        decoration: InputDecoration(labelText: l10n.notes),
-                      );
-                    },
+                  ..._labeledControl(
+                    label: l10n.appProvider.website,
+                    field: TpInput(controller: _websiteCtl),
                   ),
-                  if (!_hidesApiKeyFields(context)) ...[
+                  const SizedBox(height: 12),
+                  ..._labeledControl(
+                    label: l10n.notes,
+                    field: Builder(
+                      builder: (context) {
+                        final bodyStyle = TpTextStyles.of(context).md;
+                        return TpTextarea(
+                          controller: _notesCtl,
+                          minHeight: tpTextareaHeightForLines(
+                            bodyStyle,
+                            lines: 2,
+                          ),
+                          maxHeight: tpTextareaHeightForLines(
+                            bodyStyle,
+                            lines: 4,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  if (_showsStandaloneApiKeyField(context)) ...[
                     const SizedBox(height: 12),
-                    if (_canPickCredentialLink)
-                      _buildCredentialLinkPicker(context),
-                    if (_credentialLink.isNotEmpty &&
-                        vaultEntryIdFromCredentialLink(_credentialLink) == null)
-                      _LinkedCredentialChip(
-                        entryName: _linkedEntryName(context),
-                      )
-                    else
-                      TpPasswordInput(
-                        controller: _apiKeyCtl,
-                        onReveal: () => revealVaultSecret(
-                          context,
-                          vaultEntryIdFromCredentialLink(_credentialLink),
-                          'apiKey',
-                        ),
-                        decoration: InputDecoration(
-                          labelText: l10n.apiKey,
-                          hintText: _isEditing
-                              ? l10n.appProvider.apiKeyEditHint
-                              : null,
-                        ),
-                      ),
+                    ..._apiKeyControls(context),
                   ],
-                  if (!_hidesApiKeyFields(context)) ...[
+                  if (_showsBaseUrlField(context)) ...[
                     const SizedBox(height: 12),
-                    TpInput(
-                      controller: _baseUrlCtl,
-                      decoration: InputDecoration(labelText: l10n.baseUrl),
+                    ..._labeledControl(
+                      label: l10n.baseUrl,
+                      field: TpInput(controller: _baseUrlCtl),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -654,47 +675,36 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                           setState(() => _apiKeyField = value),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _DefaultModelField(
-                    cli: widget.cli,
-                    draftProvider: _buildNormalDraft,
-                    controller: _defaultModelCtl,
-                    label: l10n.defaultModel,
-                    onChanged: () => setState(() {}),
-                  ),
-                  const SizedBox(height: 12),
-                  ProviderModelsEditor(
-                    cli: widget.cli,
-                    draftProvider: _buildNormalDraft,
-                    models: _config['models'] is Map
-                        ? Map<String, Object?>.from(_config['models'] as Map)
-                        : null,
-                    defaultModel: _defaultModelCtl.text,
-                    onChanged: (models, defaultModel) => setState(() {
-                      if (models.isEmpty) {
-                        _config = Map<String, Object?>.from(_config)
-                          ..remove('models');
-                      } else {
-                        _config = {..._config, 'models': models};
-                      }
-                      if (defaultModel != _defaultModelCtl.text) {
-                        _defaultModelCtl.text = defaultModel;
-                      }
-                    }),
-                  ),
-                  if (_showsProviderEffortPicker(context)) ...[
+                  if (_showsDefaultModelField(context)) ...[
                     const SizedBox(height: 12),
-                    _FieldLabel(l10n.provider.effortLevel),
-                    const SizedBox(height: 6),
-                    CliEffortPickerField(
+                    ..._labeledControl(
+                      label: l10n.defaultModel,
+                      field: _DefaultModelField(
+                        cli: widget.cli,
+                        draftProvider: _buildNormalDraft,
+                        controller: _defaultModelCtl,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
+                  ],
+                  if (_showsModelCatalog(context)) ...[
+                    const SizedBox(height: 12),
+                    ProviderModelsEditor(
                       cli: widget.cli,
-                      value: _effort,
-                      provider: _buildNormalDraft(),
-                      model: _defaultModelCtl.text,
-                      onChanged: (value) => setState(() {
-                        final key = formCap.effortConfigKey;
-                        if (key != null) {
-                          _extra = {..._extra, key: value};
+                      draftProvider: _buildNormalDraft,
+                      models: _config['models'] is Map
+                          ? Map<String, Object?>.from(_config['models'] as Map)
+                          : null,
+                      defaultModel: _defaultModelCtl.text,
+                      onChanged: (models, defaultModel) => setState(() {
+                        if (models.isEmpty) {
+                          _config = Map<String, Object?>.from(_config)
+                            ..remove('models');
+                        } else {
+                          _config = {..._config, 'models': models};
+                        }
+                        if (defaultModel != _defaultModelCtl.text) {
+                          _defaultModelCtl.text = defaultModel;
                         }
                       }),
                     ),
@@ -757,6 +767,58 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     return existing != null && capability.appliesTo(existing);
   }
 
+  /// Login and an API key are both available. The form shows one at a time.
+  bool _offersLoginOrApiKey(BuildContext context) {
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
+    if (capability == null) return false;
+    final draft = _buildNormalDraft();
+    return capability.appliesTo(draft) && !capability.hidesApiKeyFields(draft);
+  }
+
+  bool _showsLoginActions(BuildContext context) {
+    if (!_usesCredentialSetup(context)) return false;
+    if (!_offersLoginOrApiKey(context)) return true;
+    return _authMethod == _ProviderAuthMethod.login;
+  }
+
+  /// API key field for rows that do not also offer login. The dual-choice
+  /// row draws the field next to the authentication control.
+  bool _showsStandaloneApiKeyField(BuildContext context) {
+    if (_hidesApiKeyFields(context)) return false;
+    return !_offersLoginOrApiKey(context);
+  }
+
+  List<Widget> _apiKeyControls(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      if (_canPickCredentialLink) _buildCredentialLinkPicker(context),
+      if (_credentialLink.isNotEmpty &&
+          vaultEntryIdFromCredentialLink(_credentialLink) == null)
+        _LinkedCredentialChip(entryName: _linkedEntryName(context))
+      else
+        ..._labeledControl(
+          label: l10n.apiKey,
+          field: TpPasswordInput(
+            controller: _apiKeyCtl,
+            onReveal: () => revealVaultSecret(
+              context,
+              vaultEntryIdFromCredentialLink(_credentialLink),
+              'apiKey',
+            ),
+            decoration: InputDecoration(
+              hintText: _isEditing ? l10n.appProvider.apiKeyEditHint : null,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _labeledControl({required String label, required Widget field}) {
+    return [_FieldLabel(label), const SizedBox(height: 8), field];
+  }
+
   bool _showsCredentialBinding(BuildContext context) {
     final capability = widget.registry.capability<ProviderCapability>(
       widget.cli,
@@ -766,17 +828,37 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
         capability.appliesTo(_buildNormalDraft());
   }
 
-  bool _showsProviderEffortPicker(BuildContext context) {
+  /// Official account presets are not custom gateways, even when they also
+  /// accept an API key. An empty base URL is the account row; a filled one
+  /// (Azure) is still an endpoint the user has to set.
+  bool _isOfficialAccountPreset() =>
+      _isOfficial && _baseUrlCtl.text.trim().isEmpty;
+
+  bool _showsBaseUrlField(BuildContext context) {
+    if (_hidesApiKeyFields(context)) return false;
+    return !_isOfficialAccountPreset();
+  }
+
+  /// Login accounts keep the preset model and pick another one at launch.
+  /// Gateways that collect an endpoint still name the one model id they call.
+  bool _showsDefaultModelField(BuildContext context) {
+    if (!_showsBaseUrlField(context)) return false;
     final capability = widget.registry.capability<ProviderCapability>(
       widget.cli,
     );
     if (capability == null) return false;
-    final draft = _buildNormalDraft();
-    if (capability.providerPickerPlacement(draft) !=
-        EffortPickerPlacement.provider) {
-      return false;
-    }
-    return capability.isApplicable(model: _defaultModelCtl.text);
+    return capability.pickerMode(_buildNormalDraft()) !=
+        ProviderModelPickerMode.hidden;
+  }
+
+  /// The inline model list is the Claude tier editor for a custom endpoint.
+  /// Other CLIs either own a separate models panel or do not use the list.
+  bool _showsModelCatalog(BuildContext context) {
+    if (_hidesApiKeyFields(context)) return false;
+    final capability = widget.registry.capability<ProviderCapability>(
+      widget.cli,
+    );
+    return capability?.supportsModelTiers == true;
   }
 
   bool _hidesApiKeyFields(BuildContext context) {
@@ -948,14 +1030,12 @@ class _DefaultModelField extends StatelessWidget {
     required this.cli,
     required this.draftProvider,
     required this.controller,
-    required this.label,
     required this.onChanged,
   });
 
   final AgentId cli;
   final AppProviderConfig Function() draftProvider;
   final TextEditingController controller;
-  final String label;
   final VoidCallback onChanged;
 
   @override
@@ -970,7 +1050,6 @@ class _DefaultModelField extends StatelessWidget {
         providerId: draft.id,
         provider: draft,
         value: controller.text,
-        hintText: label,
         onChanged: (value) {
           controller.text = value;
           onChanged();
@@ -978,11 +1057,7 @@ class _DefaultModelField extends StatelessWidget {
       );
     }
 
-    return TpInput(
-      controller: controller,
-      decoration: InputDecoration(labelText: label),
-      onChanged: (_) => onChanged(),
-    );
+    return TpInput(controller: controller, onChanged: (_) => onChanged());
   }
 }
 

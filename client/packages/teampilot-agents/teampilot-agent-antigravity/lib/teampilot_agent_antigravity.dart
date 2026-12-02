@@ -8,6 +8,7 @@ export 'src/acp.dart';
 export 'src/hook_writer.dart';
 export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_tool_call_mapper.dart';
 export 'src/prompt.dart';
 export 'src/headless.dart';
 export 'src/provider_presets.dart';

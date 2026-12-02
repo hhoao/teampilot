@@ -7,6 +7,7 @@ import 'hook_support.dart';
 import 'hook_writer.dart';
 import 'team_behavior.dart';
 import 'prompt.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'capabilities/session_lifecycle.dart';
@@ -44,6 +45,7 @@ final class CursorAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => [
     const CursorAcpCapability(),
     CursorAiHistoryCapability(),
+    const CursorAcpToolCallMapper(),
     CursorPromptCapability(),
     CursorTeamBehavior(),
     CursorHookWriter(),

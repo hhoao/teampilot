@@ -1750,6 +1750,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_doubao:
+    dependency: transitive
+    description:
+      path: "packages/teampilot-agents/teampilot-agent-doubao"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_flashskyai:
     dependency: transitive
     description:
