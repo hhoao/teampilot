@@ -36,6 +36,8 @@ Future<bool> submitWorkspaceLandingGeneration(
   String? workingDirectory,
   AutoWorktreePlan? autoWorktree,
   bool autoCreateWorktree = false,
+  @visibleForTesting
+  Future<WorktreeAddLog> Function(AutoWorktreePlan plan)? worktreeAdd,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -100,63 +102,71 @@ Future<bool> submitWorkspaceLandingGeneration(
         sessionId: builderSessionId,
         text: trimmed,
       );
-      final gate = await runAutoWorktreeBeforeLaunch(
-        enabled: true,
-        plan: autoWorktree,
-        fallbackDirectory: workingDirectory,
-        add: (plan) {
-          final service = git;
-          if (service == null) {
-            return Future.value(
-              const WorktreeAddLog(
-                ok: false,
-                log: 'git executable not found on PATH',
-              ),
-            );
-          }
-          return service.addLogged(
-            plan.mainRepoPath,
-            plan.worktreePath,
-            branch: plan.branch,
-            baseRef: plan.baseOid,
-          );
-        },
-        onStatus: (phase, log) {
-          switch (phase) {
-            case WorktreeLaunchPhase.creating:
-              chatCubit.beginWorktreeLaunch(builderSessionId);
-            case WorktreeLaunchPhase.created:
-              chatCubit.completeWorktreeLaunch(builderSessionId, log: log);
-            case WorktreeLaunchPhase.failed:
-              chatCubit.failWorktreeLaunch(
-                builderSessionId,
-                log: log.isEmpty
-                    ? l10n.worktree.createFailed(
-                        error: 'missing main worktree HEAD',
-                      )
-                    : log,
-              );
-          }
-        },
-        cancelled: () => false,
-        onCreated: capturedWorktree == null || capturedPlan == null
-            ? null
-            : () async {
-                await capturedWorktree.load(
-                  capturedPlan.mainRepoPath,
-                  force: true,
+      return chatCubit.withCancellableOperatorDelivery(builderSessionId, (
+        cancelled,
+      ) async {
+        final gate = await runAutoWorktreeBeforeLaunch(
+          enabled: true,
+          plan: autoWorktree,
+          fallbackDirectory: workingDirectory,
+          add:
+              worktreeAdd ??
+              (plan) {
+                final service = git;
+                if (service == null) {
+                  return Future.value(
+                    const WorktreeAddLog(
+                      ok: false,
+                      log: 'git executable not found on PATH',
+                    ),
+                  );
+                }
+                return service.addLogged(
+                  plan.mainRepoPath,
+                  plan.worktreePath,
+                  branch: plan.branch,
+                  baseRef: plan.baseOid,
                 );
-                capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
               },
-      );
-      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
-        gate: gate,
-        sessionId: builderSessionId,
-        enqueue: chatCubit.enqueueDeferredCreateConnect,
-        discard: chatCubit.discardDeferredCreateConnect,
-      );
-      gateProceed = released;
-      return released;
+          onStatus: (phase, log) {
+            switch (phase) {
+              case WorktreeLaunchPhase.creating:
+                chatCubit.beginWorktreeLaunch(builderSessionId);
+              case WorktreeLaunchPhase.created:
+                chatCubit.completeWorktreeLaunch(builderSessionId, log: log);
+              case WorktreeLaunchPhase.failed:
+                chatCubit.failWorktreeLaunch(
+                  builderSessionId,
+                  log: log.isEmpty
+                      ? l10n.worktree.createFailed(
+                          error: 'missing main worktree HEAD',
+                        )
+                      : log,
+                );
+            }
+          },
+          cancelled: cancelled,
+          onCreated: capturedWorktree == null || capturedPlan == null
+              ? null
+              : () async {
+                  await capturedWorktree.load(
+                    capturedPlan.mainRepoPath,
+                    force: true,
+                  );
+                  capturedWorktree.setCurrentWorktree(
+                    capturedPlan.worktreePath,
+                  );
+                },
+        );
+        final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+          gate: gate,
+          sessionId: builderSessionId,
+          enqueue: chatCubit.enqueueDeferredCreateConnect,
+          discard: chatCubit.discardDeferredCreateConnect,
+        );
+        gateProceed = released;
+        return released;
+      });
     };
   }
 
@@ -224,7 +234,9 @@ Future<bool> submitWorkspaceLandingGeneration(
   } finally {
     final sessionId = paintedSessionId;
     final chat = paintedChat;
-    if (sessionId != null && chat != null) {
+    // The gate never persisted a replacement prompt. Keep the bubble so a
+    // stopped or failed add does not drop the only copy of the text.
+    if (gateProceed && sessionId != null && chat != null) {
       chat.clearPendingLandingPrompt(sessionId);
     }
   }

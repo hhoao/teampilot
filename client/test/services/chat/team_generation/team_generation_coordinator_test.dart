@@ -698,6 +698,10 @@ void main() {
     expect(events[0], 'builderCreated:preserveWorkbenchView=false');
     expect(port.createScheduleConnect, isFalse);
     expect(port.phaseTrace, ['create']);
+    final stopped = await jobStore.read('ws', started.workflowId);
+    expect(stopped, isNotNull);
+    expect(stopped!.phase, TeamGenerationPhase.cancelled);
+    expect(stopped.isActive, isFalse);
     expect(port.events.any((event) => event.startsWith('select:')), isTrue);
     expect(
       port.events.any((event) => event.startsWith('deliverTracked:')),

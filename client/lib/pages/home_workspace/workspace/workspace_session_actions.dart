@@ -656,6 +656,9 @@ Future<bool> submitWorkspaceLandingMessage(
     );
   }
 
+  // False when the auto-worktree gate stops the send. PTY then settles the
+  // pending record; ACP has no record, so the transient bubble is the text.
+  var autoWorktreeGateReleased = true;
   final delivery = chatCubit.withCancellableOperatorDelivery(session.sessionId, (
     cancelled,
   ) async {
@@ -717,7 +720,24 @@ Future<bool> submitWorkspaceLandingMessage(
         enqueue: chatCubit.enqueueDeferredCreateConnect,
         discard: chatCubit.discardDeferredCreateConnect,
       );
-      if (!released) return false;
+      if (!released) {
+        // Same settlement as operator Stop: the pending record becomes
+        // retryable and this return does not toast.
+        autoWorktreeGateReleased = false;
+        appLogger.d(
+          'submitWorkspaceLandingMessage: auto-worktree gate stopped '
+          'session=${session.sessionId}',
+        );
+        if (pendingRecord != null) {
+          await chatCubit.markHistoryPendingFailed(
+            workspaceId: liveWorkspace.workspaceId,
+            sessionId: session.sessionId,
+            memberId: historyMemberId,
+            record: pendingRecord,
+          );
+        }
+        return false;
+      }
     }
     late final bool connected;
     late final bool delivered;
@@ -893,11 +913,14 @@ Future<bool> submitWorkspaceLandingMessage(
     }
   });
 
-  // Success, failure, and Stop all drop the transient bubble here; by now the
-  // real user turn belongs to the runtime whenever it exists.
-  return delivery.whenComplete(
-    () => chatCubit.clearPendingLandingPrompt(session.sessionId),
-  );
+  // Success, failure, and Stop drop the transient bubble once a durable turn
+  // or failed record exists. A stopped gate with no pending record (ACP) keeps
+  // the bubble: it is the only copy of the text.
+  return delivery.whenComplete(() {
+    if (autoWorktreeGateReleased || pendingRecord != null) {
+      chatCubit.clearPendingLandingPrompt(session.sessionId);
+    }
+  });
 }
 
 Future<AppSession?> _sessionById({

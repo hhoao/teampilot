@@ -220,6 +220,10 @@ final class TeamGenerationCoordinator {
       if (beforeRuntime != null) {
         final proceed = await beforeRuntime(builderSessionId);
         if (!proceed) {
+          // Phase `created` is still active, so recovery would reopen the
+          // builder and connect. Cancel without throwing: a throw is the
+          // generate-error toast, and this return is a normal gate stop.
+          await _jobStore.beginCancel(workspace.workspaceId, workflowId);
           return TeamGenerationStartResult(
             workflowId: workflowId,
             builderSessionId: builderSessionId,
