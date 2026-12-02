@@ -3301,16 +3301,29 @@ git commit -m "feat(send): recover, retry, and stop sends"
 ```dart
 final worktree = LandingWorktreePort((report) async {
   if (autoWorktree == null && !autoCreateWorktree) return true;
+  final capturedWorktree = worktreeCubit;
+  final capturedPlan = autoWorktree;
   return runAutoWorktreeBeforeLaunch(
     enabled: true,
     plan: autoWorktree,
     fallbackDirectory: workingDirectory,
-    add: (plan) => git!.addLogged(
-      plan.mainRepoPath,
-      plan.worktreePath,
-      branch: plan.branch,
-      baseRef: plan.baseOid,
-    ),
+    add: (plan) {
+      final service = git;
+      if (service == null) {
+        return Future.value(
+          const WorktreeAddLog(
+            ok: false,
+            log: 'git executable not found on PATH',
+          ),
+        );
+      }
+      return service.addLogged(
+        plan.mainRepoPath,
+        plan.worktreePath,
+        branch: plan.branch,
+        baseRef: plan.baseOid,
+      );
+    },
     onStatus: (phase, log) => report(
       SendWorktreeStep(
         phase: switch (phase) {
@@ -3322,13 +3335,26 @@ final worktree = LandingWorktreePort((report) async {
       ),
     ),
     cancelled: () => false,
+    onCreated: capturedWorktree == null || capturedPlan == null
+        ? null
+        : () async {
+            await capturedWorktree.load(
+              capturedPlan.mainRepoPath,
+              force: true,
+            );
+            capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+          },
   );
 });
 ```
 
+Keep the null-`git` fallback and `onCreated` refresh from Task 6.
+
 - [ ] **Step 2: Delete `worktreeLaunches`**
 
 Remove the map from `ChatState`, `copyWith`, `props`, and the three mutators from `ChatCubit`. Delete `WorktreeLaunchStatus` usage in `session_chat_message_area.dart` and `session_history_review_messages.dart`.
+
+Also delete the now-dead worktree branches of `resolveSessionLiveStatus` (`liveChrome`, `worktreeLaunch`, `worktreeTaskLaunching` collapse to the non-worktree cases) and drop those two parameters from `SessionHistoryThread` / `SessionHistoryReviewMessages` and their harness. The transaction resolver (`resolveSendStatus`) now owns every worktree-footer case. Update the three worktree tests in `session_history_review_messages_test.dart` to drive `SendState(transactions: [worktreeTx(...)])` instead of `worktreeLaunch:`.
 
 - [ ] **Step 3: Render the step from the transaction**
 
@@ -3351,7 +3377,7 @@ if (step != null && step.phase != SendWorktreePhase.none) {
 }
 ```
 
-`WorktreeLaunchRows` takes `SendWorktreeStep` and maps `SendWorktreePhase` to the two existing copy keys.
+`WorktreeLaunchRows` takes `SendWorktreeStep` and maps `SendWorktreePhase` to the two existing copy keys; the block registry cast becomes `entry.payload as SendWorktreeStep`.
 
 - [ ] **Step 4: Run tests**
 
