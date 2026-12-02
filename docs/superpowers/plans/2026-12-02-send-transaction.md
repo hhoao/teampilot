@@ -3625,6 +3625,75 @@ git commit -m "refactor(send): route every send entry through beginSend"
 
 ---
 
+### Task 11b: Route the team-generation first delivery through the transaction
+
+The spec's entry table requires generation's first delivery to join the transaction at `beforeRuntime`; Task 9 had to replace its legacy worktree `onStatus` with a no-op, so this task restores the worktree row and the delivery outcome on the builder session's transaction.
+
+**Files:**
+- Modify: `client/lib/pages/home_workspace/workspace/workspace_landing_generation_submit.dart`
+- Test: `client/test/pages/home_workspace/workspace/workspace_landing_generation_submit_test.dart`
+
+**Interfaces:**
+- Consumes: `ChatCubit.beginSend`, `LandingWorktreePort`, `SendTranscriptProbe`, `sendTransactionLanded`.
+- Produces: `beforeRuntime` creates the builder session's transaction before the runtime starts; the worktree row renders from it.
+
+- [ ] **Step 1: Create the transaction in `beforeRuntime`**
+
+`beforeRuntime(builderSessionId)` already runs after the builder session exists and before the runtime starts. Replace the `withCancellableOperatorDelivery` + legacy `onStatus` body with:
+
+```dart
+beforeRuntime = (builderSessionId) async {
+  paintedSessionId = builderSessionId;
+  final tx = chatCubit.beginSend(
+    SendIntent(
+      workspaceId: workspace.workspaceId,
+      sessionId: builderSessionId,
+      memberId: builderSessionId,
+      text: trimmed,
+      origin: SendOrigin.landing,
+      channelHint: session.protocol == AgentProtocol.acp
+          ? SendChannelKind.acp
+          : SendChannelKind.pty,
+      workingDirectory: autoWorktree?.worktreePath ?? workingDirectory ?? '',
+      autoWorktree: autoWorktree,
+    ),
+    SendPorts(
+      session: _ExistingBuilderSessionPort(chatCubit, builderSessionId),
+      worktree: LandingWorktreePort((report) async {
+        // ...runAutoWorktreeBeforeLaunch with the same null-git fallback and
+        // onCreated refresh as the landing path, reporting through `report`...
+        return gate;
+      }),
+      channel: _DeferredBuilderChannel(...),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) => sendTransactionLanded(chatCubit, session, builderSessionId, tx),
+      ),
+    ),
+  );
+  // The runtime must not start before the worktree step finished; the
+  // delivery itself runs in the pipeline once the runtime is attached.
+  return _awaitWorktreeGate(tx, chatCubit);
+};
+```
+
+`_ExistingBuilderSessionPort.ensureSession` is a no-op; `ensureConnected` waits for `chatCubit.memberMaterializer.ensureMemberInputReady(builderSessionId, builderSessionId, directToPty: true)`.
+`_DeferredBuilderChannel` waits for the runtime callback the generation flow registers (ACP `sendPrompt(clientTurnId: tx.id)` or the PTY deliver helper), then returns the accepted result.
+
+- [ ] **Step 2: Test**
+
+Assert a generation run with `autoCreateWorktree` creates a `submitted` transaction on the builder session, reports `creating`/`created` through it, and the builder session footer shows the worktree row instead of a silent no-op.
+
+- [ ] **Step 3: Run and commit**
+
+Run: `cd client && dart run tool/run_tests.dart test/pages/home_workspace/workspace/workspace_landing_generation_submit_test.dart test/pages/chat/session_send_worktree_test.dart`
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route generation's first delivery through the transaction"
+```
+
+---
+
 ### Task 12: Remove the seat pending bubble path
 
 **Files:**

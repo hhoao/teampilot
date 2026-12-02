@@ -1223,7 +1223,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     // the same turn: ACP by transaction id, PTY by text inside the send's time
     // window. Matching all history by text alone would hide a legitimate
     // repeat of the same prompt.
-    var sendOrder = 10;
+    var sendOrder = 1;
     for (final tx in widget.sends.visible) {
       if (_hasLandedSend(base, tx)) continue;
       if (tx.phase == SendPhase.failed) {
