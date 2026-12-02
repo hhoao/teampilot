@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_live_status.dart';
-import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_live_status_row.dart';
 
@@ -43,10 +42,7 @@ void main() {
     expect(find.text('Background work running…'), findsOneWidget);
 
     await _pumpStatus(tester, const SessionBackgroundStatus('npm install'));
-    expect(
-      find.text('Background work running… · npm install'),
-      findsOneWidget,
-    );
+    expect(find.text('Background work running… · npm install'), findsOneWidget);
   });
 
   testWidgets('no live status renders nothing', (tester) async {
@@ -59,15 +55,11 @@ void main() {
       SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
       String? provisioningLabel,
       String? backgroundLabel,
-      WorktreeLaunchStatus? worktreeLaunch,
-      bool worktreeTaskLaunching = false,
       bool pendingEdit = false,
     }) => resolveSessionLiveStatus(
       liveChrome: liveChrome,
       provisioningLabel: provisioningLabel,
       backgroundLabel: backgroundLabel,
-      worktreeLaunch: worktreeLaunch,
-      worktreeTaskLaunching: worktreeTaskLaunching,
       pendingEdit: pendingEdit,
     );
 
@@ -75,34 +67,8 @@ void main() {
       final status = resolve(
         liveChrome: SessionHistoryLiveChrome.running,
         provisioningLabel: 'Provisioning remote env',
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.created,
-        ),
-        worktreeTaskLaunching: true,
       );
       expect(status, isA<SessionProvisioningStatus>());
-    });
-
-    test('worktree task start outranks generic running', () {
-      final status = resolve(
-        liveChrome: SessionHistoryLiveChrome.running,
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.created,
-        ),
-        worktreeTaskLaunching: true,
-      );
-      expect(status, isA<SessionStartingStatus>());
-    });
-
-    test('worktree task start only applies once the worktree is created', () {
-      final status = resolve(
-        liveChrome: SessionHistoryLiveChrome.running,
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.creating,
-        ),
-        worktreeTaskLaunching: true,
-      );
-      expect(status, isA<SessionRunningStatus>());
     });
 
     test('pending edit shows running even with no live chrome', () {
@@ -115,8 +81,11 @@ void main() {
           liveChrome: SessionHistoryLiveChrome.background,
           backgroundLabel: 'npm install',
         ),
-        isA<SessionBackgroundStatus>()
-            .having((s) => s.label, 'label', 'npm install'),
+        isA<SessionBackgroundStatus>().having(
+          (s) => s.label,
+          'label',
+          'npm install',
+        ),
       );
       expect(
         resolve(liveChrome: SessionHistoryLiveChrome.starting),

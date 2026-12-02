@@ -2,18 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/worktree_launch_status.dart';
+import '../../services/chat/send/send_transaction.dart';
 
 /// The worktree process step: one phase row that evolves
 /// creating → created/failed in place, expandable to its git log.
 ///
 /// Rendered as a transcript `BlockEntry` (see `kTranscriptWorktreeStepKind`),
-/// so it lives above the conversation and never needs top/bottom placement
-/// special cases.
+/// projected from the head send transaction's [SendWorktreeStep].
 class WorktreeLaunchRows extends StatefulWidget {
   const WorktreeLaunchRows({required this.status, super.key});
 
-  final WorktreeLaunchStatus status;
+  final SendWorktreeStep status;
 
   @override
   State<WorktreeLaunchRows> createState() => _WorktreeLaunchRowsState();
@@ -26,7 +25,7 @@ class _WorktreeLaunchRowsState extends State<WorktreeLaunchRows> {
   Widget build(BuildContext context) {
     final workspace = context.l10n.workspace;
     final phase = widget.status.phase;
-    final title = phase == WorktreeLaunchPhase.created
+    final title = phase == SendWorktreePhase.created
         ? workspace.chatLandingWorktreeCreated
         : workspace.chatLandingCreatingWorktree;
     final log = widget.status.log;
@@ -36,7 +35,7 @@ class _WorktreeLaunchRowsState extends State<WorktreeLaunchRows> {
       children: [
         _WorktreeLaunchRow(
           title: title,
-          spinning: phase == WorktreeLaunchPhase.creating,
+          spinning: phase == SendWorktreePhase.creating,
           expanded: _expanded,
           onTap: () => setState(() => _expanded = !_expanded),
         ),

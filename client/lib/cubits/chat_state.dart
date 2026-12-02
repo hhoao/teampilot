@@ -5,7 +5,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../models/workspace.dart';
 import '../models/app_session.dart';
 import '../models/session_activity.dart';
-import '../models/worktree_launch_status.dart';
 import '../services/chat/launch/session/team_config_launch_validator.dart';
 
 export '../services/chat/launch/shell_launch_typedefs.dart';
@@ -39,7 +38,6 @@ class ChatState extends Equatable {
     this.rewindForkInProgress = const {},
     this.rewindHistoryGenerations = const {},
     this.pendingLandingPrompts = const {},
-    this.worktreeLaunches = const {},
   });
 
   final List<Workspace> workspaces;
@@ -91,12 +89,6 @@ class ChatState extends Equatable {
   /// delivery call settles — by then the real user turn lives in the runtime.
   final Map<String, String> pendingLandingPrompts;
 
-  /// sessionId → in-memory auto worktree launch status.
-  ///
-  /// Not persisted. Independent of [pendingLandingPrompts]; clearing the
-  /// pending prompt leaves this map unchanged.
-  final Map<String, WorktreeLaunchStatus> worktreeLaunches;
-
   Set<String> get busySessionIds => {
     for (final e in sessionActivities.entries)
       if (e.value.isBusy) e.key,
@@ -122,7 +114,6 @@ class ChatState extends Equatable {
     Set<String>? rewindForkInProgress,
     Map<String, int>? rewindHistoryGenerations,
     Map<String, String>? pendingLandingPrompts,
-    Map<String, WorktreeLaunchStatus>? worktreeLaunches,
   }) {
     return ChatState(
       workspaces: workspaces ?? this.workspaces,
@@ -148,7 +139,6 @@ class ChatState extends Equatable {
           rewindHistoryGenerations ?? this.rewindHistoryGenerations,
       pendingLandingPrompts:
           pendingLandingPrompts ?? this.pendingLandingPrompts,
-      worktreeLaunches: worktreeLaunches ?? this.worktreeLaunches,
     );
   }
 
@@ -168,6 +158,5 @@ class ChatState extends Equatable {
     rewindForkInProgress,
     rewindHistoryGenerations,
     pendingLandingPrompts,
-    worktreeLaunches,
   ];
 }

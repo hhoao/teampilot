@@ -18,7 +18,6 @@ import '../../cubits/session/session_phase.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -58,7 +57,7 @@ import 'subagent_preview_controller.dart';
 TranscriptBlockRegistry _sessionBlocks(void Function(String id) onRetrySend) =>
     TranscriptBlockRegistry({
       kTranscriptWorktreeStepKind: (context, entry) =>
-          WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+          WorktreeLaunchRows(status: entry.payload as SendWorktreeStep),
       kTranscriptSendFailureKind: (context, entry) {
         final tx = entry.payload as SendTransaction;
         return SendFailureRow(tx: tx, onRetry: () => onRetrySend(tx.id));
@@ -353,27 +352,18 @@ class SessionChatMessageArea extends StatelessWidget {
                                         );
                                     // Send transactions are the bubble source
                                     // from the first frame of a landing send.
-                                    final sends = seatSelect<ChatCubit, SendState>(
-                                      context,
-                                      (c) =>
-                                          c.podFor(sid)?.sends ??
-                                          const SendState(),
-                                    );
+                                    final sends =
+                                        seatSelect<ChatCubit, SendState>(
+                                          context,
+                                          (c) =>
+                                              c.podFor(sid)?.sends ??
+                                              const SendState(),
+                                        );
                                     final podPhase =
                                         seatSelect<ChatCubit, SessionPhase?>(
                                           context,
                                           (c) => c.podFor(sid)?.phase,
                                         );
-                                    final worktreeLaunch =
-                                        seatSelect<
-                                          ChatCubit,
-                                          WorktreeLaunchStatus?
-                                        >(
-                                          context,
-                                          (c) => c.state.worktreeLaunches[sid],
-                                        );
-                                    // Already computed from pod phase isLaunching.
-                                    final taskLaunching = sessionConnecting;
                                     // Live remote-provision status for this
                                     // seat. Read independently of
                                     // chat_workbench.dart:429 — both Chat body
@@ -485,7 +475,8 @@ class SessionChatMessageArea extends StatelessWidget {
                                               sendStatus: sendStatus,
                                               liveChrome: liveChrome,
                                               backgroundLabel: backgroundLabel,
-                                              provisioningLabel: provisioningLabel,
+                                              provisioningLabel:
+                                                  provisioningLabel,
                                               pendingDeliveryStatuses:
                                                   historySeat
                                                       .pendingDeliveryStatuses,
@@ -500,9 +491,6 @@ class SessionChatMessageArea extends StatelessWidget {
                                               scrollAnchors: context
                                                   .read<ChatCubit>()
                                                   .sessionScrollAnchors,
-                                              worktreeLaunch: worktreeLaunch,
-                                              worktreeTaskLaunching:
-                                                  taskLaunching,
                                               blockRegistry: _sessionBlocks(
                                                 onRetrySend,
                                               ),

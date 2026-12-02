@@ -13,7 +13,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/ai_feature_setting.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/workspace.dart';
-import '../../../models/worktree_launch_status.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/team_generation/team_generation_coordinator.dart';
@@ -93,7 +92,6 @@ Future<bool> submitWorkspaceLandingGeneration(
     final git = tools == null
         ? null
         : GitWorktreeService.forContext(tools.context);
-    final l10n = context.l10n;
     final capturedWorktree = worktreeCubit;
     final capturedPlan = autoWorktree;
     beforeRuntime = (builderSessionId) async {
@@ -128,23 +126,9 @@ Future<bool> submitWorkspaceLandingGeneration(
                   baseRef: plan.baseOid,
                 );
               },
-          onStatus: (phase, log) {
-            switch (phase) {
-              case WorktreeLaunchPhase.creating:
-                chatCubit.beginWorktreeLaunch(builderSessionId);
-              case WorktreeLaunchPhase.created:
-                chatCubit.completeWorktreeLaunch(builderSessionId, log: log);
-              case WorktreeLaunchPhase.failed:
-                chatCubit.failWorktreeLaunch(
-                  builderSessionId,
-                  log: log.isEmpty
-                      ? l10n.worktree.createFailed(
-                          error: 'missing main worktree HEAD',
-                        )
-                      : log,
-                );
-            }
-          },
+          // Generation opens a builder session, not a send transaction, so
+          // there is no transaction worktree step to project here.
+          onStatus: (phase, log) {},
           cancelled: cancelled,
           onCreated: capturedWorktree == null || capturedPlan == null
               ? null

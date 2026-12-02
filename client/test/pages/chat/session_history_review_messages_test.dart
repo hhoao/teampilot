@@ -9,7 +9,6 @@ import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/models/session_live_status.dart';
-import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/send_failure_row.dart';
 import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
@@ -25,11 +24,9 @@ import '../../support/send_fixtures.dart';
 
 final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
   kTranscriptWorktreeStepKind: (context, entry) =>
-      WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
-  kTranscriptSendFailureKind: (context, entry) => SendFailureRow(
-    tx: entry.payload as SendTransaction,
-    onRetry: () {},
-  ),
+      WorktreeLaunchRows(status: entry.payload as SendWorktreeStep),
+  kTranscriptSendFailureKind: (context, entry) =>
+      SendFailureRow(tx: entry.payload as SendTransaction, onRetry: () {}),
 });
 
 Widget _harness({
@@ -41,8 +38,6 @@ Widget _harness({
   SessionLiveStatus sendStatus = const NoSessionLiveStatus(),
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
   String? provisioningLabel,
-  WorktreeLaunchStatus? worktreeLaunch,
-  bool worktreeTaskLaunching = false,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -64,8 +59,6 @@ Widget _harness({
           onRetryFailedMessage: onRetryFailedMessage,
           liveChrome: liveChrome,
           provisioningLabel: provisioningLabel,
-          worktreeLaunch: worktreeLaunch,
-          worktreeTaskLaunching: worktreeTaskLaunching,
           blockRegistry: _testBlocks,
         ),
       ),
@@ -130,24 +123,23 @@ void main() {
   });
 
   testWidgets(
-    'empty and loading panes keep a worktree row after the prompt is cleared',
+    'empty and loading panes keep a failed worktree row after the prompt is cleared',
     (tester) async {
       // ACP failure returns before connect, then clearPendingLandingPrompt
       // drops the synthetic bubble and leaves no runtime message. The create
       // row still has to stay, including its expandable git log.
       final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
-      const status = WorktreeLaunchStatus(
-        phase: WorktreeLaunchPhase.failed,
-        log: 'fatal: boom',
+      final tx = worktreeTx(SendWorktreePhase.failed).copyWith(
+        worktree: const SendWorktreeStep(
+          phase: SendWorktreePhase.failed,
+          log: 'fatal: boom',
+        ),
       );
+      final sends = SendState(transactions: [tx]);
 
       Future<void> show(AiHistoryState state) async {
         await tester.pumpWidget(
-          _harness(
-            state: state,
-            runtime: runtime,
-            worktreeLaunch: status,
-          ),
+          _harness(state: state, runtime: runtime, sends: sends),
         );
         await tester.pump();
       }
@@ -442,18 +434,13 @@ void main() {
     );
   });
 
-  testWidgets('worktree step is a prelude above the pending prompt', (
-    tester,
-  ) async {
+  testWidgets('worktree step renders with the pending prompt', (tester) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
     await tester.pumpWidget(
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        sends: SendState(transactions: [activeTx()]),
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.created,
-        ),
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
       ),
     );
     await tester.pump();
@@ -461,8 +448,8 @@ void main() {
     expect(find.text('Worktree created'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Worktree created')).dy,
-      lessThan(tester.getTopLeft(find.text('hello')).dy),
+      tester.getTopLeft(find.text('hello')).dy,
+      lessThan(tester.getTopLeft(find.text('Worktree created')).dy),
     );
   });
 
@@ -474,11 +461,8 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        sends: SendState(transactions: [activeTx()]),
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.created,
-        ),
-        worktreeTaskLaunching: true,
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
+        sendStatus: const SessionStartingStatus(),
       ),
     );
     await tester.pump();
@@ -499,12 +483,9 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        sends: SendState(transactions: [activeTx()]),
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
         liveChrome: SessionHistoryLiveChrome.running,
-        worktreeLaunch: const WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.created,
-        ),
-        worktreeTaskLaunching: true,
+        sendStatus: const SessionStartingStatus(),
       ),
     );
     await tester.pump();

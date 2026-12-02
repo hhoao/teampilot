@@ -16,7 +16,6 @@ import '../../models/session_live_status.dart';
 import '../../models/transcript/transcript_anchor.dart';
 import '../../models/transcript/transcript_composer.dart';
 import '../../models/transcript/transcript_overlay.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
@@ -90,8 +89,6 @@ class SessionHistoryThread extends StatefulWidget {
     this.turnInFlight = false,
     this.sends = const SendState(),
     this.sendStatus = const NoSessionLiveStatus(),
-    this.worktreeLaunch,
-    this.worktreeTaskLaunching = false,
     this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
@@ -127,14 +124,6 @@ class SessionHistoryThread extends StatefulWidget {
   /// Resolved live footer status. [NoSessionLiveStatus] falls back to
   /// [liveChrome] / [provisioningLabel] for non-send paths.
   final SessionLiveStatus sendStatus;
-
-  /// Automatic worktree launch status, painted as a prelude step at the top of
-  /// the transcript. Null when the session has no launch status.
-  final WorktreeLaunchStatus? worktreeLaunch;
-
-  /// True while the created worktree's task is still starting; renders the live
-  /// "starting task" block at the tail.
-  final bool worktreeTaskLaunching;
 
   /// Renders non-message transcript blocks by [BlockEntry.kind].
   final TranscriptBlockRegistry blockRegistry;
@@ -392,17 +381,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final submit = widget.onEditUserMessage;
     if (submit == null) return Future<bool>.value(false);
     _editBaselineIds = _messages.map((message) => message.id).toSet();
-    return submit(
-      message.id,
-      text,
-      reopenEditor: reopenEditorOnFailure,
-    );
+    return submit(message.id, text, reopenEditor: reopenEditorOnFailure);
   }
 
-  Future<void> _openMobileEdit(
-    BuildContext context,
-    AiMessage message,
-  ) async {
+  Future<void> _openMobileEdit(BuildContext context, AiMessage message) async {
     if (!mounted) return;
     final rewindEnabled =
         AiMessageInteractionScope.maybeRewindEnabled(context) ??
@@ -1180,8 +1162,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
   }
 
-  static const String _kWorktreeStepBlockId = 'block:worktree.step';
   static const String _kLiveStatusBlockId = 'block:live.status';
+  static const String _kSendWorktreeBlockId = 'send-worktree';
 
   /// Memoizes [_displayEntries] so an unchanged transcript keeps one list
   /// instance — the viewport skips turn rebuilds on `identical(entries)`.
@@ -1219,14 +1201,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       identityHashCode(_messages),
       pending?.messageId,
       pending?.text,
-      widget.worktreeLaunch?.phase,
-      widget.worktreeLaunch?.log,
       widget.sends,
       widget.sendStatus.identity,
       widget.liveChrome,
       widget.provisioningLabel,
       widget.backgroundLabel,
-      widget.worktreeTaskLaunching,
     );
     final cached = _displayCache;
     if (cached != null && _displayCacheKey == key) return cached;
@@ -1239,23 +1218,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   List<TranscriptEntry> _computeDisplayEntries() {
     final base = _baseMessages();
     final overlays = <TranscriptOverlay>[];
-
-    final status = widget.worktreeLaunch;
-    if (status != null) {
-      // Persistent prelude: the worktree create step lives above the whole
-      // conversation and evolves creating → created/failed in place.
-      overlays.add(
-        TranscriptOverlay(
-          entry: BlockEntry(
-            id: _kWorktreeStepBlockId,
-            kind: kTranscriptWorktreeStepKind,
-            payload: status,
-            identity: '${status.phase.name}|${status.log}',
-          ),
-          anchor: const TranscriptTopAnchor(),
-        ),
-      );
-    }
 
     // Send transactions are user bubbles at the tail until the runtime owns
     // the same turn: ACP by transaction id, PTY by text inside the send's time
@@ -1297,6 +1259,25 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
+    // The head transaction owns the worktree step: it renders under the
+    // pending prompt and evolves creating → created/failed in place, then
+    // disappears with the transaction once the send lands.
+    final step = widget.sends.head?.worktree;
+    if (step != null && step.phase != SendWorktreePhase.none) {
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kSendWorktreeBlockId,
+            kind: kTranscriptWorktreeStepKind,
+            payload: step,
+            identity: '${step.phase.name}|${step.log}',
+          ),
+          anchor: const TranscriptTailAnchor(),
+          order: 20,
+        ),
+      );
+    }
+
     // Every status source collapses into one tail block. The send resolver owns
     // precedence when a transaction is live; otherwise the legacy chrome /
     // provisioning fallback resolves for non-send paths. A failed head always
@@ -1310,8 +1291,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   liveChrome: widget.liveChrome,
                   provisioningLabel: widget.provisioningLabel,
                   backgroundLabel: widget.backgroundLabel,
-                  worktreeLaunch: status,
-                  worktreeTaskLaunching: widget.worktreeTaskLaunching,
                   pendingEdit: _pendingEdit != null,
                 ))
         : widget.sendStatus;
@@ -1349,9 +1328,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       // An unknown timestamp cannot be proven stale; only a timestamp before
       // the send's window disqualifies the text match.
       if (createdAt != null && createdAt.isBefore(cutoff)) return false;
-      return m.parts
-          .whereType<AiTextPart>()
-          .any((p) => p.text.trim() == text);
+      return m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == text);
     });
   }
 
@@ -1513,7 +1490,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               }
                               // threadTopPadding = SingleChildScrollView top padding;
                               // the delivered offset is viewport-space document pixels.
-                              _scrollToReveal(offset + aiTheme.threadTopPadding);
+                              _scrollToReveal(
+                                offset + aiTheme.threadTopPadding,
+                              );
                             },
                             onVisibleRange: _publishVisibleOwner,
                             suppressMeasureScrollCorrection:
@@ -1534,10 +1513,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 return;
                               }
                               final next =
-                                  (_scrollController.position.pixels + delta).clamp(
-                                    0.0,
-                                    _scrollController.position.maxScrollExtent,
-                                  );
+                                  (_scrollController.position.pixels + delta)
+                                      .clamp(
+                                        0.0,
+                                        _scrollController
+                                            .position
+                                            .maxScrollExtent,
+                                      );
                               _jumpTo(next);
                             },
                             entryBuilder: (context, entry) {
@@ -1547,7 +1529,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     status: entry.payload as SessionLiveStatus,
                                   );
                                 }
-                                return widget.blockRegistry.build(context, entry);
+                                return widget.blockRegistry.build(
+                                  context,
+                                  entry,
+                                );
                               }
                               final ai = (entry as MessageEntry).message;
                               // While a live status sits at the tail, keep the
@@ -1633,7 +1618,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     liveThinkingTail &&
                                     aiTheme.cotExpandLatestOnOpen,
                                 liveTurn: liveTurn,
-                                onFork: version == null || widget.onForkFrom == null
+                                onFork:
+                                    version == null || widget.onForkFrom == null
                                     ? null
                                     : () => widget.onForkFrom!(version.commit),
                                 forkLabel: forkLabel,
@@ -1644,7 +1630,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                         !_isPureText(ai)
                                     ? null
                                     : mobile
-                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    ? () => unawaited(
+                                        _openMobileEdit(context, ai),
+                                      )
                                     : () => _edit.openEditor(ai.id),
                                 editLabel: editLabel,
                                 onSubmitEdit: (text) => _submitEdit(
@@ -1653,14 +1641,19 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   reopenEditorOnFailure: true,
                                 ),
                                 onCancelEdit: _edit.cancelEditor,
-                                onPickEditAttachments: widget.onPickEditAttachments,
+                                onPickEditAttachments:
+                                    widget.onPickEditAttachments,
                                 editSendLabel: editSendLabel,
                                 editCancelLabel: editCancelLabel,
                                 editInitialText: _edit.editingMessageId == ai.id
                                     ? _edit.draft
                                     : null,
-                                versionIndex: showsVersion ? version.index : null,
-                                versionCount: showsVersion ? version.count : null,
+                                versionIndex: showsVersion
+                                    ? version.index
+                                    : null,
+                                versionCount: showsVersion
+                                    ? version.count
+                                    : null,
                                 onPreviousVersion:
                                     showsVersion &&
                                         previous != null &&
@@ -1684,7 +1677,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               );
                               var result = tightenForRunning
                                   ? Theme(
-                                      data: _tightenedTipTheme(context, aiTheme),
+                                      data: _tightenedTipTheme(
+                                        context,
+                                        aiTheme,
+                                      ),
                                       child: messageChild,
                                     )
                                   : messageChild;
@@ -1693,7 +1689,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               if (ai.id == widget.highlightMessageId) {
                                 final cs = Theme.of(context).colorScheme;
                                 result = Container(
-                                  margin: const EdgeInsets.symmetric(vertical: 2),
+                                  margin: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(10),
@@ -1713,7 +1711,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   result = IgnorePointer(
                                     key: ValueKey('chat-message-dim:${ai.id}'),
                                     ignoring: true,
-                                    child: Opacity(opacity: 0.28, child: result),
+                                    child: Opacity(
+                                      opacity: 0.28,
+                                      child: result,
+                                    ),
                                   );
                                 }
                                 return result;
@@ -1732,7 +1733,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     ? () => widget.onRetryFailedMessage!(ai.id)
                                     : null,
                                 onEdit: canEdit
-                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    ? () => unawaited(
+                                        _openMobileEdit(context, ai),
+                                      )
                                     : null,
                                 onFork:
                                     version != null && widget.onForkFrom != null
@@ -1753,7 +1756,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               );
                               result = SelectionContainer.disabled(
                                 child: GestureDetector(
-                                  key: ValueKey('chat-message-gestures:${ai.id}'),
+                                  key: ValueKey(
+                                    'chat-message-gestures:${ai.id}',
+                                  ),
                                   behavior: HitTestBehavior.translucent,
                                   onLongPressStart: (details) {
                                     unawaited(
@@ -1773,7 +1778,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     );
                                   },
                                   onTap: canEdit
-                                      ? () => unawaited(_openMobileEdit(context, ai))
+                                      ? () => unawaited(
+                                          _openMobileEdit(context, ai),
+                                        )
                                       : null,
                                   child: result,
                                 ),

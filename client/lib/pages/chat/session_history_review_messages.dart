@@ -7,7 +7,6 @@ import '../../cubits/ai_history_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/failed_message_record.dart';
 import '../../models/session_live_status.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../services/chat/send/send_state.dart';
 import 'session_history_rewind_host.dart';
@@ -48,8 +47,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.scrollAnchors,
     this.rewind,
     this.turnInFlight = false,
-    this.worktreeLaunch,
-    this.worktreeTaskLaunching = false,
     this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
@@ -107,12 +104,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   final SessionHistoryRewindBinding? rewind;
   final bool turnInFlight;
 
-  /// Forwarded to [SessionHistoryThread.worktreeLaunch]. Null hides the step.
-  final WorktreeLaunchStatus? worktreeLaunch;
-
-  /// Forwarded to [SessionHistoryThread.worktreeTaskLaunching].
-  final bool worktreeTaskLaunching;
-
   /// Forwarded to [SessionHistoryThread.blockRegistry].
   final TranscriptBlockRegistry blockRegistry;
 
@@ -149,11 +140,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     if (sends.visible.isNotEmpty && _status != AiHistoryViewStatus.error) {
       return true;
     }
-    // A finished create row outlives the send bubble. ACP failure returns
-    // before connect and leaves no runtime message, so the empty and loading
-    // panes would otherwise replace the row and its git log.
-    if (worktreeLaunch != null) return true;
-    // A `ready` status with an empty runtime (dropped pending, cleared window)
+    // A ready status with an empty runtime (dropped pending, cleared window)
     // would otherwise mount an empty scroll view: a blank pane with only the
     // composer below. Let it fall through to the status panes.
     return false;
@@ -215,8 +202,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               turnInFlight: turnInFlight,
               sends: sends,
               sendStatus: sendStatus,
-              worktreeLaunch: worktreeLaunch,
-              worktreeTaskLaunching: worktreeTaskLaunching,
               blockRegistry: blockRegistry,
               onFindRequested: onFindRequested,
               onJumpToUserRequested: onJumpToUserRequested,

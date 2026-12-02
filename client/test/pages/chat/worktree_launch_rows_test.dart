@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
 
 Widget _host(Widget child) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,
@@ -18,8 +18,8 @@ void main() {
     await tester.pumpWidget(
       _host(
         const WorktreeLaunchRows(
-          status: WorktreeLaunchStatus(
-            phase: WorktreeLaunchPhase.creating,
+          status: SendWorktreeStep(
+            phase: SendWorktreePhase.creating,
             log: 'Preparing worktree',
           ),
         ),
@@ -39,8 +39,8 @@ void main() {
     await tester.pumpWidget(
       _host(
         const WorktreeLaunchRows(
-          status: WorktreeLaunchStatus(
-            phase: WorktreeLaunchPhase.created,
+          status: SendWorktreeStep(
+            phase: SendWorktreePhase.created,
             log: 'done',
           ),
         ),
@@ -54,8 +54,8 @@ void main() {
     await tester.pumpWidget(
       _host(
         const WorktreeLaunchRows(
-          status: WorktreeLaunchStatus(
-            phase: WorktreeLaunchPhase.failed,
+          status: SendWorktreeStep(
+            phase: SendWorktreePhase.failed,
             log: 'fatal: boom',
           ),
         ),

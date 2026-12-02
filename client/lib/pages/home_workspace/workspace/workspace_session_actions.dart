@@ -573,7 +573,8 @@ Future<bool> submitWorkspaceLandingMessage(
       // create+open runs again. The session document already exists; opening it
       // again must not create a second session.
       final existing =
-          chatCubit.tabStore.getOpenTabBySessionId(plannedSessionId)
+          chatCubit.tabStore
+              .getOpenTabBySessionId(plannedSessionId)
               ?.persistedSession ??
           await _sessionById(
             chatCubit: chatCubit,
@@ -708,23 +709,16 @@ Future<bool> submitWorkspaceLandingMessage(
           baseRef: plan.baseOid,
         );
       },
-      onStatus: (phase, log) {
-        switch (phase) {
-          case WorktreeLaunchPhase.creating:
-            chatCubit.beginWorktreeLaunch(plannedSessionId);
-          case WorktreeLaunchPhase.created:
-            chatCubit.completeWorktreeLaunch(plannedSessionId, log: log);
-          case WorktreeLaunchPhase.failed:
-            chatCubit.failWorktreeLaunch(
-              plannedSessionId,
-              log: log.isEmpty
-                  ? l10n.worktree.createFailed(
-                      error: 'missing main worktree HEAD',
-                    )
-                  : log,
-            );
-        }
-      },
+      onStatus: (phase, log) => report.worktree(
+        SendWorktreeStep(
+          phase: switch (phase) {
+            WorktreeLaunchPhase.creating => SendWorktreePhase.creating,
+            WorktreeLaunchPhase.created => SendWorktreePhase.created,
+            WorktreeLaunchPhase.failed => SendWorktreePhase.failed,
+          },
+          log: log,
+        ),
+      ),
       cancelled: () => false,
       onCreated: capturedWorktree == null || capturedPlan == null
           ? null
