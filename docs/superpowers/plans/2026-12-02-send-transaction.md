@@ -3455,15 +3455,18 @@ class HistoryMailboxQueuedStrip extends StatelessWidget {
 In `session_chat_view.dart`, delete `_mailboxQueued`, `_mailboxQueuedSeats`, `_mailboxQueuedClearToken`, the event handler, and the compose-section `stream` args. Compute:
 
 ```dart
+final sends = chat.podFor(widget.session.sessionId)?.sends ?? const SendState();
 final queuedMails = [
   for (final tx in sends.transactions)
     if (tx.channel == SendChannelKind.mailbox && tx.phase == SendPhase.accepted) tx,
 ];
 ```
 
+(`session_chat_view` reads the pod through `chat.podFor`; the compose section must rebuild on pod changes — it already sits under `wrapPodDependentBody`.)
+
 Pass to the strip. `onDismiss` calls `chat.dismissSend(sessionId, id)`.
 
-Mailbox `landed` detection: in `sendTransactionLanded`, for mailbox check the seat's loaded messages by text; the existing poll consumption in `HistoryMailboxQueuedStrip` is removed.
+Mailbox `landed` detection: in `sendTransactionLanded`, mailbox rows already fall through to the seat's loaded-messages text check, and the pipeline's probe removes the row once it lands; the existing poll consumption in `HistoryMailboxQueuedStrip` is removed. Until Task 11 creates mailbox transactions, the strip is empty.
 
 - [ ] **Step 3: Run tests**
 
