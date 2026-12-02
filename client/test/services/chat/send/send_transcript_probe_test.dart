@@ -49,4 +49,11 @@ void main() {
     expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
     expect(checks, 2);
   });
+
+  test('the one-shot probe reports not landed when the read throws', () async {
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async => throw StateError('read failed'),
+    );
+    expect(await probe.hasLanded(_tx()), isFalse);
+  });
 }

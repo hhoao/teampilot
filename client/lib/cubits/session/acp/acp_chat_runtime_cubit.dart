@@ -907,7 +907,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     // example after cancelTurn), so the transaction id would never reach the
     // transcript and the probe would wait forever.
     if (clientTurnId != null) {
-      if (state.messages.isNotEmpty && state.messages.last.id == clientTurnId) {
+      if (state.messages.any((message) => message.id == clientTurnId)) {
         return;
       }
     } else if (_hasMatchingTipUser(trimmed)) {

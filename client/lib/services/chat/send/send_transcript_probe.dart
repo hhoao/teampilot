@@ -18,7 +18,18 @@ class SendTranscriptProbe implements SendTranscriptPort {
   final Duration diagnosticAfter;
 
   @override
-  Future<bool> hasLanded(SendTransaction tx) => _hasLanded(tx);
+  Future<bool> hasLanded(SendTransaction tx) async {
+    try {
+      return await _hasLanded(tx);
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[send] transcript probe failed id=${tx.id}',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
 
   @override
   Future<bool> awaitLanded(
