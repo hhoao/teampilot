@@ -203,6 +203,29 @@ void main() {
   );
 
   testWidgets(
+    'a failed send suppresses the footer even when chrome would run',
+    (tester) async {
+      final runtime = ExternalStoreAiThreadRuntime();
+      await tester.pumpWidget(
+        _harness(
+          state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+          runtime: runtime,
+          sends: SendState(transactions: [failedTx('failed hello')]),
+          liveChrome: SessionHistoryLiveChrome.running,
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(find.text('failed hello'), findsOneWidget);
+      expect(find.byKey(kSessionHistoryRunningFooterKey), findsNothing);
+      expect(find.text('Running…'), findsNothing);
+      expect(find.text('Starting…'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'landing prompt paints the user bubble plus the Starting footer',
     (tester) async {
       // Landing create+send: the seat has no transcript yet, but the user turn
