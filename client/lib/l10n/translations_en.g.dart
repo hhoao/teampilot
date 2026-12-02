@@ -956,6 +956,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	late final AppLocalizations$codex$en codex = AppLocalizations$codex$en.internal(_root);
 	late final AppLocalizations$compose$en compose = AppLocalizations$compose$en.internal(_root);
 	late final AppLocalizations$connect$en connect = AppLocalizations$connect$en.internal(_root);
+	late final AppLocalizations$copilot$en copilot = AppLocalizations$copilot$en.internal(_root);
 	late final AppLocalizations$credentialLogin$en credentialLogin = AppLocalizations$credentialLogin$en.internal(_root);
 	late final AppLocalizations$cursor$en cursor = AppLocalizations$cursor$en.internal(_root);
 	late final AppLocalizations$delete$en delete = AppLocalizations$delete$en.internal(_root);
@@ -2680,6 +2681,18 @@ class AppLocalizations$connect$en {
 
 	/// en: 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.'
 	String get systemSshdDownMacos => 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.';
+}
+
+// Path: copilot
+class AppLocalizations$copilot$en {
+	AppLocalizations$copilot$en.internal(this._root);
+
+	final AppLocalizations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'GitHub Copilot'
+	String get displayName => 'GitHub Copilot';
 }
 
 // Path: credentialLogin
@@ -11009,6 +11022,7 @@ extension on AppLocalizations {
 			'connect.sshdRetry' => 'Retry',
 			'connect.systemSshdDownLinux' => 'No SSH server is listening on port 22. Start the OpenSSH sshd service, then retry.',
 			'connect.systemSshdDownMacos' => 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.',
+			'copilot.displayName' => 'GitHub Copilot',
 			'credentialLogin.cancel' => 'Cancel',
 			'credentialLogin.done' => 'Done',
 			'credentialLogin.exited' => ({required String cliName}) => '${cliName} exited. Close this dialog and start the sign-in again.',
@@ -11242,9 +11256,9 @@ extension on AppLocalizations {
 			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '${succeeded} succeeded, ${skipped} skipped, ${failed} failed',
 			'fileTree.importSummaryCancelledSuffix' => ' — cancelled',
 			'fileTree.invalidName' => 'Invalid name',
-			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			'fileTree.itemExists' => 'An item with that name already exists',
 			'fileTree.newFile' => 'New File',
 			'fileTree.newFolder' => 'New Folder',
@@ -11756,9 +11770,9 @@ extension on AppLocalizations {
 			'managedProviders.endpoint' => 'Usage API URL',
 			'managedProviders.endpointError' => 'Enter an HTTPS or loopback endpoint for this HTTP adapter.',
 			'managedProviders.endpointHelper' => 'URL used to fetch usage data.',
-			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			'managedProviders.error' => 'Error',
 			'managedProviders.fieldExampleLabel' => 'Example',
 			'managedProviders.fieldMappingError' => 'Field mappings must be a secret-free JSON object.',
@@ -12270,9 +12284,9 @@ extension on AppLocalizations {
 			'run.apply' => 'Apply',
 			'run.build' => 'Build',
 			'run.buildUnavailable' => 'Build is not available yet',
-			'run.clearExited' => 'Clear exited sessions',
 			_ => null,
 		} ?? switch (path) {
+			'run.clearExited' => 'Clear exited sessions',
 			'run.compoundConfiguration' => ({required String name}) => '${name} (compound)',
 			'run.configurationName' => 'Name',
 			'run.configurationTooltip' => 'Run configuration',
@@ -12784,9 +12798,9 @@ extension on AppLocalizations {
 			'sshProfile.formIdentityFileImportFailed' => 'Could not read the selected file; paste the key instead',
 			'sshProfile.formLabel' => 'Label',
 			'sshProfile.formLabelHint' => 'My server',
-			'sshProfile.formPassphrase' => 'Key passphrase',
 			_ => null,
 		} ?? switch (path) {
+			'sshProfile.formPassphrase' => 'Key passphrase',
 			'sshProfile.formPassphraseHint' => 'Optional',
 			'sshProfile.formPassword' => 'Password',
 			'sshProfile.formPasswordHint' => 'Login password',
@@ -13298,9 +13312,9 @@ extension on AppLocalizations {
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
 			'workspace.topologyLocal' => 'Local workspace',
-			'workspace.topologyMixed' => 'Mixed workspace',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.topologyMixed' => 'Mixed workspace',
 			'workspace.topologyRemote' => 'Remote workspace',
 			'workspace.typeLabel' => 'Type',
 			'workspace.updatedAt' => 'Updated',
