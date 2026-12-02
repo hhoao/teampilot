@@ -52,7 +52,11 @@ final class AcpLaunchPlanBuilder {
         discovered.contains('/') || discovered.contains(r'\')
         ? discovered
         : capability.agentExecutable(executable);
-    final arguments = capability.launchArgCandidates(agentExecutable).first;
+    // `launchArgCandidates` yields full argv (executable + ACP flags), while a
+    // [SpawnPlan] pairs `executable` with the arguments *after* argv[0].
+    final argv = capability.launchArgCandidates(agentExecutable).first;
+    final spawnExecutable = argv.first;
+    final arguments = argv.skip(1).toList(growable: false);
     final spawnEnvironment = capability.buildEnvironment(
       sessionToolDir: sessionToolDir,
       workingDirectory: workingDirectory,
@@ -90,7 +94,7 @@ final class AcpLaunchPlanBuilder {
         addressing: fileSystem.addressing,
       ),
       spawnContributor: _AcpSpawnContributor(
-        executable: agentExecutable,
+        executable: spawnExecutable,
         arguments: arguments,
         environment: spawnEnvironment,
         workingDirectory: workingDirectory,
@@ -100,7 +104,7 @@ final class AcpLaunchPlanBuilder {
       id: environment.planeId,
       kind: targetKind,
       path: workingDirectory,
-      executable: agentExecutable,
+      executable: spawnExecutable,
       configDirectory: sessionToolDir,
       // A remote target must declare the environment its process runs with; the
       // caller already computed the remote-appropriate env, so surface it here
