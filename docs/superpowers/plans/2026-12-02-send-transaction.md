@@ -3031,34 +3031,27 @@ Add a second case where `hasLanded` returns true and the row is removed.
 - [ ] **Step 2: Implement recovery**
 
 ```dart
-Future<void> restoreWithRecovery({
-  required Future<bool> Function(SendTransaction tx) hasLanded,
+Future<bool> restoreWithRecovery({
+  required Future<bool?> Function(SendTransaction tx) hasLanded,
 }) async {
   final rows = await _journal.load(workspaceId, sessionId);
   final next = <SendTransaction>[];
+  var resolved = true;
   for (final tx in rows) {
     switch (tx.phase) {
       case SendPhase.submitted:
       case SendPhase.launching:
       case SendPhase.delivering:
-        next.add(
-          tx.copyWith(
-            phase: SendPhase.failed,
-            failure: const SendFailure(code: SendFailureCode.interrupted),
-            updatedAt: _now(),
-          ),
-        );
+        next.add(_interrupted(tx));
       case SendPhase.accepted:
-        if (await hasLanded(tx)) {
+        final landed = await hasLanded(tx);
+        if (landed == true) continue;
+        if (landed == null) {
+          resolved = false;
+          next.add(tx);
           continue;
         }
-        next.add(
-          tx.copyWith(
-            phase: SendPhase.failed,
-            failure: const SendFailure(code: SendFailureCode.interrupted),
-            updatedAt: _now(),
-          ),
-        );
+        next.add(_interrupted(tx));
       case SendPhase.failed:
         next.add(tx);
       case SendPhase.landed:
@@ -3068,23 +3061,55 @@ Future<void> restoreWithRecovery({
   }
   _set(SendState(transactions: List.unmodifiable(next)));
   await _journal.save(workspaceId, sessionId, _state);
+  return resolved;
 }
 ```
+
+`hasLanded` returns `bool?`: `null` means the transcript cannot answer yet (ACP not hydrated), so the row stays `accepted` and recovery reports itself unresolved; the caller keeps its latch open and runs again after hydration.
 
 - [ ] **Step 3: Wire recovery when Chat binds a seat**
 
 In `session_chat_view.dart._bindSeat` (or the first post-frame history load), after the seat's first load completes:
 
 ```dart
-final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
-if (store != null && !store.state.isEmpty) {
-  await store.restoreWithRecovery(
-    hasLanded: (tx) => sendTransactionLanded(chat, widget.session, widget.selectedMemberId, tx),
+Future<void> _recoverSendsOnce(ChatCubit chat) async {
+  if (_sendRecoveryDone) return;
+  final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
+  if (store == null) return;
+  // Never rebuild from the journal over live in-memory rows.
+  if (!store.state.isEmpty) {
+    _sendRecoveryDone = true;
+    return;
+  }
+  _sendRecoveryDone = await store.restoreWithRecovery(
+    hasLanded: (tx) => _recoverHasLanded(chat, tx),
+  );
+}
+
+Future<bool?> _recoverHasLanded(ChatCubit chat, SendTransaction tx) async {
+  final tab = chat.tabStore.getOpenTabBySessionId(widget.session.sessionId);
+  final runtime = tab == null
+      ? null
+      : acpRuntimeForView(
+          session: widget.session,
+          tab: tab,
+          selectedMemberId: widget.selectedMemberId,
+        );
+  if (runtime != null &&
+      !runtime.state.historyHydrated &&
+      runtime.state.messages.isEmpty) {
+    return null; // unknown: keep the row accepted, retry after hydration
+  }
+  return sendTransactionLanded(
+    chat,
+    widget.session,
+    widget.selectedMemberId,
+    tx,
   );
 }
 ```
 
-Gate it with a per-view `_sendRecoveryDone` bool.
+Gate it with a per-view `_sendRecoveryDone` bool (set from the `restoreWithRecovery` result so an unresolved row retries on the next load).
 
 Make `LandingSendSessionPort.createAndOpen` idempotent for retries: if `chatCubit.tabStore.getOpenTabBySessionId(plannedSessionId)` or `_sessionById(...)` already returns the session, skip `_requestCreateWorkspaceConversation` and go straight to `openSession` + title. Without this guard, retrying a `failed(sessionOpen)` row creates a second session document.
 

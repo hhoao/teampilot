@@ -71,6 +71,22 @@ void main() {
     expect(restored.state.transactions, isEmpty);
   });
 
+  test('an unknown landed answer keeps the accepted row and stays unresolved', () async {
+    final working = store.begin(_intent());
+    store.transition(working.id, SendPhase.launching);
+    store.transition(working.id, SendPhase.delivering);
+    store.transition(working.id, SendPhase.accepted);
+    await store.persist();
+
+    final restored = restoredStore();
+    final resolved = await restored.restoreWithRecovery(
+      hasLanded: (_) async => null,
+    );
+
+    expect(resolved, isFalse);
+    expect(restored.state.transactions.single.phase, SendPhase.accepted);
+  });
+
   test('in-flight rows recover as interrupted without probing the transcript', () async {
     final submitted = store.begin(_intent(text: 'submitted'));
     final launching = store.begin(_intent(text: 'launching'));

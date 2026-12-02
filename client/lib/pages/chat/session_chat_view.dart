@@ -708,14 +708,41 @@ class _SessionChatViewState extends State<SessionChatView> {
     // No pod yet: leave the latch open so a later load (after the pod is
     // seeded) can still reconcile the journal.
     if (store == null) return;
-    _sendRecoveryDone = true;
-    await store.restoreWithRecovery(
-      hasLanded: (tx) => sendTransactionLanded(
-        chat,
-        widget.session,
-        widget.selectedMemberId,
-        tx,
-      ),
+    // Never rebuild from the journal over live in-memory rows: an in-flight
+    // send created after bind must not be mistaken for a dead row.
+    if (!store.state.isEmpty) {
+      _sendRecoveryDone = true;
+      return;
+    }
+    _sendRecoveryDone = await store.restoreWithRecovery(
+      hasLanded: (tx) => _recoverHasLanded(chat, tx),
+    );
+  }
+
+  /// Whether a recovered `accepted` row already landed.
+  ///
+  /// An ACP runtime that has not hydrated its transcript yet cannot answer:
+  /// report null so the row stays accepted and recovery runs again after the
+  /// seat hydrates, instead of failing the row and risking a duplicate send.
+  Future<bool?> _recoverHasLanded(ChatCubit chat, SendTransaction tx) async {
+    final tab = chat.tabStore.getOpenTabBySessionId(widget.session.sessionId);
+    final runtime = tab == null
+        ? null
+        : acpRuntimeForView(
+            session: widget.session,
+            tab: tab,
+            selectedMemberId: widget.selectedMemberId,
+          );
+    if (runtime != null &&
+        !runtime.state.historyHydrated &&
+        runtime.state.messages.isEmpty) {
+      return null;
+    }
+    return sendTransactionLanded(
+      chat,
+      widget.session,
+      widget.selectedMemberId,
+      tx,
     );
   }
 
@@ -1115,10 +1142,17 @@ class _SessionChatViewState extends State<SessionChatView> {
     final chat = context.read<ChatCubit>();
     final sessionId = widget.session.sessionId;
     // Stop during a send: cancel the send transaction (not just the PTY turn)
-    // and hand the prompt back to the compose field. `endOperatorDeliveryInFlight`
+    // and hand the prompt back to the compose field. A failed row is already
+    // retryable — Stop there must not overwrite the draft. `endOperatorDeliveryInFlight`
     // below still owns the PTY turn-stop path.
     final tx = chat.podFor(sessionId)?.sends.head;
-    if (tx != null) {
+    final cancellable =
+        tx != null &&
+        (tx.phase == SendPhase.submitted ||
+            tx.phase == SendPhase.launching ||
+            tx.phase == SendPhase.delivering ||
+            tx.phase == SendPhase.accepted);
+    if (cancellable) {
       chat.cancelSend(sessionId, tx.id);
       if (tx.intent.text.isNotEmpty) {
         _controller.text = tx.intent.text;

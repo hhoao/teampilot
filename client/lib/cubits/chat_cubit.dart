@@ -1175,6 +1175,9 @@ class ChatCubit extends Cubit<ChatState>
   Future<void> disposePod(String sessionId) async {
     final pod = _pods.remove(sessionId.trim());
     if (pod == null) return;
+    for (final tx in pod.state.sends.transactions) {
+      _sendPorts.remove(tx.id);
+    }
     _podRegistry.bump();
     await pod.history?.close();
   }

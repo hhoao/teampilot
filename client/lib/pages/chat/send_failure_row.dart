@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../services/chat/send/send_transaction.dart';
@@ -56,7 +57,7 @@ class _SendFailureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final body = Theme.of(context).textTheme.bodyMedium;
+    final styles = TpTextStyles.of(context);
     return SelectionContainer.disabled(
       child: Align(
         alignment: Alignment.centerRight,
@@ -73,10 +74,7 @@ class _SendFailureCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                text,
-                style: body?.copyWith(color: scheme.onSurface),
-              ),
+              Text(text, style: styles.mdColored(scheme.onSurface)),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -86,7 +84,7 @@ class _SendFailureCard extends StatelessWidget {
                   Flexible(
                     child: Text(
                       message,
-                      style: body?.copyWith(color: scheme.error),
+                      style: styles.mdColored(scheme.error),
                     ),
                   ),
                 ],

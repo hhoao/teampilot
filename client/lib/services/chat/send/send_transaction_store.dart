@@ -106,13 +106,19 @@ class SendTransactionStore {
   /// Any row still in flight (submitted / launching / delivering) is turned
   /// into a retryable [SendFailureCode.interrupted] failure — the process that
   /// owned it is gone. Accepted rows are ambiguous: the prompt may already be
-  /// in the transcript, so [hasLanded] decides whether to drop the row or fail
-  /// it. Failed rows survive unchanged; landed/cancelled rows are discarded.
-  Future<void> restoreWithRecovery({
-    required Future<bool> Function(SendTransaction tx) hasLanded,
+  /// in the transcript, so [hasLanded] decides whether to drop the row, fail
+  /// it, or — when it cannot tell yet (null) — leave the row accepted and
+  /// report the recovery as unresolved. Failed rows survive unchanged;
+  /// landed/cancelled rows are discarded.
+  ///
+  /// Returns false when at least one accepted row stayed unresolved, so the
+  /// caller can retry recovery after the transcript hydrates.
+  Future<bool> restoreWithRecovery({
+    required Future<bool?> Function(SendTransaction tx) hasLanded,
   }) async {
     final rows = await _journal.load(workspaceId, sessionId);
     final next = <SendTransaction>[];
+    var resolved = true;
     for (final tx in rows) {
       switch (tx.phase) {
         case SendPhase.submitted:
@@ -120,7 +126,13 @@ class SendTransactionStore {
         case SendPhase.delivering:
           next.add(_interrupted(tx));
         case SendPhase.accepted:
-          if (await hasLanded(tx)) continue;
+          final landed = await hasLanded(tx);
+          if (landed == true) continue;
+          if (landed == null) {
+            resolved = false;
+            next.add(tx);
+            continue;
+          }
           next.add(_interrupted(tx));
         case SendPhase.failed:
           next.add(tx);
@@ -131,6 +143,7 @@ class SendTransactionStore {
     }
     _set(SendState(transactions: List.unmodifiable(next)));
     await _journal.save(workspaceId, sessionId, _state);
+    return resolved;
   }
 
   SendTransaction _interrupted(SendTransaction tx) => tx.copyWith(
