@@ -915,7 +915,9 @@ class ChatCubit extends Cubit<ChatState>
   ) {
     // Only a landing send launches the session; a history/automation send on
     // an open seat must not flip the pod back to provisioning/error.
-    final launching = tx.intent.origin == SendOrigin.landing;
+    final launching =
+        tx.intent.origin == SendOrigin.landing ||
+        tx.intent.origin == SendOrigin.selection;
     if (launching) {
       pod.update((p) {
         p.setPhase(SessionPhase.provisioning);

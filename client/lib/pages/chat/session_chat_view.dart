@@ -81,7 +81,6 @@ import 'chat_user_message_jump_dialog.dart';
 import 'session_follow_up_compose_submit.dart';
 import 'history_continue_delivery.dart';
 import '../home_workspace/workspace/workspace_session_actions.dart';
-import 'session_history_review_submit.dart';
 import 'subagent_preview_controller.dart';
 
 /// Fired by Mod+F (Ctrl+F / Cmd+F) in [SessionChatView] to toggle the find
@@ -187,7 +186,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   var _sendRecoveryDone = false;
   var _sendRecoveryInFlight = false;
 
-  final _submitLock = HistoryContinueSubmitLock();
 
   /// Streams [AcpChatRuntimeCubit] state into the history seat (ACP sessions).
   StreamSubscription<AcpChatRuntimeState>? _acpRuntimeSub;
@@ -920,7 +918,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   }
 
   bool get _isSubmitting =>
-      _submitBusy.value || _submitLock.isBusy || widget.isSubmitting;
+      _submitBusy.value || _historyContinueInFlight || widget.isSubmitting;
 
   String get _workspaceRoot => _workspaceRootFor(_locateSession);
 
@@ -1588,7 +1586,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (clearCompose) {
       await _discardComposeDraftForSubmit();
     }
-    if (!mounted) return const HistoryContinueSubmitResult.failed();
+    if (!mounted) {
+      _historyContinueInFlight = false;
+      _submitBusy.value = false;
+      return const HistoryContinueSubmitResult.failed();
+    }
 
     SendTransaction? tx;
     try {
@@ -1608,9 +1610,11 @@ class _SessionChatViewState extends State<SessionChatView> {
         ),
         _historySendPorts(mailbox: mailbox),
       );
-    } on Object {
-      // Host without a usable send journal (tests / minimal hosts): deliver
-      // directly instead of losing the message.
+    } on StateError {
+      // Journal-less host: deliver directly instead of losing the message.
+      tx = null;
+    } on TypeError {
+      // Journal-less test host whose cubit double returns null.
       tx = null;
     }
     if (!_usesAcpTranscript) {
@@ -1716,6 +1720,14 @@ class _SessionChatViewState extends State<SessionChatView> {
         chat.dismissSend(widget.session.sessionId, tx.id);
         chat.followUpQueue.enqueue(_followUpSeatKey, text);
         _notifyFollowUpMemberWorking(chat);
+        if (retryRecord != null) {
+          _editingFailedMessage = null;
+          await _failedMessageStore.remove(
+            widget.session.workspaceId,
+            widget.session.sessionId,
+            retryRecord.id,
+          );
+        }
         return const HistoryContinueSubmitResult(
           ok: true,
           channel: HistoryContinueChannel.pty,

@@ -3556,7 +3556,7 @@ In `session_chat_compose_section.dart`, filter queued mails by `tx.mailId != nul
 
 - [ ] **Step 4: Selection and edit**
 
-`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; add an optional `origin` parameter (default `landing`) and pass `SendOrigin.selection`. `session_history_rewind_host.dart` edit-resend routes through `_deliverComposeMessage` with `replacesMessageId` = the edited message id (origin `edit`).
+`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; add an optional `origin` parameter (default `landing`) and pass `SendOrigin.selection`. Edit-resend is Task 11d; it does not route through the compose here.
 
 - [ ] **Step 5: Run tests**
 
@@ -3751,6 +3751,8 @@ git commit -m "refactor(send): route follow-up drain and edit-resend through beg
 **Interfaces:**
 - Consumes: Tasks 7–11 (all entries now create transactions).
 - Produces: `AiHistorySeat.beginAwaitingUserTurn()` (sets `awaitingAssistant` without a bubble) and `AiHistorySeat.clearAwaitingUserTurn()`.
+
+Delete the journal-less legacy delivery branch in `_deliverComposeMessage` (the `tx == null` fallback using `enqueuePendingUser`/`retryPendingUser`/`markPendingFailed`); with this task the seat pending APIs no longer exist.
 
 - [ ] **Step 1: Replace the seat pending calls**
 
