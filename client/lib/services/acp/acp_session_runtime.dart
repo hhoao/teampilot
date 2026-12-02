@@ -15,6 +15,23 @@ const String acpLaunchFailedVersion = 'acpLaunchFailedVersion';
 /// `claude-agent-acp`) is not installed.
 const String acpLaunchFailedAdapter = 'acpLaunchFailedAdapter';
 
+/// Thrown by [AcpSessionRuntimeApi.start] when a CLI whose ACP mode needs a
+/// separate adapter binary could not spawn that binary locally (ENOENT).
+///
+/// The chat layer maps this to the "install the ACP adapter" copy instead of
+/// the generic launch-failure message.
+final class AcpAdapterMissingException implements Exception {
+  const AcpAdapterMissingException([this.executable = '']);
+
+  /// The adapter executable that could not be spawned, when known.
+  final String executable;
+
+  @override
+  String toString() => executable.isEmpty
+      ? 'ACP adapter binary is missing'
+      : 'ACP adapter binary is missing: $executable';
+}
+
 /// The runtime surface the chat layer consumes.
 ///
 /// The package-backed runtime and test fakes implement this seam, so the chat

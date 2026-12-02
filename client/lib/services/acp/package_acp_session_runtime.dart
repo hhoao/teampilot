@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show ProcessException;
 
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
@@ -188,6 +189,11 @@ final class PackageAcpSessionRuntime
     }
     _composed = composed;
     _capability = capability;
+    final launchesSeparateAdapter = composed.runtime.registry
+        .require(agentId)
+        .capabilities
+        .whereType<api.AcpSettingsCapability>()
+        .any((settings) => settings.usesSeparateAdapter);
     try {
       final fileSystem = composed.services
           .require<AgentPlatformServices>()
@@ -319,7 +325,16 @@ final class PackageAcpSessionRuntime
           );
         },
       );
-      await seat.start();
+      try {
+        await seat.start();
+      } on ProcessException catch (error) {
+        // A separate-adapter CLI spawns the adapter, never the CLI itself, so
+        // any local spawn failure is the adapter binary being unavailable.
+        if (targetKind == WorkTargetKind.local && launchesSeparateAdapter) {
+          throw AcpAdapterMissingException(error.executable);
+        }
+        rethrow;
+      }
       await _waitForOpen(seat, capability.startupTimeout);
       if (generation != _startGeneration || _closing) return;
       final factory = contentRouterFactory;

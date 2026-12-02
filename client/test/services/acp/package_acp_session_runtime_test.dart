@@ -10,6 +10,7 @@ import 'package:teampilot/app/bootstrap/agent_runtime_composition.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_frame_logger.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
+import 'package:teampilot/services/acp/acp_session_runtime.dart';
 import 'package:teampilot/services/acp/package_acp_session_runtime.dart';
 import 'package:teampilot/services/agent_runtime/production_seat_connector.dart';
 import 'package:teampilot/services/host/agent_runtime_host_adapters.dart';
@@ -57,6 +58,59 @@ void main() {
     );
     expect(harness.sessionRuntime.isStarted, isTrue);
     expect(harness.sessionRuntime.sessionId, 'native-remote');
+  });
+
+  test(
+    'local spawn ENOENT for a separate-adapter CLI reports a missing adapter',
+    () async {
+      final agent = MockAgent();
+      _initialize(agent);
+      final harness = _Harness(
+        directory.path,
+        agent,
+        agentId: const AgentId('gemini'),
+        settings: const api.DefaultAcpSettingsCapability(
+          usesSeparateAdapter: true,
+        ),
+      );
+      harness.transport.openError = ProcessException(
+        'agy_acp_server.par',
+        const ['--uid='],
+      );
+
+      await expectLater(
+        harness.sessionRuntime.start(
+          tool: const AgentId('gemini'),
+          executable: 'agy',
+          sessionToolDir: directory.path,
+          workingDirectory: directory.path,
+        ),
+        throwsA(isA<AcpAdapterMissingException>()),
+      );
+      await agent.close();
+    },
+  );
+
+  test('local spawn ENOENT without a separate adapter rethrows', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    final harness = _Harness(
+      directory.path,
+      agent,
+      agentId: const AgentId('gemini'),
+    );
+    harness.transport.openError = ProcessException('fake', const []);
+
+    await expectLater(
+      harness.sessionRuntime.start(
+        tool: const AgentId('gemini'),
+        executable: 'fake',
+        sessionToolDir: directory.path,
+        workingDirectory: directory.path,
+      ),
+      throwsA(isA<ProcessException>()),
+    );
+    await agent.close();
   });
 
   test(
@@ -830,6 +884,7 @@ final class _Harness {
     this.contentRouter,
     this.transportKind = ExecutionTransport.localPipe,
     this.targetKind = WorkTargetKind.local,
+    this.settings,
   }) {
     capability = _AcpCapability(
       cursorNotifications: cursorNotifications,
@@ -841,6 +896,7 @@ final class _Harness {
       fileSystem,
       LocalAgentProcessStarter(includeParentEnvironment: true),
       agentId,
+      settings,
     );
     final registry = createAgentRegistry(
       AgentBuildContext(services: services, environment: environment),
@@ -902,6 +958,7 @@ final class _Harness {
   final api.AcpContentRouter? contentRouter;
   final ExecutionTransport transportKind;
   final WorkTargetKind targetKind;
+  final api.AcpSettingsCapability? settings;
   late final _AcpCapability capability;
   final environment = const EnvironmentRevision(
     planeId: 'home',
@@ -973,11 +1030,13 @@ final class _Services implements AgentCapabilitySource, AgentPlatformServices {
     this.capability,
     this.fileSystem,
     this.processStarter,
-    this.agentId,
-  );
+    this.agentId, [
+    this.settings,
+  ]);
 
   final _AcpCapability capability;
   final AgentId agentId;
+  final api.AcpSettingsCapability? settings;
 
   @override
   final AgentWritableFileSystem fileSystem;
@@ -997,7 +1056,7 @@ final class _Services implements AgentCapabilitySource, AgentPlatformServices {
 
   @override
   List<AgentCapability> capabilitiesFor(AgentId id) =>
-      id == agentId ? [capability] : const [];
+      id == agentId ? [capability, if (settings != null) settings!] : const [];
 
   @override
   bool supports(Type port) =>
@@ -1136,8 +1195,15 @@ final class _SingleTransport implements ByteTransport {
 
   ByteChannel channel;
 
+  /// When set, [open] throws instead of returning [channel] (spawn failure).
+  Object? openError;
+
   @override
-  Future<ByteChannel> open(SpawnPlan plan) async => channel;
+  Future<ByteChannel> open(SpawnPlan plan) async {
+    final error = openError;
+    if (error != null) throw error;
+    return channel;
+  }
 }
 
 final class _PairByteChannel implements ByteChannel {

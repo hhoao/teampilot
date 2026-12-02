@@ -115,6 +115,16 @@ class WorkspaceLandingLaunchGate {
   final AgentCapabilityCatalog _registry;
   AgentExecutionCapabilities get _executionCapabilities =>
       _registry.executionCapabilities;
+
+  /// Whether [cli]'s ACP mode needs a separate adapter binary.
+  ///
+  /// Resolved through the full app registry: host-owned capabilities such as
+  /// Antigravity's adapter settings are absent from the package-only execution
+  /// view, so [AgentExecutionCapabilitiesView.usesSeparateAcpAdapter] reports
+  /// them as false.
+  bool _usesSeparateAcpAdapter(AgentId cli) =>
+      _registry.capability<AcpSettingsCapability>(cli)?.usesSeparateAdapter ??
+      false;
   final HomeStorage _storage;
   final LocalBinaryKnown? _localBinaryKnown;
   final MemberAcpSeed? _memberAcpSeed;
@@ -190,6 +200,7 @@ class WorkspaceLandingLaunchGate {
             requestedAcp: draft.acp,
             home: _home,
             usesPosixPaths: _storage.usesPosixPaths,
+            separateAdapterFor: _usesSeparateAcpAdapter,
           )
         : team == null
         ? const <LocalBinaryRequirement>[]
@@ -203,6 +214,7 @@ class WorkspaceLandingLaunchGate {
             globalPresets: globalPresets,
             home: _home,
             acpSeed: _memberAcpSeed,
+            separateAdapterFor: _usesSeparateAcpAdapter,
           );
 
     final missing = [
@@ -361,6 +373,7 @@ class WorkspaceLandingLaunchGate {
       globalPresets: globalPresets,
       selectableTargets: selectableTargets,
       acpSeed: _memberAcpSeed,
+      separateAdapterFor: _usesSeparateAcpAdapter,
     );
     return _probeRemoteCliRequirements(requirements, readiness);
   }
@@ -394,6 +407,7 @@ class WorkspaceLandingLaunchGate {
       selectableTargets: selectableTargets,
       home: home,
       usesPosixPaths: _storage.usesPosixPaths,
+      separateAdapterFor: _usesSeparateAcpAdapter,
     );
     return _probeRemoteCliRequirements(requirements, readiness);
   }

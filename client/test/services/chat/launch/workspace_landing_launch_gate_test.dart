@@ -288,6 +288,49 @@ void main() {
         );
       },
     );
+
+    test(
+      'probes the Antigravity adapter when the draft requested ACP',
+      () async {
+        final probed = <(String, CliBinaryKind)>[];
+        final workspace = Workspace(
+          workspaceId: 'ws-1',
+          folders: [
+            const WorkspaceFolder(path: '/remote', targetId: 'ssh:host-a'),
+          ],
+          createdAt: 1,
+        );
+
+        final block = await gate.asyncRemoteCliBlockForSimple(
+          workspace: workspace,
+          draft: const LandingLaunchContext(
+            isPersonal: true,
+            acp: true,
+            cli: AgentId('antigravity'),
+          ),
+          projectFolderPath: '/remote',
+          globalPresets: const [],
+          selectableTargets: const [sshTarget],
+          readiness: _FakeRemoteCliReadiness(
+            onProbe: (target, cli, kind) async {
+              probed.add((cli.value, kind));
+              return RemoteCliReady(
+                targetId: target.id,
+                cli: cli,
+                path: '/home/u/.local/bin/${cli.value}',
+              );
+            },
+          ),
+          home: localHome,
+        );
+
+        expect(probed, [
+          ('antigravity', CliBinaryKind.cli),
+          ('antigravity', CliBinaryKind.adapter),
+        ]);
+        expect(block, isNull);
+      },
+    );
   });
 
   group('WorkspaceLandingLaunchGate.localBlock', () {
@@ -356,6 +399,28 @@ void main() {
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
       expect(block!.missing.single.cli.value, const AgentId('claude').value);
+      expect(block.missing.single.kind, CliBinaryKind.adapter);
+    });
+
+    test('requires the ACP adapter for Antigravity host-only settings', () {
+      // Antigravity's AcpSettingsCapability is injected host-side, so the
+      // package-only execution view reports usesSeparateAdapter=false. The gate
+      // must resolve it through the full app registry instead.
+      final block = gateWithKnown({'cli|antigravity'}).localBlock(
+        workspace: localWorkspace(),
+        draft: const LandingLaunchContext(
+          isPersonal: true,
+          cli: AgentId('antigravity'),
+          projectFolderPath: '/local',
+          acp: true,
+        ),
+      );
+
+      expect(block, isA<LocalCliMissingLaunchBlock>());
+      expect(
+        block!.missing.single.cli.value,
+        const AgentId('antigravity').value,
+      );
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 

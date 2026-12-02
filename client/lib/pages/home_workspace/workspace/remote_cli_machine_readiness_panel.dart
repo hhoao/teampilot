@@ -100,15 +100,19 @@ class _RemoteCliMachineReadinessPanelState
 
     final target = _selectedTarget;
     if (target == null || !usesSshTransport(target.kind)) return const [];
+    final registry = AgentCatalogScope.of(context);
     final all = remoteCliRequirementsForPlacement(
-      executionCapabilities: AgentCatalogScope.of(
-        context,
-      ).executionCapabilities,
+      executionCapabilities: registry.executionCapabilities,
       workspace: workspace,
       team: team,
       placement: placement,
       globalPresets: widget.globalPresets,
       selectableTargets: widget.selectableTargets,
+      separateAdapterFor: (cli) =>
+          registry
+              .capability<AcpSettingsCapability>(cli)
+              ?.usesSeparateAdapter ??
+          false,
     );
     return [
       for (final req in all)
