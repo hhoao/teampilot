@@ -2684,12 +2684,9 @@ void main() {
 }
 ```
 
-Create `client/test/support/send_fixtures.dart` with `activeTx()`, `acceptedTx()`, `failedTx()` helpers mirroring Task 1's `_tx`.
-
-Create `client/test/support/send_fixtures.dart`:
+Create `client/test/support/send_fixtures.dart` with `activeTx()`, `acceptedTx()`, and `failedTx()` helpers:
 
 ```dart
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
 
@@ -2859,7 +2856,10 @@ bool get _showThread {
   }
   if (_status == AiHistoryViewStatus.refreshing) return true;
   if (runtime.messages.isNotEmpty) return true;
-  if (sends.visible.isNotEmpty) return true;
+  // A history error still owns the pane — never hide it behind a bubble.
+  if (sends.visible.isNotEmpty && _status != AiHistoryViewStatus.error) {
+    return true;
+  }
   if (worktreeLaunch != null) return true;
   return false;
 }
