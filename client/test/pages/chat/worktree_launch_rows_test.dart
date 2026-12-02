@@ -64,12 +64,4 @@ void main() {
     expect(find.text('正在创建 worktree'), findsOneWidget);
     expect(find.text('已创建 worktree'), findsNothing);
   });
-
-  testWidgets('starting row is a live indicator without a chevron', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_host(const WorktreeStartingRow()));
-    expect(find.text('正在启动任务'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
-  });
 }

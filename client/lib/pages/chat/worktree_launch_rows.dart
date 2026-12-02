@@ -57,21 +57,6 @@ class _WorktreeLaunchRowsState extends State<WorktreeLaunchRows> {
   }
 }
 
-/// The live "starting task" indicator, shown at the transcript tail while a
-/// created worktree's task is still connecting. Not expandable.
-class WorktreeStartingRow extends StatelessWidget {
-  const WorktreeStartingRow({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return _WorktreeLaunchRow(
-      title: context.l10n.workspace.chatLandingStartingTask,
-      spinning: true,
-      onTap: null,
-    );
-  }
-}
-
 class _WorktreeLaunchRow extends StatelessWidget {
   const _WorktreeLaunchRow({
     required this.title,

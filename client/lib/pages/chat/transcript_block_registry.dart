@@ -3,7 +3,9 @@ import 'package:flutter/widgets.dart';
 
 /// Block kinds the chat transcript knows how to render.
 const String kTranscriptWorktreeStepKind = 'transcript.worktreeStep';
-const String kTranscriptLiveIndicatorKind = 'transcript.liveIndicator';
+
+/// The single tail live-status block (rendered by the thread itself).
+const String kTranscriptLiveStatusKind = 'transcript.liveStatus';
 
 /// Renders one [BlockEntry] of a given [BlockEntry.kind].
 typedef TranscriptBlockBuilder =

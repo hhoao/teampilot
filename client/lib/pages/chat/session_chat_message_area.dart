@@ -53,7 +53,6 @@ import 'subagent_preview_controller.dart';
 final TranscriptBlockRegistry _sessionTranscriptBlocks = TranscriptBlockRegistry({
   kTranscriptWorktreeStepKind: (context, entry) =>
       WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
-  kTranscriptLiveIndicatorKind: (context, entry) => const WorktreeStartingRow(),
 });
 
 /// The scrollable message thread area of a session chat view.
