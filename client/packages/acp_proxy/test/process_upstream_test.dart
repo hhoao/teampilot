@@ -215,10 +215,14 @@ void main() {
   test('a cli that never answers initialize is killed', () async {
     final harness = await _Harness.create();
 
+    // The handshake clock covers the child's startup, and the mini CLI is a
+    // Dart script that has to be compiled before it can write its report. A
+    // sub-second budget races the compiler on a loaded machine and kills the
+    // child before the report exists, so give startup a wide margin.
     await expectLater(
       harness.start(
         mode: 'silent',
-        handshakeTimeout: const Duration(milliseconds: 300),
+        handshakeTimeout: const Duration(seconds: 2),
       ),
       throwsA(isA<TimeoutException>()),
     );
@@ -263,10 +267,11 @@ List<Map<String, Object?>> _trace(File file) {
 bool _alivePid(int pid) => Directory('/proc/$pid').existsSync();
 
 Future<void> _until(bool Function() done) async {
-  for (var i = 0; i < 100; i++) {
+  for (var i = 0; i < 250; i++) {
     if (done()) return;
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
+  throw StateError('condition did not become true within 5s');
 }
 
 class _Harness {

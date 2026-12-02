@@ -187,7 +187,7 @@ LaunchPlan _plan({required AgentProtocol protocol, WorkTargetRef? target}) =>
         ),
       ),
       config: ApplyPlan(
-        workRoot: '/work',
+        workRoot: RootedPath.inPlane('/work', addressing: PathAddressing.posix),
         operations: [],
       ),
       protocol: ProtocolPlan(protocol: protocol),
