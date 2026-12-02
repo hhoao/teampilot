@@ -384,4 +384,35 @@ void main() {
 
     expect(store.state.byId(tx.id), isNull);
   });
+
+  test('cancelling a failed row does not poison its retry', () async {
+    final tx = begin();
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(failOn: 'connect'),
+        channel: _Channel(),
+        transcript: _Transcript(),
+      ),
+    );
+    expect(store.state.byId(tx.id)!.phase, SendPhase.failed);
+
+    pipeline.cancel(tx.id, store);
+    store.retry(tx.id);
+    final channel = _Channel();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: channel,
+        transcript: _Transcript(),
+      ),
+    );
+
+    expect(channel.calls, ['deliver']);
+    expect(store.state.byId(tx.id), isNull);
+  });
 }

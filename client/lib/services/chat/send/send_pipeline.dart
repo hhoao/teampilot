@@ -13,13 +13,13 @@ class SendPipeline {
   bool isCancelled(String id) => _cancelled.contains(id);
 
   void cancel(String id, SendTransactionStore store) {
-    _cancelled.add(id);
     final phase = store.state.byId(id)?.phase;
     if (phase == null ||
         phase == SendPhase.failed ||
         phase == SendPhase.landed) {
       return;
     }
+    _cancelled.add(id);
     store.remove(id);
     unawaited(_persist(store));
   }
