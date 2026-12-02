@@ -53,7 +53,9 @@ import '../../services/session_sync/session_content_invalidation_bus.dart';
 import '../../services/session_sync/session_content_stream_bus.dart';
 import '../../widgets/remote_activity_builder.dart';
 import '../../services/chat/send/send_channels.dart';
+import '../../services/chat/send/send_intent.dart';
 import '../../services/chat/send/send_ports.dart';
+import '../../services/chat/send/send_state.dart';
 import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/send/send_transcript_probe.dart';
 import '../../services/chat/session/chat_tab.dart';
@@ -62,7 +64,6 @@ import '../../services/chat/conversation/history/history_hydration_scope.dart';
 import '../../services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'pinned_session_history_column_width.dart';
 import '../../widgets/home_storage_scope.dart';
-import '../../services/chat/runtime/pty/pending_user_message.dart';
 import '../../utils/debug/debug_bloc_rebuild.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/session/session_chat_identity.dart';
@@ -80,7 +81,6 @@ import 'chat_user_message_jump_dialog.dart';
 import 'session_follow_up_compose_submit.dart';
 import 'history_continue_delivery.dart';
 import '../home_workspace/workspace/workspace_session_actions.dart';
-import 'operator_history_send.dart';
 import 'session_history_review_submit.dart';
 import 'subagent_preview_controller.dart';
 
@@ -110,7 +110,6 @@ class SessionChatView extends StatefulWidget {
     this.onRetry,
     this.sessionConnectInProgress = false,
     this.isSubmitting = false,
-    this.isMailboxUnread,
     this.peekContinueChannel,
     this.routeActive = true,
     this.projectConfigRepository,
@@ -125,16 +124,13 @@ class SessionChatView extends StatefulWidget {
   final String selectedMemberId;
   final TeamProfile? team;
 
-  /// Connect+deliver outcome so compose can clear and latch mailbox Queued rows.
+  /// Connect+deliver outcome for the history compose.
   final Future<HistoryContinueSubmitResult> Function(String message) onSubmit;
   final String? launchError;
   final VoidCallback? onRemapDeadTarget;
   final VoidCallback? onRetry;
   final bool sessionConnectInProgress;
   final bool isSubmitting;
-
-  /// When non-null, mailbox Queued rows poll this until the member consumes mail.
-  final bool Function(String mailId)? isMailboxUnread;
 
   /// Optional pre-submit channel peek so mailbox continues skip optimistic
   /// thread pending (confirmed again after connect inside [onSubmit]).
@@ -192,8 +188,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   var _sendRecoveryInFlight = false;
 
   final _submitLock = HistoryContinueSubmitLock();
-  final _mailboxQueued = StreamController<PendingUserMessage>.broadcast();
-  late final StreamSubscription<OperatorMailboxQueuedEvent> _operatorMailboxSub;
 
   /// Streams [AcpChatRuntimeCubit] state into the history seat (ACP sessions).
   StreamSubscription<AcpChatRuntimeState>? _acpRuntimeSub;
@@ -222,9 +216,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   var _composeDraftSeedGeneration = 0;
   var _suppressComposeDraftPersistence = false;
 
-  /// mailId → seat key at queue time (guards wrong-seat timeline refresh).
-  final Map<String, String> _mailboxQueuedSeats = {};
-  var _mailboxQueuedClearToken = 0;
   final _submitBusy = ValueNotifier(false);
 
   /// Hides compose Stop immediately; PTY idleAfter can stay "working" after Ctrl+C.
@@ -306,20 +297,6 @@ class _SessionChatViewState extends State<SessionChatView> {
       },
     );
     _bindSeat();
-    _operatorMailboxSub = context
-        .read<ChatCubit>()
-        .operatorMailboxQueued
-        .listen((event) {
-          if (!mounted ||
-              event.sessionId != widget.session.sessionId ||
-              event.memberId != _shellMemberId) {
-            return;
-          }
-          _mailboxQueuedSeats[event.mailId] = _mailboxSeatKey();
-          _mailboxQueued.add(
-            PendingUserMessage(id: event.mailId, content: event.text),
-          );
-        });
     unawaited(_loadHistoryThenHydratePersistedPendingUsers());
     _bindAcpRuntime();
     _syncAcpSnapshotPoll();
@@ -602,7 +579,6 @@ class _SessionChatViewState extends State<SessionChatView> {
       _visibleOwnerId.value = null;
       _locateHighlightId = null;
       unawaited(_stopLiveRefreshForSeatChange());
-      _clearMailboxQueuedUi();
       _editingFailedMessage = null;
       _subagentPreview.clear();
       _bindSeat();
@@ -758,18 +734,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
   }
 
-  String _mailboxSeatKey() => historySeatKey(
-    sessionId: widget.session.sessionId,
-    selectedMemberId: widget.selectedMemberId,
-  );
-
-  /// Drop Queued rows on seat change without promoting them as consumed.
-  void _clearMailboxQueuedUi() {
-    _mailboxQueuedSeats.clear();
-    _mailboxQueuedClearToken++;
-    if (mounted) setState(() {});
-  }
-
   void _toggleFind() {
     setState(() => _findVisible = !_findVisible);
     if (_findVisible) {
@@ -837,7 +801,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     _contentInvalidationSub = null;
     unawaited(_contentStreamSub?.cancel());
     _contentStreamSub = null;
-    unawaited(_operatorMailboxSub.cancel());
     unawaited(_acpRuntimeSub?.cancel());
     _acpRuntimeSub = null;
     _controller.removeListener(_onComposeChanged);
@@ -848,7 +811,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     unawaited(live?.stop() ?? Future<void>.value());
     _taskBoardController?.dispose();
     _taskBoardController = null;
-    unawaited(_mailboxQueued.close());
     _subagentPreview.dispose();
     _clip.dispose();
     _controller.dispose();
@@ -1739,10 +1701,6 @@ class _SessionChatViewState extends State<SessionChatView> {
             pendingRecord.id,
           );
         }
-        final mailId = result.mailId!;
-        _mailboxQueuedSeats[mailId] = _mailboxSeatKey();
-        _mailboxQueued.add(PendingUserMessage(id: mailId, content: text));
-        setState(() {});
         // Mailbox text is not in the CLI transcript — skip live refresh churn.
         return result;
       }
@@ -2001,6 +1959,16 @@ class _SessionChatViewState extends State<SessionChatView> {
     final session = _watchDisplaySession(context);
     final team = _watchLiveTeam(context);
     final selectedMemberId = widget.selectedMemberId;
+
+    final sends =
+        context.read<ChatCubit>().podFor(widget.session.sessionId)?.sends ??
+        const SendState();
+    final mailboxMails = [
+      for (final tx in sends.transactions)
+        if (tx.channel == SendChannelKind.mailbox &&
+            tx.phase == SendPhase.accepted)
+          tx,
+    ];
 
     final registry = AgentCatalogScope.of(context);
 
@@ -2309,21 +2277,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                       sessionConnectInProgress:
                                                           widget
                                                               .sessionConnectInProgress,
-                                                      isMailboxUnread: widget
-                                                          .isMailboxUnread,
-                                                      mailboxQueued:
-                                                          _mailboxQueued,
-                                                      mailboxQueuedSeats:
-                                                          _mailboxQueuedSeats,
-                                                      mailboxQueuedClearToken:
-                                                          _mailboxQueuedClearToken,
-                                                      onMailboxConsumed: (mailId) {
-                                                        if (!mounted) return;
-                                                        unawaited(
-                                                          _seat
-                                                              ?.refreshMailboxTimeline(),
-                                                        );
-                                                      },
+                                                      mailboxMails: mailboxMails,
                                                       onAttach: () => unawaited(
                                                         _attachFiles(),
                                                       ),

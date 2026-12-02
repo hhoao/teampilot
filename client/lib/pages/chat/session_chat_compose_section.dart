@@ -39,9 +39,8 @@ import '../../services/chat/conversation/compose/compose_voice_input.dart';
 import '../../services/expert_hub/builtin_member_templates.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';
 import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
-import '../../services/chat/conversation/history/history_seat_key.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/conversation/history/session_history_pagination.dart';
-import '../../services/chat/runtime/pty/pending_user_message.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
@@ -95,11 +94,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required this.onRemapDeadTarget,
     required this.onRetry,
     required this.sessionConnectInProgress,
-    required this.isMailboxUnread,
-    required this.mailboxQueued,
-    required this.mailboxQueuedSeats,
-    required this.mailboxQueuedClearToken,
-    required this.onMailboxConsumed,
+    required this.mailboxMails,
     required this.onAttach,
     required this.onPasteImage,
     required this.routeActive,
@@ -132,11 +127,9 @@ class SessionChatComposeSection extends StatelessWidget {
   final VoidCallback? onRemapDeadTarget;
   final VoidCallback? onRetry;
   final bool sessionConnectInProgress;
-  final bool Function(String mailId)? isMailboxUnread;
-  final StreamController<PendingUserMessage> mailboxQueued;
-  final Map<String, String> mailboxQueuedSeats;
-  final int mailboxQueuedClearToken;
-  final void Function(String mailId) onMailboxConsumed;
+
+  /// Accepted mailbox transactions awaiting consumption.
+  final List<SendTransaction> mailboxMails;
   final VoidCallback onAttach;
   final Future<bool> Function() onPasteImage;
   final bool routeActive;
@@ -408,7 +401,6 @@ class SessionChatComposeSection extends StatelessWidget {
         );
 
     final followUpSeatKey = _followUpSeatKey(session.sessionId, shellMemberId);
-    final mailboxSeatKey = _mailboxSeatKey(session.sessionId, selectedMemberId);
 
     final dropTarget = _buildDropTarget(
       context,
@@ -488,20 +480,11 @@ class SessionChatComposeSection extends StatelessWidget {
                       );
                     },
                   ),
-                  if (isMailboxUnread != null)
-                    HistoryMailboxQueuedStrip(
-                      key: ValueKey('mailbox-queued-$mailboxQueuedClearToken'),
-                      submissions: mailboxQueued.stream,
-                      isUnread: isMailboxUnread!,
-                      clearToken: mailboxQueuedClearToken,
-                      onConsumed: (msg) {
-                        final seatKey = mailboxQueuedSeats[msg.id];
-                        if (seatKey != null && seatKey != mailboxSeatKey) {
-                          return;
-                        }
-                        onMailboxConsumed(msg.id);
-                      },
-                    ),
+                  HistoryMailboxQueuedStrip(
+                    mails: mailboxMails,
+                    onDismiss: (id) =>
+                        chat.dismissSend(session.sessionId, id),
+                  ),
                   // Same slot as the old delivery-recovery strip: above the
                   // compose card, not inside it.
                   ..._composeLaunchErrorStrip(context, spacing: spacing),
@@ -879,9 +862,6 @@ class SessionChatComposeSection extends StatelessWidget {
 
   String _followUpSeatKey(String sessionId, String memberId) =>
       followUpSeatKey(sessionId, memberId);
-
-  String _mailboxSeatKey(String sessionId, String selMemberId) =>
-      historySeatKey(sessionId: sessionId, selectedMemberId: selMemberId);
 
   ComposeFileDropIngestor _buildDropTarget(
     BuildContext context,

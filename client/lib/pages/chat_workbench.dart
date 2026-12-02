@@ -883,13 +883,6 @@ class _ChatWorkbenchBody extends StatelessWidget {
       onRetry: () =>
           unawaited(chatCubit.retrySessionLaunch(appSession.sessionId)),
       peekContinueChannel: resolveChannel,
-      isMailboxUnread: (mailId) {
-        final bus = chatCubit.sessionRuntime.busForSession(
-          appSession.sessionId,
-        );
-        if (bus == null) return false;
-        return bus.isUnread(shellMemberId, mailId);
-      },
       onRemapDeadTarget: deadSshTargetIdFromError(launchError) != null
           ? () => unawaited(
               onRemapDeadTargetFromLaunch(
