@@ -189,6 +189,7 @@ class _SessionChatViewState extends State<SessionChatView> {
 
   /// Journal recovery runs once per bound seat, after its first completed load.
   var _sendRecoveryDone = false;
+  var _sendRecoveryInFlight = false;
 
   final _submitLock = HistoryContinueSubmitLock();
   final _mailboxQueued = StreamController<PendingUserMessage>.broadcast();
@@ -708,7 +709,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// can see the transcript. Any in-flight row becomes a retryable failure;
   /// accepted rows whose turn already landed are dropped.
   Future<void> _recoverSendsOnce(ChatCubit chat) async {
-    if (_sendRecoveryDone) return;
+    if (_sendRecoveryDone || _sendRecoveryInFlight) return;
     final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
     // No pod yet: leave the latch open so a later load (after the pod is
     // seeded) can still reconcile the journal.
@@ -720,9 +721,14 @@ class _SessionChatViewState extends State<SessionChatView> {
       _sendRecoveryDone = true;
       return;
     }
-    _sendRecoveryDone = await store.restoreWithRecovery(
-      hasLanded: (tx) => _recoverHasLanded(chat, tx),
-    );
+    _sendRecoveryInFlight = true;
+    try {
+      _sendRecoveryDone = await store.restoreWithRecovery(
+        hasLanded: (tx) => _recoverHasLanded(chat, tx),
+      );
+    } finally {
+      _sendRecoveryInFlight = false;
+    }
   }
 
   /// Whether a recovered `accepted` row already landed.
