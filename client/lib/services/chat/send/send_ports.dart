@@ -18,14 +18,22 @@ class SendProgressSink {
 }
 
 abstract interface class SendSessionPort {
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  );
+  Future<void> ensureSession(SendTransaction tx);
   Future<void> ensureConnected(
     SendTransaction tx, {
     required bool Function() cancelled,
   });
+}
+
+/// Optional step between the journal write and connect.
+///
+/// Kept separate from [SendSessionPort] so the pipeline can prove the
+/// transaction is durable before a worktree is created (spec §发送管线).
+abstract interface class SendWorktreePort {
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  );
 }
 
 abstract interface class SendTranscriptPort {
@@ -46,9 +54,11 @@ class SendPorts {
     required this.session,
     required this.channel,
     required this.transcript,
+    this.worktree,
   });
 
   final SendSessionPort session;
   final SendChannel channel;
   final SendTranscriptPort transcript;
+  final SendWorktreePort? worktree;
 }

@@ -15,12 +15,13 @@ class SendPipeline {
   void cancel(String id, SendTransactionStore store) {
     _cancelled.add(id);
     final phase = store.state.byId(id)?.phase;
-    if (phase == SendPhase.submitted ||
-        phase == SendPhase.launching ||
-        phase == SendPhase.delivering) {
-      store.remove(id);
-      unawaited(_persist(store));
+    if (phase == null ||
+        phase == SendPhase.failed ||
+        phase == SendPhase.landed) {
+      return;
     }
+    store.remove(id);
+    unawaited(_persist(store));
   }
 
   Future<void> run(
@@ -29,28 +30,50 @@ class SendPipeline {
     SendPorts ports,
   ) async {
     bool cancelled() => isCancelled(tx.id);
+    var stage = SendFailureCode.sessionOpen;
 
     try {
-      final progress = SendProgressSink((step) {
-        final current = store.state.byId(tx.id);
-        if (current == null) return;
-        store.transition(tx.id, SendPhase.launching, worktree: step);
-      });
-      await ports.session.ensureSession(tx, progress);
-      if (cancelled()) return;
+      await ports.session.ensureSession(tx);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
 
-      await store.persist();
-      final phase = store.state.byId(tx.id)?.phase;
-      if (phase == SendPhase.submitted) {
+      stage = SendFailureCode.journalWrite;
+      try {
+        await store.persist();
+      } on Object catch (error, stackTrace) {
+        _logFailure(tx.id, error, stackTrace);
+        _fail(tx.id, store, SendFailureCode.journalWrite, error);
+        return;
+      }
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      if (store.state.byId(tx.id)!.phase == SendPhase.submitted) {
         store.transition(tx.id, SendPhase.launching);
       }
 
-      await ports.session.ensureConnected(tx, cancelled: cancelled);
-      if (cancelled()) return;
+      final worktree = ports.worktree;
+      if (worktree != null) {
+        stage = SendFailureCode.worktree;
+        final progress = SendProgressSink((step) {
+          final current = store.state.byId(tx.id);
+          if (current == null || current.phase != SendPhase.launching) return;
+          store.transition(tx.id, SendPhase.launching, worktree: step);
+        });
+        final ok = await worktree.runWorktree(tx, progress);
+        if (cancelled() || store.state.byId(tx.id) == null) return;
+        if (!ok) {
+          _fail(tx.id, store, SendFailureCode.worktree, null);
+          return;
+        }
+      }
 
+      stage = SendFailureCode.connect;
+      await ports.session.ensureConnected(tx, cancelled: cancelled);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      stage = SendFailureCode.delivery;
       store.transition(tx.id, SendPhase.delivering);
       final result = await ports.channel.deliver(tx);
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (!result.accepted) {
         _fail(tx.id, store, SendFailureCode.delivery, result.error);
         return;
@@ -61,26 +84,28 @@ class SendPipeline {
         tx,
         cancelled: cancelled,
       );
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (landed) {
         store.remove(tx.id);
         await _persist(store);
+      } else {
+        appLogger.i('[send] not landed id=${tx.id}; keeping the bubble');
       }
     } on Object catch (error, stackTrace) {
       if (cancelled()) return;
-      appLogger.w(
-        '[send] pipeline failed id=${tx.id}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      final phase = store.state.byId(tx.id)?.phase;
-      final code = switch (phase) {
-        SendPhase.submitted => SendFailureCode.sessionOpen,
-        SendPhase.launching => SendFailureCode.connect,
-        _ => SendFailureCode.delivery,
-      };
-      _fail(tx.id, store, code, error);
+      _logFailure(tx.id, error, stackTrace);
+      _fail(tx.id, store, stage, error);
+    } finally {
+      _cancelled.remove(tx.id);
     }
+  }
+
+  void _logFailure(String id, Object error, StackTrace stackTrace) {
+    appLogger.w(
+      '[send] pipeline failed id=$id',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   void _fail(
@@ -90,7 +115,14 @@ class SendPipeline {
     Object? error,
   ) {
     final current = store.state.byId(id);
-    if (current == null || current.phase == SendPhase.failed) return;
+    if (current == null) return;
+    final phase = current.phase;
+    final canFail =
+        phase == SendPhase.submitted ||
+        phase == SendPhase.launching ||
+        phase == SendPhase.delivering ||
+        phase == SendPhase.accepted;
+    if (!canFail) return;
     store.transition(
       id,
       SendPhase.failed,
