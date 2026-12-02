@@ -19,14 +19,6 @@ final class NoSessionLiveStatus extends SessionLiveStatus {
   String get identity => 'none';
 }
 
-/// The created worktree's task is still connecting.
-final class SessionStartingTaskStatus extends SessionLiveStatus {
-  const SessionStartingTaskStatus();
-
-  @override
-  String get identity => 'starting-task';
-}
-
 /// A remote environment is provisioning; [label] is the host-provided text.
 final class SessionProvisioningStatus extends SessionLiveStatus {
   const SessionProvisioningStatus(this.label);

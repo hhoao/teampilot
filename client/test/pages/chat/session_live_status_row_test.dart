@@ -49,18 +49,6 @@ void main() {
     );
   });
 
-  testWidgets('starting task uses the worktree copy and no chevron', (
-    tester,
-  ) async {
-    await _pumpStatus(
-      tester,
-      const SessionStartingTaskStatus(),
-      locale: const Locale('zh'),
-    );
-    expect(find.text('正在启动任务'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
-  });
-
   testWidgets('no live status renders nothing', (tester) async {
     await _pumpStatus(tester, const NoSessionLiveStatus());
     expect(find.byKey(kSessionHistoryRunningFooterKey), findsNothing);
@@ -95,7 +83,7 @@ void main() {
       expect(status, isA<SessionProvisioningStatus>());
     });
 
-    test('starting task outranks generic running', () {
+    test('worktree task start outranks generic running', () {
       final status = resolve(
         liveChrome: SessionHistoryLiveChrome.running,
         worktreeLaunch: const WorktreeLaunchStatus(
@@ -103,10 +91,10 @@ void main() {
         ),
         worktreeTaskLaunching: true,
       );
-      expect(status, isA<SessionStartingTaskStatus>());
+      expect(status, isA<SessionStartingStatus>());
     });
 
-    test('starting task only applies once the worktree is created', () {
+    test('worktree task start only applies once the worktree is created', () {
       final status = resolve(
         liveChrome: SessionHistoryLiveChrome.running,
         worktreeLaunch: const WorktreeLaunchStatus(
