@@ -12,7 +12,7 @@ void main() {
     AgentCatalog.instance.configureForTestWithNoopPorts();
   });
 
-  test('all 11 CLIs resolve presentation through the registry', () {
+  test('all 12 CLIs resolve presentation through the registry', () {
     for (final cli in builtInAgentIds) {
       final m = AgentCatalog.instance.metadata(cli);
       expect(m, isNotNull, reason: '${cli.value} missing from registry');

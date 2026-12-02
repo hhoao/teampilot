@@ -7,6 +7,7 @@ const _builtInAgentIds = {
   'antigravity',
   'claude',
   'codebuddy',
+  'copilot',
   'codex',
   'cursor',
   'flashskyai',

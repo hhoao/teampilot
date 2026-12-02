@@ -403,6 +403,13 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
       codebuddyHookSupport,
       const CacheLayoutCapability([]),
     ],
+    const AgentId('copilot'): [
+      CopilotProviderCapability(catalog: catalog),
+      const DefaultMemberConfigInspection(),
+      const DefaultAcpSettingsCapability(usesSeparateAdapter: false),
+      copilotHookSupport,
+      const CacheLayoutCapability([]),
+    ],
     const AgentId('antigravity'): [
       AntigravityProviderCapability(
         sessionHomeHost: antigravityProviderHost,

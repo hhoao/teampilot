@@ -155,6 +155,7 @@ abstract final class CliTestProfiles {
       'cursor' => _cursor,
       'gemini' => _gemini,
       'codebuddy' => _codebuddy,
+      'copilot' => _copilot,
       'antigravity' => _antigravity,
       'qoder' => _qoder,
       'qoder-cn' => _qoderCn,
@@ -307,6 +308,22 @@ abstract final class CliTestProfiles {
     dismissBootGates: dismissBootGatesStub,
     gatewayRedirectNotes:
         'N/A: codebuddy targets ACP (`codebuddy --acp`), not the '
+        'mock-gateway matrix.',
+  );
+
+  /// Copilot is ACP-only (`copilot --acp --stdio`), so it stays outside the
+  /// mock-gateway matrix until an ACP harness lands.
+  static final CliTestProfile _copilot = CliTestProfile(
+    tool: const AgentId('copilot'),
+    wire: CliTestWire.openaiChat,
+    binaryName: 'copilot',
+    resolveBinary: () => whichOnPath('copilot'),
+    toolName: mapShortMcpToolRef,
+    assistantVisibleMarkers: const [markA1, markA2, markA3],
+    bootToPrompt: bootToPromptStub,
+    dismissBootGates: dismissBootGatesStub,
+    gatewayRedirectNotes:
+        'N/A: copilot targets ACP (`copilot --acp --stdio`), not the '
         'mock-gateway matrix.',
   );
 

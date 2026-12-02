@@ -14,17 +14,18 @@ void main() {
         defaultId: builtInDefaultAgentId,
       );
 
-  test('built-in definitions register all 11 identities', () {
+  test('built-in definitions register all 12 identities', () {
     final registry = buildRegistry();
 
     expect(registry.tryGet(const AgentId('claude')), isNotNull);
-    // Spec 10.2 registers all 11 built-in identities; the generated bundle
+    // Spec 10.2 registers all 12 built-in identities; the generated bundle
     // emits them sorted by id. Kept in sync with register_all_content_test.
     expect(registry.all.map((d) => d.id.value).toList(), [
       'antigravity',
       'claude',
       'codebuddy',
       'codex',
+      'copilot',
       'cursor',
       'flashskyai',
       'gemini',
@@ -35,7 +36,7 @@ void main() {
     ]);
     expect(registry.defaultId, const AgentId('claude'));
     // Every skeleton carries `transport: {'pty'}`; 10.3 refines the real sets.
-    expect(registry.launchable.length, 11);
+    expect(registry.launchable.length, 12);
   });
 
   test('unknown agent ids do not silently fall back', () {
@@ -85,6 +86,20 @@ void main() {
       isTrue,
     );
     expect(catalog.launchesAcpOnly(const AgentId('claude')), isFalse);
+  });
+
+  test('copilot is ACP-only and has no TUI protocol', () {
+    final catalog = AgentCatalog.instance;
+    expect(catalog.launchesAcpOnly(const AgentId('copilot')), isTrue);
+    expect(
+      catalog.supportsProtocol(const AgentId('copilot'), AgentProtocol.tui),
+      isFalse,
+    );
+    expect(
+      catalog.supportsProtocol(const AgentId('copilot'), AgentProtocol.acp),
+      isTrue,
+    );
+    expect(catalog.supportsPtyFallback(const AgentId('copilot')), isFalse);
   });
 
   test(

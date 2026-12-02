@@ -46,6 +46,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'SessionStart',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'sessionStart',
+    ),
   },
   HookEvent.sessionEnd: {
     const AgentId('claude'): HookCliSupport(
@@ -79,6 +83,10 @@ final _legacyMatrix = {
     const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'SessionEnd',
+    ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'sessionEnd',
     ),
   },
   HookEvent.userPromptSubmit: {
@@ -124,6 +132,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'UserPromptSubmit',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'userPromptSubmitted',
+    ),
   },
   HookEvent.preToolUse: {
     const AgentId('claude'): HookCliSupport(
@@ -166,6 +178,10 @@ final _legacyMatrix = {
     const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'PreToolUse',
+    ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'preToolUse',
     ),
   },
   HookEvent.postToolUse: {
@@ -210,6 +226,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'PostToolUse',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'postToolUse',
+    ),
   },
   HookEvent.postToolUseFailure: {
     const AgentId('claude'): HookCliSupport(
@@ -244,6 +264,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'PostToolUseFailure',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'postToolUseFailure',
+    ),
   },
   HookEvent.permissionRequest: {
     const AgentId('claude'): HookCliSupport(
@@ -274,6 +298,10 @@ final _legacyMatrix = {
       supported: true,
       approximate: true,
       nativeEvent: 'permission.asked',
+    ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'permissionRequest',
     ),
   },
   HookEvent.stop: {
@@ -315,6 +343,10 @@ final _legacyMatrix = {
       nativeEvent: 'Stop',
     ),
     const AgentId('grok'): HookCliSupport(supported: true, nativeEvent: 'Stop'),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'agentStop',
+    ),
   },
   HookEvent.stopFailure: {
     const AgentId('claude'): HookCliSupport(
@@ -380,6 +412,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'SubagentStart',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'subagentStart',
+    ),
   },
   HookEvent.subagentStop: {
     const AgentId('claude'): HookCliSupport(
@@ -413,6 +449,10 @@ final _legacyMatrix = {
     const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'SubagentStop',
+    ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'subagentStop',
     ),
   },
   HookEvent.preCompact: {
@@ -448,6 +488,10 @@ final _legacyMatrix = {
       supported: true,
       nativeEvent: 'PreCompact',
     ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'preCompact',
+    ),
   },
   HookEvent.notification: {
     const AgentId('claude'): HookCliSupport(
@@ -477,6 +521,10 @@ final _legacyMatrix = {
     const AgentId('grok'): HookCliSupport(
       supported: true,
       nativeEvent: 'Notification',
+    ),
+    const AgentId('copilot'): HookCliSupport(
+      supported: true,
+      nativeEvent: 'notification',
     ),
   },
   HookEvent.shellCommandRequest: {

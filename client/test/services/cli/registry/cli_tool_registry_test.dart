@@ -72,6 +72,7 @@ void main() {
 
     expect(registry.launchesAcpOnly(const AgentId('gemini')), isTrue);
     expect(registry.launchesAcpOnly(const AgentId('codebuddy')), isTrue);
+    expect(registry.launchesAcpOnly(const AgentId('copilot')), isTrue);
     for (final cli in [
       const AgentId('claude'),
       const AgentId('codex'),

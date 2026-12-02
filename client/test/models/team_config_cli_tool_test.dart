@@ -43,8 +43,14 @@ void main() {
     expect(tryDecodeAgentId('Grok'), const AgentId('grok'));
   });
 
-  test('builtInAgentIds length is 11 after adding grok', () {
-    expect(AgentCatalog.instance.builtInIds.length, 11);
+  test('AgentId has a copilot value that parses round-trip', () {
+    expect(const AgentId('copilot').value, 'copilot');
+    expect(tryDecodeAgentId('copilot'), const AgentId('copilot'));
+    expect(tryDecodeAgentId('Copilot'), const AgentId('copilot'));
+  });
+
+  test('builtInAgentIds length is 12 after adding grok', () {
+    expect(AgentCatalog.instance.builtInIds.length, 12);
   });
 
   test('decoding a non-empty undecodable UI value trips the debug assert', () {
