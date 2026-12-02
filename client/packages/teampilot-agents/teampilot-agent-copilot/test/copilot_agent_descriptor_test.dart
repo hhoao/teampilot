@@ -110,7 +110,6 @@ final class _Stub
   Map<String, Object?>? readJson(String path) => null;
   @override
   void writeJson(String path, Map<String, Object?> value) {}
-  @override
   p.Context get pathContext => p.posix;
   @override
   PathAddressing get addressing => PathAddressing.posix;
