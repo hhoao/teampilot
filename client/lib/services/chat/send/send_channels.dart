@@ -38,6 +38,21 @@ class PtySendChannel implements SendChannel {
   }
 }
 
+/// Resolves the real channel lazily, once the session exists and the seat's
+/// transport (ACP vs PTY) is known.
+class DeferredSendChannel implements SendChannel {
+  DeferredSendChannel(this._resolve);
+
+  final SendChannel Function(SendTransaction tx) _resolve;
+
+  @override
+  SendChannelKind get kind => SendChannelKind.acp;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) =>
+      _resolve(tx).deliver(tx);
+}
+
 class MailboxSendChannel implements SendChannel {
   MailboxSendChannel(this._send);
 

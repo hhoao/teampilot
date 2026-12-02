@@ -39,6 +39,9 @@ import 'package:teampilot/repositories/session_repository_fs.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_ports.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/session_create_request.dart';
@@ -690,38 +693,11 @@ void main() {
     expect(layout.state.preferences.sidebarVisible, isTrue);
   });
 
-  testWidgets(
-    'a stopped auto-worktree gate marks the pending history record failed',
-    (tester) async {
-      final harness = await _pumpLandingMessageHarness(tester);
-      const text = 'Ship the landing gate';
-
-      final submitted = await tester.runAsync(
-        () => submitWorkspaceLandingMessage(
-          tester.element(find.byKey(harness.contextKey)),
-          harness.workspace,
-          launch: const LandingLaunchContext(isPersonal: false),
-          message: text,
-          autoCreateWorktree: true,
-        ),
-      );
-
-      expect(submitted, isFalse);
-      expect(harness.chat.failedPending, [harness.chat.pending]);
-      expect(harness.chat.pending?.text, text);
-      expect(harness.chat.enqueued, isEmpty);
-      expect(harness.chat.discarded, hasLength(1));
-      expect(harness.chat.state.pendingLandingPrompts, isEmpty);
-      expect(harness.chat.state.sessionLaunchError, isNull);
-      expect(harness.recorder.records, isEmpty);
-    },
-  );
-
-  testWidgets('a stopped auto-worktree gate keeps the ACP prompt bubble', (
+  testWidgets('landing send creates the transaction before staging the tab', (
     tester,
   ) async {
-    final harness = await _pumpLandingMessageHarness(tester, stageAcp: true);
-    const text = 'Ship the landing gate';
+    final harness = await _pumpLandingMessageHarness(tester);
+    const text = 'Ship the landing transaction';
 
     final submitted = await tester.runAsync(
       () => submitWorkspaceLandingMessage(
@@ -733,14 +709,24 @@ void main() {
       ),
     );
 
-    expect(submitted, isFalse);
-    expect(harness.chat.persistCalls, 0);
-    expect(harness.chat.failedPending, isEmpty);
-    expect(harness.chat.enqueued, isEmpty);
-    expect(harness.chat.discarded, hasLength(1));
-    expect(harness.chat.state.pendingLandingPrompts.values, contains(text));
-    expect(harness.chat.state.sessionLaunchError, isNull);
-    expect(harness.recorder.records, isEmpty);
+    expect(submitted, isTrue);
+    final tx = harness.chat.begun.single;
+    expect(tx.phase, SendPhase.submitted);
+    expect(tx.intent.text, text);
+    expect(harness.chat.podFor(tx.intent.sessionId)!.sends.byId(tx.id), tx);
+
+    // Let the pipeline settle (the auto-worktree gate stops it) so the
+    // staging observation below is available and no work outlives the test.
+    await tester.runAsync(
+      () => harness.chat.awaitSendSettled(tx.intent.sessionId, tx.id),
+    );
+
+    final staged = harness.chat.headWhenStaging;
+    expect(staged, isNotNull);
+    expect(staged!.phase, SendPhase.submitted);
+    expect(staged.intent.text, text);
+    expect(staged.intent.sessionId, harness.chat.stagedSessionId);
+    expect(harness.chat.stagedSessionId, tx.intent.sessionId);
   });
 
   testWidgets(
@@ -952,8 +938,18 @@ class _GateStopChatCubit extends ChatCubit {
   final enqueued = <String>[];
   final discarded = <String>[];
   final failedPending = <FailedMessageRecord>[];
+  final begun = <SendTransaction>[];
   FailedMessageRecord? pending;
+  SendTransaction? headWhenStaging;
+  String? stagedSessionId;
   var persistCalls = 0;
+
+  @override
+  SendTransaction beginSend(SendIntent intent, SendPorts ports) {
+    final tx = super.beginSend(intent, ports);
+    begun.add(tx);
+    return tx;
+  }
 
   @override
   Future<void> applyFirstPromptTitle(
@@ -967,6 +963,8 @@ class _GateStopChatCubit extends ChatCubit {
     SessionCreateRequest request,
   ) async {
     final sessionId = request.fixedSessionId!;
+    stagedSessionId = sessionId;
+    headWhenStaging = podFor(sessionId)?.sends.head;
     final session = AppSession(
       sessionId: sessionId,
       workspaceId: request.workspace.workspaceId,

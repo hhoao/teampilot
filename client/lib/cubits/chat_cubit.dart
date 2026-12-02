@@ -78,7 +78,11 @@ import '../services/chat/conversation/approvals/ask_user_question_answer_service
 import '../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import '../services/chat/session/session_member_cli_resolver.dart';
+import '../services/chat/send/send_intent.dart';
 import '../services/chat/send/send_journal.dart';
+import '../services/chat/send/send_pipeline.dart';
+import '../services/chat/send/send_ports.dart';
+import '../services/chat/send/send_transaction.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -117,6 +121,7 @@ import '../services/chat/session/session_open_status.dart';
 import '../services/chat/session/session_workbench_view.dart';
 import '../services/chat/session/session_continue_overrides_controller.dart';
 import 'session/history_store.dart';
+import 'session/session_phase.dart';
 import 'session/session_pod.dart';
 
 export 'chat_state.dart';
@@ -869,6 +874,83 @@ class ChatCubit extends Cubit<ChatState>
     final id = activeTab?.sessionId;
     if (id == null || id.isEmpty) return null;
     return _pods[id]?.state;
+  }
+
+  // ===== Send pipeline =====
+
+  /// Owned by the cubit (spec §发送管线): entries call [beginSend] and never
+  /// construct a pipeline themselves.
+  final SendPipeline _sendPipeline = SendPipeline();
+
+  /// Records the intent and starts the pipeline without awaiting it, so the
+  /// caller can return to its synchronous stack (e.g. staging a tab) with the
+  /// transaction already in the pod store.
+  SendTransaction beginSend(SendIntent intent, SendPorts ports) {
+    final id = intent.sessionId.trim();
+    final pod = ensurePodRuntime(id, workspaceId: intent.workspaceId);
+    final store = pod.sendStore;
+    if (store == null) {
+      throw StateError('SendJournal is not wired for session $id');
+    }
+    pod.update((p) => p.setPhase(SessionPhase.provisioning));
+    final tx = store.begin(intent);
+    unawaited(_sendPipeline.run(tx, store, ports));
+    return tx;
+  }
+
+  void cancelSend(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod != null && store != null) {
+      _sendPipeline.cancel(id, store);
+    }
+    if (pod != null &&
+        pod.state.sends.isEmpty &&
+        pod.state.phase == SessionPhase.provisioning) {
+      pod.update((p) => p.setPhase(SessionPhase.idle));
+    }
+  }
+
+  void retrySend(String sessionId, String id, SendPorts ports) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (store == null) return;
+    store.retry(id);
+    final tx = store.state.byId(id);
+    if (tx == null) return;
+    unawaited(_sendPipeline.run(tx, store, ports));
+  }
+
+  void dismissSend(String sessionId, String id) {
+    podRuntime(sessionId)?.sendStore?.remove(id);
+  }
+
+  Future<SendPhase> awaitSendSettled(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final current = store.state.byId(id);
+    if (current == null) return Future.value(SendPhase.landed);
+    if (current.phase == SendPhase.failed) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) completer.complete(SendPhase.landed);
+        return;
+      }
+      if (row.phase == SendPhase.failed && !completer.isCompleted) {
+        completer.complete(SendPhase.failed);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
   }
 
   // ===== History seed routing (pod store first, global cubit fallback) =====
