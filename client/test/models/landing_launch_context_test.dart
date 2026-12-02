@@ -24,4 +24,16 @@ void main() {
     );
     expect(draft.copyWith(isPersonal: true).generateLaunch, isFalse);
   });
+
+  test('autoCreateWorktree defaults false and copyWith preserves it', () {
+    const draft = LandingLaunchContext(isPersonal: true);
+    expect(draft.autoCreateWorktree, isFalse);
+    final armed = draft.copyWith(autoCreateWorktree: true);
+    expect(armed.autoCreateWorktree, isTrue);
+    expect(armed.copyWith().autoCreateWorktree, isTrue);
+    expect(
+      armed.copyWith(autoCreateWorktree: false).autoCreateWorktree,
+      isFalse,
+    );
+  });
 }
