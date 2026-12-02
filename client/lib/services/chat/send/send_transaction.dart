@@ -114,7 +114,9 @@ class SendTransaction extends Equatable {
     bool clearMailId = false,
   }) => SendTransaction(
     id: id,
-    intent: attachments == null ? intent : _intentWithAttachments(attachments),
+    intent: attachments == null
+        ? intent
+        : intent.copyWith(attachments: attachments),
     channel: channel ?? this.channel,
     phase: phase ?? this.phase,
     worktree: worktree ?? this.worktree,
@@ -122,21 +124,6 @@ class SendTransaction extends Equatable {
     updatedAt: updatedAt ?? this.updatedAt,
     failure: clearFailure ? null : (failure ?? this.failure),
     mailId: clearMailId ? null : (mailId ?? this.mailId),
-  );
-
-  SendIntent _intentWithAttachments(List<SendAttachment> next) => SendIntent(
-    workspaceId: intent.workspaceId,
-    sessionId: intent.sessionId,
-    memberId: intent.memberId,
-    text: intent.text,
-    attachments: next,
-    origin: intent.origin,
-    channelHint: intent.channelHint,
-    workingDirectory: intent.workingDirectory,
-    autoWorktree: intent.autoWorktree,
-    purpose: intent.purpose,
-    workflowId: intent.workflowId,
-    replacesMessageId: intent.replacesMessageId,
   );
 
   Map<String, Object?> toJson() => {

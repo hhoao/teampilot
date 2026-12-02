@@ -62,6 +62,34 @@ class SendIntent extends Equatable {
   final String workflowId;
   final String? replacesMessageId;
 
+  SendIntent copyWith({
+    String? workspaceId,
+    String? sessionId,
+    String? memberId,
+    String? text,
+    List<SendAttachment>? attachments,
+    SendOrigin? origin,
+    SendChannelKind? channelHint,
+    String? workingDirectory,
+    AutoWorktreePlan? autoWorktree,
+    SessionPurpose? purpose,
+    String? workflowId,
+    String? replacesMessageId,
+  }) => SendIntent(
+    workspaceId: workspaceId ?? this.workspaceId,
+    sessionId: sessionId ?? this.sessionId,
+    memberId: memberId ?? this.memberId,
+    text: text ?? this.text,
+    attachments: attachments ?? this.attachments,
+    origin: origin ?? this.origin,
+    channelHint: channelHint ?? this.channelHint,
+    workingDirectory: workingDirectory ?? this.workingDirectory,
+    autoWorktree: autoWorktree ?? this.autoWorktree,
+    purpose: purpose ?? this.purpose,
+    workflowId: workflowId ?? this.workflowId,
+    replacesMessageId: replacesMessageId ?? this.replacesMessageId,
+  );
+
   @override
   List<Object?> get props => [
     workspaceId,

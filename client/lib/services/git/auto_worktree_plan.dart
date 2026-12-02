@@ -16,6 +16,18 @@ class AutoWorktreePlan {
   final String baseOid;
   final String branch;
   final String worktreePath;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AutoWorktreePlan &&
+          other.mainRepoPath == mainRepoPath &&
+          other.baseOid == baseOid &&
+          other.branch == branch &&
+          other.worktreePath == worktreePath;
+
+  @override
+  int get hashCode => Object.hash(mainRepoPath, baseOid, branch, worktreePath);
 }
 
 /// Plans a new `wt-` branch from the first worktree.
