@@ -128,7 +128,11 @@ class SendPipeline {
       SendPhase.failed,
       failure: SendFailure(code: code, raw: error?.toString()),
     );
-    unawaited(_persist(store));
+    // A failed session create has no session directory to write into; saving
+    // would create a phantom directory for a session that never existed.
+    if (code != SendFailureCode.sessionOpen) {
+      unawaited(_persist(store));
+    }
   }
 
   Future<void> _persist(SendTransactionStore store) async {

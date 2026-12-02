@@ -461,8 +461,9 @@ Future<void> showWorkspaceComposeLandingWithWorktree(
 ///
 /// Returns true once the send transaction exists and the pipeline has been
 /// started — delivery, worktree creation, and connect continue in the
-/// background. Hosts that need the outcome await
-/// [ChatCubit.awaitSendSettled] with the returned transaction id.
+/// background. The transaction lives in the session pod's send store, keyed by
+/// the session id; hosts that need the outcome read the head transaction and
+/// await [ChatCubit.awaitSendSettled].
 ///
 /// [onSessionOpened] fires once the session tab is staged, before the (possibly
 /// minutes-long) connect + deliver phase, so hosts such as the Selection →
@@ -646,12 +647,15 @@ Future<bool> submitWorkspaceLandingMessage(
     },
     connect: ({required cancelled}) async {
       await chatCubit.enqueueDeferredCreateConnect(plannedSessionId);
-      await _ensureLandingSessionConnected(
+      final ready = await _ensureLandingSessionConnected(
         chatCubit: chatCubit,
         session: openedSession,
         memberId: memberId,
         aborted: cancelled,
       );
+      if (!ready && !cancelled()) {
+        throw StateError('landing member not ready: $memberId');
+      }
     },
   );
 
@@ -786,7 +790,7 @@ Future<bool> sendTransactionLanded(
           tab: tab,
           selectedMemberId: memberId,
         );
-  if (runtime != null) {
+  if (runtime != null && landingPromptUsesAcp(session, memberId)) {
     return runtime.state.messages.any(
       (m) => m.role == AiRole.user && m.id == tx.id,
     );
@@ -801,7 +805,7 @@ Future<bool> sendTransactionLanded(
     final text = m.parts.whereType<AiTextPart>().map((p) => p.text).join();
     if (text.trim() != tx.intent.text.trim()) return false;
     final createdAt = m.createdAt;
-    return createdAt == null ||
+    return createdAt != null &&
         !createdAt.isBefore(tx.createdAt.subtract(const Duration(seconds: 2)));
   });
 }

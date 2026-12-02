@@ -40,6 +40,40 @@ void main() {
     expect(cubit.podRuntime('s1')!.state.sends.byId(tx.id), tx);
     expect(cubit.podFor('s1')!.phase, SessionPhase.provisioning);
   });
+
+  test('a failed send settles and moves the pod to error', () async {
+    final tx = cubit.beginSend(
+      const SendIntent(
+        workspaceId: 'ws',
+        sessionId: 's1',
+        memberId: 'team-lead',
+        text: 'hello',
+        origin: SendOrigin.landing,
+      ),
+      SendPorts(
+        session: _FailSession(),
+        channel: _NoopChannel(),
+        transcript: _NoopTranscript(),
+      ),
+    );
+
+    expect(await cubit.awaitSendSettled('s1', tx.id), SendPhase.failed);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.podFor('s1')!.phase, SessionPhase.error);
+  });
+}
+
+class _FailSession implements SendSessionPort {
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {
+    throw StateError('connect failed');
+  }
 }
 
 class _NoopSession implements SendSessionPort {

@@ -937,12 +937,9 @@ class _GateStopChatCubit extends ChatCubit {
   final bool stageAcp;
   final enqueued = <String>[];
   final discarded = <String>[];
-  final failedPending = <FailedMessageRecord>[];
   final begun = <SendTransaction>[];
-  FailedMessageRecord? pending;
   SendTransaction? headWhenStaging;
   String? stagedSessionId;
-  var persistCalls = 0;
 
   @override
   SendTransaction beginSend(SendIntent intent, SendPorts ports) {
@@ -979,35 +976,6 @@ class _GateStopChatCubit extends ChatCubit {
     tab.persistedSession = session;
     tabStore.registerSession(tab);
     return SessionOpenStatus.opened;
-  }
-
-  @override
-  Future<FailedMessageRecord?> persistHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String text,
-    String? deliveryId,
-    bool preserveText = false,
-  }) async {
-    persistCalls++;
-    final record = FailedMessageRecord(
-      id: 'pending-1',
-      text: preserveText ? text : text.trim(),
-      createdAt: DateTime.utc(2026),
-    );
-    pending = record;
-    return record;
-  }
-
-  @override
-  Future<void> markHistoryPendingFailed({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required FailedMessageRecord record,
-  }) async {
-    failedPending.add(record);
   }
 
   @override

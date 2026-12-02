@@ -894,7 +894,16 @@ class ChatCubit extends Cubit<ChatState>
     }
     pod.update((p) => p.setPhase(SessionPhase.provisioning));
     final tx = store.begin(intent);
-    unawaited(_sendPipeline.run(tx, store, ports));
+    unawaited(
+      _sendPipeline.run(tx, store, ports).then((_) {
+        final row = store.state.byId(tx.id);
+        if (row == null || row.phase != SendPhase.failed) return;
+        pod.update((p) {
+          p.setPhase(SessionPhase.error);
+          p.setLaunchError(row.failure?.raw ?? row.failure?.code.name);
+        });
+      }),
+    );
     return tx;
   }
 
