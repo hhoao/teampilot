@@ -9666,6 +9666,15 @@ class AppLocalizations$workspace$en {
 	/// en: 'Auto-create worktree'
 	String get chatLandingAutoCreateWorktree => 'Auto-create worktree';
 
+	/// en: 'Creating worktree'
+	String get chatLandingCreatingWorktree => 'Creating worktree';
+
+	/// en: 'Starting task'
+	String get chatLandingStartingTask => 'Starting task';
+
+	/// en: 'Worktree created'
+	String get chatLandingWorktreeCreated => 'Worktree created';
+
 	/// en: 'Skills'
 	String get chatLandingSkills => 'Skills';
 
@@ -13168,6 +13177,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
+			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
+			'workspace.chatLandingStartingTask' => 'Starting task',
+			'workspace.chatLandingWorktreeCreated' => 'Worktree created',
 			'workspace.chatLandingSkills' => 'Skills',
 			'workspace.chatLandingTeamLaunchBlocked' => 'Configure team and member model presets in Team Settings before sending.',
 			'workspace.chatLandingUsePreset' => 'Use preset',
@@ -13312,11 +13324,11 @@ extension on AppLocalizations {
 			'workspace.terminalSshConnectFailed' => 'SSH profile not found or connection failed',
 			'workspace.terminalThemeAdaptive' => 'Match app theme',
 			'workspace.terminalThemeClassicDark' => 'Classic dark',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.terminalThemeHighContrast' => 'High contrast',
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.topologyLocal' => 'Local workspace',
 			'workspace.topologyMixed' => 'Mixed workspace',
 			'workspace.topologyRemote' => 'Remote workspace',
