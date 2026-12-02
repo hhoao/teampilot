@@ -36,7 +36,12 @@ import '../../../services/expert_hub/expert_hub_recent_store.dart';
 import '../../../services/expert_hub/expert_landing_preflight.dart';
 import '../../../services/expert_hub/expert_member_resolver.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
+import '../../../models/worktree_launch_status.dart';
+import '../../../services/git/auto_worktree_launch.dart';
+import '../../../services/git/auto_worktree_plan.dart';
+import '../../../services/git/git_worktree_service.dart';
 import '../../../services/storage/home_storage.dart';
+import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../utils/workspace/workspace_path_utils.dart';
@@ -463,6 +468,8 @@ Future<bool> submitWorkspaceLandingMessage(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   void Function(String sessionId)? onSessionOpened,
+  AutoWorktreePlan? autoWorktree,
+  bool autoCreateWorktree = false,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -470,6 +477,17 @@ Future<bool> submitWorkspaceLandingMessage(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
+  // Captured before any await: opening the session unmounts the landing.
+  WorktreeCubit? worktreeCubit;
+  try {
+    worktreeCubit = context.read<WorktreeCubit>();
+  } on ProviderNotFoundException {
+    worktreeCubit = null;
+  }
+  final tools = WorkspaceToolsScope.maybeOf(context)?.tools;
+  final git = tools == null
+      ? null
+      : GitWorktreeService.forContext(tools.context);
   final liveWorkspace = chatCubit.state.workspaces.firstWhere(
     (w) => w.workspaceId == workspace.workspaceId,
     orElse: () => workspace,
@@ -528,7 +546,7 @@ Future<bool> submitWorkspaceLandingMessage(
     isPersonal: isPersonal,
     sessionTeamId: sessionTeamId,
     simpleIdentity: simpleIdentity,
-    workingDirectory: workingDirectory,
+    workingDirectory: autoWorktree?.worktreePath ?? workingDirectory,
     fixedSessionId: plannedSessionId,
     expertKey: trimmedExpert.isNotEmpty ? trimmedExpert : null,
     // Default preference keeps Chat; coordinator forces Terminal when false.
@@ -630,6 +648,60 @@ Future<bool> submitWorkspaceLandingMessage(
   final delivery = chatCubit.withCancellableOperatorDelivery(session.sessionId, (
     cancelled,
   ) async {
+    if (autoWorktree != null || autoCreateWorktree) {
+      final capturedWorktree = worktreeCubit;
+      final capturedPlan = autoWorktree;
+      final gate = await runAutoWorktreeBeforeLaunch(
+        enabled: true,
+        plan: autoWorktree,
+        fallbackDirectory: workingDirectory,
+        add: (plan) {
+          final service = git;
+          if (service == null) {
+            return Future.value(
+              const WorktreeAddLog(
+                ok: false,
+                log: 'git executable not found on PATH',
+              ),
+            );
+          }
+          return service.addLogged(
+            plan.mainRepoPath,
+            plan.worktreePath,
+            branch: plan.branch,
+            baseRef: plan.baseOid,
+          );
+        },
+        onStatus: (phase, log) {
+          switch (phase) {
+            case WorktreeLaunchPhase.creating:
+              chatCubit.beginWorktreeLaunch(session.sessionId);
+            case WorktreeLaunchPhase.created:
+              chatCubit.completeWorktreeLaunch(session.sessionId, log: log);
+            case WorktreeLaunchPhase.failed:
+              chatCubit.failWorktreeLaunch(
+                session.sessionId,
+                log: log.isEmpty
+                    ? l10n.worktree.createFailed(
+                        error: 'missing main worktree HEAD',
+                      )
+                    : log,
+              );
+          }
+        },
+        cancelled: cancelled,
+        onCreated: capturedWorktree == null || capturedPlan == null
+            ? null
+            : () async {
+                await capturedWorktree.load(
+                  capturedPlan.mainRepoPath,
+                  force: true,
+                );
+                capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+              },
+      );
+      if (!gate.proceed) return false;
+    }
     late final bool connected;
     late final bool delivered;
     try {

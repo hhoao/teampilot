@@ -159,6 +159,7 @@ final class TeamGenerationCoordinator {
     required List<String> folderIds,
     required List<String> targetIds,
     String workspaceRevision = '',
+    Future<bool> Function(String builderSessionId)? beforeRuntime,
   }) async {
     final workflowId = _uuidFactory();
     final builderSessionId = teamGenerationSessionUuid(workflowId, 'builder');
@@ -214,6 +215,15 @@ final class TeamGenerationCoordinator {
         );
       }
       await _sessionPort.select(builderSessionId);
+      if (beforeRuntime != null) {
+        final proceed = await beforeRuntime(builderSessionId);
+        if (!proceed) {
+          return TeamGenerationStartResult(
+            workflowId: workflowId,
+            builderSessionId: builderSessionId,
+          );
+        }
+      }
       await _sessionPort.waitForInputReady(
         builderSessionId,
         builderSessionId,

@@ -588,6 +588,113 @@ void main() {
       expect(events.where((e) => e.startsWith('deliverTracked:')).length, 2);
     },
   );
+
+  test('beforeRuntime false skips input wait and kickoff delivery', () async {
+    final fs = InMemoryFilesystem();
+    final layout = WorkspaceLayout(teampilotRoot: '/tp', fs: fs);
+    final jobStore = TeamGenerationJobStore(
+      fs: fs,
+      layout: layout,
+      storage: testHomeStorage,
+    );
+    final settingsStore = TeamGenerationSettingsStore(
+      fs: fs,
+      pathOverride: '/tp/settings.json',
+      storage: testHomeStorage,
+    );
+    final port = _RecordingSessionPort();
+    final events = port.events;
+    final workspace = Workspace(
+      workspaceId: 'ws',
+      folders: const [WorkspaceFolder(path: '/proj', targetId: 'local')],
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    final preset = CliPreset(
+      id: 'generator',
+      name: 'Generator',
+      cli: AgentId('claude'),
+      provider: 'official',
+      model: 'strong',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    await settingsStore.save(
+      TeamGenerationSettings(
+        teamMode: TeamMode.mixed,
+        modelPool: [
+          GenerateModelPoolEntry(
+            id: preset.id,
+            cli: preset.cli,
+            provider: preset.provider,
+            model: preset.model,
+            effort: preset.effort,
+          ),
+        ],
+      ),
+    );
+    final profileRepository = testLaunchProfileRepository(
+      await Directory.systemTemp.createTemp('team_generation_profiles_gate_'),
+    );
+    final promptStore = MemoryPromptDeliveryStore();
+    final promptCoordinator = PromptDeliveryCoordinator(
+      store: promptStore,
+      commands: _RecordingPromptCommands(events),
+    );
+    final coordinator = TeamGenerationCoordinator(
+      jobStore: jobStore,
+      settingsStore: settingsStore,
+      sessionPort: port,
+      compatibility: TeamGenerationCompatibility(
+        registry: AgentCatalog.instance,
+      ),
+      probeService: TeamTargetProbeService(runner: _EmptyProbeRunner()),
+      planValidator: GeneratedTeamPlanValidator(),
+      handoffService: TeamGenerationHandoffService(
+        jobStore: jobStore,
+        sessionPort: port,
+        promptCoordinator: promptCoordinator,
+        promptStore: promptStore,
+      ),
+      cleanupService: TeamGenerationCleanupService(
+        jobStore: jobStore,
+        sessionPort: port,
+        revokeToken: (_) {},
+      ),
+      commitService: GeneratedTeamCommitService(
+        jobStore: jobStore,
+        expertStore: LocalExpertStore(fs: fs, dirOverride: '/tp/experts'),
+        profileRepository: profileRepository,
+        sessionRepository: _FakeSessionRepository(),
+        resourceProvisioner: _RecordingProvisioner(),
+        publisher: _RecordingPublisher(events),
+      ),
+      uuidFactory: () => 'workflow-before-runtime',
+      presets: () => [preset],
+      workspaceResolver: (_) async => workspace,
+    );
+
+    final started = await coordinator.start(
+      workspace: workspace,
+      originalPrompt: 'Build the release plan',
+      generatorIdentity: SimpleLaunchIdentity.resolve(
+        preset: preset,
+        expertKey: 'teampilot/builtin/team-builder',
+      ),
+      projectFolderPath: '/proj',
+      workingDirectoryPath: '/proj',
+      folderIds: const ['/proj'],
+      targetIds: const ['local'],
+      beforeRuntime: (_) async => false,
+    );
+    expect(started.builderSessionId, isNotEmpty);
+    expect(events[0], 'builderCreated:preserveWorkbenchView=false');
+    expect(port.events.any((event) => event.startsWith('select:')), isTrue);
+    expect(
+      port.events.any((event) => event.startsWith('deliverTracked:')),
+      isFalse,
+    );
+  });
 }
 
 class _EmptyProbeRunner implements TeamTargetProbeRunner {
