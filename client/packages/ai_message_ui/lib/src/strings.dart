@@ -17,6 +17,10 @@ class AiMessageStrings {
     this.reasoningInProgress = 'Thinking',
     this.formatToolActivity,
     this.result = 'Result',
+    this.searchContent = 'Search content',
+    this.searchContentRunning = 'Searching content',
+    this.toolInput = 'Input',
+    this.toolResponse = 'Response',
     this.copy = 'Copy',
     this.copied = 'Copied',
     this.attachFile = 'Attach file',
@@ -89,6 +93,10 @@ class AiMessageStrings {
   final String reasoningInProgress;
   final AiToolActivityLabelFormatter? formatToolActivity;
   final String result;
+  final String searchContent;
+  final String searchContentRunning;
+  final String toolInput;
+  final String toolResponse;
   final String copy;
   final String copied;
   final String attachFile;

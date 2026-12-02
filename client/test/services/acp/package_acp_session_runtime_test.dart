@@ -337,14 +337,11 @@ void main() {
     expect(tools, hasLength(2));
     expect(tools[0].toolName, 'execute');
     expect(tools[0].title, 'Run tests');
-    expect(tools[0].args, {'command': 'dart test'});
+    expect(tools[0].args, {'input': 'dart test'});
     expect(tools[1].toolName, 'read');
     expect(tools[1].title, 'Read file');
     expect(tools[1].status, AcpToolCallStatus.completed);
-    expect(tools[1].args, {
-      'file_path': '/tmp/file.dart',
-      'path': '/tmp/file.dart',
-    });
+    expect(tools[1].args, {'input': '/tmp/file.dart'});
 
     await sub.cancel();
     await runtime.close();

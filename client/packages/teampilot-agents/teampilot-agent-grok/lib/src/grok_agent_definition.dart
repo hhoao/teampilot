@@ -5,6 +5,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
 import 'mcp.dart';
@@ -28,6 +29,7 @@ final class GrokAgentDefinition implements AgentDefinition {
     GrokMcpCapability(),
     GrokPromptCapability(),
     GrokAiHistoryCapability(),
+    GrokAcpToolCallMapper(),
     GrokHookWriter(),
     GrokAcpCapability(),
     GrokSessionUsageCapability(),

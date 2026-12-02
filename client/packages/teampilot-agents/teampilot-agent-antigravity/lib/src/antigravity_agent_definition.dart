@@ -6,6 +6,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
 import 'headless.dart';
@@ -29,6 +30,7 @@ final class AntigravityAgentDefinition implements AgentDefinition {
     AntigravityHeadlessCapability(),
     AntigravityPromptCapability(),
     AntigravityAiHistoryCapability(),
+    const AntigravityAcpToolCallMapper(),
     AntigravityHookWriter(),
     AntigravityAcpCapability(),
     AntigravitySessionUsageCapability(),

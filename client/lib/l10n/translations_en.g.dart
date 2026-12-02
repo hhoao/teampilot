@@ -1279,11 +1279,23 @@ class AppLocalizations$ai$en {
 		other: '${count} searches',
 	);
 
+	/// en: 'Search content'
+	String get messageSearchContent => 'Search content';
+
+	/// en: 'Searching content'
+	String get messageSearchContentRunning => 'Searching content';
+
 	/// en: 'Terminal command ran'
 	String get messageTerminalCommandRan => 'Terminal command ran';
 
 	/// en: 'Running terminal command'
 	String get messageTerminalCommandRunning => 'Running terminal command';
+
+	/// en: 'Input'
+	String get messageToolInput => 'Input';
+
+	/// en: 'Response'
+	String get messageToolResponse => 'Response';
 
 	/// en: 'Result'
 	String get messageToolResult => 'Result';
@@ -10601,8 +10613,12 @@ extension on AppLocalizations {
 			'ai.messageThinkingProcessSteps' => ({required int count}) => 'Thinking process · ${count} steps',
 			'ai.messageThinkingProcessSummarySeparator' => ', ',
 			'ai.messageThinkingSearches' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 search', other: '${count} searches', ), 
+			'ai.messageSearchContent' => 'Search content',
+			'ai.messageSearchContentRunning' => 'Searching content',
 			'ai.messageTerminalCommandRan' => 'Terminal command ran',
 			'ai.messageTerminalCommandRunning' => 'Running terminal command',
+			'ai.messageToolInput' => 'Input',
+			'ai.messageToolResponse' => 'Response',
 			'ai.messageToolResult' => 'Result',
 			'ai.messageToolRunning' => 'Running tool',
 			'ai.messageToolsUsed' => ({required Object count}) => 'Used ${count} tools',
@@ -10741,13 +10757,13 @@ extension on AppLocalizations {
 			'automations.kNew' => 'New automation',
 			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
 			'automations.nextRunNone' => 'No upcoming run',
+			_ => null,
+		} ?? switch (path) {
 			'automations.presetCliMismatch' => 'The selected preset does not match the bound session\'s CLI.',
 			'automations.presetEmptyForCli' => 'No presets available for this CLI.',
 			'automations.presetScopeHint' => 'Bound to a session — only presets for that session\'s CLI are shown.',
 			'automations.reuseSession' => 'Reuse session',
 			'automations.reuseSessionListHint' => ({required String sessionId}) => 'Reuses conversation ${sessionId}',
-			_ => null,
-		} ?? switch (path) {
 			'automations.reuseSessionSubtitleBound' => ({required String sessionId}) => 'Bound to session ${sessionId}',
 			'automations.reuseSessionSubtitleOff' => 'Each run opens a new conversation.',
 			'automations.reuseSessionSubtitlePending' => 'First run creates a conversation; later runs reuse it.',
@@ -11255,13 +11271,13 @@ extension on AppLocalizations {
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
 			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => 'Importing…',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importRejectSelf' => 'Cannot move or copy an item into itself or its children.',
 			'fileTree.importSkip' => 'Skip',
 			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '${succeeded} succeeded, ${skipped} skipped, ${failed} failed',
 			'fileTree.importSummaryCancelledSuffix' => ' — cancelled',
 			'fileTree.invalidName' => 'Invalid name',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.invalidPasteTarget' => 'Cannot paste here',
 			'fileTree.itemExists' => 'An item with that name already exists',
 			'fileTree.newFile' => 'New File',
@@ -11769,13 +11785,13 @@ extension on AppLocalizations {
 			'managedProviders.emptyTitle' => 'No managed providers',
 			'managedProviders.enable' => 'Enable',
 			'managedProviders.enabled' => 'Enabled',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.enabledSubtitle' => 'Hides the provider and stops queries when off.',
 			'managedProviders.enabledTitle' => 'Enabled',
 			'managedProviders.endpoint' => 'Usage API URL',
 			'managedProviders.endpointError' => 'Enter an HTTPS or loopback endpoint for this HTTP adapter.',
 			'managedProviders.endpointHelper' => 'URL used to fetch usage data.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			'managedProviders.error' => 'Error',
 			'managedProviders.fieldExampleLabel' => 'Example',
@@ -12283,13 +12299,13 @@ extension on AppLocalizations {
 			'run.acceptRecommendation' => 'Add suggested configuration to launch.json',
 			'run.action' => 'Run',
 			'run.addConfiguration' => 'Add configuration',
+			_ => null,
+		} ?? switch (path) {
 			'run.alreadyRunningMessage' => 'Restart the running session, or start a new instance?',
 			'run.alreadyRunningTitle' => 'Configuration already running',
 			'run.apply' => 'Apply',
 			'run.build' => 'Build',
 			'run.buildUnavailable' => 'Build is not available yet',
-			_ => null,
-		} ?? switch (path) {
 			'run.clearExited' => 'Clear exited sessions',
 			'run.compoundConfiguration' => ({required String name}) => '${name} (compound)',
 			'run.configurationName' => 'Name',
@@ -12797,13 +12813,13 @@ extension on AppLocalizations {
 			'sshProfile.formHostHint' => 'server, deploy@server:2222',
 			'sshProfile.formIdentityFile' => 'Private key',
 			'sshProfile.formIdentityFileHelper' => 'Paste the private key, or import it from a file.',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
 			'sshProfile.formIdentityFileImport' => 'Import from file',
 			'sshProfile.formIdentityFileImportFailed' => 'Could not read the selected file; paste the key instead',
 			'sshProfile.formLabel' => 'Label',
 			'sshProfile.formLabelHint' => 'My server',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formPassphrase' => 'Key passphrase',
 			'sshProfile.formPassphraseHint' => 'Optional',
 			'sshProfile.formPassword' => 'Password',
@@ -13311,13 +13327,13 @@ extension on AppLocalizations {
 			'workspace.terminalSettings' => 'Settings',
 			'workspace.terminalSshConnectFailed' => 'SSH profile not found or connection failed',
 			'workspace.terminalThemeAdaptive' => 'Match app theme',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.terminalThemeClassicDark' => 'Classic dark',
 			'workspace.terminalThemeHighContrast' => 'High contrast',
 			'workspace.toolsResolveFailed' => 'Could not open workspace tools',
 			'workspace.toolsResolveFailedHint' => 'Check that remote machines are reachable, then try again.',
 			'workspace.topologyLocal' => 'Local workspace',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.topologyMixed' => 'Mixed workspace',
 			'workspace.topologyRemote' => 'Remote workspace',
 			'workspace.typeLabel' => 'Type',

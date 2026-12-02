@@ -4,6 +4,7 @@ import 'mcp.dart';
 import 'session_usage.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'prompt.dart';
@@ -27,6 +28,7 @@ final class QoderAgentDefinition implements AgentDefinition {
     QoderPromptCapability(),
     QoderAcpCapability(),
     QoderAiHistoryCapability(),
+    const QoderAcpToolCallMapper(),
     QoderHookWriter(hookSupport: qoderHookSupport),
     QoderSessionUsageCapability(),
     QoderMcpCapability(),

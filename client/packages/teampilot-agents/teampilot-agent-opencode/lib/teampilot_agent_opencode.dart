@@ -8,6 +8,7 @@ export 'src/chat_interaction.dart';
 export 'src/acp.dart';
 export 'src/prompt.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_tool_call_mapper.dart';
 export 'src/ai_transcript.dart';
 export 'src/ai_transcript_adapter.dart';
 export 'src/side_resolver.dart';

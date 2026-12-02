@@ -5,6 +5,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/material.dart';
 
 import '../edit/edit_tool_card.dart';
+import '../search/grep_tool_card.dart';
 import '../shell/shell_tool_card.dart';
 import '../special_tool_actions.dart';
 import '../tool_chrome/ask_user_question_bubble.dart';
@@ -97,8 +98,15 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
     final editTarget = useSubagentChrome || shellTarget != null
         ? null
         : fileActions.editResolver.resolve(part);
-    final target =
+    final grepTarget =
         useSubagentChrome || shellTarget != null || editTarget != null
+        ? null
+        : resolveGrepToolTarget(part);
+    final target =
+        useSubagentChrome ||
+            shellTarget != null ||
+            editTarget != null ||
+            grepTarget != null
         ? null
         : fileActions.fileResolver.resolve(part);
 
@@ -141,6 +149,16 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
               open: _open,
               onToggle: _toggleExpanded,
             )
+          else if (grepTarget != null)
+            GrepToolCardHost(
+              part: part,
+              grep: grepTarget,
+              triggerColor: triggerColor,
+              markdown: markdown,
+              dense: widget.dense,
+              open: _open,
+              onToggle: _toggleExpanded,
+            )
           else
             SelectionContainer.disabled(
               child: target == null
@@ -167,7 +185,11 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
                     ),
             ),
           AiCollapsibleBody(
-            open: _open && shellTarget == null && editTarget == null,
+            open:
+                _open &&
+                shellTarget == null &&
+                editTarget == null &&
+                grepTarget == null,
             child: Padding(
               padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
               child: Column(
@@ -325,9 +347,7 @@ class _SubagentToolTrigger extends StatelessWidget {
       triggerColor,
       cancelled: cancelled,
     );
-    final activityLabel = AiMessageStrings.of(
-      context,
-    ).toolActivityLabel(
+    final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
       AiToolCallCategory.subagent,
       running: aiToolCallIsRunning(context, part),
     );

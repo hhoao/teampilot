@@ -533,8 +533,12 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String messageThinkingSearches({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count,
 		other: '${count} 次搜索',
 	);
+	@override String get messageSearchContent => '搜索内容';
+	@override String get messageSearchContentRunning => '正在搜索内容';
 	@override String get messageTerminalCommandRan => '终端命令已运行';
 	@override String get messageTerminalCommandRunning => '正在运行终端命令';
+	@override String get messageToolInput => '输入';
+	@override String get messageToolResponse => '响应';
 	@override String get messageToolResult => '结果';
 	@override String get messageToolRunning => '正在运行工具';
 	@override String messageToolsUsed({required Object count}) => '已使用 ${count} 个工具';
@@ -4387,8 +4391,12 @@ extension on AppLocalizationsZh {
 			'ai.messageThinkingProcessSteps' => ({required int count}) => '思考过程 · ${count} 步',
 			'ai.messageThinkingProcessSummarySeparator' => '，',
 			'ai.messageThinkingSearches' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '${count} 次搜索', ), 
+			'ai.messageSearchContent' => '搜索内容',
+			'ai.messageSearchContentRunning' => '正在搜索内容',
 			'ai.messageTerminalCommandRan' => '终端命令已运行',
 			'ai.messageTerminalCommandRunning' => '正在运行终端命令',
+			'ai.messageToolInput' => '输入',
+			'ai.messageToolResponse' => '响应',
 			'ai.messageToolResult' => '结果',
 			'ai.messageToolRunning' => '正在运行工具',
 			'ai.messageToolsUsed' => ({required Object count}) => '已使用 ${count} 个工具',
@@ -4527,13 +4535,13 @@ extension on AppLocalizationsZh {
 			'automations.kNew' => '新建自动化',
 			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
 			'automations.nextRunNone' => '暂无计划运行',
+			_ => null,
+		} ?? switch (path) {
 			'automations.presetCliMismatch' => '所选预设与绑定会话的 CLI 不一致。',
 			'automations.presetEmptyForCli' => '该 CLI 暂无可用预设。',
 			'automations.presetScopeHint' => '已绑定会话，仅显示该会话 CLI 的预设。',
 			'automations.reuseSession' => '复用会话',
 			'automations.reuseSessionListHint' => ({required String sessionId}) => '复用对话 ${sessionId}',
-			_ => null,
-		} ?? switch (path) {
 			'automations.reuseSessionSubtitleBound' => ({required String sessionId}) => '已绑定会话 ${sessionId}',
 			'automations.reuseSessionSubtitleOff' => '每次运行都会新建一个对话。',
 			'automations.reuseSessionSubtitlePending' => '首次运行会创建对话，之后在同一会话中继续。',
@@ -5041,13 +5049,13 @@ extension on AppLocalizationsZh {
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
 			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => '正在导入…',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importRejectSelf' => '无法将项目移动到自身或其子目录中。',
 			'fileTree.importSkip' => '跳过',
 			'fileTree.importSummary' => ({required int succeeded, required int skipped, required int failed}) => '成功 ${succeeded}，跳过 ${skipped}，失败 ${failed}',
 			'fileTree.importSummaryCancelledSuffix' => ' — 已取消',
 			'fileTree.invalidName' => '名称无效',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.invalidPasteTarget' => '无法粘贴到此处',
 			'fileTree.itemExists' => '同名项目已存在',
 			'fileTree.newFile' => '新建文件',
@@ -5555,13 +5563,13 @@ extension on AppLocalizationsZh {
 			'managedProviders.emptyTitle' => '暂无管理 Provider',
 			'managedProviders.enable' => '启用',
 			'managedProviders.enabled' => '已启用',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.enabledSubtitle' => '关闭后隐藏并停止查询。',
 			'managedProviders.enabledTitle' => '启用',
 			'managedProviders.endpoint' => '用量 API 地址',
 			'managedProviders.endpointError' => '此 HTTP 适配器需要 HTTPS 或回环地址。',
 			'managedProviders.endpointHelper' => '获取用量数据的请求地址。',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.endpointHint' => 'https://api.example.com/usage',
 			'managedProviders.error' => '错误',
 			'managedProviders.fieldExampleLabel' => '示例',
@@ -6069,13 +6077,13 @@ extension on AppLocalizationsZh {
 			'run.acceptRecommendation' => '将建议配置添加到 launch.json',
 			'run.action' => '运行',
 			'run.addConfiguration' => '添加配置',
+			_ => null,
+		} ?? switch (path) {
 			'run.alreadyRunningMessage' => '重新运行当前会话，还是再启动一个新实例？',
 			'run.alreadyRunningTitle' => '配置已在运行',
 			'run.apply' => '应用',
 			'run.build' => '构建',
 			'run.buildUnavailable' => '构建功能尚未提供',
-			_ => null,
-		} ?? switch (path) {
 			'run.clearExited' => '清除已退出的会话',
 			'run.compoundConfiguration' => ({required String name}) => '${name}（组合）',
 			'run.configurationName' => '名称',
@@ -6583,13 +6591,13 @@ extension on AppLocalizationsZh {
 			'sshProfile.formHostHint' => 'server、deploy@server:2222',
 			'sshProfile.formIdentityFile' => '私钥内容',
 			'sshProfile.formIdentityFileHelper' => '可直接粘贴私钥，或从文件导入。',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
 			'sshProfile.formIdentityFileImport' => '从文件导入',
 			'sshProfile.formIdentityFileImportFailed' => '无法读取所选文件，请直接粘贴私钥',
 			'sshProfile.formLabel' => '标签',
 			'sshProfile.formLabelHint' => '我的服务器',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formPassphrase' => '密钥口令',
 			'sshProfile.formPassphraseHint' => '可选',
 			'sshProfile.formPassword' => '密码',
@@ -7097,13 +7105,13 @@ extension on AppLocalizationsZh {
 			'workspace.terminalSettings' => '设置',
 			'workspace.terminalSshConnectFailed' => 'SSH 配置未找到或连接失败',
 			'workspace.terminalThemeAdaptive' => '跟随主题',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.terminalThemeClassicDark' => '经典暗色',
 			'workspace.terminalThemeHighContrast' => '高对比',
 			'workspace.toolsResolveFailed' => '无法打开工作区工具',
 			'workspace.toolsResolveFailedHint' => '请确认远程机器可连通后再重试。',
 			'workspace.topologyLocal' => '本地工作区',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.topologyMixed' => '混合工作区',
 			'workspace.topologyRemote' => '远程工作区',
 			'workspace.typeLabel' => '类型',

@@ -517,11 +517,11 @@ void main() {
     return (chatCubit: chatCubit, followUpQueue: followUpQueue);
   }
 
-  AppSession session(String id, {bool acp = false}) => AppSession(
+  AppSession session(String id, {bool acp = false, AgentId? cli}) => AppSession(
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [],
-    cli: AgentId('gemini'),
+    cli: cli ?? AgentId('gemini'),
     protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     createdAt: 1,
   );
@@ -875,6 +875,82 @@ void main() {
       expect(adopted, isNotEmpty);
       final messages = adopted.last as List<AiMessage>;
       expect(messages.map((m) => m.id), contains('u1'));
+    },
+  );
+
+  testWidgets(
+    'cold Grok snapshot maps SearchReplace through Grok and leaves other tools',
+    (tester) async {
+      final path = testHomeStorage.context.layout.pathContext.join(
+        testHomeStorage.context.layout.workspace.sessionRuntimeDir(
+          'ws-1',
+          's-grok',
+        ),
+        'acp-transcript.jsonl',
+      );
+      await memoryFs.atomicWrite(
+        path,
+        encodeAcpChatTranscript([
+          AiMessage(
+            id: 'a1',
+            role: AiRole.assistant,
+            createdAt: DateTime.utc(2020),
+            parts: const [
+              AiToolCallPart(
+                toolCallId: 'edit-1',
+                toolName: 'Edit `/tmp/commit-msg.txt`',
+                status: AiToolCallStatus.complete,
+                args: {
+                  'variant': 'SearchReplace',
+                  'file_path': '/tmp/commit-msg.txt',
+                  'old_string': '',
+                  'new_string': 'feat(acp): map tool calls\n',
+                  'replace_all': false,
+                },
+              ),
+              AiToolCallPart(
+                toolCallId: 'grep-1',
+                toolName: 'enum HookEvent',
+                status: AiToolCallStatus.complete,
+                args: {'variant': 'Grep', 'pattern': 'enum HookEvent'},
+              ),
+              AiToolCallPart(
+                toolCallId: 'todo-1',
+                toolName: 'TodoWrite',
+                category: AiToolCallCategory.task,
+                status: AiToolCallStatus.complete,
+                args: {
+                  'todos': [
+                    {'id': '1', 'content': 'map grok', 'status': 'pending'},
+                  ],
+                },
+              ),
+            ],
+          ),
+        ]),
+      );
+
+      await pumpSession(
+        tester,
+        session: session('s-grok', acp: true, cli: const AgentId('grok')),
+      );
+
+      expect(tester.takeException(), isNull);
+      final adopted = verify(
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
+      ).captured;
+      final messages = adopted.last as List<AiMessage>;
+      final tools = messages
+          .expand((message) => message.parts)
+          .whereType<AiToolCallPart>()
+          .toList();
+      expect(tools, hasLength(3));
+      expect(tools[0].toolName, 'edit');
+      expect(tools[0].category, AiToolCallCategory.edit);
+      expect(tools[1].toolName, 'grep');
+      expect(tools[1].category, AiToolCallCategory.read);
+      expect(tools[2].toolName, 'TodoWrite');
+      expect(tools[2].category, AiToolCallCategory.task);
     },
   );
 

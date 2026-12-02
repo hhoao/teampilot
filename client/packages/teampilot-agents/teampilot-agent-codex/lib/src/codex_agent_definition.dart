@@ -8,6 +8,7 @@ import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
 import 'capabilities/workspace_trust.dart';
@@ -46,6 +47,7 @@ final class CodexAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => [
     const CodexPromptCapability(),
     CodexAiHistoryCapability(),
+    const CodexAcpToolCallMapper(),
     CodexHookWriter(),
     CodexAcpCapability(),
     CodexSessionUsageCapability(),

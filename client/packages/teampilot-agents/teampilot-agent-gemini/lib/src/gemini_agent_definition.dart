@@ -5,6 +5,7 @@ import 'mcp.dart';
 import 'session_usage.dart';
 import 'acp.dart';
 import 'hook_writer.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'prompt.dart';
 
@@ -26,6 +27,7 @@ final class GeminiAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => const [
     GeminiPromptCapability(),
     GeminiAiHistoryCapability(),
+    const GeminiAcpToolCallMapper(),
     GeminiHookWriter(),
     GeminiAcpCapability(),
     GeminiSessionUsageCapability(),

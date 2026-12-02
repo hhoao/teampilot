@@ -7,6 +7,7 @@ import 'terminal_behavior.dart';
 import 'chat_interaction.dart';
 import 'session_usage.dart';
 import 'hook_support.dart';
+import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'acp.dart';
 import 'team_behavior.dart';
@@ -35,6 +36,7 @@ final class ClaudeAgentDefinition implements AgentDefinition {
     const ClaudeMemberAgentPresetCapability(),
     ClaudeAcpCapability(),
     ClaudeAiHistoryCapability(),
+    const ClaudeAcpToolCallMapper(),
     ClaudeSessionUsageCapability(),
     ClaudeChatInteraction(),
     const ClaudeAttentionPolicy(),

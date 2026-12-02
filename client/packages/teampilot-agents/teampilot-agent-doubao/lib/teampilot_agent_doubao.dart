@@ -1,5 +1,6 @@
 export 'src/acp.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_tool_call_mapper.dart';
 export 'src/capabilities/acp_adapter_installer.dart';
 export 'src/capabilities/acp_settings.dart';
 export 'src/capabilities/defaults.dart';
