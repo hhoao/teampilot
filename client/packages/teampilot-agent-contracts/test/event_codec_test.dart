@@ -438,16 +438,17 @@ void main() {
       expect(codec.decodeEnvelope(codec.encodeEnvelope(value)), value);
     }
     final local = DateTime(2026, 11, 26, 18, 30);
-    expect(
-      codec
-          .decodeEnvelope(
-            codec.encodeEnvelope(
-              _envelope(const TextDelta('text'), occurredAt: local),
-            ),
-          )
-          .occurredAt,
-      occurredAt,
-    );
+    final decodedLocal = codec
+        .decodeEnvelope(
+          codec.encodeEnvelope(
+            _envelope(const TextDelta('text'), occurredAt: local),
+          ),
+        )
+        .occurredAt;
+    // The codec normalises to UTC, so a local wall-clock instant must survive
+    // the round-trip as the same moment regardless of the host timezone.
+    expect(decodedLocal.isUtc, isTrue);
+    expect(decodedLocal, local.toUtc());
   });
 
   test(
