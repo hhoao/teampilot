@@ -80,6 +80,7 @@ void main() {
             ),
             child: const Scaffold(
               body: AiToolCallPartView(
+                initiallyExpanded: true,
                 part: AiToolCallPart(
                   toolCallId: '1',
                   toolName: 'StrReplace',

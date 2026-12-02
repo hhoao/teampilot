@@ -84,9 +84,6 @@ class EditToolCard extends StatelessWidget {
       running: aiToolCallIsRunning(context, part),
     );
     final openTargetStyle = markdown.toolFileLink(triggerStyle, triggerColor);
-    // On-demand: collapsed mounts preview only; expand mounts full hunk.
-    final visibleLines = open ? hunk.lines : previewEditHunkLines(hunk.lines);
-    final hasMore = hunk.lines.length > visibleLines.length;
 
     final titleWidget = Text(
       basename,
@@ -164,24 +161,18 @@ class EditToolCard extends StatelessWidget {
             ),
           ),
         ),
-        // Body stays selectable (user-bubble parity); only fade/chevron toggles.
-        // Preview ↔ full hunk is a size change, so the panel eases instead of
-        // snapping to the new height.
-        AnimatedSize(
-          duration: kAiCollapseDuration,
-          curve: kAiCollapseCurve,
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.hardEdge,
+        // Collapsed mounts nothing but the header; the diff appears only after
+        // the user expands. Full hunk stays mounted during the close animation.
+        AiCollapsibleBody(
+          open: open,
           child: _EditDiffPanel(
             hunk: hunk,
-            lines: visibleLines,
+            lines: hunk.lines,
             panelColor: panelColor,
             radius: aiTheme.panelRadius,
             markdown: markdown,
             highlighter: actions.lineHighlighter,
-            open: open,
             onToggle: onToggle,
-            forceChrome: !open && hasMore,
           ),
         ),
       ],
@@ -197,9 +188,7 @@ class _EditDiffPanel extends StatelessWidget {
     required this.radius,
     required this.markdown,
     required this.highlighter,
-    required this.open,
     required this.onToggle,
-    required this.forceChrome,
   });
 
   final AiEditHunk hunk;
@@ -208,9 +197,7 @@ class _EditDiffPanel extends StatelessWidget {
   final double radius;
   final MarkdownTokens markdown;
   final AiEditLineHighlighter highlighter;
-  final bool open;
   final VoidCallback onToggle;
-  final bool forceChrome;
 
   @override
   Widget build(BuildContext context) {
@@ -227,16 +214,15 @@ class _EditDiffPanel extends StatelessWidget {
             mono: mono,
             scheme: scheme,
             highlighter: highlighter,
-            allowWrap: open,
+            allowWrap: true,
           ),
       ],
     );
 
     lineList = AiFadeExpandBody(
-      open: open,
+      open: true,
       onToggle: onToggle,
       fadeColor: panelColor,
-      forceChrome: forceChrome,
       child: lineList,
     );
 
