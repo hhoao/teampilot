@@ -13,6 +13,7 @@ class AiHistoryLoadResult {
     this.cursor,
     this.isComplete = true,
     this.subagentSideIndexDirty = false,
+    this.subagentRemovedToolCallIds = const {},
   });
 
   final List<AiMessage> messages;
@@ -22,6 +23,11 @@ class AiHistoryLoadResult {
   /// True when the parent CLI token is unchanged but a sub-agent side
   /// fingerprint moved — seat-owned lazy previews must refresh on demand.
   final bool subagentSideIndexDirty;
+
+  /// Task calls that dropped out of the transcript (rewind / truncation).
+  /// Seats evict these attachments; every other materialized preview is kept
+  /// across refreshes so an open subagent view never snaps back to the parent.
+  final Set<String> subagentRemovedToolCallIds;
 
   /// True when an older page (or an in-memory window) exists beyond [messages].
   final bool hasOlder;

@@ -236,4 +236,98 @@ void main() {
       expect(seat.subagentAttachments['toolu_agent']!.messages, hasLength(1));
     },
   );
+
+  test(
+    'parent growth that settles the task call keeps the open preview',
+    () async {
+      await seat.load(session: session(), memberId: '', launchContext: ctx());
+      await seat.loadSubagentAttachment('toolu_agent');
+      expect(seat.subagentAttachments['toolu_agent']!.messages, hasLength(1));
+
+      // The Agent tool call's result lands: its signature changes, so the
+      // loader prunes the inflate cache entry. The seat must keep the
+      // materialized attachment instead of snapping back to the parent chat.
+      holderMessages = [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: const [
+            AiToolCallPart(
+              toolCallId: 'toolu_agent',
+              toolName: 'Agent',
+              args: {'description': 'explore'},
+              result: 'done',
+              status: AiToolCallStatus.complete,
+            ),
+          ],
+        ),
+      ];
+      cacheToken = 'token-2';
+      await seat.softReload();
+
+      expect(seat.subagentAttachments['toolu_agent'], isNotNull);
+      expect(seat.subagentAttachments['toolu_agent']!.messages, hasLength(1));
+    },
+  );
+
+  test(
+    'parent growth and side growth in one tick keep + refresh the preview',
+    () async {
+      await seat.load(session: session(), memberId: '', launchContext: ctx());
+      await seat.loadSubagentAttachment('toolu_agent');
+      expect(seat.subagentAttachments['toolu_agent']!.messages, hasLength(1));
+
+      // Same tick: the parent transcript moves and the running sub-agent
+      // appends. The loader drops its inflate cache; the seat must keep the
+      // preview and re-resolve it against the grown side transcript.
+      holderMessages = [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: const [
+            AiToolCallPart(
+              toolCallId: 'toolu_agent',
+              toolName: 'Agent',
+              args: {'description': 'explore'},
+              status: AiToolCallStatus.running,
+            ),
+          ],
+        ),
+        AiMessage(
+          id: 'a2',
+          role: AiRole.assistant,
+          parts: [AiTextPart(text: 'parent moved on')],
+        ),
+      ];
+      sideMessages = side(2);
+      sideToken = 'fp-2';
+      cacheToken = 'token-2';
+      await seat.softReload();
+
+      expect(seat.subagentAttachments['toolu_agent'], isNotNull);
+      expect(seat.subagentAttachments['toolu_agent']!.messages, hasLength(2));
+    },
+  );
+
+  test(
+    'a task call that vanishes from the transcript evicts its preview',
+    () async {
+      await seat.load(session: session(), memberId: '', launchContext: ctx());
+      await seat.loadSubagentAttachment('toolu_agent');
+      expect(seat.subagentAttachments['toolu_agent'], isNotNull);
+
+      // Rewind / truncation removed the Agent call from the transcript.
+      holderMessages = [
+        AiMessage(
+          id: 'a2',
+          role: AiRole.assistant,
+          parts: [AiTextPart(text: 'rewritten')],
+        ),
+      ];
+      cacheToken = 'token-2';
+      await seat.softReload();
+
+      expect(seat.subagentAttachments, isEmpty);
+    },
+  );
 }

@@ -3,6 +3,8 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
+import 'subagent_side_resolver.dart';
+
 /// CodeBuddy history: ACP sessions own their transcript
 /// (`acp-transcript.jsonl`), so this adapter never locates or parses the
 /// CLI-native `~/.codebuddy/projects/*.jsonl` transcript. `session/load` is
@@ -37,12 +39,14 @@ final class CodebuddyAiHistoryCapability implements AiHistoryCapability {
   @override
   String get tailFallbackPrefix => 'codebuddy';
 
+  /// The ACP mapper normalizes `Agent`/`Task`/`general-purpose` to `task`;
+  /// pre-mapping transcripts may still carry the native name.
   @override
-  Set<String> get subagentToolNames => const {};
+  Set<String> get subagentToolNames => const {'task', 'agent'};
 
   @override
   SubagentSideResolver get subagentSideResolver =>
-      const NullSubagentSideResolver();
+      const CodebuddySideResolver();
 
   @override
   ToolResultEnricher get toolResultEnricher => const NoOpToolResultEnricher();

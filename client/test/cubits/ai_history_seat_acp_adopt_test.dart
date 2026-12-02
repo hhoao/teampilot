@@ -95,6 +95,82 @@ void main() {
   });
 
   test(
+    're-binding the same ACP context keeps a materialized subagent preview',
+    () async {
+      final fs = LocalFilesystem();
+      final externalSeat = AiHistorySeat(
+        loader: AiHistoryLoader(
+          resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
+            target: RuntimeTarget.local(),
+            filesystem: fs,
+            home: '/tmp/acp-adopt',
+            cwd: '/tmp/acp-adopt',
+            appDataRoot: '/tmp/acp-adopt',
+            paths: AppPaths('/tmp/acp-adopt'),
+          ),
+          registry: fakeAiHistoryRegistry(
+            cli: const AgentId('claude'),
+            adapter: const _EmptyAdapter(),
+            subagentSideResolver: const _StaticSideResolver(),
+            subagentToolNames: const {'task'},
+          ),
+        ),
+      );
+      addTearDown(externalSeat.close);
+      final session = AppSession(
+        sessionId: 's1',
+        workspaceId: 'ws-1',
+        folders: const [],
+        cli: const AgentId('claude'),
+        createdAt: 1,
+      );
+      final launchContext = WorkspaceLaunchContext(
+        session: session,
+        workspace: Workspace(workspaceId: 'ws-1', createdAt: 0),
+        usesPosixPaths: true,
+      );
+      final transcript = [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiToolCallPart(
+              toolCallId: 'task-1',
+              toolName: 'Task',
+              subagentSessionId: 'child-1',
+            ),
+          ],
+        ),
+      ];
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(transcript);
+      await externalSeat.loadSubagentAttachment('task-1');
+      final epoch = externalSeat.state.subagentAttachmentEpoch;
+      expect(externalSeat.subagentAttachments['task-1'], isNotNull);
+
+      // An externally adopted seat publishes an empty `state.sessionId`, so
+      // every ACP stream tick re-binds the same session. That must not look
+      // like a seat switch: wiping the index closed an open preview and
+      // snapped the chat back to the parent.
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(transcript);
+
+      expect(externalSeat.subagentAttachments['task-1'], isNotNull);
+      expect(externalSeat.state.subagentAttachmentEpoch, epoch);
+    },
+  );
+
+  test(
     'bound ACP context resolves a child attachment without PTY load',
     () async {
       final fs = LocalFilesystem();

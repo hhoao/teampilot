@@ -522,7 +522,7 @@ final class AiHistoryLoader {
         );
       }
     }
-    final attachments = await _subagentAttachmentsFor(
+    final attachmentIndex = await _subagentAttachmentsFor(
       cacheKey: cacheKey,
       cli: cli,
       ctx: ctx,
@@ -541,31 +541,55 @@ final class AiHistoryLoader {
     // 是同一个返回实例,否则缓存命中路径返回的实例与上次返回值不同,
     // seat 会误判"变了"。
     final result = List<AiMessage>.of(annotated);
+    final attachments = attachmentIndex.attachments;
     final complete = AiHistoryLoadResult(
       messages: result,
       cli: cli,
       subagentAttachments: attachments,
       isComplete: true,
     );
+    // Stored/cached results stay clean; only the one we return tells the seat
+    // to re-inflate materialized entries or evict vanished task calls.
+    final returned = attachmentIndex.stale || attachmentIndex.removed.isNotEmpty
+        ? AiHistoryLoadResult(
+            messages: result,
+            cli: cli,
+            subagentAttachments: attachments,
+            isComplete: true,
+            subagentSideIndexDirty: attachmentIndex.stale,
+            subagentRemovedToolCallIds: attachmentIndex.removed,
+          )
+        : complete;
     _fullIndexes[cacheKey] = complete;
     _fullIndexFutures[cacheKey] = Future.value(complete);
     if (indexOnly) {
       _publishVisible(cacheKey);
-      return complete;
+      return returned;
     }
     _messages[cacheKey] = result;
     _attachments[cacheKey] = attachments;
     _tokens[cacheKey] = token ?? 'changed-$cacheKey';
     _markComplete(cacheKey);
     _publishVisible(cacheKey);
-    return complete;
+    return returned;
   }
 
   /// 增量路径的附件索引刷新。
   ///
   /// 首屏与增量 tick 只维护任务调用签名与 side 指纹,不 eager inflate。
   /// 已 lazy-load 的条目在签名/side 未变时复用;变化时按 id 失效。
-  Future<Map<String, AiSubagentAttachment>> _subagentAttachmentsFor({
+  ///
+  /// [stale] 表示已有条目需要重新 inflate(side 数据增长或任务调用结果落库),
+  /// 但调用仍在 transcript 里,座位应在原位刷新而不是丢弃它们。
+  /// [removed] 是从 transcript 消失的任务调用 id(回退/截断),座位据此驱逐。
+  Future<
+    ({
+      Map<String, AiSubagentAttachment> attachments,
+      bool stale,
+      Set<String> removed,
+    })
+  >
+  _subagentAttachmentsFor({
     required String cacheKey,
     required AgentId cli,
     required SessionHistoryContext ctx,
@@ -575,18 +599,28 @@ final class AiHistoryLoader {
     Map<String, String>? currentSigs,
   }) async {
     final capability = _registry.capability<AiHistoryCapability>(cli);
-    if (capability == null) return const {};
+    if (capability == null) {
+      return (
+        attachments: const <String, AiSubagentAttachment>{},
+        stale: false,
+        removed: const <String>{},
+      );
+    }
     final sigs =
         currentSigs ??
         collectTaskCallSignatures(messages, capability.subagentToolNames);
+    var stale = false;
+    var removed = const <String>{};
     if (cache) {
       final prevSigs = _attachmentSigs[cacheKey];
       if (prevSigs != null) {
-        _pruneAttachmentsForSignatureChanges(
+        final pruned = _pruneAttachmentsForSignatureChanges(
           cacheKey: cacheKey,
           prevSigs: prevSigs,
           currentSigs: sigs,
         );
+        stale = pruned.stale;
+        removed = pruned.removed;
       }
       final sideToken = await capability.subagentSideResolver.fingerprint(
         ctx: ctx,
@@ -595,32 +629,61 @@ final class AiHistoryLoader {
       if (sideToken != null &&
           _sideTokens[cacheKey] != null &&
           _sideTokens[cacheKey] != sideToken) {
+        // The child transcripts grew: the materialized copies are a prefix of
+        // the new content. Drop the loader cache so a re-resolve reads the
+        // growth, but let the seat keep its entries and refresh them in place
+        // instead of tearing an open preview down.
         _attachments[cacheKey]?.clear();
         _invalidateSubagentLoadsForSeat(cacheKey);
+        stale = true;
       }
       if (sideToken != null) _sideTokens[cacheKey] = sideToken;
       _attachmentSigs[cacheKey] = sigs;
     }
     if (cache) {
-      return _attachments.putIfAbsent(cacheKey, () => {});
+      return (
+        attachments: _attachments.putIfAbsent(cacheKey, () => {}),
+        stale: stale,
+        removed: removed,
+      );
     }
-    return const {};
+    return (
+      attachments: const <String, AiSubagentAttachment>{},
+      stale: false,
+      removed: const <String>{},
+    );
   }
 
-  void _pruneAttachmentsForSignatureChanges({
+  /// Removes entries whose task call vanished from the transcript (rewind /
+  /// truncation) and invalidates entries whose signature changed (the task
+  /// moved on: result landed, sub-agent id bound). [stale] reports that
+  /// present entries need a re-inflate in place; [removed] lists the gone ids.
+  ({bool stale, Set<String> removed}) _pruneAttachmentsForSignatureChanges({
     required String cacheKey,
     required Map<String, String> prevSigs,
     required Map<String, String> currentSigs,
   }) {
-    if (sameTaskSignatures(prevSigs, currentSigs)) return;
+    if (sameTaskSignatures(prevSigs, currentSigs)) {
+      return (stale: false, removed: const <String>{});
+    }
     final attachments = _attachments[cacheKey];
-    if (attachments == null || attachments.isEmpty) return;
+    if (attachments == null || attachments.isEmpty) {
+      return (stale: false, removed: const <String>{});
+    }
+    var stale = false;
+    final removed = <String>{};
     for (final entry in prevSigs.entries) {
-      if (currentSigs[entry.key] != entry.value) {
-        attachments.remove(entry.key);
-        _invalidateSubagentLoadForId(cacheKey, entry.key);
+      final current = currentSigs[entry.key];
+      if (current == entry.value) continue;
+      attachments.remove(entry.key);
+      _invalidateSubagentLoadForId(cacheKey, entry.key);
+      if (current == null) {
+        removed.add(entry.key);
+      } else {
+        stale = true;
       }
     }
+    return (stale: stale, removed: removed);
   }
 
   AiToolCallCategoryResolver _categoryResolverFor(AgentId cli) =>
@@ -1003,7 +1066,7 @@ final class AiHistoryLoader {
         resolver: _categoryResolverFor(cli),
       );
 
-      final attachments = await _timed(
+      final attachmentIndex = await _timed(
         AiHistoryLoadPhase.inflate,
         () => _subagentAttachmentsFor(
           cacheKey: cacheKey,
@@ -1016,6 +1079,7 @@ final class AiHistoryLoader {
       if (_isStaleGeneration(cacheKey, expectedGeneration)) {
         return _incompleteResult(cacheKey: cacheKey, cli: cli);
       }
+      final attachments = attachmentIndex.attachments;
 
       // 全量 parse 完成后对齐增量状态:让下一次 refresh 变成纯增量
       // (只重读指纹变化的行,原地合并进 messages 同一实例)。
@@ -1039,12 +1103,25 @@ final class AiHistoryLoader {
         subagentAttachments: attachments,
         isComplete: true,
       );
+      // Stored/cached results stay clean; only the one we return tells the
+      // seat to re-inflate materialized entries or evict vanished task calls.
+      final returned =
+          attachmentIndex.stale || attachmentIndex.removed.isNotEmpty
+          ? AiHistoryLoadResult(
+              messages: messages,
+              cli: cli,
+              subagentAttachments: attachments,
+              isComplete: true,
+              subagentSideIndexDirty: attachmentIndex.stale,
+              subagentRemovedToolCallIds: attachmentIndex.removed,
+            )
+          : complete;
       _fullIndexes[cacheKey] = complete;
       _fullIndexFutures[cacheKey] = Future.value(complete);
       if (skipPaging) {
         _tokens[cacheKey] = token ?? 'changed-$cacheKey';
         _publishVisible(cacheKey);
-        return complete;
+        return returned;
       }
       _messages[cacheKey] = messages;
       _attachments.putIfAbsent(cacheKey, () => {});
@@ -1061,7 +1138,7 @@ final class AiHistoryLoader {
       _markComplete(cacheKey);
       _timings?.record(AiHistoryLoadPhase.firstPublish, Duration.zero);
       _publishVisible(cacheKey);
-      return complete;
+      return returned;
     } on Object catch (e, st) {
       appLogger.e(
         '[ai-history] load failed session=${session.sessionId} '
@@ -1253,7 +1330,7 @@ final class AiHistoryLoader {
       final pageMessages = page.completeMessages ?? page.messages;
       final messages = annotate(pageMessages, cli: cli);
       final parentPath = await _parentPathHint(ctx, cap);
-      final attachments = await _timed(
+      final attachmentIndex = await _timed(
         AiHistoryLoadPhase.inflate,
         () => _subagentAttachmentsFor(
           cacheKey: cacheKey,
@@ -1264,6 +1341,7 @@ final class AiHistoryLoader {
         ),
       );
       if (_hasWarmIncremental(cacheKey)) return null;
+      final attachments = attachmentIndex.attachments;
       _parentPaths[cacheKey] = parentPath;
       _messages[cacheKey] = messages;
       _attachments[cacheKey] = attachments;
@@ -1346,6 +1424,8 @@ final class AiHistoryLoader {
         hasOlder: page.completeMessages != null ? false : page.hasOlder,
         cursor: page.completeMessages != null ? null : page.nextCursor,
         isComplete: pageComplete,
+        subagentSideIndexDirty: attachmentIndex.stale,
+        subagentRemovedToolCallIds: attachmentIndex.removed,
       );
       _timings?.record(AiHistoryLoadPhase.firstPublish, Duration.zero);
       _publishVisible(cacheKey);
