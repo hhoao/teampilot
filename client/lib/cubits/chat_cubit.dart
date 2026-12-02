@@ -970,6 +970,17 @@ class ChatCubit extends Cubit<ChatState>
     podRuntime(sessionId)?.sendStore?.remove(id);
   }
 
+  /// Transaction ids for [sessionId] whose pipeline is still owned by this
+  /// process (they have registered ports). Journal-restored rows have none.
+  Set<String> liveSendIds(String sessionId) {
+    final store = podRuntime(sessionId)?.sendStore;
+    if (store == null) return const {};
+    return {
+      for (final tx in store.state.transactions)
+        if (_sendPorts.containsKey(tx.id)) tx.id,
+    };
+  }
+
   Future<SendPhase> awaitSendSettled(String sessionId, String id) {
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;

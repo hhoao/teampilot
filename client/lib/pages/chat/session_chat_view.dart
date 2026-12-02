@@ -708,9 +708,10 @@ class _SessionChatViewState extends State<SessionChatView> {
     // No pod yet: leave the latch open so a later load (after the pod is
     // seeded) can still reconcile the journal.
     if (store == null) return;
-    // Never rebuild from the journal over live in-memory rows: an in-flight
-    // send created after bind must not be mistaken for a dead row.
-    if (!store.state.isEmpty) {
+    // A send created in this process still has its ports registered. Never
+    // rebuild from the journal over a live pipeline; journal-restored rows
+    // (including an unresolved accepted row) are safe to reconcile again.
+    if (chat.liveSendIds(widget.session.sessionId).isNotEmpty) {
       _sendRecoveryDone = true;
       return;
     }

@@ -85,6 +85,12 @@ void main() {
 
     expect(resolved, isFalse);
     expect(restored.state.transactions.single.phase, SendPhase.accepted);
+
+    expect(
+      await restored.restoreWithRecovery(hasLanded: (_) async => true),
+      isTrue,
+    );
+    expect(restored.state.transactions, isEmpty);
   });
 
   test('in-flight rows recover as interrupted without probing the transcript', () async {
