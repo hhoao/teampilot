@@ -1762,11 +1762,13 @@ git commit -m "feat(send): add the send pipeline and ports"
 - Create: `client/lib/services/chat/send/send_transcript_probe.dart`
 - Modify: `client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart` (`sendPrompt`, `_showUserMessage`, `_userMessage`)
 - Test: `client/test/services/chat/send/send_channels_test.dart`
+- Test: `client/test/services/chat/send/send_transcript_probe_test.dart`
+- Test: `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` (or the nearest existing ACP runtime test)
 
 **Interfaces:**
 - Consumes: Task 4 ports; `AcpChatRuntimeCubit.sendPrompt`.
 - Produces:
-  - `AcpSendChannel({required bool Function() send})` where the callback returns accepted.
+  - `AcpSendChannel({required bool Function(SendTransaction tx) send})` where the callback returns accepted.
   - `PtySendChannel({required Future<bool> Function(SendTransaction tx) submit})`.
   - `MailboxSendChannel({required Future<String?> Function(SendTransaction tx) send})`.
   - `SendTranscriptProbe({required Future<bool> Function(SendTransaction tx) poll})` with a poll interval.
@@ -1779,7 +1781,7 @@ Change `bool sendPrompt(String text)` to `bool sendPrompt(String text, {String? 
 
 The queued prompt record becomes `({String text, int serial, String? clientTurnId})`. `_showUserMessage(trimmed, clientTurnId: clientTurnId)` passes `id: clientTurnId` to `_userMessage`; when null, keep the current generated id.
 
-Add a unit test in `client/test/cubits/session/acp_chat_runtime_cubit_test.dart` (or the nearest existing ACP runtime test):
+Add a unit test in `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` (reuse its existing ready-runtime helper):
 
 ```dart
 test('sendPrompt keeps the client turn id on the optimistic user message', () {
@@ -1797,7 +1799,6 @@ Create `client/test/services/chat/send/send_channels_test.dart`:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_channels.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
@@ -1915,6 +1916,7 @@ class MailboxSendChannel implements SendChannel {
 ```dart
 import 'dart:async';
 
+import '../../../utils/logging/logger.dart';
 import 'send_ports.dart';
 import 'send_transaction.dart';
 
@@ -1947,6 +1949,10 @@ class SendTranscriptProbe implements SendTranscriptPort {
       if (!diagnosed &&
           DateTime.now().difference(started) >= diagnosticAfter) {
         diagnosed = true;
+        appLogger.i(
+          '[send] transcript not landed after ${diagnosticAfter.inSeconds}s '
+          'id=${tx.id}; keeping the bubble',
+        );
       }
       await Future<void>.delayed(pollInterval);
     }
@@ -1954,16 +1960,64 @@ class SendTranscriptProbe implements SendTranscriptPort {
 }
 ```
 
+- [ ] **Step 5b: Test the transcript probe**
+
+Create `client/test/services/chat/send/send_transcript_probe_test.dart`:
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
+import 'package:teampilot/services/chat/send/send_transcript_probe.dart';
+
+SendTransaction _tx() => SendTransaction(
+  id: 'turn-1',
+  intent: SendIntent(
+    workspaceId: 'ws',
+    sessionId: 's1',
+    memberId: 'm',
+    text: 'hello',
+    origin: SendOrigin.landing,
+  ),
+  channel: SendChannelKind.acp,
+  phase: SendPhase.delivering,
+  createdAt: DateTime.utc(2026, 12, 2),
+  updatedAt: DateTime.utc(2026, 12, 2),
+);
+
+void main() {
+  test('returns true once the predicate matches', () async {
+    var checks = 0;
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async => ++checks >= 2,
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
+    expect(checks, 2);
+  });
+
+  test('returns false when cancelled before landing', () async {
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async => false,
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => true), isFalse);
+  });
+}
+```
+
+Keep the helper local to each test file; do not import across test files.
+
 - [ ] **Step 6: Run the tests**
 
-Run: `cd client && dart run tool/run_tests.dart test/services/chat/send/send_channels_test.dart`
+Run: `cd client && dart run tool/run_tests.dart test/services/chat/send/send_channels_test.dart test/services/chat/send/send_transcript_probe_test.dart`
 
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add client/lib/services/chat/send/send_channels.dart client/lib/services/chat/send/send_transcript_probe.dart client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart client/test/services/chat/send/send_channels_test.dart
+git add client/lib/services/chat/send/send_channels.dart client/lib/services/chat/send/send_transcript_probe.dart client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart client/test/services/chat/send/send_channels_test.dart client/test/services/chat/send/send_transcript_probe_test.dart client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart
 git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
 ```
 
