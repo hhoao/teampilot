@@ -1736,6 +1736,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_agent_copilot:
+    dependency: transitive
+    description:
+      path: "packages/teampilot-agents/teampilot-agent-copilot"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_agent_cursor:
     dependency: transitive
     description:
