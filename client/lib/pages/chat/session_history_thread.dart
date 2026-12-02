@@ -12,6 +12,10 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/failed_message_record.dart';
 import '../../models/pending_branch_edit.dart';
+import '../../models/transcript/transcript_anchor.dart';
+import '../../models/transcript/transcript_composer.dart';
+import '../../models/transcript/transcript_overlay.dart';
+import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
@@ -25,6 +29,7 @@ import 'chat_reveal_controller.dart';
 import 'history_scroll_cursor_lock.dart';
 import 'session_history_live_chrome.dart';
 import 'session_history_scroll_to_bottom_button.dart';
+import 'transcript_block_registry.dart';
 
 /// Finder key for the in-thread starting/running assistant placeholder.
 const Key kSessionHistoryRunningFooterKey = ValueKey(
@@ -99,6 +104,8 @@ class SessionHistoryThread extends StatefulWidget {
     this.turnInFlight = false,
     this.pendingUserText = '',
     this.worktreeLaunch,
+    this.worktreeTaskLaunching = false,
+    this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
@@ -133,9 +140,16 @@ class SessionHistoryThread extends StatefulWidget {
   /// runtime, the history store, or disk. Empty for every non-landing path.
   final String pendingUserText;
 
-  /// Automatic worktree create/start rows, painted under the message list
-  /// inside this scroll view. Null when the session has no launch status.
-  final Widget? worktreeLaunch;
+  /// Automatic worktree launch status, painted as a prelude step at the top of
+  /// the transcript. Null when the session has no launch status.
+  final WorktreeLaunchStatus? worktreeLaunch;
+
+  /// True while the created worktree's task is still starting; renders the live
+  /// "starting task" block at the tail.
+  final bool worktreeTaskLaunching;
+
+  /// Renders non-message transcript blocks by [BlockEntry.kind].
+  final TranscriptBlockRegistry blockRegistry;
 
   /// Opens the chat find bar from the transcript right-click menu. Null hides
   /// the "Find in chat" menu item.
@@ -368,7 +382,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       widget.onForkFrom != null,
       widget.onEditUserMessage != null,
     ];
-    for (final id in turn.messageIds) {
+    for (final id in turn.entryIds) {
       if (id == _edit.editingMessageId) keys.add('editing:$id');
       // A failed-delivery flip must refresh the "Retry" menu item.
       keys.add(widget.pendingDeliveryStatuses[id]);
@@ -802,7 +816,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     if (notifier == null) return;
     final next = range.lastIndex < range.firstIndex
         ? null
-        : owningUserTurnId(_displayMessages, range.firstIndex);
+        : owningUserTurnId(_displayEntries, range.firstIndex);
     if (notifier.value == next) return;
     void apply() {
       if (!mounted) return;
@@ -1237,65 +1251,154 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     );
   }
 
-  /// Appends the transient landing bubble while it is not in [messages] yet.
-  ///
-  /// Matching by role + text (not id) keeps the swap seamless: the ACP queued
-  /// prompt and the hydrated PTY pending reuse the user's own words, so the
-  /// synthetic bubble drops itself the frame the real turn lands.
-  List<AiMessage> _withPendingLandingUser(List<AiMessage> messages) {
-    final text = widget.pendingUserText.trim();
-    if (text.isEmpty) return messages;
-    final alreadyPresent = messages.any(
-      (m) =>
-          m.role == AiRole.user &&
-          m.parts.any((p) => p is AiTextPart && p.text.trim() == text),
+  static const String _kWorktreeStepBlockId = 'block:worktree.step';
+  static const String _kLiveIndicatorBlockId = 'block:live.indicator';
+
+  /// Memoizes [_displayEntries] so an unchanged transcript keeps one list
+  /// instance — the viewport skips turn rebuilds on `identical(entries)`.
+  List<TranscriptEntry>? _displayCache;
+  Object? _displayCacheKey;
+
+  /// History messages with the pending-edit rewrite applied (if any).
+  List<AiMessage> _baseMessages() {
+    final pending = _pendingEdit;
+    if (pending == null) return _messages;
+    final index = _messages.indexWhere(
+      (message) => message.id == pending.messageId,
     );
-    if (alreadyPresent) return messages;
+    final edited = index >= 0
+        ? _messages[index].copyWith(parts: [AiTextPart(text: pending.text)])
+        : AiMessage(
+            id: pending.messageId,
+            role: AiRole.user,
+            parts: [AiTextPart(text: pending.text)],
+          );
+    // The edited bubble shows its new text immediately and everything the old
+    // branch had below it becomes the running row, so the thread does not
+    // repaint the restored branch and then the new one.
     return [
-      ...messages,
-      AiMessage(
-        id: kSessionHistoryPendingLandingUserId,
-        role: AiRole.user,
-        parts: [AiTextPart(text: text)],
-      ),
+      ..._messages.take(index < 0 ? _messages.length : index),
+      edited,
+      kSessionHistoryRunningPlaceholder,
     ];
   }
 
-  List<AiMessage> get _displayMessages {
+  /// The single ordered transcript the viewport renders: persisted history plus
+  /// ephemeral overlays (landing prompt, worktree prelude, live indicators).
+  ///
+  /// All placement lives in [TranscriptComposer]; [_computeDisplayEntries] only
+  /// describes what each overlay is and where its anchor says it belongs.
+  List<TranscriptEntry> get _displayEntries {
     final pending = _pendingEdit;
-    if (pending != null) {
-      final index = _messages.indexWhere(
-        (message) => message.id == pending.messageId,
+    final key = (
+      identityHashCode(_messages),
+      pending?.messageId,
+      pending?.text,
+      widget.worktreeLaunch?.phase,
+      widget.worktreeLaunch?.log,
+      widget.pendingUserText,
+      widget.liveChrome,
+      widget.worktreeTaskLaunching,
+    );
+    final cached = _displayCache;
+    if (cached != null && _displayCacheKey == key) return cached;
+    final result = _computeDisplayEntries();
+    _displayCacheKey = key;
+    _displayCache = result;
+    return result;
+  }
+
+  List<TranscriptEntry> _computeDisplayEntries() {
+    final base = _baseMessages();
+    final overlays = <TranscriptOverlay>[];
+
+    final status = widget.worktreeLaunch;
+    if (status != null) {
+      // Persistent prelude: the worktree create step lives above the whole
+      // conversation and evolves creating → created/failed in place.
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kWorktreeStepBlockId,
+            kind: kTranscriptWorktreeStepKind,
+            payload: status,
+            identity: '${status.phase.name}|${status.log}',
+          ),
+          anchor: const TranscriptTopAnchor(),
+        ),
       );
-      final edited = index >= 0
-          ? _messages[index].copyWith(parts: [AiTextPart(text: pending.text)])
-          : AiMessage(
-              id: pending.messageId,
+    }
+
+    // The transient landing prompt: a user bubble at the tail until the runtime
+    // owns a turn with the same text. Matching by role + text (not id) keeps the
+    // swap seamless.
+    final pendingText = widget.pendingUserText.trim();
+    final pendingPresent =
+        pendingText.isNotEmpty &&
+        base.any(
+          (m) =>
+              m.role == AiRole.user &&
+              m.parts.any((p) => p is AiTextPart && p.text.trim() == pendingText),
+        );
+    if (pendingText.isNotEmpty && !pendingPresent) {
+      overlays.add(
+        TranscriptOverlay(
+          entry: MessageEntry(
+            AiMessage(
+              id: kSessionHistoryPendingLandingUserId,
               role: AiRole.user,
-              parts: [AiTextPart(text: pending.text)],
-            );
-      // The edited bubble shows its new text immediately and everything the
-      // old branch had below it becomes the running row, so the thread does
-      // not repaint the restored branch and then the new one.
-      return [
-        ..._messages.take(index < 0 ? _messages.length : index),
-        edited,
-        kSessionHistoryRunningPlaceholder,
-      ];
+              parts: [AiTextPart(text: pendingText)],
+            ),
+          ),
+          anchor: const TranscriptTailAnchor(),
+          order: 10,
+        ),
+      );
     }
-    final messages = _withPendingLandingUser(_messages);
-    if (!widget.liveChrome.isActive) return messages;
-    if (messages.any((m) => m.id == kSessionHistoryRunningPlaceholder.id)) {
-      return messages;
+
+    if (widget.liveChrome.isActive &&
+        !base.any((m) => m.id == kSessionHistoryRunningPlaceholder.id)) {
+      overlays.add(
+        const TranscriptOverlay(
+          entry: MessageEntry(kSessionHistoryRunningPlaceholder),
+          anchor: TranscriptTailAnchor(),
+          order: 20,
+        ),
+      );
     }
-    return [...messages, kSessionHistoryRunningPlaceholder];
+
+    if (status != null &&
+        status.phase == WorktreeLaunchPhase.created &&
+        widget.worktreeTaskLaunching) {
+      overlays.add(
+        const TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kLiveIndicatorBlockId,
+            kind: kTranscriptLiveIndicatorKind,
+            payload: 'startingTask',
+            identity: 'startingTask',
+          ),
+          anchor: TranscriptTailAnchor(),
+          order: 30,
+        ),
+      );
+    }
+
+    return const TranscriptComposer().compose(
+      history: [for (final m in base) MessageEntry(m)],
+      overlays: overlays,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final mobile =
         widget.mobilePerformanceMode ?? (Platform.isAndroid || Platform.isIOS);
-    final displayMessages = _displayMessages;
+    final displayEntries = _displayEntries;
+    final displayMessages = [
+      for (final entry in displayEntries)
+        if (entry is MessageEntry) entry.message,
+    ];
     final lastId = displayMessages.isEmpty ? null : displayMessages.last.id;
     final forkLabel = context.l10n.forkFromHere;
     final editLabel = context.l10n.edit.userMessage;
@@ -1399,7 +1502,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           VirtualThreadViewport(
-                            messages: displayMessages,
+                            entries: displayEntries,
                             scrollController: _scrollController,
                             header: header,
                             anchorEnd: true,
@@ -1460,7 +1563,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   );
                               _jumpTo(next);
                             },
-                            messageBuilder: (context, ai) {
+                            entryBuilder: (context, entry) {
+                              if (entry is BlockEntry) {
+                                return widget.blockRegistry.build(context, entry);
+                              }
+                              final ai = (entry as MessageEntry).message;
                               if (ai.id == kSessionHistoryRunningPlaceholder.id) {
                                 return SelectionContainer.disabled(
                                   child: _buildRunningInMessage(context),
@@ -1702,8 +1809,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               return result;
                             },
                           ),
-                          if (widget.worktreeLaunch != null)
-                            widget.worktreeLaunch!,
                         ],
                       ),
                     ),

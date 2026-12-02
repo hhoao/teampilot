@@ -27,7 +27,7 @@ void main() {
             child: SingleChildScrollView(
               controller: controller,
               child: VirtualThreadViewport(
-                messages: _messages(20),
+                entries: [for (final m in _messages(20)) MessageEntry(m)],
                 scrollController: controller,
                 estimateHeight: 40,
                 mountTurns: true,
@@ -35,8 +35,8 @@ void main() {
                 fillDataWindow: true,
                 overscan: 5,
                 onVisibleRange: ranges.add,
-                messageBuilder: (context, message) =>
-                    SizedBox(height: 40, child: Text(message.id)),
+                entryBuilder: (context, entry) =>
+                    SizedBox(height: 40, child: Text((entry as MessageEntry).message.id)),
               ),
             ),
           ),
@@ -71,7 +71,7 @@ void main() {
           child: SingleChildScrollView(
             controller: controller,
             child: VirtualThreadViewport(
-              messages: _messages(8),
+              entries: [for (final m in _messages(8)) MessageEntry(m)],
               scrollController: controller,
               estimateHeight: 40,
               mountTurns: true,
@@ -79,8 +79,8 @@ void main() {
               fillDataWindow: true,
               overscan: 0,
               onVisibleRange: ranges.add,
-              messageBuilder: (context, message) =>
-                  SizedBox(height: 40, child: Text(message.id)),
+              entryBuilder: (context, entry) =>
+                  SizedBox(height: 40, child: Text((entry as MessageEntry).message.id)),
             ),
           ),
         ),
@@ -112,7 +112,7 @@ void main() {
           child: SingleChildScrollView(
             controller: controller,
             child: VirtualThreadViewport(
-              messages: messages,
+              entries: [for (final m in messages) MessageEntry(m)],
               scrollController: controller,
               estimateHeight: 40,
               mountTurns: true,
@@ -120,8 +120,8 @@ void main() {
               fillDataWindow: true,
               overscan: 5,
               onVisibleRange: ranges.add,
-              messageBuilder: (context, message) =>
-                  SizedBox(height: 40, child: Text(message.id)),
+              entryBuilder: (context, entry) =>
+                  SizedBox(height: 40, child: Text((entry as MessageEntry).message.id)),
             ),
           ),
         ),
@@ -154,7 +154,7 @@ void main() {
         child: SingleChildScrollView(
           controller: controller,
           child: VirtualThreadViewport(
-            messages: _messages(8),
+            entries: [for (final m in _messages(8)) MessageEntry(m)],
             scrollController: controller,
             estimateHeight: 40,
             mountTurns: mountTurns,
@@ -162,8 +162,8 @@ void main() {
             fillDataWindow: true,
             overscan: 0,
             onVisibleRange: ranges.add,
-            messageBuilder: (context, message) =>
-                SizedBox(height: 40, child: Text(message.id)),
+            entryBuilder: (context, entry) =>
+                SizedBox(height: 40, child: Text((entry as MessageEntry).message.id)),
           ),
         ),
       ),

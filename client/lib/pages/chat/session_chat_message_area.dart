@@ -43,9 +43,18 @@ import 'session_chat_markdown_link_scope.dart';
 import 'session_history_live_chrome.dart';
 import 'session_seat_working.dart';
 import 'session_history_review_messages.dart';
+import 'transcript_block_registry.dart';
 import 'worktree_launch_rows.dart';
 import 'session_history_rewind_host.dart';
 import 'subagent_preview_controller.dart';
+
+/// Transcript blocks this host knows how to render. New process bubbles are
+/// added here; the transcript renderer itself stays generic.
+final TranscriptBlockRegistry _sessionTranscriptBlocks = TranscriptBlockRegistry({
+  kTranscriptWorktreeStepKind: (context, entry) =>
+      WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+  kTranscriptLiveIndicatorKind: (context, entry) => const WorktreeStartingRow(),
+});
 
 /// The scrollable message thread area of a session chat view.
 ///
@@ -481,14 +490,11 @@ class SessionChatMessageArea extends StatelessWidget {
                                                   sessionConnecting ||
                                                   activity.isDelivering,
                                               pendingUserText: pendingUserText,
-                                              worktreeLaunch:
-                                                  worktreeLaunch == null
-                                                  ? null
-                                                  : WorktreeLaunchRows(
-                                                      status: worktreeLaunch,
-                                                      taskLaunching:
-                                                          taskLaunching,
-                                                    ),
+                                              worktreeLaunch: worktreeLaunch,
+                                              worktreeTaskLaunching:
+                                                  taskLaunching,
+                                              blockRegistry:
+                                                  _sessionTranscriptBlocks,
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,

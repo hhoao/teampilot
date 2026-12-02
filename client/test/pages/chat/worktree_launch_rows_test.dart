@@ -22,7 +22,6 @@ void main() {
             phase: WorktreeLaunchPhase.creating,
             log: 'Preparing worktree',
           ),
-          taskLaunching: false,
         ),
       ),
     );
@@ -34,7 +33,7 @@ void main() {
     expect(find.text('正在启动任务'), findsNothing);
   });
 
-  testWidgets('created row renames and starting row follows while launching', (
+  testWidgets('created row renames and never renders the starting row', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -44,17 +43,14 @@ void main() {
             phase: WorktreeLaunchPhase.created,
             log: 'done',
           ),
-          taskLaunching: true,
         ),
       ),
     );
     expect(find.text('已创建 worktree'), findsOneWidget);
-    expect(find.text('正在启动任务'), findsOneWidget);
+    expect(find.text('正在启动任务'), findsNothing);
   });
 
-  testWidgets('failure keeps the creating title and hides the starting row', (
-    tester,
-  ) async {
+  testWidgets('failure keeps the creating title', (tester) async {
     await tester.pumpWidget(
       _host(
         const WorktreeLaunchRows(
@@ -62,12 +58,18 @@ void main() {
             phase: WorktreeLaunchPhase.failed,
             log: 'fatal: boom',
           ),
-          taskLaunching: true,
         ),
       ),
     );
     expect(find.text('正在创建 worktree'), findsOneWidget);
     expect(find.text('已创建 worktree'), findsNothing);
-    expect(find.text('正在启动任务'), findsNothing);
+  });
+
+  testWidgets('starting row is a live indicator without a chevron', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(const WorktreeStartingRow()));
+    expect(find.text('正在启动任务'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 }

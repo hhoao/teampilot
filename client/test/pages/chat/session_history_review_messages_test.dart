@@ -13,8 +13,15 @@ import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/pages/chat/transcript_block_registry.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+
+final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
+  kTranscriptWorktreeStepKind: (context, entry) =>
+      WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+  kTranscriptLiveIndicatorKind: (context, entry) => const WorktreeStartingRow(),
+});
 
 Widget _harness({
   required AiHistoryState state,
@@ -25,7 +32,8 @@ Widget _harness({
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
   String pendingUserText = '',
   String? provisioningLabel,
-  Widget? worktreeLaunch,
+  WorktreeLaunchStatus? worktreeLaunch,
+  bool worktreeTaskLaunching = false,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -48,6 +56,8 @@ Widget _harness({
           pendingUserText: pendingUserText,
           provisioningLabel: provisioningLabel,
           worktreeLaunch: worktreeLaunch,
+          worktreeTaskLaunching: worktreeTaskLaunching,
+          blockRegistry: _testBlocks,
         ),
       ),
     ),
@@ -117,12 +127,9 @@ void main() {
       // drops the synthetic bubble and leaves no runtime message. The create
       // row still has to stay, including its expandable git log.
       final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
-      const rows = WorktreeLaunchRows(
-        status: WorktreeLaunchStatus(
-          phase: WorktreeLaunchPhase.failed,
-          log: 'fatal: boom',
-        ),
-        taskLaunching: false,
+      const status = WorktreeLaunchStatus(
+        phase: WorktreeLaunchPhase.failed,
+        log: 'fatal: boom',
       );
 
       Future<void> show(
@@ -134,7 +141,7 @@ void main() {
             state: state,
             runtime: runtime,
             suppressEmptyPane: suppressEmptyPane,
-            worktreeLaunch: rows,
+            worktreeLaunch: status,
           ),
         );
         await tester.pump();
@@ -414,6 +421,55 @@ void main() {
     expect(
       find.descendant(of: chain, matching: find.textContaining('Subagent')),
       findsNothing,
+    );
+  });
+
+  testWidgets('worktree step is a prelude above the pending prompt', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        pendingUserText: 'hello',
+        worktreeLaunch: const WorktreeLaunchStatus(
+          phase: WorktreeLaunchPhase.created,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Worktree created'), findsOneWidget);
+    expect(find.text('hello'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
+    );
+  });
+
+  testWidgets('starting task stays a tail live indicator below the prompt', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        pendingUserText: 'hello',
+        worktreeLaunch: const WorktreeLaunchStatus(
+          phase: WorktreeLaunchPhase.created,
+        ),
+        worktreeTaskLaunching: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Starting task'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('hello')).dy,
+      lessThan(tester.getTopLeft(find.text('Starting task')).dy),
     );
   });
 }

@@ -6,11 +6,13 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/ai_history_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/failed_message_record.dart';
+import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import 'session_history_rewind_host.dart';
 import 'chat_reveal_controller.dart';
 import 'session_history_live_chrome.dart';
 import 'session_history_thread.dart';
+import 'transcript_block_registry.dart';
 
 /// Finder key for the soft-reload non-blocking error strip.
 const Key kSessionHistorySoftReloadErrorKey = ValueKey(
@@ -45,6 +47,8 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.suppressEmptyPane = false,
     this.pendingUserText = '',
     this.worktreeLaunch,
+    this.worktreeTaskLaunching = false,
+    this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
@@ -104,8 +108,14 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// [SessionHistoryLiveChrome.starting] footer until the runtime owns it.
   final String pendingUserText;
 
-  /// Forwarded to [SessionHistoryThread.worktreeLaunch]. Null hides the rows.
-  final Widget? worktreeLaunch;
+  /// Forwarded to [SessionHistoryThread.worktreeLaunch]. Null hides the step.
+  final WorktreeLaunchStatus? worktreeLaunch;
+
+  /// Forwarded to [SessionHistoryThread.worktreeTaskLaunching].
+  final bool worktreeTaskLaunching;
+
+  /// Forwarded to [SessionHistoryThread.blockRegistry].
+  final TranscriptBlockRegistry blockRegistry;
 
   /// Opens the chat find bar from the transcript right-click menu.
   final VoidCallback? onFindRequested;
@@ -210,6 +220,8 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               turnInFlight: turnInFlight,
               pendingUserText: pendingUserText,
               worktreeLaunch: worktreeLaunch,
+              worktreeTaskLaunching: worktreeTaskLaunching,
+              blockRegistry: blockRegistry,
               onFindRequested: onFindRequested,
               onJumpToUserRequested: onJumpToUserRequested,
               hasLoadedUserMessages: hasLoadedUserMessages,
