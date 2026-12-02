@@ -21,6 +21,7 @@ import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
 import 'chat_message_action_menu.dart';
 import 'edit_retry_button.dart';
@@ -1256,11 +1257,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    // Send transactions are user bubbles at the tail until the runtime owns a
-    // turn with the same text. Matching by role + text (not id) keeps the swap
-    // seamless.
+    // Send transactions are user bubbles at the tail until the runtime owns
+    // the same turn: ACP by transaction id, PTY by text inside the send's time
+    // window. Matching all history by text alone would hide a legitimate
+    // repeat of the same prompt.
+    var sendOrder = 10;
     for (final tx in widget.sends.visible) {
-      if (_hasUserText(base, tx.intent.text)) continue;
+      if (_hasLandedSend(base, tx)) continue;
       overlays.add(
         TranscriptOverlay(
           entry: MessageEntry(
@@ -1271,23 +1274,28 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             ),
           ),
           anchor: const TranscriptTailAnchor(),
-          order: 10,
+          order: sendOrder++,
         ),
       );
     }
 
     // Every status source collapses into one tail block. The send resolver owns
     // precedence when a transaction is live; otherwise the legacy chrome /
-    // provisioning fallback resolves for non-send paths.
+    // provisioning fallback resolves for non-send paths. A failed head always
+    // suppresses the footer, even when the caller's status is the "none"
+    // sentinel that also means "fall through".
+    final failedHead = widget.sends.head?.phase == SendPhase.failed;
     final liveStatus = widget.sendStatus is NoSessionLiveStatus
-        ? resolveSessionLiveStatus(
-            liveChrome: widget.liveChrome,
-            provisioningLabel: widget.provisioningLabel,
-            backgroundLabel: widget.backgroundLabel,
-            worktreeLaunch: status,
-            worktreeTaskLaunching: widget.worktreeTaskLaunching,
-            pendingEdit: _pendingEdit != null,
-          )
+        ? (failedHead
+              ? const NoSessionLiveStatus()
+              : resolveSessionLiveStatus(
+                  liveChrome: widget.liveChrome,
+                  provisioningLabel: widget.provisioningLabel,
+                  backgroundLabel: widget.backgroundLabel,
+                  worktreeLaunch: status,
+                  worktreeTaskLaunching: widget.worktreeTaskLaunching,
+                  pendingEdit: _pendingEdit != null,
+                ))
         : widget.sendStatus;
     if (liveStatus is! NoSessionLiveStatus) {
       overlays.add(
@@ -1310,15 +1318,23 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     );
   }
 
-  /// Whether [messages] already carries a user turn with [text] — the send
-  /// bubble drops once the runtime owns that prompt.
-  bool _hasUserText(List<AiMessage> messages, String text) {
-    final trimmed = text.trim();
-    return messages.any(
-      (m) =>
-          m.role == AiRole.user &&
-          m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == trimmed),
-    );
+  /// Whether [messages] already carries the transaction's turn: ACP writes the
+  /// transaction id onto the optimistic user message, PTY only the same text
+  /// shortly after the send started.
+  bool _hasLandedSend(List<AiMessage> messages, SendTransaction tx) {
+    final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+    final text = tx.intent.text.trim();
+    return messages.any((m) {
+      if (m.role != AiRole.user) return false;
+      if (m.id == tx.id) return true;
+      final createdAt = m.createdAt;
+      // An unknown timestamp cannot be proven stale; only a timestamp before
+      // the send's window disqualifies the text match.
+      if (createdAt != null && createdAt.isBefore(cutoff)) return false;
+      return m.parts
+          .whereType<AiTextPart>()
+          .any((p) => p.text.trim() == text);
+    });
   }
 
   @override

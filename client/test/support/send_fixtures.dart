@@ -22,3 +22,10 @@ SendTransaction acceptedTx([String text = 'hello']) =>
     _tx(text, phase: SendPhase.accepted);
 SendTransaction failedTx([String text = 'hello']) =>
     _tx(text, phase: SendPhase.failed);
+SendTransaction landedTx([String text = 'hello']) =>
+    _tx(text, phase: SendPhase.landed);
+
+SendTransaction worktreeTx(SendWorktreePhase phase, [String text = 'hello']) =>
+    _tx(text).copyWith(
+      worktree: SendWorktreeStep(phase: phase, log: 'worktree log'),
+    );

@@ -19,15 +19,24 @@ SessionLiveStatus resolveSendStatus({
   required String? backgroundLabel,
 }) {
   final head = sends.head;
-  if (head != null && head.phase == SendPhase.failed) {
-    return const NoSessionLiveStatus();
+  if (head != null) {
+    if (head.phase == SendPhase.failed) {
+      return const NoSessionLiveStatus();
+    }
+    // A failed worktree already owns a row of its own; the footer must not
+    // claim the send is still starting underneath it.
+    if (head.worktree.phase == SendWorktreePhase.failed) {
+      return const NoSessionLiveStatus();
+    }
   }
   final provisioning = provisioningLabel?.trim() ?? '';
   if (provisioning.isNotEmpty) return SessionProvisioningStatus(provisioning);
   if (head != null && head.worktree.phase == SendWorktreePhase.creating) {
     return const SessionStartingStatus();
   }
-  if (turnInProgress) return const SessionRunningStatus();
+  // Running only once the session really is running: `turnInProgress` also
+  // covers submit/connect windows where the send is still starting.
+  if (turnInProgress && phase.isRunning) return const SessionRunningStatus();
   if (head != null) return const SessionStartingStatus();
   if (sessionHasLeases) {
     final label = backgroundLabel?.trim() ?? '';

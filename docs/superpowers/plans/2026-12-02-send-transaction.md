@@ -2622,7 +2622,7 @@ git commit -m "feat(send): start landing sends as transactions"
 
 - [ ] **Step 1: Write the resolver unit tests**
 
-Create `client/test/services/chat/send/send_status_resolver_test.dart`:
+Create `client/test/services/chat/send/send_status_resolver_test.dart`. Cover all nine precedence rows — failed head, failed worktree, provisioning, worktree creating, running-while-turn-in-progress, active transaction, background leases (label and empty), launching fallback, idle, and a landed head being invisible — plus the "turn in progress but not running still shows Starting" case.
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
@@ -2807,16 +2807,22 @@ SessionLiveStatus resolveSendStatus({
   required String? backgroundLabel,
 }) {
   final head = sends.head;
-  if (head != null && head.phase == SendPhase.failed) {
-    return const NoSessionLiveStatus();
+  if (head != null) {
+    if (head.phase == SendPhase.failed) {
+      return const NoSessionLiveStatus();
+    }
+    if (head.worktree.phase == SendWorktreePhase.failed) {
+      return const NoSessionLiveStatus();
+    }
   }
   final provisioning = provisioningLabel?.trim() ?? '';
   if (provisioning.isNotEmpty) return SessionProvisioningStatus(provisioning);
-  if (head != null &&
-      head.worktree.phase == SendWorktreePhase.creating) {
+  if (head != null && head.worktree.phase == SendWorktreePhase.creating) {
     return const SessionStartingStatus();
   }
-  if (turnInProgress) return const SessionRunningStatus();
+  // Running only once the session really is running: `turnInProgress` also
+  // covers submit/connect windows where the send is still starting.
+  if (turnInProgress && phase.isRunning) return const SessionRunningStatus();
   if (head != null) return const SessionStartingStatus();
   if (sessionHasLeases) {
     final label = backgroundLabel?.trim() ?? '';
@@ -2874,35 +2880,44 @@ In `session_history_thread.dart`:
 - Replace the `pendingUserText` overlay block with:
 
 ```dart
-for (final tx in widget.sends.visible)
-  if (!_hasUserText(base, tx.intent.text))
-    overlays.add(
-      TranscriptOverlay(
-        entry: MessageEntry(
-          AiMessage(
-            id: tx.id,
-            role: AiRole.user,
-            parts: [AiTextPart(text: tx.intent.text)],
-          ),
+var sendOrder = 10;
+for (final tx in widget.sends.visible) {
+  if (_hasLandedSend(base, tx)) continue;
+  overlays.add(
+    TranscriptOverlay(
+      entry: MessageEntry(
+        AiMessage(
+          id: tx.id,
+          role: AiRole.user,
+          parts: [AiTextPart(text: tx.intent.text)],
         ),
-        anchor: const TranscriptTailAnchor(),
-        order: 10,
       ),
-    );
+      anchor: const TranscriptTailAnchor(),
+      order: sendOrder++,
+    ),
+  );
+}
 ```
 
 Add:
 
 ```dart
-bool _hasUserText(List<AiMessage> messages, String text) {
-  final trimmed = text.trim();
-  return messages.any(
-    (m) =>
-        m.role == AiRole.user &&
-        m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == trimmed),
-  );
+bool _hasLandedSend(List<AiMessage> messages, SendTransaction tx) {
+  final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+  final text = tx.intent.text.trim();
+  return messages.any((m) {
+    if (m.role != AiRole.user) return false;
+    if (m.id == tx.id) return true;
+    final createdAt = m.createdAt;
+    // An unknown timestamp cannot be proven stale; only a timestamp before
+    // the send's window disqualifies the text match.
+    if (createdAt != null && createdAt.isBefore(cutoff)) return false;
+    return m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == text);
+  });
 }
 ```
+
+A transaction bubble must drop only when the runtime owns *that* turn (ACP by id, PTY by text inside the send's window) — never by text across all history, or sending the same prompt twice hides the second first-frame bubble.
 
 - Remove `kSessionHistoryPendingLandingUserId` and `pendingUserText`; keep `liveChrome` and `provisioningLabel` as fallbacks for the non-send paths.
 
@@ -2928,17 +2943,22 @@ final sendStatus = resolveSendStatus(
 Add `final SessionLiveStatus sendStatus;` to `SessionHistoryThread` (default `const NoSessionLiveStatus()`), pass it from the review widget, and use it in `_composeOverlays`:
 
 ```dart
+final failedHead = widget.sends.head?.phase == SendPhase.failed;
 final liveStatus = widget.sendStatus is NoSessionLiveStatus
-    ? resolveSessionLiveStatus(
-        liveChrome: widget.liveChrome,
-        provisioningLabel: widget.provisioningLabel,
-        backgroundLabel: widget.backgroundLabel,
-        worktreeLaunch: status,
-        worktreeTaskLaunching: widget.worktreeTaskLaunching,
-        pendingEdit: _pendingEdit != null,
-      )
+    ? (failedHead
+          ? const NoSessionLiveStatus()
+          : resolveSessionLiveStatus(
+              liveChrome: widget.liveChrome,
+              provisioningLabel: widget.provisioningLabel,
+              backgroundLabel: widget.backgroundLabel,
+              worktreeLaunch: status,
+              worktreeTaskLaunching: widget.worktreeTaskLaunching,
+              pendingEdit: _pendingEdit != null,
+            ))
     : widget.sendStatus;
 ```
+
+`NoSessionLiveStatus` is both the resolver's "nothing" result and the "fall through to legacy chrome" sentinel, so a failed head must skip the fallback explicitly.
 
 Pass `sendStatus` from `SessionHistoryReviewMessages` to `SessionHistoryThread`. Add `this.sendStatus = const NoSessionLiveStatus()` (`SessionLiveStatus`) to `SessionHistoryReviewMessages` and forward it; this keeps existing call sites and the harness compiling. Keep the existing `WorktreeLaunchRows` block until Task 9.
 
