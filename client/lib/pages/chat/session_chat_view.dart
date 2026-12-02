@@ -2223,6 +2223,20 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                   _userStoppedTurn.value,
                                               state: state,
                                               historySeat: historySeat,
+                                              // ACP owns its hydration pane;
+                                              // only PTY cold seats defer.
+                                              historyLoadDeferred:
+                                                  _usesAcpTranscript ||
+                                                  (!widget.routeActive &&
+                                                      !context
+                                                          .read<ChatCubit>()
+                                                          .isMemberRunning(
+                                                            sessionId: widget
+                                                                .session
+                                                                .sessionId,
+                                                            memberId:
+                                                                _shellMemberId,
+                                                          )),
                                               top: top,
                                               previewTitle: previewTitle,
                                               subagentPreview: _subagentPreview,

@@ -51,6 +51,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
+    this.historyLoadDeferred = false,
     super.key,
   });
 
@@ -117,6 +118,9 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// [SessionHistoryThread.hasLoadedUserMessages].
   final bool? hasLoadedUserMessages;
 
+  /// The seat is cold/offstage, so an unloaded empty state is not authoritative.
+  final bool historyLoadDeferred;
+
   AiHistoryViewStatus get _status => state.status;
 
   bool get _showThread {
@@ -147,9 +151,16 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   }
 
   /// Status used for the full-pane fallback when the thread has no content.
-  AiHistoryViewStatus get _paneStatus => _status == AiHistoryViewStatus.ready
-      ? AiHistoryViewStatus.empty
-      : _status;
+  AiHistoryViewStatus get _paneStatus {
+    if (_status == AiHistoryViewStatus.empty &&
+        !state.hasLoadedOnce &&
+        !historyLoadDeferred) {
+      return AiHistoryViewStatus.loading;
+    }
+    return _status == AiHistoryViewStatus.ready
+        ? AiHistoryViewStatus.empty
+        : _status;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,11 +231,14 @@ class SessionHistoryReviewMessages extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
+            // A first-load "unknown" must not animate forever: only a real
+            // in-flight load spins.
+            if (_status == AiHistoryViewStatus.loading)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
             SizedBox(height: context.tpSpacing.md),
             Text(
               context.l10n.session.historyLoading,

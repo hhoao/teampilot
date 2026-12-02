@@ -54,6 +54,7 @@ class AiHistoryState extends Equatable {
     this.sessionId,
     this.memberId,
     this.subagentAttachmentEpoch = 0,
+    this.hasLoadedOnce = false,
   });
 
   final AiHistoryViewStatus status;
@@ -74,6 +75,10 @@ class AiHistoryState extends Equatable {
   /// even when message count is unchanged.
   final int subagentAttachmentEpoch;
 
+  /// True once this seat completed its first load (success or genuinely
+  /// empty). `empty && !hasLoadedOnce` is "unknown", not "no messages".
+  final bool hasLoadedOnce;
+
   AiHistoryState copyWith({
     AiHistoryViewStatus? status,
     int? totalMessageCount,
@@ -87,6 +92,7 @@ class AiHistoryState extends Equatable {
     String? sessionId,
     String? memberId,
     int? subagentAttachmentEpoch,
+    bool? hasLoadedOnce,
   }) {
     return AiHistoryState(
       status: status ?? this.status,
@@ -102,6 +108,7 @@ class AiHistoryState extends Equatable {
       memberId: memberId ?? this.memberId,
       subagentAttachmentEpoch:
           subagentAttachmentEpoch ?? this.subagentAttachmentEpoch,
+      hasLoadedOnce: hasLoadedOnce ?? this.hasLoadedOnce,
     );
   }
 
@@ -117,6 +124,7 @@ class AiHistoryState extends Equatable {
     sessionId,
     memberId,
     subagentAttachmentEpoch,
+    hasLoadedOnce,
   ];
 }
 
@@ -205,6 +213,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
 
   Map<String, AiSubagentAttachment> _subagentAttachments = {};
   int _subagentAttachmentEpoch = 0;
+  var _hasLoadedOnce = false;
 
   /// Inflated Agent/Task toolCallId → attachment index for the last load.
   Map<String, AiSubagentAttachment> get subagentAttachments =>
@@ -342,6 +351,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     final isRefresh = !seatChanged && hadContent;
     if (seatChanged) {
       clearPendings();
+      _hasLoadedOnce = false;
     }
 
     _lastSession = session;
@@ -1400,6 +1410,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     _allMessages = messages;
     _committedLength = _allMessages.length;
     _visibleCount = math.min(kSessionHistoryInitialTurns, _committedLength);
+    _hasLoadedOnce = true;
     _reconcilePendings(dropPendings: dropPendings);
 
     if (_allMessages.isEmpty) {
@@ -1589,6 +1600,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
           sessionId: sessionId,
           memberId: memberId,
           subagentAttachmentEpoch: _subagentAttachmentEpoch,
+          hasLoadedOnce: _hasLoadedOnce,
         ),
       );
       return;
@@ -1601,6 +1613,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         sessionId: sessionId,
         memberId: memberId,
         subagentAttachmentEpoch: _subagentAttachmentEpoch,
+        hasLoadedOnce: _hasLoadedOnce,
       ),
     );
   }
@@ -1789,6 +1802,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         sessionId: sessionId,
         memberId: memberId,
         subagentAttachmentEpoch: _subagentAttachmentEpoch,
+        hasLoadedOnce: _hasLoadedOnce,
       ),
     );
   }

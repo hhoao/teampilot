@@ -38,6 +38,7 @@ Widget _harness({
   SessionLiveStatus sendStatus = const NoSessionLiveStatus(),
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
   String? provisioningLabel,
+  bool historyLoadDeferred = false,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -59,6 +60,7 @@ Widget _harness({
           onRetryFailedMessage: onRetryFailedMessage,
           liveChrome: liveChrome,
           provisioningLabel: provisioningLabel,
+          historyLoadDeferred: historyLoadDeferred,
           blockRegistry: _testBlocks,
         ),
       ),
@@ -177,6 +179,43 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SessionHistoryThread), findsNothing);
+    expect(find.text('No prior messages for this member yet.'), findsOneWidget);
+  });
+
+  testWidgets('a hot seat that has never loaded shows loading, not empty', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(
+          status: AiHistoryViewStatus.empty,
+          hasLoadedOnce: false,
+        ),
+        runtime: runtime,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Loading conversation history…'), findsOneWidget);
+    expect(find.text('No prior messages for this member yet.'), findsNothing);
+  });
+
+  testWidgets('a deferred cold seat keeps its empty pane', (tester) async {
+    final runtime = ExternalStoreAiThreadRuntime();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(
+          status: AiHistoryViewStatus.empty,
+          hasLoadedOnce: false,
+        ),
+        runtime: runtime,
+        historyLoadDeferred: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Loading conversation history…'), findsNothing);
     expect(find.text('No prior messages for this member yet.'), findsOneWidget);
   });
 

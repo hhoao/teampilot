@@ -93,6 +93,7 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.revealController,
     required this.historyCap,
     required this.hasLoadedUserMessages,
+    this.historyLoadDeferred = false,
     required this.onRetry,
     required this.onRetryFailedMessage,
     required this.onRetrySend,
@@ -130,6 +131,9 @@ class SessionChatMessageArea extends StatelessWidget {
   /// Whether the loaded transcript has any user message. Overrides the
   /// thread's runtime-window gate so menu visibility matches the dialog.
   final bool hasLoadedUserMessages;
+
+  /// The seat is cold/offstage, so an unloaded empty state is not authoritative.
+  final bool historyLoadDeferred;
 
   final VoidCallback onRetry;
   final ValueChanged<String> onRetryFailedMessage;
@@ -435,6 +439,8 @@ class SessionChatMessageArea extends StatelessWidget {
                                             return SessionHistoryReviewMessages(
                                               state: state,
                                               runtime: historySeat.runtime,
+                                              historyLoadDeferred:
+                                                  historyLoadDeferred,
                                               userAttachmentWorkspaceRoot:
                                                   workspaceRoot,
                                               userAttachmentUsesPosixPaths:
