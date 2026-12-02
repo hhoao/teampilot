@@ -8,7 +8,9 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/failed_message_record.dart';
+import 'package:teampilot/models/worktree_launch_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
+import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
@@ -23,6 +25,7 @@ Widget _harness({
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
   String pendingUserText = '',
   String? provisioningLabel,
+  Widget? worktreeLaunch,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -44,6 +47,7 @@ Widget _harness({
           liveChrome: liveChrome,
           pendingUserText: pendingUserText,
           provisioningLabel: provisioningLabel,
+          worktreeLaunch: worktreeLaunch,
         ),
       ),
     ),
@@ -105,6 +109,52 @@ void main() {
     expect(find.byType(SessionHistoryThread), findsOneWidget);
     expect(find.text('optimistic continue'), findsOneWidget);
   });
+
+  testWidgets(
+    'empty and loading panes keep a worktree row after the prompt is cleared',
+    (tester) async {
+      // ACP failure returns before connect, then clearPendingLandingPrompt
+      // drops the synthetic bubble and leaves no runtime message. The create
+      // row still has to stay, including its expandable git log.
+      final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+      const rows = WorktreeLaunchRows(
+        status: WorktreeLaunchStatus(
+          phase: WorktreeLaunchPhase.failed,
+          log: 'fatal: boom',
+        ),
+        taskLaunching: false,
+      );
+
+      Future<void> show(
+        AiHistoryState state, {
+        bool suppressEmptyPane = false,
+      }) async {
+        await tester.pumpWidget(
+          _harness(
+            state: state,
+            runtime: runtime,
+            suppressEmptyPane: suppressEmptyPane,
+            worktreeLaunch: rows,
+          ),
+        );
+        await tester.pump();
+      }
+
+      await show(const AiHistoryState(status: AiHistoryViewStatus.empty));
+      expect(find.byType(SessionHistoryThread), findsOneWidget);
+      expect(find.text('Creating worktree'), findsOneWidget);
+      expect(find.text('No prior messages for this member yet.'), findsNothing);
+      expect(find.text('fatal: boom'), findsNothing);
+      await tester.tap(find.text('Creating worktree'));
+      await tester.pump();
+      expect(find.text('fatal: boom'), findsOneWidget);
+
+      await show(const AiHistoryState(status: AiHistoryViewStatus.loading));
+      expect(find.byType(SessionHistoryThread), findsOneWidget);
+      expect(find.text('Creating worktree'), findsOneWidget);
+      expect(find.text('Loading conversation history…'), findsNothing);
+    },
+  );
 
   testWidgets('ready status with an empty runtime is never a blank pane', (
     tester,

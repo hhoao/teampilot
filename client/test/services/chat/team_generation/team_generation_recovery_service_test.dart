@@ -27,6 +27,7 @@ class _RecordingPort implements TeamGenerationSessionPort {
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = true,
+    bool scheduleConnect = true,
   }) async => const SessionPortOpenResult(status: 'opened');
 
   @override

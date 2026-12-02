@@ -90,6 +90,7 @@ class _BuilderSessionPort implements TeamGenerationSessionPort {
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = true,
+    bool scheduleConnect = true,
   }) async {
     sessions[fixedSessionId] = AppSession(
       sessionId: fixedSessionId,

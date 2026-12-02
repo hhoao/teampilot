@@ -73,6 +73,7 @@ import 'acp_launch_defaults.dart';
 import 'config/cli_preset_edit_dialog.dart';
 import 'config/cli_preset_provider_navigation.dart';
 import 'config/cli_presets_manage_dialog.dart';
+import 'landing_auto_worktree.dart';
 import 'landing_selection_menu.dart';
 import 'workspace_landing_generate_settings_dialog.dart';
 import 'workspace_landing_launch_feedback.dart';
@@ -160,6 +161,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   Timer? _voiceTimer;
   String? _selectedProjectPath;
   String? _selectedWorktreePath;
+  bool _autoCreateWorktree = false;
   List<RuntimeTarget> _runtimeTargets = const [];
   Future<void>? _runtimeTargetsLoad;
   late final _registry = AgentCatalogScope.of(context);
@@ -837,6 +839,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         draft.workingDirectoryPath?.trim().isNotEmpty == true
         ? draft.workingDirectoryPath!.trim()
         : null;
+    _autoCreateWorktree = draft.autoCreateWorktree;
 
     if ((_selectedTeamId == null || _selectedTeamId!.isEmpty) &&
         _conversationMode == _LandingConversationMode.team) {
@@ -908,6 +911,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     setState(() {
       _selectedProjectPath = path;
       _selectedWorktreePath = null;
+      _autoCreateWorktree = false;
     });
     try {
       final cubit = context.read<WorktreeCubit>();
@@ -929,12 +933,20 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }
 
   void _selectWorktree(Object? value) {
+    if (value == kLandingAutoCreateWorktree) {
+      setState(() => _autoCreateWorktree = true);
+      _persistDraft();
+      return;
+    }
     if (value is! String || value.trim().isEmpty) return;
     final path = normalizeWorkspacePath(
       value,
       usesPosixPaths: _homeStorage.usesPosixPaths,
     );
-    setState(() => _selectedWorktreePath = path);
+    setState(() {
+      _autoCreateWorktree = false;
+      _selectedWorktreePath = path;
+    });
     _persistDraft();
     try {
       context.read<WorktreeCubit>().setCurrentWorktree(path);
@@ -1038,6 +1050,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       provider: _selectedProvider,
       model: _selectedModel,
       effort: _selectedEffort,
+      autoCreateWorktree: _autoCreateWorktree,
     );
   }
 
@@ -2020,11 +2033,22 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
                 ),
                 onProjectSelected: (value) => unawaited(_selectProject(value)),
                 showWorktreeSelector: worktreeResolver.showsWorktreeSelector,
-                worktreeLabel: worktreeLabel,
+                worktreeLabel:
+                    worktreeResolver.showsWorktreeSelector &&
+                        _autoCreateWorktree
+                    ? l10n.workspace.chatLandingAutoCreateWorktree
+                    : worktreeLabel,
                 worktreeHintWhenEmpty: l10n.workspace.chatLandingSelectWorktree,
-                worktreeMenuSpecs: worktreeResolver.menuSpecs(
-                  selectedWorktreePath,
-                ),
+                worktreeMenuSpecs: worktreeResolver.showsWorktreeSelector
+                    ? landingAutoWorktreeMenuSpecs(
+                        armed: _autoCreateWorktree,
+                        autoCreateLabel:
+                            l10n.workspace.chatLandingAutoCreateWorktree,
+                        worktreeSpecs: worktreeResolver.menuSpecs(
+                          _autoCreateWorktree ? '' : selectedWorktreePath,
+                        ),
+                      )
+                    : worktreeResolver.menuSpecs(selectedWorktreePath),
                 onWorktreeSelected: _selectWorktree,
               ),
               SizedBox(height: spacing.sm),

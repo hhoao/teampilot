@@ -36,7 +36,12 @@ import '../../../services/expert_hub/expert_hub_recent_store.dart';
 import '../../../services/expert_hub/expert_landing_preflight.dart';
 import '../../../services/expert_hub/expert_member_resolver.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
+import '../../../models/worktree_launch_status.dart';
+import '../../../services/git/auto_worktree_launch.dart';
+import '../../../services/git/auto_worktree_plan.dart';
+import '../../../services/git/git_worktree_service.dart';
 import '../../../services/storage/home_storage.dart';
+import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../utils/workspace/workspace_path_utils.dart';
@@ -463,6 +468,8 @@ Future<bool> submitWorkspaceLandingMessage(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   void Function(String sessionId)? onSessionOpened,
+  AutoWorktreePlan? autoWorktree,
+  bool autoCreateWorktree = false,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -470,6 +477,17 @@ Future<bool> submitWorkspaceLandingMessage(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
+  // Captured before any await: opening the session unmounts the landing.
+  WorktreeCubit? worktreeCubit;
+  try {
+    worktreeCubit = context.read<WorktreeCubit>();
+  } on ProviderNotFoundException {
+    worktreeCubit = null;
+  }
+  final tools = WorkspaceToolsScope.maybeOf(context)?.tools;
+  final git = tools == null
+      ? null
+      : GitWorktreeService.forContext(tools.context);
   final liveWorkspace = chatCubit.state.workspaces.firstWhere(
     (w) => w.workspaceId == workspace.workspaceId,
     orElse: () => workspace,
@@ -522,13 +540,14 @@ Future<bool> submitWorkspaceLandingMessage(
         .chatSubmitSwitchesToTerminal,
   );
   final plannedSessionId = _uuid.v4();
+  final deferConnect = autoWorktree != null || autoCreateWorktree;
   final status = await _requestCreateWorkspaceConversation(
     context,
     liveWorkspace,
     isPersonal: isPersonal,
     sessionTeamId: sessionTeamId,
     simpleIdentity: simpleIdentity,
-    workingDirectory: workingDirectory,
+    workingDirectory: autoWorktree?.worktreePath ?? workingDirectory,
     fixedSessionId: plannedSessionId,
     expertKey: trimmedExpert.isNotEmpty ? trimmedExpert : null,
     // Default preference keeps Chat; coordinator forces Terminal when false.
@@ -536,6 +555,7 @@ Future<bool> submitWorkspaceLandingMessage(
     purpose: purpose,
     workflowId: workflowId,
     acp: launch.acp,
+    scheduleConnect: !deferConnect,
   );
   if (status == null) return false;
   if (status != SessionOpenStatus.opened) {
@@ -571,19 +591,28 @@ Future<bool> submitWorkspaceLandingMessage(
   // Opening the session exits new-chat mode and unmounts [WorkspaceChatPane].
   // Delivery must keep going via cubits/repos captured above — not [context.mounted].
 
-  final session = await _sessionById(
+  final lookedUp = await _sessionById(
     chatCubit: chatCubit,
     repo: repo,
     sessionId: plannedSessionId,
     workspaceId: liveWorkspace.workspaceId,
   );
-  if (session == null) {
+  // Disk persist rides the connect job, which waits until the gate proceeds.
+  final staged =
+      lookedUp ??
+      (deferConnect
+          ? chatCubit.tabStore
+                .getOpenTabBySessionId(plannedSessionId)
+                ?.persistedSession
+          : null);
+  if (staged == null) {
     appLogger.w(
       'submitWorkspaceLandingMessage: session missing after open '
       'sessionId=$plannedSessionId workspace=${liveWorkspace.workspaceId}',
     );
     return false;
   }
+  final session = staged;
 
   // Landing inject bypasses FirstUserLineCapture (keyboard path only); rename
   // before connect so the tab title appears while the session is still launching.
@@ -627,9 +656,89 @@ Future<bool> submitWorkspaceLandingMessage(
     );
   }
 
+  // False when the auto-worktree gate stops the send. PTY then settles the
+  // pending record; ACP has no record, so the transient bubble is the text.
+  var autoWorktreeGateReleased = true;
   final delivery = chatCubit.withCancellableOperatorDelivery(session.sessionId, (
     cancelled,
   ) async {
+    if (autoWorktree != null || autoCreateWorktree) {
+      final capturedWorktree = worktreeCubit;
+      final capturedPlan = autoWorktree;
+      final gate = await runAutoWorktreeBeforeLaunch(
+        enabled: true,
+        plan: autoWorktree,
+        fallbackDirectory: workingDirectory,
+        add: (plan) {
+          final service = git;
+          if (service == null) {
+            return Future.value(
+              const WorktreeAddLog(
+                ok: false,
+                log: 'git executable not found on PATH',
+              ),
+            );
+          }
+          return service.addLogged(
+            plan.mainRepoPath,
+            plan.worktreePath,
+            branch: plan.branch,
+            baseRef: plan.baseOid,
+          );
+        },
+        onStatus: (phase, log) {
+          switch (phase) {
+            case WorktreeLaunchPhase.creating:
+              chatCubit.beginWorktreeLaunch(session.sessionId);
+            case WorktreeLaunchPhase.created:
+              chatCubit.completeWorktreeLaunch(session.sessionId, log: log);
+            case WorktreeLaunchPhase.failed:
+              chatCubit.failWorktreeLaunch(
+                session.sessionId,
+                log: log.isEmpty
+                    ? l10n.worktree.createFailed(
+                        error: 'missing main worktree HEAD',
+                      )
+                    : log,
+              );
+          }
+        },
+        cancelled: cancelled,
+        onCreated: capturedWorktree == null || capturedPlan == null
+            ? null
+            : () async {
+                await capturedWorktree.load(
+                  capturedPlan.mainRepoPath,
+                  force: true,
+                );
+                capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+              },
+      );
+      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+        gate: gate,
+        sessionId: session.sessionId,
+        enqueue: chatCubit.enqueueDeferredCreateConnect,
+        discard: chatCubit.discardDeferredCreateConnect,
+      );
+      if (!released) {
+        // Same settlement as operator Stop: the pending record becomes
+        // retryable and this return does not toast.
+        autoWorktreeGateReleased = false;
+        appLogger.d(
+          'submitWorkspaceLandingMessage: auto-worktree gate stopped '
+          'session=${session.sessionId}',
+        );
+        if (pendingRecord != null) {
+          await chatCubit.markHistoryPendingFailed(
+            workspaceId: liveWorkspace.workspaceId,
+            sessionId: session.sessionId,
+            memberId: historyMemberId,
+            record: pendingRecord,
+          );
+        }
+        return false;
+      }
+    }
     late final bool connected;
     late final bool delivered;
     try {
@@ -804,11 +913,14 @@ Future<bool> submitWorkspaceLandingMessage(
     }
   });
 
-  // Success, failure, and Stop all drop the transient bubble here; by now the
-  // real user turn belongs to the runtime whenever it exists.
-  return delivery.whenComplete(
-    () => chatCubit.clearPendingLandingPrompt(session.sessionId),
-  );
+  // Success, failure, and Stop drop the transient bubble once a durable turn
+  // or failed record exists. A stopped gate with no pending record (ACP) keeps
+  // the bubble: it is the only copy of the text.
+  return delivery.whenComplete(() {
+    if (autoWorktreeGateReleased || pendingRecord != null) {
+      chatCubit.clearPendingLandingPrompt(session.sessionId);
+    }
+  });
 }
 
 Future<AppSession?> _sessionById({
@@ -893,6 +1005,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   bool acp = false,
   MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
+  bool scheduleConnect = true,
 }) {
   return SessionCreateRequest(
     workspace: workspace,
@@ -913,6 +1026,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
     acp: isPersonal ? acp : false,
     memberAcpSeed: memberAcpSeed,
     acpPermission: acpPermission,
+    scheduleConnect: scheduleConnect,
   );
 }
 
@@ -931,6 +1045,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool acp = false,
+  bool scheduleConnect = true,
 }) async {
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
@@ -975,6 +1090,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         acp: acp,
         memberAcpSeed: memberAcpSeed,
         acpPermission: acpPermission,
+        scheduleConnect: scheduleConnect,
       ),
     );
   } on Object catch (error, stackTrace) {

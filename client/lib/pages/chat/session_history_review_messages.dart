@@ -44,6 +44,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.turnInFlight = false,
     this.suppressEmptyPane = false,
     this.pendingUserText = '',
+    this.worktreeLaunch,
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
@@ -103,6 +104,9 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// [SessionHistoryLiveChrome.starting] footer until the runtime owns it.
   final String pendingUserText;
 
+  /// Forwarded to [SessionHistoryThread.worktreeLaunch]. Null hides the rows.
+  final Widget? worktreeLaunch;
+
   /// Opens the chat find bar from the transcript right-click menu.
   final VoidCallback? onFindRequested;
 
@@ -140,6 +144,10 @@ class SessionHistoryReviewMessages extends StatelessWidget {
         _status != AiHistoryViewStatus.error) {
       return true;
     }
+    // A finished create row outlives the pending prompt. ACP failure returns
+    // before connect and leaves no runtime message, so the empty and loading
+    // panes would otherwise replace the row and its git log.
+    if (worktreeLaunch != null) return true;
     // A `ready` status with an empty runtime (dropped pending, cleared window)
     // would otherwise mount an empty scroll view: a blank pane with only the
     // composer below. Let it fall through to the status panes.
@@ -201,6 +209,7 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               onOptimisticLanded: rewind?.onOptimisticLanded,
               turnInFlight: turnInFlight,
               pendingUserText: pendingUserText,
+              worktreeLaunch: worktreeLaunch,
               onFindRequested: onFindRequested,
               onJumpToUserRequested: onJumpToUserRequested,
               hasLoadedUserMessages: hasLoadedUserMessages,

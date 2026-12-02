@@ -24,6 +24,7 @@ abstract interface class TeamGenerationSessionPort {
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = false,
+    bool scheduleConnect = true,
   });
 
   /// Creates (or reopens) the destination team session. Returns [opened]

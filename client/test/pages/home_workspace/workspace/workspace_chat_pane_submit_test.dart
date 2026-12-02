@@ -197,6 +197,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => false,
         drafts: drafts,
       ),
@@ -226,6 +228,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => true,
         drafts: drafts,
       ),
@@ -260,6 +264,8 @@ void main() {
                 workingDirectory,
                 expertKey,
                 void Function(String sessionId)? onSessionOpened,
+                autoWorktree,
+                autoCreateWorktree = false,
               }) async {
                 onSessionOpened?.call('session-1');
                 return delivery.future;
@@ -294,6 +300,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => false,
         drafts: _LandingDrafts(),
         workbenchCubit: workbench,

@@ -19,6 +19,7 @@ class LandingLaunchContext {
     this.model,
     this.effort,
     this.acp = false,
+    this.autoCreateWorktree = false,
   }) : generateLaunch = !isPersonal && generateLaunch;
 
   /// True when launching Simple (unteamed) mode — empty [sessionTeam].
@@ -58,6 +59,9 @@ class LandingLaunchContext {
   /// at submit time; not persisted with the landing draft.
   final bool acp;
 
+  /// Armed so the next landing submit creates a git worktree.
+  final bool autoCreateWorktree;
+
   LandingLaunchContext copyWith({
     bool? isPersonal,
     bool? generateLaunch,
@@ -71,6 +75,7 @@ class LandingLaunchContext {
     Object? model = _unset,
     Object? effort = _unset,
     bool? acp,
+    bool? autoCreateWorktree,
   }) {
     final nextPersonal = isPersonal ?? this.isPersonal;
     return LandingLaunchContext(
@@ -90,6 +95,7 @@ class LandingLaunchContext {
       model: model == _unset ? this.model : model as String?,
       effort: effort == _unset ? this.effort : effort as String?,
       acp: acp ?? this.acp,
+      autoCreateWorktree: autoCreateWorktree ?? this.autoCreateWorktree,
     );
   }
 
@@ -108,7 +114,8 @@ class LandingLaunchContext {
           provider == other.provider &&
           model == other.model &&
           effort == other.effort &&
-          acp == other.acp;
+          acp == other.acp &&
+          autoCreateWorktree == other.autoCreateWorktree;
 
   @override
   int get hashCode => Object.hash(
@@ -124,5 +131,6 @@ class LandingLaunchContext {
     model,
     effort,
     acp,
+    autoCreateWorktree,
   );
 }

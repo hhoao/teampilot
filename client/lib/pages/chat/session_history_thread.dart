@@ -98,6 +98,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.onOptimisticLanded,
     this.turnInFlight = false,
     this.pendingUserText = '',
+    this.worktreeLaunch,
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
@@ -131,6 +132,10 @@ class SessionHistoryThread extends StatefulWidget {
   /// Memory-only: the bubble is synthesized per build and never written to the
   /// runtime, the history store, or disk. Empty for every non-landing path.
   final String pendingUserText;
+
+  /// Automatic worktree create/start rows, painted under the message list
+  /// inside this scroll view. Null when the session has no launch status.
+  final Widget? worktreeLaunch;
 
   /// Opens the chat find bar from the transcript right-click menu. Null hides
   /// the "Find in chat" menu item.
@@ -1390,309 +1395,316 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   selectableRegionState,
                                   extraItems: menuExtras,
                                 ),
-                      child: VirtualThreadViewport(
-                        messages: displayMessages,
-                        scrollController: _scrollController,
-                        header: header,
-                        anchorEnd: true,
-                        overscan: 5,
-                        // Desktop keeps the loaded pagination window mounted while
-                        // scrolling; mobile stays bounded to visible/overscan turns.
-                        retainMountedTurns: !mobile,
-                        fillDataWindow: !mobile,
-                        // Offstage hosts never lay out or paint, so growing the
-                        // window there only makes the return frame bigger.
-                        allowFill: _foreground,
-                        mountTurns: _mountTurns,
-                        // Rebuild turn bodies when the highlight target changes
-                        // so the ring moves even though the message list
-                        // instance is unchanged (see VirtualThreadViewport.buildKey).
-                        buildKey: widget.highlightMessageId,
-                        // Branch versions and fork/switch callbacks can land
-                        // after the first mount (generation bump, same live
-                        // list). Drop cached turn bodies so the action bar
-                        // appears without a new message list instance.
-                        // Only the turn that owns the edited message or its
-                        // version control needs a new body. The busy flag is
-                        // delivered through AiMessageInteractionScope so it
-                        // can rebuild action bars without dropping this cache.
-                        bodyCacheKeyForTurn: _bodyCacheKeyForTurn,
-                        revealMessageId: _revealTargetId,
-                        revealEpoch: _revealEpoch,
-                        onRevealOffset: (offset) {
-                          if (!_scrollController.hasClients || offset < 0) {
-                            return;
-                          }
-                          // threadTopPadding = SingleChildScrollView top padding;
-                          // the delivered offset is viewport-space document pixels.
-                          _scrollToReveal(offset + aiTheme.threadTopPadding);
-                        },
-                        onVisibleRange: _publishVisibleOwner,
-                        suppressMeasureScrollCorrection:
-                            _stickToEnd || _anchoringOlder,
-                        onMeasureScrollCorrection: (delta) {
-                          if (_revealAnimating) return;
-                          // A background host lays out only through estimates for
-                          // unmounted turns; correcting the offset there walks
-                          // the reading position toward the tip behind the
-                          // user's back. The visible range is append-only, so
-                          // there is nothing to compensate on return either.
-                          if (!_foreground) return;
-                          // The anchor-restore regime owns the offset; see
-                          // [_anchorRestoreActive].
-                          if (_anchorRestoreActive) return;
-                          if (!_scrollController.hasClients ||
-                              delta.abs() < 0.5) {
-                            return;
-                          }
-                          final next =
-                              (_scrollController.position.pixels + delta).clamp(
-                                0.0,
-                                _scrollController.position.maxScrollExtent,
-                              );
-                          _jumpTo(next);
-                        },
-                        messageBuilder: (context, ai) {
-                          if (ai.id == kSessionHistoryRunningPlaceholder.id) {
-                            return SelectionContainer.disabled(
-                              child: _buildRunningInMessage(context),
-                            );
-                          }
-                          // While Running is appended as the tip turn, keep the real tip's
-                          // bottom gap tight so Running sits under it like in-turn chrome.
-                          final tightenForRunning =
-                              widget.liveChrome.isActive &&
-                              displayMessages.length >= 2 &&
-                              displayMessages.last.id ==
-                                  kSessionHistoryRunningPlaceholder.id &&
-                              ai.id ==
-                                  displayMessages[displayMessages.length - 2]
-                                      .id;
-                          final deliveryStatus =
-                              widget.pendingDeliveryStatuses[ai.id];
-                          final deliveryFailed =
-                              deliveryStatus == FailedMessageStatus.failed;
-                          // Keep the live thinking tail expanded (reasoning
-                          // followed by tool calls) while the turn streams, so
-                          // the newest reasoning line stays visible. Once
-                          // assistant prose starts, the turn ends, or history
-                          // is opened cold, fold back to the summary row.
-                          final liveThinkingTail =
-                              ai.id == realTipId &&
-                              _liveTurnActive(widget.liveChrome) &&
-                              _endsWithThinking(ai);
-                          // The live tip message: tool calls still marked
-                          // incomplete read as running (spinner + in-progress
-                          // label) until their result lands.
-                          final liveTurn =
-                              ai.id == realTipId &&
-                              _liveTurnActive(widget.liveChrome);
-                          final version = ai.role == AiRole.user
-                              ? widget.branches.turnOf(ai.id)
-                              : null;
-                          final editing =
-                              ai.role == AiRole.user &&
-                              _edit.editingMessageId == ai.id;
-                          final showsVersion =
-                              version != null && version.count > 1;
-                          final previous = version?.previous;
-                          final next = version?.next;
-                          final timestampText = formatChatTimestamp(
-                            ai.createdAt,
-                            locale: Localizations.localeOf(
-                              context,
-                            ).languageCode,
-                          );
-                          // A failed or stopped resend leaves one red retry at
-                          // the left of the bubble, centred on it. The
-                          // transaction itself is not rendered. The desktop
-                          // inline editor keeps the draft, so it shows nothing.
-                          final editOperation = _edit.operation;
-                          final showEditRetry =
-                              editOperation != null &&
-                              editOperation.messageId == ai.id &&
-                              editOperation.phase.allowsRetry &&
-                              _edit.editingMessageId != ai.id;
-                          // A new editing session for this message must build a
-                          // fresh editor State: the old one latched itself as
-                          // submitted and would ignore the retry. The operation
-                          // id changes on every submit, including a retry.
-                          final messageChild = AiMessageView(
-                            key: ValueKey(
-                              editing
-                                  ? '${ai.id}:edit:${_edit.operation?.id}'
-                                  : ai.id,
-                            ),
-                            message: ai,
-                            userAttachmentWorkspaceRoot:
-                                widget.userAttachmentWorkspaceRoot,
-                            userAttachmentUsesPosixPaths:
-                                widget.userAttachmentUsesPosixPaths,
-                            onOpenUserImage: widget.onOpenUserImage,
-                            timestampText: timestampText,
-                            actionBarHoverEnabled: _hoverEffectsEnabled,
-                            actionBarReveal:
-                                deliveryFailed ||
-                                    ai.id == lastId ||
-                                    showsVersion
-                                ? AiActionBarReveal.always
-                                : AiActionBarReveal.hover,
-                            onRetryDelivery:
-                                deliveryFailed &&
-                                    widget.onRetryFailedMessage != null
-                                ? () => widget.onRetryFailedMessage!(ai.id)
-                                : null,
-                            chainOfThoughtAutoExpand:
-                                liveThinkingTail &&
-                                aiTheme.cotExpandLatestOnOpen,
-                            liveTurn: liveTurn,
-                            onFork: version == null || widget.onForkFrom == null
-                                ? null
-                                : () => widget.onForkFrom!(version.commit),
-                            forkLabel: forkLabel,
-                            editing: !mobile && editing,
-                            onEdit:
-                                version == null ||
-                                    widget.onEditUserMessage == null ||
-                                    !_isPureText(ai)
-                                ? null
-                                : mobile
-                                ? () => unawaited(_openMobileEdit(context, ai))
-                                : () => _edit.openEditor(ai.id),
-                            editLabel: editLabel,
-                            onSubmitEdit: (text) => _submitEdit(
-                              ai,
-                              text,
-                              reopenEditorOnFailure: true,
-                            ),
-                            onCancelEdit: _edit.cancelEditor,
-                            onPickEditAttachments: widget.onPickEditAttachments,
-                            editSendLabel: editSendLabel,
-                            editCancelLabel: editCancelLabel,
-                            editInitialText: _edit.editingMessageId == ai.id
-                                ? _edit.draft
-                                : null,
-                            versionIndex: showsVersion ? version.index : null,
-                            versionCount: showsVersion ? version.count : null,
-                            onPreviousVersion:
-                                showsVersion &&
-                                    previous != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(previous)
-                                : null,
-                            onNextVersion:
-                                showsVersion &&
-                                    next != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(next)
-                                : null,
-                            previousVersionLabel: previousVersionLabel,
-                            nextVersionLabel: nextVersionLabel,
-                            rewindForkEnabled: !widget.turnInFlight,
-                            leadingAction: showEditRetry
-                                ? EditRetryButton(
-                                    onRetry: () => unawaited(_edit.retry()),
-                                  )
-                                : null,
-                          );
-                          var result = tightenForRunning
-                              ? Theme(
-                                  data: _tightenedTipTheme(context, aiTheme),
-                                  child: messageChild,
-                                )
-                              : messageChild;
-                          // Chat find current match: ring the bubble so the jump
-                          // target is obvious even when it is off-center.
-                          if (ai.id == widget.highlightMessageId) {
-                            final cs = Theme.of(context).colorScheme;
-                            result = Container(
-                              margin: const EdgeInsets.symmetric(vertical: 2),
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: cs.primary,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: result,
-                            );
-                          }
-                          final mobileEditingId = mobile
-                              ? _edit.editingMessageId
-                              : null;
-                          if (mobileEditingId != null) {
-                            if (mobileEditingId != ai.id) {
-                              result = IgnorePointer(
-                                key: ValueKey('chat-message-dim:${ai.id}'),
-                                ignoring: true,
-                                child: Opacity(opacity: 0.28, child: result),
-                              );
-                            }
-                            return result;
-                          }
-                          if (!mobile) return result;
-
-                          final canEdit =
-                              ai.role == AiRole.user &&
-                              _isPureText(ai) &&
-                              version != null &&
-                              widget.onEditUserMessage != null;
-                          final handlers = ChatMessageActionHandlers(
-                            onRetry:
-                                deliveryFailed &&
-                                    widget.onRetryFailedMessage != null
-                                ? () => widget.onRetryFailedMessage!(ai.id)
-                                : null,
-                            onEdit: canEdit
-                                ? () => unawaited(_openMobileEdit(context, ai))
-                                : null,
-                            onFork:
-                                version != null && widget.onForkFrom != null
-                                ? () => widget.onForkFrom!(version.commit)
-                                : null,
-                            onPreviousVersion:
-                                showsVersion &&
-                                    previous != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(previous)
-                                : null,
-                            onNextVersion:
-                                showsVersion &&
-                                    next != null &&
-                                    widget.onSwitchVersion != null
-                                ? () => widget.onSwitchVersion!(next)
-                                : null,
-                          );
-                          result = SelectionContainer.disabled(
-                            child: GestureDetector(
-                              key: ValueKey('chat-message-gestures:${ai.id}'),
-                              behavior: HitTestBehavior.translucent,
-                              onLongPressStart: (details) {
-                                unawaited(
-                                  showChatMessageActionMenu(
-                                    context,
-                                    globalPosition: details.globalPosition,
-                                    message: ai,
-                                    deliveryFailed: deliveryFailed,
-                                    showsVersion: showsVersion,
-                                    rewindEnabled:
-                                        AiMessageInteractionScope.maybeRewindEnabled(
-                                          context,
-                                        ) ??
-                                        !widget.turnInFlight,
-                                    handlers: handlers,
-                                  ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          VirtualThreadViewport(
+                            messages: displayMessages,
+                            scrollController: _scrollController,
+                            header: header,
+                            anchorEnd: true,
+                            overscan: 5,
+                            // Desktop keeps the loaded pagination window mounted while
+                            // scrolling; mobile stays bounded to visible/overscan turns.
+                            retainMountedTurns: !mobile,
+                            fillDataWindow: !mobile,
+                            // Offstage hosts never lay out or paint, so growing the
+                            // window there only makes the return frame bigger.
+                            allowFill: _foreground,
+                            mountTurns: _mountTurns,
+                            // Rebuild turn bodies when the highlight target changes
+                            // so the ring moves even though the message list
+                            // instance is unchanged (see VirtualThreadViewport.buildKey).
+                            buildKey: widget.highlightMessageId,
+                            // Branch versions and fork/switch callbacks can land
+                            // after the first mount (generation bump, same live
+                            // list). Drop cached turn bodies so the action bar
+                            // appears without a new message list instance.
+                            // Only the turn that owns the edited message or its
+                            // version control needs a new body. The busy flag is
+                            // delivered through AiMessageInteractionScope so it
+                            // can rebuild action bars without dropping this cache.
+                            bodyCacheKeyForTurn: _bodyCacheKeyForTurn,
+                            revealMessageId: _revealTargetId,
+                            revealEpoch: _revealEpoch,
+                            onRevealOffset: (offset) {
+                              if (!_scrollController.hasClients || offset < 0) {
+                                return;
+                              }
+                              // threadTopPadding = SingleChildScrollView top padding;
+                              // the delivered offset is viewport-space document pixels.
+                              _scrollToReveal(offset + aiTheme.threadTopPadding);
+                            },
+                            onVisibleRange: _publishVisibleOwner,
+                            suppressMeasureScrollCorrection:
+                                _stickToEnd || _anchoringOlder,
+                            onMeasureScrollCorrection: (delta) {
+                              if (_revealAnimating) return;
+                              // A background host lays out only through estimates for
+                              // unmounted turns; correcting the offset there walks
+                              // the reading position toward the tip behind the
+                              // user's back. The visible range is append-only, so
+                              // there is nothing to compensate on return either.
+                              if (!_foreground) return;
+                              // The anchor-restore regime owns the offset; see
+                              // [_anchorRestoreActive].
+                              if (_anchorRestoreActive) return;
+                              if (!_scrollController.hasClients ||
+                                  delta.abs() < 0.5) {
+                                return;
+                              }
+                              final next =
+                                  (_scrollController.position.pixels + delta).clamp(
+                                    0.0,
+                                    _scrollController.position.maxScrollExtent,
+                                  );
+                              _jumpTo(next);
+                            },
+                            messageBuilder: (context, ai) {
+                              if (ai.id == kSessionHistoryRunningPlaceholder.id) {
+                                return SelectionContainer.disabled(
+                                  child: _buildRunningInMessage(context),
                                 );
-                              },
-                              onTap: canEdit
-                                  ? () => unawaited(_openMobileEdit(context, ai))
-                                  : null,
-                              child: result,
-                            ),
-                          );
-                          return result;
-                        },
+                              }
+                              // While Running is appended as the tip turn, keep the real tip's
+                              // bottom gap tight so Running sits under it like in-turn chrome.
+                              final tightenForRunning =
+                                  widget.liveChrome.isActive &&
+                                  displayMessages.length >= 2 &&
+                                  displayMessages.last.id ==
+                                      kSessionHistoryRunningPlaceholder.id &&
+                                  ai.id ==
+                                      displayMessages[displayMessages.length - 2]
+                                          .id;
+                              final deliveryStatus =
+                                  widget.pendingDeliveryStatuses[ai.id];
+                              final deliveryFailed =
+                                  deliveryStatus == FailedMessageStatus.failed;
+                              // Keep the live thinking tail expanded (reasoning
+                              // followed by tool calls) while the turn streams, so
+                              // the newest reasoning line stays visible. Once
+                              // assistant prose starts, the turn ends, or history
+                              // is opened cold, fold back to the summary row.
+                              final liveThinkingTail =
+                                  ai.id == realTipId &&
+                                  _liveTurnActive(widget.liveChrome) &&
+                                  _endsWithThinking(ai);
+                              // The live tip message: tool calls still marked
+                              // incomplete read as running (spinner + in-progress
+                              // label) until their result lands.
+                              final liveTurn =
+                                  ai.id == realTipId &&
+                                  _liveTurnActive(widget.liveChrome);
+                              final version = ai.role == AiRole.user
+                                  ? widget.branches.turnOf(ai.id)
+                                  : null;
+                              final editing =
+                                  ai.role == AiRole.user &&
+                                  _edit.editingMessageId == ai.id;
+                              final showsVersion =
+                                  version != null && version.count > 1;
+                              final previous = version?.previous;
+                              final next = version?.next;
+                              final timestampText = formatChatTimestamp(
+                                ai.createdAt,
+                                locale: Localizations.localeOf(
+                                  context,
+                                ).languageCode,
+                              );
+                              // A failed or stopped resend leaves one red retry at
+                              // the left of the bubble, centred on it. The
+                              // transaction itself is not rendered. The desktop
+                              // inline editor keeps the draft, so it shows nothing.
+                              final editOperation = _edit.operation;
+                              final showEditRetry =
+                                  editOperation != null &&
+                                  editOperation.messageId == ai.id &&
+                                  editOperation.phase.allowsRetry &&
+                                  _edit.editingMessageId != ai.id;
+                              // A new editing session for this message must build a
+                              // fresh editor State: the old one latched itself as
+                              // submitted and would ignore the retry. The operation
+                              // id changes on every submit, including a retry.
+                              final messageChild = AiMessageView(
+                                key: ValueKey(
+                                  editing
+                                      ? '${ai.id}:edit:${_edit.operation?.id}'
+                                      : ai.id,
+                                ),
+                                message: ai,
+                                userAttachmentWorkspaceRoot:
+                                    widget.userAttachmentWorkspaceRoot,
+                                userAttachmentUsesPosixPaths:
+                                    widget.userAttachmentUsesPosixPaths,
+                                onOpenUserImage: widget.onOpenUserImage,
+                                timestampText: timestampText,
+                                actionBarHoverEnabled: _hoverEffectsEnabled,
+                                actionBarReveal:
+                                    deliveryFailed ||
+                                        ai.id == lastId ||
+                                        showsVersion
+                                    ? AiActionBarReveal.always
+                                    : AiActionBarReveal.hover,
+                                onRetryDelivery:
+                                    deliveryFailed &&
+                                        widget.onRetryFailedMessage != null
+                                    ? () => widget.onRetryFailedMessage!(ai.id)
+                                    : null,
+                                chainOfThoughtAutoExpand:
+                                    liveThinkingTail &&
+                                    aiTheme.cotExpandLatestOnOpen,
+                                liveTurn: liveTurn,
+                                onFork: version == null || widget.onForkFrom == null
+                                    ? null
+                                    : () => widget.onForkFrom!(version.commit),
+                                forkLabel: forkLabel,
+                                editing: !mobile && editing,
+                                onEdit:
+                                    version == null ||
+                                        widget.onEditUserMessage == null ||
+                                        !_isPureText(ai)
+                                    ? null
+                                    : mobile
+                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    : () => _edit.openEditor(ai.id),
+                                editLabel: editLabel,
+                                onSubmitEdit: (text) => _submitEdit(
+                                  ai,
+                                  text,
+                                  reopenEditorOnFailure: true,
+                                ),
+                                onCancelEdit: _edit.cancelEditor,
+                                onPickEditAttachments: widget.onPickEditAttachments,
+                                editSendLabel: editSendLabel,
+                                editCancelLabel: editCancelLabel,
+                                editInitialText: _edit.editingMessageId == ai.id
+                                    ? _edit.draft
+                                    : null,
+                                versionIndex: showsVersion ? version.index : null,
+                                versionCount: showsVersion ? version.count : null,
+                                onPreviousVersion:
+                                    showsVersion &&
+                                        previous != null &&
+                                        widget.onSwitchVersion != null
+                                    ? () => widget.onSwitchVersion!(previous)
+                                    : null,
+                                onNextVersion:
+                                    showsVersion &&
+                                        next != null &&
+                                        widget.onSwitchVersion != null
+                                    ? () => widget.onSwitchVersion!(next)
+                                    : null,
+                                previousVersionLabel: previousVersionLabel,
+                                nextVersionLabel: nextVersionLabel,
+                                rewindForkEnabled: !widget.turnInFlight,
+                                leadingAction: showEditRetry
+                                    ? EditRetryButton(
+                                        onRetry: () => unawaited(_edit.retry()),
+                                      )
+                                    : null,
+                              );
+                              var result = tightenForRunning
+                                  ? Theme(
+                                      data: _tightenedTipTheme(context, aiTheme),
+                                      child: messageChild,
+                                    )
+                                  : messageChild;
+                              // Chat find current match: ring the bubble so the jump
+                              // target is obvious even when it is off-center.
+                              if (ai.id == widget.highlightMessageId) {
+                                final cs = Theme.of(context).colorScheme;
+                                result = Container(
+                                  margin: const EdgeInsets.symmetric(vertical: 2),
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: cs.primary,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: result,
+                                );
+                              }
+                              final mobileEditingId = mobile
+                                  ? _edit.editingMessageId
+                                  : null;
+                              if (mobileEditingId != null) {
+                                if (mobileEditingId != ai.id) {
+                                  result = IgnorePointer(
+                                    key: ValueKey('chat-message-dim:${ai.id}'),
+                                    ignoring: true,
+                                    child: Opacity(opacity: 0.28, child: result),
+                                  );
+                                }
+                                return result;
+                              }
+                              if (!mobile) return result;
+
+                              final canEdit =
+                                  ai.role == AiRole.user &&
+                                  _isPureText(ai) &&
+                                  version != null &&
+                                  widget.onEditUserMessage != null;
+                              final handlers = ChatMessageActionHandlers(
+                                onRetry:
+                                    deliveryFailed &&
+                                        widget.onRetryFailedMessage != null
+                                    ? () => widget.onRetryFailedMessage!(ai.id)
+                                    : null,
+                                onEdit: canEdit
+                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    : null,
+                                onFork:
+                                    version != null && widget.onForkFrom != null
+                                    ? () => widget.onForkFrom!(version.commit)
+                                    : null,
+                                onPreviousVersion:
+                                    showsVersion &&
+                                        previous != null &&
+                                        widget.onSwitchVersion != null
+                                    ? () => widget.onSwitchVersion!(previous)
+                                    : null,
+                                onNextVersion:
+                                    showsVersion &&
+                                        next != null &&
+                                        widget.onSwitchVersion != null
+                                    ? () => widget.onSwitchVersion!(next)
+                                    : null,
+                              );
+                              result = SelectionContainer.disabled(
+                                child: GestureDetector(
+                                  key: ValueKey('chat-message-gestures:${ai.id}'),
+                                  behavior: HitTestBehavior.translucent,
+                                  onLongPressStart: (details) {
+                                    unawaited(
+                                      showChatMessageActionMenu(
+                                        context,
+                                        globalPosition: details.globalPosition,
+                                        message: ai,
+                                        deliveryFailed: deliveryFailed,
+                                        showsVersion: showsVersion,
+                                        rewindEnabled:
+                                            AiMessageInteractionScope.maybeRewindEnabled(
+                                              context,
+                                            ) ??
+                                            !widget.turnInFlight,
+                                        handlers: handlers,
+                                      ),
+                                    );
+                                  },
+                                  onTap: canEdit
+                                      ? () => unawaited(_openMobileEdit(context, ai))
+                                      : null,
+                                  child: result,
+                                ),
+                              );
+                              return result;
+                            },
+                          ),
+                          if (widget.worktreeLaunch != null)
+                            widget.worktreeLaunch!,
+                        ],
                       ),
                     ),
                   ),

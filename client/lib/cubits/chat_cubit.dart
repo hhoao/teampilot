@@ -17,6 +17,7 @@ import '../models/session_list_entry.dart';
 import '../models/workspace.dart';
 import '../models/workspace_folder.dart';
 import '../models/workspace_launch_context.dart';
+import '../models/worktree_launch_status.dart';
 import '../models/app_session.dart';
 import '../models/member_presence.dart';
 import '../models/member_instance.dart';
@@ -901,6 +902,39 @@ class ChatCubit extends Cubit<ChatState>
     if (id.isEmpty || !state.pendingLandingPrompts.containsKey(id)) return;
     final next = {...state.pendingLandingPrompts}..remove(id);
     emit(state.copyWith(pendingLandingPrompts: next));
+  }
+
+  /// Marks [sessionId]'s auto worktree launch as in progress with an empty log.
+  void beginWorktreeLaunch(String sessionId) {
+    _emitWorktreeLaunch(
+      sessionId,
+      const WorktreeLaunchStatus(phase: WorktreeLaunchPhase.creating),
+    );
+  }
+
+  /// Marks [sessionId]'s auto worktree launch as created and stores [log].
+  void completeWorktreeLaunch(String sessionId, {required String log}) {
+    _emitWorktreeLaunch(
+      sessionId,
+      WorktreeLaunchStatus(phase: WorktreeLaunchPhase.created, log: log),
+    );
+  }
+
+  /// Marks [sessionId]'s auto worktree launch as failed and stores [log].
+  void failWorktreeLaunch(String sessionId, {required String log}) {
+    _emitWorktreeLaunch(
+      sessionId,
+      WorktreeLaunchStatus(phase: WorktreeLaunchPhase.failed, log: log),
+    );
+  }
+
+  void _emitWorktreeLaunch(String sessionId, WorktreeLaunchStatus status) {
+    if (isClosed) return;
+    final id = sessionId.trim();
+    if (id.isEmpty) return;
+    emit(
+      state.copyWith(worktreeLaunches: {...state.worktreeLaunches, id: status}),
+    );
   }
 
   /// Seeds an optimistic user bubble on the pod's HistoryStore (or the global
@@ -2748,6 +2782,18 @@ class ChatCubit extends Cubit<ChatState>
   Future<SessionOpenStatus> requestCreateAndOpenSession(
     SessionCreateRequest request,
   ) => _launchService.requestCreateAndOpenSession(request);
+
+  /// Starts the CLI for a create that staged the tab with `scheduleConnect`
+  /// false. No-ops when that create did not defer a connect.
+  Future<void> enqueueDeferredCreateConnect(String sessionId) async {
+    await _launchService.enqueueDeferredCreateConnect(sessionId);
+  }
+
+  /// Drops a deferred create connect so a failed worktree gate never starts
+  /// the CLI.
+  void discardDeferredCreateConnect(String sessionId) {
+    _launchService.discardDeferredCreateConnect(sessionId);
+  }
 
   /// Creates (or reuses) the workspace for [primaryPath], seeds a first session,
   /// reloads workspace data, and returns the workspace id so callers can navigate
