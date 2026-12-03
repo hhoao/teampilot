@@ -932,6 +932,14 @@ class ChatCubit extends Cubit<ChatState>
       _sendPipeline.run(tx, store, ports).then((_) {
         final row = store.state.byId(tx.id);
         if (row == null) _sendPorts.remove(tx.id);
+        if (row != null && row.phase == SendPhase.failed) {
+          appLogger.w(
+            '[send] pipeline failed id=${tx.id} session=${tx.intent.sessionId} '
+            'origin=${tx.intent.origin.name} '
+            'code=${row.failure?.code.name ?? 'unknown'} '
+            'raw=${row.failure?.raw ?? ''}',
+          );
+        }
         if (!launching || row == null || row.phase != SendPhase.failed) return;
         pod.update((p) {
           p.setPhase(SessionPhase.error);
