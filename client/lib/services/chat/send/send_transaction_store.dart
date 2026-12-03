@@ -106,6 +106,26 @@ class SendTransactionStore {
     _set(SendState(transactions: List.unmodifiable(rows)));
   }
 
+  /// Seeds a fresh store with the journal's resolved facts.
+  ///
+  /// Called when a pod is created (a reopened session): a landed send that
+  /// created a worktree is a durable system message the transcript must show
+  /// before — and independent of — the recovery pass. In-flight rows are left
+  /// to [restoreWithRecovery], which can inspect the transcript.
+  Future<void> hydrateResolvedRows() async {
+    if (_state.transactions.isNotEmpty) return;
+    final rows = await _journal.load(workspaceId, sessionId);
+    final keep = <SendTransaction>[
+      for (final tx in rows)
+        if (tx.phase == SendPhase.landed &&
+            tx.worktree.phase == SendWorktreePhase.created)
+          tx,
+    ];
+    // A send started while the load was in flight owns the store.
+    if (keep.isEmpty || _state.transactions.isNotEmpty) return;
+    _set(SendState(transactions: List.unmodifiable(keep)));
+  }
+
   /// Loads the journal and reconciles rows whose pipeline died with the app.
   ///
   /// Any row still in flight (submitted / launching / delivering) is turned

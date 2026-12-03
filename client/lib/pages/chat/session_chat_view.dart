@@ -13,6 +13,7 @@ import 'package:tp_markdown/tp_markdown.dart';
 import '../../cubits/ai_history_cubit.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
+import '../../cubits/session/session_pod.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/layout_cubit.dart';
@@ -189,6 +190,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   var _sendRecoveryDone = false;
   var _sendRecoveryInFlight = false;
   Listenable? _podRegistry;
+  SessionPod? _boundPod;
 
 
   /// Streams [AcpChatRuntimeCubit] state into the history seat (ACP sessions).
@@ -527,23 +529,35 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
-  /// Rebinding is idempotent; only an absent pod triggers it.
+  /// Rebinds when this session's pod instance changed (closed and reopened).
+  ///
+  /// A teardown removes the tab before disposing the pod, so a closed session
+  /// is never resurrected here; an open one is rebound and its journal read.
   void _onPodRegistryChanged() {
     if (!mounted) return;
-    _ensureSeatPod();
+    final chat = context.read<ChatCubit>();
+    final pod = chat.podRuntime(widget.session.sessionId);
+    if (identical(pod, _boundPod)) return;
+    final open =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    if (pod == null && !open) {
+      _boundPod = null;
+      return;
+    }
+    appLogger.d(
+      '[send] rebind seat session=${widget.session.sessionId} '
+      'pod=${pod != null} open=$open',
+    );
+    _sendRecoveryDone = false;
+    _bindSeat();
+    unawaited(_recoverSendsOnce(chat));
   }
 
   /// Re-seeds the pod (and its journal-backed send state) after a teardown.
   void _ensureSeatPod() {
     final chat = context.read<ChatCubit>();
     if (chat.podRuntime(widget.session.sessionId) != null) return;
-    appLogger.d(
-      '[send] rebind seat session=${widget.session.sessionId} '
-      'routeActive=${widget.routeActive}',
-    );
-    _sendRecoveryDone = false;
-    _bindSeat();
-    unawaited(_recoverSendsOnce(chat));
+    _onPodRegistryChanged();
   }
 
   void _bindSeat() {
@@ -557,6 +571,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       widget.session.sessionId,
       workspaceId: widget.session.workspaceId,
     );
+    _boundPod = pod;
     appLogger.d(
       '[send] bind seat session=${widget.session.sessionId} '
       'history=${pod.history != null} sends=${pod.state.sends.transactions.length}',

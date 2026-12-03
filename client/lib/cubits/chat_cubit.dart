@@ -863,6 +863,11 @@ class ChatCubit extends Cubit<ChatState>
       ),
     );
     _pods[sid] = pod;
+    // A reopened session has no in-memory send state; hydrate the rows the
+    // transcript must show (a created worktree) straight from the journal
+    // instead of waiting for the surface's recovery pass.
+    final store = pod.sendStore;
+    if (store != null) unawaited(store.hydrateResolvedRows());
     _podRegistry.bump();
     return pod;
   }

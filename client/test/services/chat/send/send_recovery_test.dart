@@ -58,6 +58,44 @@ void main() {
     );
   });
 
+  test('a fresh store hydrates landed worktree rows from the journal', () async {
+    final working = store.begin(_intent());
+    store.transition(
+      working.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.creating),
+    );
+    store.transition(
+      working.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.created),
+    );
+    store.transition(working.id, SendPhase.delivering);
+    store.transition(working.id, SendPhase.accepted);
+    store.transition(working.id, SendPhase.landed);
+    await store.persist();
+
+    final hydrated = restoredStore();
+    await hydrated.hydrateResolvedRows();
+
+    expect(hydrated.state.transactions.single.phase, SendPhase.landed);
+    expect(
+      hydrated.state.transactions.single.worktree.phase,
+      SendWorktreePhase.created,
+    );
+  });
+
+  test('hydrating a fresh store leaves in-flight rows for recovery', () async {
+    final working = store.begin(_intent());
+    store.transition(working.id, SendPhase.launching);
+    await store.persist();
+
+    final hydrated = restoredStore();
+    await hydrated.hydrateResolvedRows();
+
+    expect(hydrated.state.transactions, isEmpty);
+  });
+
   test('an accepted worktree send keeps a landed system record', () async {
     final working = store.begin(_intent());
     store.transition(
