@@ -236,10 +236,21 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
         .providersFor(cli)
         .where((row) => row.id == rowId)
         .firstOrNull;
-    if (existing != null) return;
     final template = _binding.rowTemplateFor(cli, provider.id, provider.name);
+    if (existing != null) {
+      // The row name mirrors the entry name; keep it in sync when the entry is
+      // renamed. Credentials live on the row and are preserved by copyWith.
+      if (template != null && existing.name != template.name) {
+        await appCubit.upsertProvider(existing.copyWith(name: template.name));
+      }
+      return;
+    }
     if (template == null) return;
-    await appCubit.upsertProvider(template);
+    final created = await appCubit.upsertProvider(template);
+    if (!created) return;
+    // The credential may already exist from a login performed before the
+    // entry was saved; probe so the new row starts with the real status.
+    await appCubit.refreshProviderCredentialStatus(cli, rowId);
   }
 
   Future<void> update(ManagedProvider provider) => upsert(provider);

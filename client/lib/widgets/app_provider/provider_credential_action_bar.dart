@@ -24,13 +24,27 @@ class ProviderCredentialActionBar extends StatefulWidget {
   const ProviderCredentialActionBar({
     required this.provider,
     this.ensureSaved,
+    this.persistProvider = true,
+    this.onActionCompleted,
     super.key,
   });
 
   final AppProviderConfig provider;
 
-  /// Persists the provider row before credential IO (required on add form).
+  /// Resolves the provider row before credential IO (required on add form).
   final Future<AppProviderConfig?> Function()? ensureSaved;
+
+  /// When false, credential IO runs against [provider] without persisting it.
+  /// Managed-provider dedicated rows are created by the entry save path, so a
+  /// login on an unsaved entry must not add a provider config as a side effect.
+  final bool persistProvider;
+
+  /// Reports the outcome of a credential action to the host widget.
+  final void Function(
+    CredentialActionResult result,
+    ProviderCredentialActionKind kind,
+  )?
+  onActionCompleted;
 
   @override
   State<ProviderCredentialActionBar> createState() =>
@@ -239,9 +253,10 @@ class _ProviderCredentialActionBarState
         kind: kind,
         replace: _replaceExistingCredentials(kind),
         homeDirectory: homeStorageOf(context).home,
+        persistProvider: widget.persistProvider,
       );
       if (!mounted) return;
-      _showResult(actionResult);
+      _showResult(actionResult, kind);
     } finally {
       if (mounted) setState(() => _running = false);
     }
@@ -309,9 +324,10 @@ class _ProviderCredentialActionBarState
       kind: ProviderCredentialActionKind.importFile,
       pickedPath: path,
       replace: true,
+      persistProvider: widget.persistProvider,
     );
     if (!mounted) return;
-    _showResult(actionResult);
+    _showResult(actionResult, ProviderCredentialActionKind.importFile);
   }
 
   Future<void> _importDirectory(AppProviderConfig provider) async {
@@ -337,9 +353,10 @@ class _ProviderCredentialActionBarState
         kind: ProviderCredentialActionKind.importDirectory,
         pickedPath: path,
         replace: true,
+        persistProvider: widget.persistProvider,
       );
       if (!mounted) return;
-      _showResult(actionResult);
+      _showResult(actionResult, ProviderCredentialActionKind.importDirectory);
       return;
     }
 
@@ -360,9 +377,10 @@ class _ProviderCredentialActionBarState
       kind: ProviderCredentialActionKind.importDirectory,
       pickedPath: path,
       replace: true,
+      persistProvider: widget.persistProvider,
     );
     if (!mounted) return;
-    _showResult(actionResult);
+    _showResult(actionResult, ProviderCredentialActionKind.importDirectory);
   }
 
   Future<void> _confirmRevoke(AppProviderConfig provider) async {
@@ -413,12 +431,16 @@ class _ProviderCredentialActionBarState
     final actionResult = await cubit.runProviderCredentialAction(
       provider: provider,
       kind: ProviderCredentialActionKind.revoke,
+      persistProvider: widget.persistProvider,
     );
     if (!mounted) return;
-    _showResult(actionResult);
+    _showResult(actionResult, ProviderCredentialActionKind.revoke);
   }
 
-  void _showResult(CredentialActionResult result) {
+  void _showResult(
+    CredentialActionResult result,
+    ProviderCredentialActionKind kind,
+  ) {
     final l10n = context.l10n;
     final capability = _capability(context);
     final registry = AgentCatalogScope.of(context);
@@ -444,6 +466,7 @@ class _ProviderCredentialActionBarState
             ),
       variant: result.ok ? TpToastVariant.success : TpToastVariant.error,
     );
+    widget.onActionCompleted?.call(result, kind);
   }
 }
 
