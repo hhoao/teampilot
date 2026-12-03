@@ -16,20 +16,14 @@ void main() {
           id: 'claude-official',
           cli: AgentId('claude'),
           name: 'Official',
-          defaultModel: 'sonnet',
         ),
-        AppProviderConfig(
-          id: 'custom',
-          cli: AgentId('claude'),
-          name: 'Custom',
-          defaultModel: 'opus',
-        ),
+        AppProviderConfig(id: 'custom', cli: AgentId('claude'), name: 'Custom'),
       ],
     },
     selectedProviderIdByCli: {AgentId('claude'): 'custom'},
   );
 
-  test('fills provider and model from global default when unset', () {
+  test('fills provider from global default and leaves model unset', () {
     final resolved = resolveAiFeatureSetting(
       stored: null,
       appProviders: providers,
@@ -38,7 +32,7 @@ void main() {
 
     expect(resolved.cli, const AgentId('claude'));
     expect(resolved.providerId, 'custom');
-    expect(resolved.model, 'opus');
+    expect(resolved.model, isEmpty);
   });
 
   test('keeps stored provider and model when valid', () {

@@ -138,9 +138,7 @@ class HeadlessAiService {
     }
 
     final provider = await _resolveProvider(cli, setting.providerId);
-    final model = setting.model.trim().isNotEmpty
-        ? setting.model.trim()
-        : (provider?.defaultModel.trim() ?? '');
+    final model = setting.model.trim();
     final effort = await _resolveEffort(cli, model, provider, setting.effort);
     final contextWindow = resolveModelContextWindow(
       provider,
@@ -265,9 +263,7 @@ class HeadlessAiService {
     }
 
     final provider = await _resolveProvider(cli, setting.providerId);
-    final model = setting.model.trim().isNotEmpty
-        ? setting.model.trim()
-        : (provider?.defaultModel.trim() ?? '');
+    final model = setting.model.trim();
     final effort = await _resolveEffort(cli, model, provider, setting.effort);
     final contextWindow = resolveModelContextWindow(
       provider,

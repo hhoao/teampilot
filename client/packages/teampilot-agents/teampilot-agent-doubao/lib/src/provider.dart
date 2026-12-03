@@ -107,20 +107,6 @@ final class DoubaoProviderCapability extends CatalogModelCapability
   }) => modelCatalog.displayNameFor(providerId: providerId, modelId: modelId);
 
   @override
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    final fromCli = modelCatalog.defaultModelFor(providerId).trim();
-    if (fromCli.isNotEmpty) return fromCli;
-    return resolveDefaultProviderModel(
-      this,
-      provider: provider,
-      providerId: providerId,
-    );
-  }
-
-  @override
   Future<void> refreshModelCatalog({
     required String providerId,
     AppProviderConfig? provider,

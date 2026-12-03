@@ -73,31 +73,24 @@ void main() {
     expect(_ns(_provider(), ''), 'opencode-go');
   });
 
-  test(
-    'falls back to the static catalog when no subscription list is given',
-    () {
-      // Regression guard: `deepseek-v4.1-flash-free` must not be treated as a Go
-      // model by the offline fallback either.
-      expect(
-        OpencodeModelNamespace.forModel(
-          provider: _provider(),
-          modelId: 'deepseek-v4.1-flash-free',
-        ),
-        'opencode',
-      );
-      expect(
-        OpencodeModelNamespace.forModel(
-          provider: _provider(),
-          modelId: 'deepseek-v4.1-flash',
-        ),
-        'opencode-go',
-      );
-      expect(
-        OpencodeModelCatalog.knownModelsForProvider('opencode-go'),
-        isNot(contains('deepseek-v4.1-flash-free')),
-      );
-    },
-  );
+  test('without a subscription list every model resolves to Zen', () {
+    // There is no offline catalog: only a live models.dev list can prove a
+    // model is served by the paid layer.
+    expect(
+      OpencodeModelNamespace.forModel(
+        provider: _provider(),
+        modelId: 'deepseek-v4.1-flash-free',
+      ),
+      'opencode',
+    );
+    expect(
+      OpencodeModelNamespace.forModel(
+        provider: _provider(),
+        modelId: 'deepseek-v4.1-flash',
+      ),
+      'opencode',
+    );
+  });
 
   test('catalogKey prefers the subscription when one is bound', () {
     expect(OpencodeModelNamespace.catalogKey(_provider()), 'opencode-go');

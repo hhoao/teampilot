@@ -21,7 +21,6 @@ abstract final class CodebuddyProviderPresets {
         category: AppProviderCategory.official,
         isOfficial: true,
         apiKeyField: 'api_key',
-        defaultModel: 'hy3',
         icon: 'codebuddy',
         notes:
             'Isolated login: Sign in opens a CodeBuddy login terminal that '
@@ -38,7 +37,6 @@ abstract final class CodebuddyProviderPresets {
         category: AppProviderCategory.custom,
         apiKeyField: 'api_key',
         baseUrl: 'https://api.openai.com/v1',
-        defaultModel: 'gpt-5',
       ),
     ),
   ];

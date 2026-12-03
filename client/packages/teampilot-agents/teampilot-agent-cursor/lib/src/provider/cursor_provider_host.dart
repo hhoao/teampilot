@@ -65,21 +65,6 @@ final class CursorProviderHost extends CursorProviderCapability
   }
 
   @override
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    final fromAgent =
-        _modelsService?.defaultModelIdFor(providerId: providerId).trim() ?? '';
-    if (fromAgent.isNotEmpty) return fromAgent;
-    return resolveDefaultProviderModel(
-      this,
-      provider: provider,
-      providerId: providerId,
-    );
-  }
-
-  @override
   Future<CredentialProbe> probe(AppProviderConfig provider) async {
     final service = _credentials;
     if (service == null) {

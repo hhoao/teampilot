@@ -7,7 +7,6 @@ void main() {
     id: 'p',
     cli: const AgentId('qoder'),
     name: 'P',
-    defaultModel: 'glm-5.3',
     config: {
       'contextWindow': 300000,
       'models': {

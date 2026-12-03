@@ -321,9 +321,7 @@ final class AntigravityProviderHost
     }
     // No model chosen anywhere → leave settings.model untouched so the CLI's
     // own default applies.
-    return AntigravityModelCatalog.collapse(
-      provider?.defaultModel.trim() ?? '',
-    );
+    return AntigravityModelCatalog.collapse('');
   }
 }
 

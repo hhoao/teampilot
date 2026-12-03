@@ -11,7 +11,6 @@ void main() {
       id: 'tiered',
       cli: AgentId('claude'),
       name: 'Tiered',
-      defaultModel: 'main',
       config: {
         'models': {
           'main': {'name': 'Main', 'model': 'main', 'enabled': true},
@@ -47,7 +46,6 @@ void main() {
       id: 'deepseek',
       cli: AgentId('claude'),
       name: 'DeepSeek',
-      defaultModel: 'deepseek-v4-pro',
       config: {
         'models': {
           'alt-model': {'name': 'Alt Name', 'model': 'deepseek-chat'},
@@ -61,13 +59,7 @@ void main() {
         provider: provider,
         currentModel: 'imported-model',
       ),
-      [
-        'Alt Name',
-        'built-in-model',
-        'deepseek-chat',
-        'deepseek-v4-pro',
-        'imported-model',
-      ],
+      ['Alt Name', 'built-in-model', 'deepseek-chat', 'imported-model'],
     );
   });
 
@@ -94,14 +86,6 @@ void main() {
         currentModel: '',
       );
       expect(models, contains('sonnet'));
-      expect(models, contains('claude-sonnet-4-6'));
-      expect(
-        capability.defaultModel(
-          provider: official,
-          providerId: 'claude-official',
-        ),
-        'sonnet',
-      );
     },
   );
 
@@ -113,7 +97,6 @@ void main() {
           id: 'custom',
           cli: AgentId('claude'),
           name: 'Custom',
-          defaultModel: 'preset-model',
         ),
       ),
       ProviderModelPickerMode.catalogWithCustomEntry,
@@ -126,7 +109,6 @@ void main() {
       id: 'opencode',
       cli: AgentId('opencode'),
       name: 'OpenCode',
-      defaultModel: 'claude-sonnet-4-5',
     );
 
     expect(
@@ -138,18 +120,7 @@ void main() {
       providerId: 'opencode',
       currentModel: '',
     );
-    expect(models, contains('big-pickle'));
-    expect(models, contains('claude-sonnet-4-5'));
-  });
-
-  test('opencode catalog resolves from providerId without provider row', () {
-    final capability = OpencodeProviderCapability();
-    final models = capability.modelCandidates(
-      provider: null,
-      providerId: 'opencode',
-      currentModel: '',
-    );
-    expect(models, contains('big-pickle'));
+    expect(models, isEmpty);
   });
 
   test('built-in registry registers ProviderModelCapability for every cli', () {

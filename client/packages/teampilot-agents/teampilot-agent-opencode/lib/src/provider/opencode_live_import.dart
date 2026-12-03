@@ -86,7 +86,7 @@ abstract final class OpencodeLiveImport {
     final preset = OpencodeProviderPresets.byId(id);
     final providerConfig = _providerConfigSection(opencodeConfig, id);
     final baseUrl = _readBaseUrl(providerConfig);
-    final defaultModel = _defaultModelForProvider(id, opencodeConfig);
+    final importedModel = _defaultModelForProvider(id, opencodeConfig);
     final presetConfig = preset?.template.config ?? const {};
     var config = _buildConfig(providerConfig, presetConfig);
     final catalogFields =
@@ -116,10 +116,7 @@ abstract final class OpencodeLiveImport {
       return preset.template.copyWith(
         apiKey: catalogFields?.apiKey ?? '',
         baseUrl: resolvedBaseUrl,
-        defaultModel: defaultModel.isNotEmpty
-            ? defaultModel
-            : preset.template.defaultModel,
-        config: config,
+        config: _withImportedModel(config, importedModel),
         createdAt: now,
         updatedAt: now,
       );
@@ -135,9 +132,8 @@ abstract final class OpencodeLiveImport {
           ? AppProviderCategory.official
           : AppProviderCategory.custom,
       baseUrl: baseUrl,
-      defaultModel: defaultModel,
+      config: _withImportedModel(config, importedModel),
       apiKey: catalogFields?.apiKey ?? '',
-      config: config,
       createdAt: now,
       updatedAt: now,
     );
@@ -167,6 +163,22 @@ abstract final class OpencodeLiveImport {
     if (settings is! Map) return '';
     final map = settings.cast<String, Object?>();
     return (map['baseURL'] ?? map['baseUrl'] ?? '').toString().trim();
+  }
+
+  static Map<String, Object?> _withImportedModel(
+    Map<String, Object?> config,
+    String model,
+  ) {
+    if (model.isEmpty) return config;
+    final models = <String, Object?>{
+      ...((config['models'] as Map?)?.cast<String, Object?>() ??
+          const <String, Object?>{}),
+    };
+    models.putIfAbsent(
+      model,
+      () => <String, Object?>{'name': model, 'model': model, 'enabled': true},
+    );
+    return {...config, 'models': models};
   }
 
   static String _defaultModelForProvider(

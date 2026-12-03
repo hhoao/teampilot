@@ -14,10 +14,7 @@ import 'grok_model_catalog.dart';
 /// login terminal and session-home materialization.
 base class GrokProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements
-        ProviderCapability,
-        InteractiveCliLoginCapability,
-        ModelDisplayNameCapability {
+    implements ProviderCapability, InteractiveCliLoginCapability {
   const GrokProviderCapability();
 
   static const defaultProviderId = GrokConstants.defaultProviderId;
@@ -73,12 +70,6 @@ base class GrokProviderCapability extends CatalogModelCapability
     String? executable,
     bool forceRefresh = false,
   }) async {}
-
-  @override
-  String? modelDisplayName({
-    required String providerId,
-    required String modelId,
-  }) => GrokModelCatalog.displayNames[modelId.trim()];
 
   // ---- ProviderCredentialCapability (xAI account via grok login) ----
   @override

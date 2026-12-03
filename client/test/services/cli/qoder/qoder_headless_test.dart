@@ -64,7 +64,6 @@ void main() {
           cli: AgentId('qoder'),
           name: 'Work',
           isOfficial: true,
-          defaultModel: 'glm-5.3',
         );
         await fs.ensureDir(_configDir);
         await fs.atomicWrite(
@@ -103,7 +102,6 @@ void main() {
               'id': 'work',
               'cli': 'qoder',
               'name': 'Work',
-              'defaultModel': 'glm-5.3',
             },
           },
         }),
@@ -112,7 +110,7 @@ void main() {
       final result = await cap.provision(provisionCtx());
 
       expect(result.status, HeadlessProvisionStatus.ready);
-      expect((await readSettings())['model'], 'glm-5.3');
+      expect((await readSettings()).containsKey('model'), isFalse);
       expect(await fs.readString('$_configDir/.auth/user'), 'USER');
     });
 

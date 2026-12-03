@@ -107,8 +107,6 @@ class AppProviderDetailPanel extends StatelessWidget {
             _InfoRow(label: l10n.notes, value: provider.notes),
           if (requiresKey && provider.baseUrl.isNotEmpty)
             _InfoRow(label: l10n.baseUrl, value: provider.baseUrl),
-          if (provider.defaultModel.isNotEmpty)
-            _InfoRow(label: l10n.defaultModel, value: provider.defaultModel),
           if (_bindingCapability(provider, registry)?.appliesTo(provider) ==
               true)
             BlocBuilder<AppProviderCubit, AppProviderState>(

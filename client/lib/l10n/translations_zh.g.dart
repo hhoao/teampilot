@@ -124,7 +124,6 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get credentialPushOptInSubtitle => '供远程成员认证使用。';
 	@override String get credentialPushOptInTitle => '把凭证推送到此机器';
 	@override String get dangerZone => '危险操作';
-	@override String get defaultModel => '默认模型';
 	@override String get defaultNewChatSessionTitle => '新对话';
 	@override String get discoveryAutoRefreshSubtitle => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。';
 	@override String get discoveryAutoRefreshTitle => '自动刷新发现内容';
@@ -4131,7 +4130,6 @@ extension on AppLocalizationsZh {
 			'credentialPushOptInSubtitle' => '供远程成员认证使用。',
 			'credentialPushOptInTitle' => '把凭证推送到此机器',
 			'dangerZone' => '危险操作',
-			'defaultModel' => '默认模型',
 			'defaultNewChatSessionTitle' => '新对话',
 			'discoveryAutoRefreshSubtitle' => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。',
 			'discoveryAutoRefreshTitle' => '自动刷新发现内容',
@@ -4558,9 +4556,9 @@ extension on AppLocalizationsZh {
 			'automations.message' => '消息',
 			'automations.name' => '名称',
 			'automations.kNew' => '新建自动化',
+			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
 			_ => null,
 		} ?? switch (path) {
-			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
 			'automations.nextRunNone' => '暂无计划运行',
 			'automations.presetCliMismatch' => '所选预设与绑定会话的 CLI 不一致。',
 			'automations.presetEmptyForCli' => '该 CLI 暂无可用预设。',
@@ -5072,9 +5070,9 @@ extension on AppLocalizationsZh {
 			'fileTree.importConflictBody' => ({required String name}) => '目标位置已存在「${name}」。',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '之后还有 ${count} 个冲突。', ), 
 			'fileTree.importConflictRemainingZero' => '没有更多冲突。',
+			'fileTree.importConflictTitle' => '项目已存在',
 			_ => null,
 		} ?? switch (path) {
-			'fileTree.importConflictTitle' => '项目已存在',
 			'fileTree.importConflictTypeMismatch' => '文件和文件夹不能互相替换。',
 			'fileTree.importDropCopy' => '复制',
 			'fileTree.importDropMove' => '移动',
@@ -5586,9 +5584,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.disable' => '禁用',
 			'managedProviders.disabled' => '已禁用',
 			'managedProviders.display' => '显示配置',
+			'managedProviders.displaySectionSubtitle' => '余额与额度的显示格式。',
 			_ => null,
 		} ?? switch (path) {
-			'managedProviders.displaySectionSubtitle' => '余额与额度的显示格式。',
 			'managedProviders.displaySectionTitle' => '余额与额度显示',
 			'managedProviders.dynamicCurrencyHelper' => '货币从响应映射读取。',
 			'managedProviders.edit' => '编辑',
@@ -6100,9 +6098,9 @@ extension on AppLocalizationsZh {
 			'rtk.settingsEnableTitle' => '启用 RTK',
 			'rtk.settingsInstallLink' => '安装说明',
 			'rtk.settingsStatusTitle' => '本机状态',
+			'rtk.settingsTitle' => 'RTK 省 token',
 			_ => null,
 		} ?? switch (path) {
-			'rtk.settingsTitle' => 'RTK 省 token',
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} 已就绪',
 			'rtk.statusInstalledGeneric' => 'rtk 已就绪',
 			'rtk.statusJqMissing' => 'PATH 中未找到 jq',
@@ -6614,9 +6612,9 @@ extension on AppLocalizationsZh {
 			'sshProfile.formAuthChangeBody' => '保存后会清除该目标另一种认证方式已保存的凭据。',
 			'sshProfile.formAuthChangeConfirm' => '切换并保存',
 			'sshProfile.formAuthChangeTitle' => '切换认证方式？',
+			'sshProfile.formAuthPrivateKey' => '私钥',
 			_ => null,
 		} ?? switch (path) {
-			'sshProfile.formAuthPrivateKey' => '私钥',
 			'sshProfile.formAuthType' => '认证方式',
 			'sshProfile.formCredentialRequired' => '请提供私钥或密码。',
 			'sshProfile.formCredentialSaveFailed' => '目标已保存，但无法写入凭据。请解锁系统钥匙环后编辑该目标并重新填写。',
@@ -7128,9 +7126,9 @@ extension on AppLocalizationsZh {
 			'workspace.sidebarProjectTreeView' => '项目树',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
 			'workspace.skillsManage' => '管理 Skills',
+			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
 			_ => null,
 		} ?? switch (path) {
-			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
 			'workspace.targetTitle' => '工作区所在机器',
 			'workspace.terminal' => '终端',
 			'workspace.terminalClose' => '关闭终端面板',

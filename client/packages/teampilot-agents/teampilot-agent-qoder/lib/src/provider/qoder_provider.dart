@@ -7,7 +7,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../provider_presets.dart';
 import '../qoder_flavor.dart';
 import 'qoder_auth_store.dart';
-import 'qoder_model_catalog.dart';
 import 'qoder_models_service.dart';
 
 abstract final class QoderFormExtraKeys {
@@ -25,11 +24,10 @@ final class _QoderCatalogSource implements ModelCatalogSource {
   List<String> modelsFor({
     required AppProviderConfig? provider,
     required String providerId,
-  }) => QoderModelCatalog.modelsFor(
-    provider: provider,
-    providerId: providerId,
-    service: service,
-  );
+  }) {
+    final live = service?.modelIdsFor(providerId: providerId) ?? const [];
+    return live;
+  }
 }
 
 /// Qoder provider stack: `settings.json` in the isolated config dir.
@@ -173,7 +171,7 @@ final class QoderProviderCapability extends CatalogModelCapability
       modelId: modelId,
     );
     if (live != null && live.trim().isNotEmpty) return live;
-    return QoderModelCatalog.fallbackNames[modelId.trim()];
+    return null;
   }
 
   @override
@@ -186,9 +184,7 @@ final class QoderProviderCapability extends CatalogModelCapability
       modelId: modelId,
     );
     if (live != null && live.trim().isNotEmpty) return live;
-    return splitModelCreditText(
-      QoderModelCatalog.fallbackDescriptions[modelId.trim()],
-    ).description;
+    return null;
   }
 
   @override
@@ -201,14 +197,12 @@ final class QoderProviderCapability extends CatalogModelCapability
       modelId: modelId,
     );
     if (live != null && live.trim().isNotEmpty) return live;
-    return splitModelCreditText(
-      QoderModelCatalog.fallbackDescriptions[modelId.trim()],
-    ).creditMultiplier;
+    return null;
   }
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
-      ProviderModelPickerMode.catalogDropdown;
+      ProviderModelPickerMode.catalogWithCustomEntry;
 
   @override
   Listenable get catalogUpdates =>

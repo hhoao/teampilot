@@ -10,7 +10,8 @@ import '../provider/codebuddy_region.dart';
 import 'defaults.dart';
 
 /// Session-home assembly for codebuddy.
-final class CodebuddySessionHomeMaterializer implements SessionHomeMaterializer {
+final class CodebuddySessionHomeMaterializer
+    implements SessionHomeMaterializer {
   const CodebuddySessionHomeMaterializer({
     this.storage,
     this.catalog,
@@ -123,7 +124,7 @@ final class CodebuddySessionHomeMaterializer implements SessionHomeMaterializer 
   String _resolveModel(SessionHomeContext ctx, AppProviderConfig provider) {
     final fromMember = ctx.member?.model.trim() ?? '';
     if (fromMember.isNotEmpty) return fromMember;
-    return provider.defaultModel.trim();
+    return '';
   }
 
   bool _isApplicable(String model) {

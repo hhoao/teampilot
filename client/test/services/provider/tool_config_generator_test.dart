@@ -36,15 +36,23 @@ void main() {
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com',
-      defaultModel: 'deepseek-chat',
-      config: {'provider_type': 'openai'},
+      config: {
+        'provider_type': 'openai',
+        'models': {
+          'deepseek-chat': {
+            'name': 'DeepSeek Chat',
+            'model': 'deepseek-chat',
+            'enabled': true,
+          },
+        },
+      },
     );
 
     final llm = generator.buildFlashskyaiLlmConfig(provider);
     expect(llm.providers['deepseek']?.baseUrl, 'https://api.deepseek.com');
     expect(llm.providers['deepseek']?.apiKey, 'sk-test');
     expect(llm.providers['deepseek']?.providerType, 'openai');
-    expect(llm.models['deepseek-default']?.model, 'deepseek-chat');
+    expect(llm.models['deepseek-chat']?.model, 'deepseek-chat');
   });
 
   test('builds codex auth and config.toml for codex provider', () {
@@ -54,7 +62,6 @@ void main() {
       name: 'My Provider',
       apiKey: 'codex-key',
       baseUrl: 'https://api.example.com/v1',
-      defaultModel: 'gpt-5.4',
       category: AppProviderCategory.thirdParty,
     );
 
@@ -102,7 +109,6 @@ requires_openai_auth = true
       id: 'ds',
       cli: AgentId('claude'),
       name: 'DeepSeek',
-      defaultModel: 'deepseek-v4-pro[1m]',
       config: {
         'env': {
           'ANTHROPIC_BASE_URL': 'https://api.deepseek.com',
@@ -115,10 +121,9 @@ requires_openai_auth = true
     final env = settings['env'] as Map;
     expect(env['ANTHROPIC_BASE_URL'], 'https://api.deepseek.com');
     expect(env['ANTHROPIC_API_KEY'], 'sk-claude');
-    expect(env['ANTHROPIC_MODEL'], 'deepseek-v4-pro[1m]');
-    expect(env['ANTHROPIC_DEFAULT_HAIKU_MODEL'], 'deepseek-v4-pro[1m]');
-    expect(env['ANTHROPIC_DEFAULT_SONNET_MODEL'], 'deepseek-v4-pro[1m]');
-    expect(env['ANTHROPIC_DEFAULT_OPUS_MODEL'], 'deepseek-v4-pro[1m]');
+    expect(env.containsKey('ANTHROPIC_MODEL'), isFalse);
+    expect(env.containsKey('ANTHROPIC_DEFAULT_SONNET_MODEL'), isFalse);
+    expect(env.containsKey('ANTHROPIC_DEFAULT_OPUS_MODEL'), isFalse);
     expect(env['CCGUI_CLI_LOGIN_AUTHORIZED'], '1');
     expect(env['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'], '1');
   });
@@ -128,7 +133,6 @@ requires_openai_auth = true
       id: 'tiered',
       cli: AgentId('claude'),
       name: 'Tiered',
-      defaultModel: 'main-model',
       config: {
         'models': {
           'main-model': {
@@ -147,9 +151,9 @@ requires_openai_auth = true
     );
 
     final env = generator.buildClaudeSettings(provider)['env'] as Map;
-    expect(env['ANTHROPIC_MODEL'], 'main-model');
-    expect(env['ANTHROPIC_DEFAULT_SONNET_MODEL'], 'main-model');
-    expect(env['ANTHROPIC_DEFAULT_OPUS_MODEL'], 'main-model');
+    expect(env.containsKey('ANTHROPIC_MODEL'), isFalse);
+    expect(env.containsKey('ANTHROPIC_DEFAULT_SONNET_MODEL'), isFalse);
+    expect(env.containsKey('ANTHROPIC_DEFAULT_OPUS_MODEL'), isFalse);
     expect(env['ANTHROPIC_DEFAULT_HAIKU_MODEL'], 'cheap-model');
   });
 

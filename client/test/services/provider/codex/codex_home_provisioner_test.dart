@@ -46,7 +46,6 @@ void main() {
         name: 'DeepSeek',
         apiKey: 'sk-test',
         baseUrl: 'https://api.deepseek.com',
-        defaultModel: 'deepseek-v4-flash',
         config: {
           'configToml': '''
 model = "deepseek-v4-flash"

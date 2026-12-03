@@ -8,7 +8,6 @@ import '../provider_presets.dart';
 import 'opencode_credential_materializer.dart';
 import 'opencode_data_layout.dart';
 import 'opencode_effort_catalog.dart';
-import 'opencode_model_catalog.dart';
 import 'opencode_model_namespace.dart';
 
 abstract final class OpencodeFormExtraKeys {
@@ -23,9 +22,7 @@ final class _OpencodeStaticCatalogSource implements ModelCatalogSource {
   List<String> modelsFor({
     required AppProviderConfig? provider,
     required String providerId,
-  }) => OpencodeModelCatalog.knownModelsForProvider(
-    provider != null ? opencodeStagingProviderKey(provider) : providerId,
-  );
+  }) => const [];
 }
 
 /// OpenCode provider metadata: catalog/form/model/effort/credential
@@ -128,21 +125,7 @@ base class OpencodeProviderCapability extends CatalogModelCapability
     required AppProviderConfig provider,
     required String currentModel,
   }) {
-    final subscription = opencodeSubscriptionKey(provider);
-    if (subscription.isEmpty) return const [];
-    final go = OpencodeModelCatalog.knownModelsForProvider(subscription);
-    final zen = [
-      for (final model in OpencodeModelCatalog.knownModelsForProvider(
-        OpencodeModelNamespace.zen,
-      ))
-        if (!go.contains(model)) model,
-    ];
-    return [
-      if (go.isNotEmpty)
-        ProviderModelGroup(namespace: subscription, models: go),
-      if (zen.isNotEmpty)
-        ProviderModelGroup(namespace: OpencodeModelNamespace.zen, models: zen),
-    ];
+    return const [];
   }
 
   /// Static fallback; the host overrides with the live models.dev sources.

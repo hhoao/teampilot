@@ -50,19 +50,13 @@ AiFeatureSetting resolveAiFeatureSetting({
       ? storedProviderId
       : _defaultProviderId(appProviders, catalogCli ?? cli, providers);
 
-  final provider = providers.where((p) => p.id == providerId).firstOrNull;
-  final modelCap = registry.capability<ProviderCapability>(cli);
   final storedModel = stored?.model.trim() ?? '';
-  final model = storedModel.isNotEmpty
-      ? storedModel
-      : (modelCap?.defaultModel(provider: provider, providerId: providerId) ??
-            '');
 
   return AiFeatureSetting(
     activePresetId: stored?.activePresetId,
     cli: cli,
     providerId: providerId,
-    model: model,
+    model: storedModel,
     effort: stored?.effort ?? '',
   );
 }

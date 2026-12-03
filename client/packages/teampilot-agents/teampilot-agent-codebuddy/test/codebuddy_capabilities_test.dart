@@ -21,15 +21,33 @@ void main() {
       );
     });
 
-    test('model candidates include the CLI account catalog', () {
+    test('model candidates come only from the current value', () {
       final models = cap.modelCandidates(
         provider: null,
         providerId: 'codebuddy',
         currentModel: 'custom-model',
       );
-      expect(models, contains('hy3'));
-      expect(models, contains('custom-model'));
-      expect(models, contains('hy4free'));
+      expect(models, ['custom-model']);
+    });
+
+    test('official row does not fall back to a static catalog', () {
+      const official = AppProviderConfig(
+        id: 'codebuddy',
+        cli: AgentId('codebuddy'),
+        name: 'CodeBuddy',
+        category: AppProviderCategory.official,
+        isOfficial: true,
+      );
+
+      final models = cap.modelCandidates(
+        provider: official,
+        providerId: 'codebuddy',
+        currentModel: '',
+      );
+
+      expect(models, isEmpty);
+      expect(models, isNot(contains('hy4free')));
+      expect(models, isNot(contains('step-5-preview')));
     });
 
     test('effort levels follow the built-in catalog', () {
@@ -142,10 +160,7 @@ void main() {
         'Vision',
       );
       expect(
-        cap.modelCreditMultiplier(
-          providerId: 'codebuddy',
-          modelId: 'glm-5.3',
-        ),
+        cap.modelCreditMultiplier(providerId: 'codebuddy', modelId: 'glm-5.3'),
         'x0.69 credits',
       );
       expect(
@@ -190,7 +205,11 @@ void main() {
         cli: AgentId('codebuddy'),
         name: 'OpenAI-compatible',
         baseUrl: 'https://api.example.com/v1',
-        defaultModel: 'gpt-5',
+        config: {
+          'models': {
+            'gpt-5': {'model': 'gpt-5'},
+          },
+        },
       );
 
       final models = cap.modelCandidates(
@@ -237,7 +256,11 @@ void main() {
         cli: AgentId('codebuddy'),
         name: 'OpenAI-compatible',
         baseUrl: 'https://api.example.com/v1',
-        defaultModel: 'gpt-5',
+        config: {
+          'models': {
+            'gpt-5': {'model': 'gpt-5'},
+          },
+        },
       );
 
       await cap.refreshModelCatalog(providerId: custom.id, provider: custom);

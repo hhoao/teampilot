@@ -23,17 +23,6 @@ List<String> workspaceCliModelCandidates({
   );
 }
 
-String workspaceCliDefaultModelForProvider(
-  AgentCapabilityCatalog registry,
-  AgentId cli,
-  AppProviderConfig? provider, {
-  required String providerId,
-}) {
-  final capability = registry.capability<ProviderCapability>(cli);
-  if (capability == null) return '';
-  return capability.defaultModel(provider: provider, providerId: providerId);
-}
-
 bool workspaceCliHidesModelPicker(
   AgentCapabilityCatalog registry,
   AgentId cli,

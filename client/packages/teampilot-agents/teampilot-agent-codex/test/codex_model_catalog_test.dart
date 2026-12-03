@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 
 void main() {
-  test('official catalog includes current Codex and GPT models', () {
+  test('official row does not fall back to a static catalog', () {
     const official = AppProviderConfig(
       id: 'openai-official',
       cli: AgentId('codex'),
@@ -12,22 +12,15 @@ void main() {
       category: AppProviderCategory.official,
       isOfficial: true,
     );
+    final capability = CodexProviderHost();
 
-    final models = CodexModelCatalog.knownModelsForProvider(official);
-    expect(models, contains('gpt-5.6-luna'));
-    expect(models, contains('gpt-5.6-sol'));
-    expect(models, contains('gpt-5.6-terra'));
-    expect(models, contains('gpt-5.3-codex'));
-  });
-
-  test('proxy provider has no built-in Codex catalog', () {
-    const proxy = AppProviderConfig(
-      id: 'custom-proxy',
-      cli: AgentId('codex'),
-      name: 'Proxy',
-      apiKey: 'secret',
+    expect(
+      capability.modelCandidates(
+        provider: official,
+        providerId: official.id,
+        currentModel: '',
+      ),
+      isEmpty,
     );
-
-    expect(CodexModelCatalog.knownModelsForProvider(proxy), isEmpty);
   });
 }

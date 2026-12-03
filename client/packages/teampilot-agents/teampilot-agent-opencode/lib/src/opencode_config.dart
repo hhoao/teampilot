@@ -274,18 +274,6 @@ String? opencodeProviderPackage(String npm) {
   return trimmed;
 }
 
-/// Whether [modelId] can be requested from [providerKey].
-///
-/// A provider entry must not advertise a model it cannot serve: the Go entry
-/// only lists Go models, the built-in Zen provider only Zen ones. The static
-/// catalog is good enough here — it decides what to *register*, not what to
-/// allow at launch.
-bool _modelBelongsToNamespace(String providerKey, String modelId) {
-  final models = OpencodeModelCatalog.knownModelsForProvider(providerKey);
-  if (models.isEmpty) return true;
-  return models.contains(modelId.trim());
-}
-
 Map<String, Object?> mergeOpencodeProvider(
   Map<String, Object?> config,
   AppProviderConfig provider,
@@ -326,16 +314,27 @@ Map<String, Object?> mergeOpencodeProvider(
     entry['package'] = opencodeProviderPackage(OpencodeGoLayer.npm);
   }
 
-  final defaultModel = provider.defaultModel.trim();
-  if (defaultModel.isNotEmpty && _modelBelongsToNamespace(id, defaultModel)) {
+  final declaredModels = <String>{};
+  final rawModels = provider.config['models'];
+  if (rawModels is Map) {
+    for (final entry in rawModels.entries) {
+      final value = entry.value;
+      final id = value is Map
+          ? (value['model']?.toString() ?? entry.key.toString())
+          : entry.key.toString();
+      final trimmed = id.trim();
+      if (trimmed.isNotEmpty) declaredModels.add(trimmed);
+    }
+  }
+  if (declaredModels.isNotEmpty) {
     final models = <String, Object?>{
       ...((entry['models'] as Map?)?.cast<String, Object?>() ??
           const <String, Object?>{}),
     };
-    if (!models.containsKey(defaultModel)) {
-      models[defaultModel] = <String, Object?>{'name': defaultModel};
-      entry['models'] = models;
+    for (final model in declaredModels) {
+      models.putIfAbsent(model, () => <String, Object?>{'name': model});
     }
+    if (models.isNotEmpty) entry['models'] = models;
   }
 
   if (settings.isNotEmpty) entry['settings'] = settings;
@@ -359,9 +358,7 @@ Map<String, Object?> mergeOpencodeReasoningEffort(
   final resolvedProviderId = override.isNotEmpty
       ? override
       : opencodeStagingProviderKey(provider);
-  final modelId = (memberModel?.trim().isNotEmpty ?? false)
-      ? memberModel!.trim()
-      : provider.defaultModel.trim();
+  final modelId = memberModel?.trim() ?? '';
   if (resolvedProviderId.isEmpty || modelId.isEmpty) return config;
 
   final providers = <String, Object?>{
@@ -409,9 +406,7 @@ Map<String, Object?> mergeOpencodeContextWindow(
   final resolvedProviderId = override.isNotEmpty
       ? override
       : opencodeStagingProviderKey(provider);
-  final modelId = (memberModel?.trim().isNotEmpty ?? false)
-      ? memberModel!.trim()
-      : provider.defaultModel.trim();
+  final modelId = memberModel?.trim() ?? '';
   if (resolvedProviderId.isEmpty || modelId.isEmpty) return config;
 
   final providers = <String, Object?>{

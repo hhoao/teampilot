@@ -114,10 +114,10 @@ class FlashskyaiProviderMirror {
       return null;
     }
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final model = provider.defaultModel.trim();
+    final ids = _modelIds(provider);
+    final model = ids.isEmpty ? '' : ids.first;
     final shouldMirrorModel =
         model.isNotEmpty && !reservedModelIds.contains(model);
-    final mirroredDefaultModel = shouldMirrorModel ? model : '';
     final providerType = _providerTypeFor(provider);
     return AppProviderConfig(
       id: provider.id,
@@ -130,7 +130,6 @@ class FlashskyaiProviderMirror {
       apiKey: provider.apiKey,
       apiKeyField: 'api_key',
       baseUrl: provider.baseUrl,
-      defaultModel: mirroredDefaultModel,
       icon: provider.icon,
       iconColor: provider.iconColor,
       isOfficial: provider.isOfficial,
@@ -160,9 +159,7 @@ class FlashskyaiProviderMirror {
     if (rawModels is Map) {
       return rawModels.keys.map((key) => key.toString()).toSet();
     }
-    final model = provider.defaultModel.trim();
-    if (model.isEmpty) return const {};
-    return {model};
+    return const {};
   }
 
   String _providerTypeFor(AppProviderConfig provider) {

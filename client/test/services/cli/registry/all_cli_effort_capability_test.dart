@@ -34,7 +34,6 @@ void main() {
       id: 'p1',
       cli: AgentId('codex'),
       name: 'P',
-      defaultModel: 'gpt-5',
     );
     expect(
       capability.providerPickerPlacement(provider),
@@ -48,7 +47,6 @@ void main() {
       id: 'p1',
       cli: AgentId('opencode'),
       name: 'P',
-      defaultModel: 'gpt-5',
     );
     expect(
       capability.providerPickerPlacement(provider),
@@ -64,7 +62,6 @@ void main() {
       id: 'anthropic',
       cli: AgentId('opencode'),
       name: 'Anthropic',
-      defaultModel: 'claude-sonnet-4-20250514',
     );
     final merged = mergeOpencodeReasoningEffort(
       const {},
@@ -84,7 +81,6 @@ void main() {
       id: 'anthropic',
       cli: const AgentId('opencode'),
       name: 'Anthropic',
-      defaultModel: 'claude-sonnet-4-20250514',
     );
     final merged = mergeOpencodeContextWindow(
       const {},
@@ -103,7 +99,6 @@ void main() {
       id: 'anthropic',
       cli: const AgentId('opencode'),
       name: 'Anthropic',
-      defaultModel: 'm',
     );
     final existing = {
       'providers': {

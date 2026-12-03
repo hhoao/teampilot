@@ -10,6 +10,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 final class CodebuddyAcpToolCallMapper implements AcpToolCallMapper {
   const CodebuddyAcpToolCallMapper();
 
+  /// Splits a title into its first token (`Read \`/x\`` → `Read`). Compiled
+  /// once: this runs per tool part on every transcript refine.
+  static final _firstToken = RegExp(r'[\s`]');
+
   static const _known = {
     'bash',
     'Bash',
@@ -108,7 +112,7 @@ final class CodebuddyAcpToolCallMapper implements AcpToolCallMapper {
   String? _native(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
-    final first = text.split(RegExp(r'[\s`]')).first;
+    final first = text.split(_firstToken).first;
     for (final known in _known) {
       if (text == known || first == known) return known;
     }

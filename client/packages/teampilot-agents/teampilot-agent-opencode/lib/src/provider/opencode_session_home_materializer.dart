@@ -429,7 +429,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
   ///
   /// One "OpenCode" catalog row covers both the Go subscription and the free
   /// Zen layer; the live `models.dev` cache tells us which ids the subscription
-  /// serves, with [OpencodeModelCatalog] as the offline fallback.
+  /// serves. Without that cache, ids resolve to Zen.
   String _modelNamespace(AppProviderConfig provider, String model) {
     final subscription = opencodeSubscriptionKey(provider);
     final live = subscription.isEmpty
@@ -487,9 +487,7 @@ final class OpencodeSessionHomeMaterializer implements SessionHomeMaterializer {
         team: team,
         member: member,
         provider: provider,
-        model: member?.model.isNotEmpty == true
-            ? member!.model
-            : provider.defaultModel,
+        model: member?.model ?? '',
       ),
     );
   }

@@ -31,7 +31,6 @@ final _claudeProviders = AppProviderState(
         id: 'claude-official',
         cli: AgentId('claude'),
         name: 'Official',
-        defaultModel: 'sonnet',
       ),
     ],
   },

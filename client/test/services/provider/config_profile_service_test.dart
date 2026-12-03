@@ -73,7 +73,6 @@ Future<void> _seedCodexProvider(
       name: id,
       apiKey: apiKey,
       baseUrl: 'http://127.0.0.1:15721/v1',
-      defaultModel: 'deepseek-v4-flash',
       category: AppProviderCategory.thirdParty,
       config: {
         'auth': {'OPENAI_API_KEY': apiKey},
@@ -1056,7 +1055,6 @@ base_url = "https://api.example.com/v1"
           apiKey: 'sk-remote-test',
           apiKeyField: 'ANTHROPIC_AUTH_TOKEN',
           baseUrl: 'https://api.deepseek.com/anthropic',
-          defaultModel: 'deepseek-v4-pro',
           config: const {
             'env': {'DISABLE_AUTOUPDATER': '1'},
           },

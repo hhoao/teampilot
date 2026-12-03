@@ -23,7 +23,6 @@ void main() {
     expect(preset.template.isOfficial, isTrue);
     // The free Zen layer needs no credential, so a fresh row is usable at once.
     expect(preset.template.config['credentialKind'], 'none');
-    expect(preset.template.defaultModel, 'deepseek-v4.1-flash-free');
   });
 
   test('the Go plan is one binding on that row, not a second row', () {

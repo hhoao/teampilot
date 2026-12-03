@@ -2,30 +2,9 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter/foundation.dart';
 
-/// Static built-in Gemini model catalog.
-///
 /// Gemini CLI has no model-listing command, and its ACP `session/new` does not
 /// return `availableModels` (only `--model` selection), so there is no live
-/// source to probe. Keep this table in step with the ids the CLI accepts;
-/// users can still type a custom id in the picker.
-abstract final class GeminiModelCatalog {
-  const GeminiModelCatalog._();
-
-  static const googleModels = <String>[
-    'gemini-4-argon',
-    'gemini-3.8-flash',
-    'gemini-3.7-flash',
-    'gemini-3.6-flash',
-    'gemini-3.5-flash',
-    'gemini-2.5-pro',
-  ];
-
-  static List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => googleModels;
-}
-
+/// source to probe. The picker is custom-entry only.
 final class _GeminiCatalogSource implements ModelCatalogSource {
   const _GeminiCatalogSource();
 
@@ -33,8 +12,7 @@ final class _GeminiCatalogSource implements ModelCatalogSource {
   List<String> modelsFor({
     required AppProviderConfig? provider,
     required String providerId,
-  }) =>
-      GeminiModelCatalog.modelsFor(provider: provider, providerId: providerId);
+  }) => const [];
 }
 
 /// Gemini provider minimal stack: static model catalog, passthrough form, no
@@ -83,7 +61,6 @@ final class GeminiProviderCapability extends CatalogModelCapability
         websiteUrl: 'https://ai.google.dev',
         apiKeyUrl: 'https://aistudio.google.com/apikey',
         category: AppProviderCategory.official,
-        defaultModel: 'gemini-2.5-pro',
         icon: 'gemini',
       ),
     ),

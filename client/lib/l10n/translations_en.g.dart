@@ -303,9 +303,6 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	/// en: 'Danger zone'
 	String get dangerZone => 'Danger zone';
 
-	/// en: 'Default model'
-	String get defaultModel => 'Default model';
-
 	/// en: 'New Chat'
 	String get defaultNewChatSessionTitle => 'New Chat';
 
@@ -10380,7 +10377,6 @@ extension on AppLocalizations {
 			'credentialPushOptInSubtitle' => 'Provider keys for remote member authentication.',
 			'credentialPushOptInTitle' => 'Push credentials to this machine',
 			'dangerZone' => 'Danger zone',
-			'defaultModel' => 'Default model',
 			'defaultNewChatSessionTitle' => 'New Chat',
 			'discoveryAutoRefreshSubtitle' => 'When on, opening discovery pages checks for updates when the cache is older than 24 hours. Manual refresh always updates.',
 			'discoveryAutoRefreshTitle' => 'Auto-refresh discovery content',
@@ -10806,9 +10802,9 @@ extension on AppLocalizations {
 			'automations.message' => 'Message',
 			'automations.name' => 'Name',
 			'automations.kNew' => 'New automation',
+			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
 			_ => null,
 		} ?? switch (path) {
-			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
 			'automations.nextRunNone' => 'No upcoming run',
 			'automations.presetCliMismatch' => 'The selected preset does not match the bound session\'s CLI.',
 			'automations.presetEmptyForCli' => 'No presets available for this CLI.',
@@ -11320,9 +11316,9 @@ extension on AppLocalizations {
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
 			'fileTree.importConflictRemainingZero' => 'No further conflicts.',
+			'fileTree.importConflictTitle' => 'Item already exists',
 			_ => null,
 		} ?? switch (path) {
-			'fileTree.importConflictTitle' => 'Item already exists',
 			'fileTree.importConflictTypeMismatch' => 'A file and a folder cannot replace each other.',
 			'fileTree.importDropCopy' => 'Copy',
 			'fileTree.importDropMove' => 'Move',
@@ -11834,9 +11830,9 @@ extension on AppLocalizations {
 			'managedProviders.disable' => 'Disable',
 			'managedProviders.disabled' => 'Disabled',
 			'managedProviders.display' => 'Display configuration',
+			'managedProviders.displaySectionSubtitle' => 'How balances and quotas are shown.',
 			_ => null,
 		} ?? switch (path) {
-			'managedProviders.displaySectionSubtitle' => 'How balances and quotas are shown.',
 			'managedProviders.displaySectionTitle' => 'Balance and quota display',
 			'managedProviders.dynamicCurrencyHelper' => 'Currency comes from the response mapping.',
 			'managedProviders.edit' => 'Edit',
@@ -12348,9 +12344,9 @@ extension on AppLocalizations {
 			'rtk.settingsEnableTitle' => 'Enable RTK',
 			'rtk.settingsInstallLink' => 'Install guide',
 			'rtk.settingsStatusTitle' => 'Host status',
+			'rtk.settingsTitle' => 'RTK token savings',
 			_ => null,
 		} ?? switch (path) {
-			'rtk.settingsTitle' => 'RTK token savings',
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} ready',
 			'rtk.statusInstalledGeneric' => 'rtk ready',
 			'rtk.statusJqMissing' => 'jq not found on PATH',
@@ -12862,9 +12858,9 @@ extension on AppLocalizations {
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
 			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
 			'sshProfile.formAuthChangeTitle' => 'Switch authentication?',
+			'sshProfile.formAuthPrivateKey' => 'Private key',
 			_ => null,
 		} ?? switch (path) {
-			'sshProfile.formAuthPrivateKey' => 'Private key',
 			'sshProfile.formAuthType' => 'Authentication',
 			'sshProfile.formCredentialRequired' => 'Provide a private key or password.',
 			'sshProfile.formCredentialSaveFailed' => 'Target saved, but credentials could not be stored. Unlock the system keyring and edit the target to re-enter them.',
@@ -13376,9 +13372,9 @@ extension on AppLocalizations {
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
 			'workspace.skillsManage' => 'Manage skills',
+			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
 			_ => null,
 		} ?? switch (path) {
-			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
 			'workspace.targetTitle' => 'Workspace machine',
 			'workspace.terminal' => 'Terminal',
 			'workspace.terminalClose' => 'Close terminal panel',

@@ -122,7 +122,6 @@ class MixedTeamIntegrationHarness {
         name: 'Mock Leader',
         baseUrl: leaderUrl,
         apiKey: leadScriptApiKey,
-        defaultModel: 'mock-model',
       ),
       AppProviderConfig(
         id: kMockWorkerProviderId,
@@ -130,7 +129,6 @@ class MixedTeamIntegrationHarness {
         name: 'Mock Worker',
         baseUrl: remoteWorkerUrl,
         apiKey: workerScriptApiKey,
-        defaultModel: 'mock-model',
       ),
     ]);
   }

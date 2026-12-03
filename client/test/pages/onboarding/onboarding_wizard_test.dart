@@ -170,7 +170,6 @@ void main() {
           cli: AgentId('claude'),
           name: 'DeepSeek',
           baseUrl: 'https://api.deepseek.com/anthropic',
-          defaultModel: 'deepseek-chat',
         ),
       );
 

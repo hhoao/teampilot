@@ -91,16 +91,6 @@ abstract base class CatalogModelCapability implements ProviderCapability {
       currentModel: currentModel,
     );
   }
-
-  @override
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => resolveDefaultProviderModel(
-    this,
-    provider: provider,
-    providerId: providerId,
-  );
 }
 
 /// Launch precedence: member → team → provider config → capability default.
@@ -153,24 +143,6 @@ String _providerConfiguredEffort(AppProviderConfig? provider) {
 }
 
 // provider helper
-String resolveDefaultProviderModel(
-  ProviderCapability capability, {
-  required AppProviderConfig? provider,
-  required String providerId,
-}) {
-  if (provider != null &&
-      capability.pickerMode(provider) == ProviderModelPickerMode.hidden) {
-    return '';
-  }
-  final fromProvider = provider?.defaultModel.trim() ?? '';
-  if (fromProvider.isNotEmpty) return fromProvider;
-  final candidates = capability.modelCandidates(
-    provider: provider,
-    providerId: providerId,
-    currentModel: '',
-  );
-  return candidates.isNotEmpty ? candidates.first : '';
-}
 
 /// ProviderHub 契约:该 CLI 的 provider 目录、表单、模型、凭证、effort。
 ///
@@ -248,10 +220,6 @@ abstract interface class ProviderCapability implements AgentCapability {
     required AppProviderConfig? provider,
     required String providerId,
     required String currentModel,
-  });
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
   });
   bool get supportsModelTiers;
 

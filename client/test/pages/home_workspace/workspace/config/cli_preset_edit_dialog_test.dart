@@ -53,7 +53,12 @@ void main() {
             'name': 'Anthropic',
             'category': 'official',
             'isOfficial': true,
-            'defaultModel': 'claude-sonnet-4-5',
+            'config': {
+              'models': {
+                'claude-sonnet-4-5': {'model': 'claude-sonnet-4-5'},
+                'claude-opus-4-1': {'model': 'claude-opus-4-1'},
+              },
+            },
           },
         },
       }),

@@ -193,6 +193,12 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// against re-reading the file on every refresh/rebuild for an unattached
   /// runtime (history-only open, reclaimed runtime).
   String? _acpSnapshotSeatKey;
+
+  /// Fingerprint of the transcript file the last successful read decoded, and
+  /// the seat it belongs to. The 2 s poll compares one `stat` against this so
+  /// an unchanged multi-MB transcript is never read + decoded again.
+  AcpTranscriptFingerprint? _acpSnapshotFingerprint;
+  String? _acpSnapshotFingerprintKey;
   Timer? _acpSnapshotPoll;
 
   /// At most one transcript read in flight. A burst of content invalidation /
@@ -447,19 +453,42 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     if (!force && _acpSnapshotSeatKey == key) return;
     _acpSnapshotSeatKey = key;
+    if (_acpSnapshotFingerprintKey != key) {
+      _acpSnapshotFingerprint = null;
+      _acpSnapshotFingerprintKey = null;
+    }
     // A reclaimed runtime leaves its transcript on the seat; re-reading the
     // file would only replace identical content and drop pendings. A poll must
     // bypass this because the file may have grown after the first snapshot.
     if (!force && seat.loadedMessages.isNotEmpty) return;
     if (!force) seat.markExternalLoading();
-    List<AiMessage>? messages;
+    final reader = AcpSeatTranscriptReader(storage: homeStorageOf(context));
+    final personal = isAcpChatSession(source);
+    // A poll tick must not re-read + re-decode a multi-MB transcript that has
+    // not moved: one stat is enough to tell. Only forced reads (poll ticks and
+    // content invalidation) probe; the first open still reads unconditionally.
+    if (force && _acpSnapshotFingerprintKey == key) {
+      AcpTranscriptFingerprint? probe;
+      try {
+        probe = await reader.fingerprint(
+          session: source,
+          memberId: widget.selectedMemberId,
+          personal: personal,
+        );
+      } on Object {
+        // A stat failure is not fatal: fall through and let the read surface
+        // the real error (the cached transcript stays on screen meanwhile).
+        probe = null;
+      }
+      if (probe != null && probe == _acpSnapshotFingerprint) return;
+    }
+    AcpSeatTranscriptSnapshot? snapshot;
     try {
-      messages = await AcpSeatTranscriptReader(storage: homeStorageOf(context))
-          .load(
-            session: source,
-            memberId: widget.selectedMemberId,
-            personal: isAcpChatSession(source),
-          );
+      snapshot = await reader.load(
+        session: source,
+        memberId: widget.selectedMemberId,
+        personal: personal,
+      );
     } on Object catch (error, stackTrace) {
       if (isSshProfileDown(error)) {
         // The poll will retry after the coordinator brings the gate up; the
@@ -484,13 +513,23 @@ class _SessionChatViewState extends State<SessionChatView> {
     // The runtime may have attached while the read was in flight — it owns the
     // transcript from then on (and may already have newer live turns).
     if (!mounted || _seat != seat || widget.acpRuntime != null) return;
+    final messages = snapshot?.messages;
     final hasContent = seat.loadedMessages.isNotEmpty;
     // On a mobile SSH home the poll reads the transcript remotely: a dropped
     // connection (or a transient empty/missing snapshot) is not "no messages".
     // Publishing an empty snapshot would wipe the thread the user is reading;
     // keep the cached transcript and let the next poll retry. Only a cold,
     // non-forced seat releases its loading state with an empty snapshot.
-    if (messages == null || (messages.isEmpty && hasContent)) {
+    if (messages == null) {
+      if (!force && !hasContent) {
+        seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
+      }
+      return;
+    }
+    // Remember what we decoded so the next tick can skip an unchanged file.
+    _acpSnapshotFingerprintKey = key;
+    _acpSnapshotFingerprint = snapshot!.fingerprint;
+    if (messages.isEmpty) {
       if (!force && !hasContent) {
         seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
       }

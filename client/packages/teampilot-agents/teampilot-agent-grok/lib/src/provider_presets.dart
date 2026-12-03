@@ -24,7 +24,6 @@ abstract final class GrokProviderPresets {
         category: AppProviderCategory.official,
         isOfficial: true,
         apiKeyField: 'api_key',
-        defaultModel: GrokConstants.defaultModel,
         icon: 'grok',
         notes:
             'Use an xAI API key, or Sign in to authorize with your grok.com '

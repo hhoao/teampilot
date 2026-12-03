@@ -59,9 +59,9 @@ abstract final class OpencodeModelNamespace {
     return zen;
   }
 
-  /// Offline fallback used when the live `models.dev` cache is unavailable.
+  /// No offline fallback: namespaces resolve from the live `models.dev` cache.
   static List<String> staticSubscriptionModels(String subscriptionKey) =>
-      OpencodeModelCatalog.knownModelsForProvider(subscriptionKey);
+      const [];
 }
 
 /// Splits a qualified model ref (`opencode-go/<id>`) into namespace + id.

@@ -505,7 +505,6 @@ void main() {
           name: 'DeepSeek',
           apiKey: 'sk-test',
           baseUrl: 'https://api.deepseek.com/anthropic',
-          defaultModel: 'deepseek-default',
         ),
       ]);
       final plan = await service().prepareLaunch(

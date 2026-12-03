@@ -38,7 +38,6 @@ class AppProviderConfig {
     this.apiKey = '',
     this.apiKeyField = 'api_key',
     this.baseUrl = '',
-    this.defaultModel = '',
     this.icon = '',
     this.iconColor = '',
     this.isOfficial = false,
@@ -82,7 +81,6 @@ class AppProviderConfig {
       apiKey: json['apiKey'] as String? ?? '',
       apiKeyField: json['apiKeyField'] as String? ?? 'api_key',
       baseUrl: json['baseUrl'] as String? ?? '',
-      defaultModel: json['defaultModel'] as String? ?? '',
       icon: json['icon'] as String? ?? '',
       iconColor: json['iconColor'] as String? ?? '',
       isOfficial: json['isOfficial'] as bool? ?? false,
@@ -115,6 +113,7 @@ class AppProviderConfig {
     'apiKey',
     'apiKeyField',
     'baseUrl',
+    // Legacy provider-level default; consumed and dropped on load.
     'defaultModel',
     'icon',
     'iconColor',
@@ -140,7 +139,6 @@ class AppProviderConfig {
   final String apiKey;
   final String apiKeyField;
   final String baseUrl;
-  final String defaultModel;
   final String icon;
   final String iconColor;
   final bool isOfficial;
@@ -177,7 +175,6 @@ class AppProviderConfig {
     String? apiKey,
     String? apiKeyField,
     String? baseUrl,
-    String? defaultModel,
     String? icon,
     String? iconColor,
     bool? isOfficial,
@@ -204,7 +201,6 @@ class AppProviderConfig {
       apiKey: apiKey ?? this.apiKey,
       apiKeyField: apiKeyField ?? this.apiKeyField,
       baseUrl: baseUrl ?? this.baseUrl,
-      defaultModel: defaultModel ?? this.defaultModel,
       icon: icon ?? this.icon,
       iconColor: iconColor ?? this.iconColor,
       isOfficial: isOfficial ?? this.isOfficial,
@@ -241,7 +237,6 @@ class AppProviderConfig {
       'apiKey': apiKey,
       'apiKeyField': apiKeyField,
       'baseUrl': baseUrl,
-      'defaultModel': defaultModel,
       if (icon.isNotEmpty) 'icon': icon,
       if (iconColor.isNotEmpty) 'iconColor': iconColor,
       'isOfficial': isOfficial,

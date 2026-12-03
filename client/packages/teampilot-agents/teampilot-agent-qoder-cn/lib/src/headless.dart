@@ -140,9 +140,7 @@ final class QoderCnHeadlessCapability
     final provider = ctx.provider;
     final settingsPath = fs.pathContext.join(ctx.configDir, 'settings.json');
     final settings = await readJsonMap(settingsPath);
-    final model = ctx.model.trim().isNotEmpty
-        ? ctx.model.trim()
-        : provider?.defaultModel.trim() ?? '';
+    final model = ctx.model.trim().isNotEmpty ? ctx.model.trim() : '';
     if (model.isNotEmpty) settings['model'] = model;
     final effort = ctx.effort.trim().isNotEmpty
         ? ctx.effort.trim()

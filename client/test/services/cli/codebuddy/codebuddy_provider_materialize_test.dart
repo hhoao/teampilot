@@ -354,7 +354,6 @@ void main() {
             'name': 'Custom',
             'baseUrl': 'https://api.example.com/v1',
             'apiKey': 'sk-secret',
-            'defaultModel': 'gpt-5',
           },
         },
       }),
@@ -380,6 +379,7 @@ void main() {
       id: 'm1',
       name: 'Member',
       provider: 'custom-endpoint',
+      model: 'gpt-5',
     );
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',

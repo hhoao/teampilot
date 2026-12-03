@@ -111,7 +111,11 @@ void main() {
   testWidgets('model dialog shows the context window for any CLI', (
     tester,
   ) async {
-    for (final cli in [const AgentId('qoder'), const AgentId('codebuddy'), const AgentId('claude')]) {
+    for (final cli in [
+      const AgentId('qoder'),
+      const AgentId('codebuddy'),
+      const AgentId('claude'),
+    ]) {
       await tester.pumpWidget(_wrapEditor(cli));
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
@@ -139,8 +143,7 @@ Widget _wrapEditor(AgentId cli) {
           cli: cli,
           draftProvider: () => AppProviderConfig(id: 'p', cli: cli, name: 'P'),
           models: const {},
-          defaultModel: '',
-          onChanged: (_, _) {},
+          onChanged: (_) {},
         ),
       ),
     ),

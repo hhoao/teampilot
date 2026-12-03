@@ -16,7 +16,6 @@ abstract final class QoderProviderPresets {
         category: AppProviderCategory.official,
         isOfficial: true,
         apiKeyField: 'api_key',
-        defaultModel: 'auto',
         icon: 'qoder',
         notes:
             'Isolated login: Sign in opens a Qoder login terminal that does '
@@ -37,7 +36,6 @@ abstract final class QoderProviderPresets {
         category: AppProviderCategory.official,
         isOfficial: true,
         apiKeyField: 'api_key',
-        defaultModel: 'auto',
         icon: 'qoder',
         notes:
             'Isolated login: Sign in opens a Qoder CN login terminal that does '

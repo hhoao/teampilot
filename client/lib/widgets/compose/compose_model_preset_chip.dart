@@ -291,6 +291,17 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
     }
     return (groupModels, groups);
   }
+  // Without a bundled catalog the live namespaces are the only grouping
+  // source; a single provider-id key keeps the flat list.
+  final groupLive = live.length > 1 || !live.containsKey(provider.id);
+  final namespaced = [
+    for (final entry in live.entries)
+      if (groupLive && entry.key.isNotEmpty && entry.value.isNotEmpty)
+        ComposeCascadeModelGroup(namespace: entry.key, models: entry.value),
+  ];
+  if (namespaced.isNotEmpty) {
+    return ([for (final group in namespaced) ...group.models], namespaced);
+  }
   final flat =
       live[provider.id] ??
       live[''] ??

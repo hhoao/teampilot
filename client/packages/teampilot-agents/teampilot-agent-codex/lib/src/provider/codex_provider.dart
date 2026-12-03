@@ -4,7 +4,6 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider_presets.dart';
 import 'codex_effort_catalog.dart';
-import 'codex_model_catalog.dart';
 import 'codex_official_provider.dart';
 
 abstract final class CodexFormExtraKeys {
@@ -18,10 +17,7 @@ final class _CodexStaticCatalogSource implements ModelCatalogSource {
   List<String> modelsFor({
     required AppProviderConfig? provider,
     required String providerId,
-  }) => CodexModelCatalog.knownModelsForProviderId(
-    providerId,
-    provider: provider,
-  );
+  }) => const [];
 }
 
 /// Codex provider metadata: catalog/form/model/effort/credential declarations.

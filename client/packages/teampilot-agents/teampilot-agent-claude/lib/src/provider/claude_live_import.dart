@@ -114,7 +114,7 @@ abstract final class ClaudeLiveImport {
         ? 'ANTHROPIC_AUTH_TOKEN'
         : 'ANTHROPIC_API_KEY';
     final baseUrl = env['ANTHROPIC_BASE_URL'] ?? '';
-    final defaultModel =
+    final importedModel =
         env['ANTHROPIC_MODEL'] ??
         env['ANTHROPIC_DEFAULT_SONNET_MODEL'] ??
         env['ANTHROPIC_DEFAULT_OPUS_MODEL'] ??
@@ -136,7 +136,6 @@ abstract final class ClaudeLiveImport {
       apiKey: apiKey,
       apiKeyField: config['api_key_field']?.toString() ?? apiKeyField,
       baseUrl: baseUrl,
-      defaultModel: defaultModel,
       icon: icon,
       iconColor: iconColor,
       isOfficial: resolvedCategory == AppProviderCategory.official,
@@ -145,6 +144,14 @@ abstract final class ClaudeLiveImport {
         if (resolvedCategory == AppProviderCategory.official)
           credentialBindingConfigKey: CredentialBindingKind.linked.value,
         if (resolvedMeta.isNotEmpty) 'meta': resolvedMeta,
+        if (importedModel.trim().isNotEmpty)
+          'models': {
+            importedModel.trim(): {
+              'name': importedModel.trim(),
+              'model': importedModel.trim(),
+              'enabled': true,
+            },
+          },
       },
       createdAt: createdAt > 0 ? createdAt : now,
       updatedAt: now,

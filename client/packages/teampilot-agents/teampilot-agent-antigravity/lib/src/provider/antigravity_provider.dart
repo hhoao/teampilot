@@ -23,10 +23,7 @@ final class _AntigravityCatalogSource implements ModelCatalogSource {
     // Official rows rely on `agy models` + its cache; the bundled fallback is
     // only for pre-configure callers that pass no provider row.
     if (provider != null && provider.isOfficial) return const [];
-    return AntigravityModelCatalog.modelsFor(
-      provider: provider,
-      providerId: providerId,
-    );
+    return const [];
   }
 }
 

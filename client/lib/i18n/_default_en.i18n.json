@@ -88,7 +88,6 @@
   "credentialPushOptInSubtitle": "Provider keys for remote member authentication.",
   "credentialPushOptInTitle": "Push credentials to this machine",
   "dangerZone": "Danger zone",
-  "defaultModel": "Default model",
   "defaultNewChatSessionTitle": "New Chat",
   "discoveryAutoRefreshSubtitle": "When on, opening discovery pages checks for updates when the cache is older than 24 hours. Manual refresh always updates.",
   "discoveryAutoRefreshTitle": "Auto-refresh discovery content",

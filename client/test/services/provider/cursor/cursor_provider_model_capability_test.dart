@@ -50,9 +50,5 @@ void main() {
       ),
       ['composer-2.5-fast', 'gpt-5.2'],
     );
-    expect(
-      capability.defaultModel(provider: provider, providerId: 'cursor-account'),
-      'composer-2.5-fast',
-    );
   });
 }

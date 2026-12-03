@@ -208,8 +208,8 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
           ),
           contextWindowOverride: resolveModelContextWindow(
             provider,
-            model: member?.model ?? provider.defaultModel,
-            entryId: member?.model ?? provider.defaultModel,
+            model: member?.model ?? '',
+            entryId: member?.model ?? '',
           ),
           providerDir: paths.joinWork(
             paths.basePath,
@@ -347,9 +347,7 @@ final class CodexSessionHomeMaterializer implements SessionHomeMaterializer {
         team: team,
         member: member,
         provider: provider,
-        model: member?.model.isNotEmpty == true
-            ? member!.model
-            : provider.defaultModel,
+        model: member?.model ?? '',
       ),
     );
   }

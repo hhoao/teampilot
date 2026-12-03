@@ -291,8 +291,12 @@ void main() {
         name: 'My OpenAI',
         apiKey: 'sk-test',
         baseUrl: 'https://api.example.com/v1',
-        defaultModel: 'proxy-model',
-        config: <String, Object?>{'npm': '@ai-sdk/openai-compatible'},
+        config: <String, Object?>{
+          'npm': '@ai-sdk/openai-compatible',
+          'models': <String, Object?>{
+            'proxy-model': <String, Object?>{'name': 'proxy-model'},
+          },
+        },
       ),
     );
     final providers = merged['providers'] as Map;

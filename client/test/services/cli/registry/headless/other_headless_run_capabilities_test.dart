@@ -43,7 +43,6 @@ void main() {
         id: 'anthropic',
         cli: const AgentId('opencode'),
         name: 'Anthropic',
-        defaultModel: 'm',
         config: {
           'models': {
             'm': {

@@ -136,9 +136,7 @@ final class CodebuddyHeadlessCapability
   }
 
   @override
-  Future<HeadlessProvisionResult> provision(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<HeadlessProvisionResult> provision(HeadlessLaunchContext ctx) async {
     final fs = this.fs;
     await fs.ensureDir(ctx.configDir);
 
@@ -188,9 +186,7 @@ final class CodebuddyHeadlessCapability
     return HeadlessProvisionResult(extraEnvironment: extraEnvironment);
   }
 
-  Future<AppProviderConfig?> _resolveProvider(
-    HeadlessLaunchContext ctx,
-  ) async {
+  Future<AppProviderConfig?> _resolveProvider(HeadlessLaunchContext ctx) async {
     if (ctx.provider != null) return ctx.provider;
     final home = storage;
     if (home == null) return null;
@@ -200,13 +196,10 @@ final class CodebuddyHeadlessCapability
     return resolver.resolveSole();
   }
 
-  String _resolveModel(
-    HeadlessLaunchContext ctx,
-    AppProviderConfig? provider,
-  ) {
+  String _resolveModel(HeadlessLaunchContext ctx, AppProviderConfig? provider) {
     final fromCtx = ctx.model.trim();
     if (fromCtx.isNotEmpty) return fromCtx;
-    return provider?.defaultModel.trim() ?? '';
+    return '';
   }
 
   Future<void> _writeModelsJson({

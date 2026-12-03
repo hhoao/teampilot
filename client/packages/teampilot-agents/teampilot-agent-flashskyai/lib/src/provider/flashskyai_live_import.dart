@@ -28,10 +28,6 @@ abstract final class FlashskyaiLiveImport {
       final id = sanitizeImportedProviderId(entry.key);
       if (id.isEmpty) continue;
       final source = entry.value;
-      final defaultModel = llm.models.values
-          .where((m) => m.provider == entry.key && m.enabled)
-          .map((m) => m.model)
-          .firstWhere((m) => m.trim().isNotEmpty, orElse: () => '');
       providers.add(
         AppProviderConfig(
           id: id,
@@ -43,7 +39,6 @@ abstract final class FlashskyaiLiveImport {
           apiKey: source.apiKey,
           apiKeyField: 'api_key',
           baseUrl: source.baseUrl,
-          defaultModel: defaultModel,
           config: {
             'type': source.type.isNotEmpty ? source.type : 'api',
             'provider_type': source.providerType.isNotEmpty

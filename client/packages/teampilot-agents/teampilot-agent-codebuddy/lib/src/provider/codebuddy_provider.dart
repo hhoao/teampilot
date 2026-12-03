@@ -8,32 +8,12 @@ import '../provider/codebuddy_auth_store.dart';
 import '../provider/codebuddy_models_service.dart';
 import '../provider_presets.dart';
 
-/// Built-in CodeBuddy model ids (the CLI's own account catalog snapshot,
-/// refreshed 2026-11-09; `codebuddy --acp` reports the live list per account,
-/// and the picker also accepts a custom entry, so this list is a cold-start
-/// fallback only).
+/// Offline reasoning-effort hints for the CLI's models.
+///
+/// Model ids themselves come from the live ACP catalog; this map only fills
+/// the effort picker before the first live load.
 abstract final class CodebuddyModelCatalog {
   const CodebuddyModelCatalog._();
-
-  static const knownModels = <String>[
-    'hy4free',
-    'hy4std',
-    'hy3',
-    'hy3-x',
-    'deepseek-v4.1-flash',
-    'glm-5.3',
-    'glm-5.3-flash',
-    'glm-5.2',
-    'space-bunny',
-    'minimax-m3.1-flash',
-    'minimax-m2.7',
-    'kimi-k3.1-pro',
-    'kimi-k3-1',
-    'kimi-k2.8-preview',
-    'deepseek-v4-pro',
-    'step-5-preview',
-    'mimo-v2.6-pro',
-  ];
 
   /// Reasoning-effort levels the CLI advertises for each model; models absent
   /// from this map get no effort picker. The live ACP catalog supersedes it.
@@ -56,11 +36,6 @@ abstract final class CodebuddyModelCatalog {
     'step-5-preview': ['low', 'medium', 'high'],
     'mimo-v2.6-pro': ['low', 'medium', 'high', 'xhigh'],
   };
-
-  static List<String> modelsFor({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) => knownModels;
 }
 
 final class _CodebuddyCatalogSource implements ModelCatalogSource {
@@ -81,10 +56,11 @@ final class _CodebuddyCatalogSource implements ModelCatalogSource {
         _modelsService?.modelIdsFor(providerId: provider?.id ?? providerId) ??
         const <String>[];
     if (live.isNotEmpty) return live;
-    return CodebuddyModelCatalog.modelsFor(
-      provider: provider,
-      providerId: providerId,
-    );
+    // Official rows are account-bound: the live ACP probe plus its disk cache
+    // is the only source. The bundled table goes stale as models ship and
+    // retire, so an empty catalog must stay empty instead of offering dead ids.
+    if (provider != null && provider.isOfficial) return const [];
+    return const [];
   }
 }
 

@@ -103,7 +103,11 @@ void main() {
     expect(imported.single.id, 'packycode');
     expect(imported.single.apiKey, 'fk-flash');
     expect(imported.single.baseUrl, 'https://api.packycode.com/v1');
-    expect(imported.single.defaultModel, 'gpt-5');
+    final importedModels = imported.single.config['models'] as Map;
+    expect(
+      importedModels.values,
+      contains(predicate((v) => v is Map && v['model'] == 'gpt-5')),
+    );
   });
 
   test(
@@ -285,7 +289,6 @@ wire_api = "chat"
           cli: AgentId('flashskyai'),
           name: 'FlashskyAI Native',
           baseUrl: 'https://native.example.com',
-          defaultModel: 'deepseek-chat',
           config: {
             'provider_type': 'openai',
             'models': {
@@ -461,7 +464,7 @@ wire_api = "chat"
     );
     expect(opencode.map((p) => p.id), containsAll(['openai', 'anthropic']));
     final openai = opencode.singleWhere((p) => p.id == 'openai');
-    expect(openai.defaultModel, 'gpt-4o');
+    expect(openai.config['models'], contains('gpt-4o'));
     expect(openai.apiKey, 'sk-openai');
     expect(openai.hasCredentialsReady, isTrue);
     final anthropic = opencode.singleWhere((p) => p.id == 'anthropic');

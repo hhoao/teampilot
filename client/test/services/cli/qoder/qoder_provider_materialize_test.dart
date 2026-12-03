@@ -294,8 +294,8 @@ void main() {
       ),
     );
 
-    // Catalog row chosen by the member binding: no member model, so the
-    // provider's defaultModel + reasoningEffort must win.
+    // Catalog row chosen by the member binding: no member model, so no model is
+    // written and the provider-wide effort/window settings apply.
     await fs.ensureDir(p.join(base.path, 'providers', 'qoder'));
     await fs.atomicWrite(
       p.join(base.path, 'providers', 'qoder', 'providers.json'),
@@ -305,7 +305,6 @@ void main() {
             'id': 'work',
             'cli': 'qoder',
             'name': 'Work',
-            'defaultModel': 'glm-5.3',
             'config': {
               'reasoningEffort': 'high',
               // Legacy provider-wide window; the model row below wins.
@@ -373,9 +372,9 @@ void main() {
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
-    expect(settings['model'], 'glm-5.3');
+    expect(settings.containsKey('model'), isFalse);
     expect(settings['reasoningEffort'], 'high');
-    expect(settings['contextWindow'], 200000);
+    expect(settings['contextWindow'], 300000);
     expect(settings['telemetry'], isFalse);
   });
 
@@ -419,7 +418,6 @@ void main() {
               'id': 'work',
               'cli': 'qoder',
               'name': 'Work',
-              'defaultModel': 'glm-5.3',
             },
           },
         }),
@@ -481,7 +479,7 @@ void main() {
                 ))!,
               )
               as Map<String, Object?>;
-      expect(settings['model'], 'glm-5.3');
+      expect(settings.containsKey('model'), isFalse);
     },
   );
 
