@@ -37,6 +37,10 @@ abstract class NpmInstallerCapability implements AcpAdapterInstaller {
   @override
   Future<String?> latestVersion() async => null;
 
+  /// npm adapters report no installed version; readiness probes the binary.
+  @override
+  Future<String?> installedVersion() async => null;
+
   @override
   Future<CliInstallResult> install(CliInstallContext context) {
     return switch (context.mode) {

@@ -121,6 +121,28 @@ void main() {
     },
   );
 
+  test('installedVersion reads the version directory name', () async {
+    final root = await Directory.systemTemp.createTemp('agy-acp-installed-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _storageAt(root.path);
+    final installer = AntigravityAcpAdapterInstaller(storage: storage);
+    expect(await installer.installedVersion(), isNull);
+
+    for (final version in ['1.4.3', '1.10.0', 'junk']) {
+      await File(
+        storage.fs.pathContext.join(
+          root.path,
+          'toolchain',
+          'antigravity-acp',
+          version,
+          installer.executableName,
+        ),
+      ).create(recursive: true);
+    }
+
+    expect(await installer.installedVersion(), '1.10.0');
+  });
+
   test('ssh install probes, downloads, extracts, and returns the path', () async {
     final host = FakeCliInstallerHost(
       sshResponses: (command) {

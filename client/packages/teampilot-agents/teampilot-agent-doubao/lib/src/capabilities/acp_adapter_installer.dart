@@ -31,6 +31,9 @@ final class DoubaoAcpAdapterInstaller implements AcpAdapterInstaller {
   Future<String?> latestVersion() async => '1';
 
   @override
+  Future<String?> installedVersion() async => '1';
+
+  @override
   Future<String?> resolveInstalledPath() async {
     final dir = binDirectory ?? _homeBinDir();
     if (dir == null) return null;

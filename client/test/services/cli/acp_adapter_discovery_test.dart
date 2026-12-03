@@ -91,6 +91,9 @@ class _FakeAdapterInstaller implements AcpAdapterInstaller {
   Future<String?> latestVersion() async => '1.0.0';
 
   @override
+  Future<String?> installedVersion() async => null;
+
+  @override
   Future<CliInstallResult> install(CliInstallContext context) async =>
       const CliInstallResult(success: false, message: 'unused');
 }

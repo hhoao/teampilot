@@ -190,12 +190,64 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
     );
   }
 
-  String _installDir(AgentHomeStorage s) => s.fs.pathContext.join(
-    s.rootPath,
-    'toolchain',
-    'antigravity-acp',
-    antigravityAcpVersion,
-  );
+  String _installDir(AgentHomeStorage s) => _installDirFor(s, antigravityAcpVersion);
+
+  @override
+  Future<String?> installedVersion() async {
+    final s = storage;
+    if (s == null) return null;
+    for (final version in await _installedVersions(s)) {
+      final path = s.fs.pathContext.join(_installDirFor(s, version), _exeName());
+      if ((await s.fs.stat(path)).isFile) return version;
+    }
+    return null;
+  }
+
+  Future<List<String>> _installedVersions(AgentHomeStorage s) async {
+    final root = s.fs.pathContext.join(
+      s.rootPath,
+      'toolchain',
+      'antigravity-acp',
+    );
+    if (!(await s.fs.stat(root)).exists) return const [];
+    final entries = await s.fs.listDir(root);
+    final versions = entries
+        .where((e) => e.isDirectory && _versionParts(e.name) != null)
+        .map((e) => e.name)
+        .toList();
+    versions.sort((a, b) => _compareVersions(b, a));
+    return versions;
+  }
+
+  List<int>? _versionParts(String name) {
+    final nums = <int>[];
+    for (final part in name.split('.')) {
+      final value = int.tryParse(part);
+      if (value == null) return null;
+      nums.add(value);
+    }
+    return nums.isEmpty ? null : nums;
+  }
+
+  int _compareVersions(String a, String b) {
+    final left = _versionParts(a)!;
+    final right = _versionParts(b)!;
+    final length = left.length > right.length ? left.length : right.length;
+    for (var i = 0; i < length; i++) {
+      final l = i < left.length ? left[i] : 0;
+      final r = i < right.length ? right[i] : 0;
+      if (l != r) return l.compareTo(r);
+    }
+    return 0;
+  }
+
+  String _installDirFor(AgentHomeStorage s, String version) =>
+      s.fs.pathContext.join(
+        s.rootPath,
+        'toolchain',
+        'antigravity-acp',
+        version,
+      );
 
   /// Probe 1.4.3: the adapter is a Dart `.par` on Unix and a `.exe` on Windows.
   String _exeName() =>

@@ -52,6 +52,8 @@ final class _FakeAdapter implements AcpAdapterInstaller {
   Future<String?> resolveInstalledPath() async => null;
   @override
   Future<String?> latestVersion() async => null;
+  @override
+  Future<String?> installedVersion() async => null;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async {
