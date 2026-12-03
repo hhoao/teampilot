@@ -55,6 +55,7 @@ abstract interface class AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   });
 
   /// Assigns [policy] for subsequent permission requests on the open session.

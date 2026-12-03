@@ -34,6 +34,28 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
+  test('session/new carries additionalDirectories', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    Object? newSessionParams;
+    agent.connection.onRequest('session/new', (params) async {
+      newSessionParams = params;
+      return {'sessionId': 'native-1'};
+    });
+    final harness = _Harness(directory.path, agent);
+    await harness.sessionRuntime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+      additionalDirectories: const ['/shared/skills'],
+    );
+
+    final params = newSessionParams! as Map<String, Object?>;
+    expect(params['additionalDirectories'], ['/shared/skills']);
+    await agent.close();
+  });
+
   test('remote ACP seat plans and starts over SSH exec', () async {
     final agent = MockAgent();
     _initialize(agent);

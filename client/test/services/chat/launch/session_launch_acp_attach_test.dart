@@ -540,6 +540,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi, AcpHistorySyncApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
     this.baseEnv = baseEnv;

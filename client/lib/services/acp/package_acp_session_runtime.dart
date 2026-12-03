@@ -157,6 +157,7 @@ final class PackageAcpSessionRuntime
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     if (_seat != null || _closing) {
       throw StateError('Package ACP session already has an open seat');
@@ -232,6 +233,7 @@ final class PackageAcpSessionRuntime
       _plan = plan;
       final config = AcpProtocolConfig(
         sessionCwd: workingDirectory,
+        additionalDirectories: additionalDirectories,
         mcpServers: capability.forwardSessionNewMcpServers
             ? mcpServers
             : const [],
