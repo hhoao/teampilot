@@ -132,7 +132,14 @@ class SendTransactionStore {
           next.add(_interrupted(tx));
         case SendPhase.accepted:
           final landed = await hasLanded(tx);
-          if (landed == true) continue;
+          if (landed == true) {
+            // Keep a landed record when a worktree was created: the
+            // transcript renders it as a system message above the turn.
+            if (tx.worktree.phase == SendWorktreePhase.created) {
+              next.add(tx.copyWith(phase: SendPhase.landed));
+            }
+            continue;
+          }
           if (landed == null) {
             resolved = false;
             next.add(tx);

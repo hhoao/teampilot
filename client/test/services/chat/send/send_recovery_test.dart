@@ -58,6 +58,30 @@ void main() {
     );
   });
 
+  test('an accepted worktree send keeps a landed system record', () async {
+    final working = store.begin(_intent());
+    store.transition(
+      working.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.creating),
+    );
+    store.transition(
+      working.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.created),
+    );
+    store.transition(working.id, SendPhase.delivering);
+    store.transition(working.id, SendPhase.accepted);
+    await store.persist();
+
+    final restored = restoredStore();
+    await restored.restoreWithRecovery(hasLanded: (_) async => true);
+
+    final row = restored.state.transactions.single;
+    expect(row.phase, SendPhase.landed);
+    expect(row.worktree.phase, SendWorktreePhase.created);
+  });
+
   test('accepted rows whose turn already landed are dropped', () async {
     final working = store.begin(_intent());
     store.transition(working.id, SendPhase.launching);
