@@ -183,7 +183,21 @@ ToolCallSnapshot _startedTool(
       : call.content.isEmpty
       ? null
       : _toolContentText(call.content),
+  subagentSessionId:
+      _subagentSessionId(call.meta) ?? _subagentSessionId(notificationMeta),
 );
+
+/// Subagents-RFD binding: the child session id lives in the tool call `_meta`
+/// as `{"subagent_session_info": {"session_id": …}}`.
+String? _subagentSessionId(Object? meta) {
+  if (meta is! Map) return null;
+  final info = meta['subagent_session_info'];
+  if (info is! Map) return null;
+  final id = info['session_id'];
+  if (id is! String) return null;
+  final trimmed = id.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
 
 AgentEvent _updatedTool(
   acpd.ToolCallUpdate update,
@@ -228,6 +242,8 @@ ToolCallSnapshot mergeAcpToolCallUpdate(
         : update.content != null
         ? _toolContentText(update.content!)
         : previous?.outputText,
+    subagentSessionId:
+        _subagentSessionId(update.meta) ?? previous?.subagentSessionId,
   );
 }
 
