@@ -931,7 +931,15 @@ class ChatCubit extends Cubit<ChatState>
     unawaited(
       _sendPipeline.run(tx, store, ports).then((_) {
         final row = store.state.byId(tx.id);
-        if (row == null) _sendPorts.remove(tx.id);
+        // Landed rows stay in the journal when they carry a created
+        // worktree; their pipeline is over, so drop the ports. Keeping them
+        // would make liveSendIds report a finished send forever and block
+        // journal recovery.
+        if (row == null ||
+            row.phase == SendPhase.landed ||
+            row.phase == SendPhase.cancelled) {
+          _sendPorts.remove(tx.id);
+        }
         if (row != null && row.phase == SendPhase.failed) {
           appLogger.w(
             '[send] pipeline failed id=${tx.id} session=${tx.intent.sessionId} '

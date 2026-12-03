@@ -513,7 +513,16 @@ class _SessionChatViewState extends State<SessionChatView> {
 
   void _bindSeat() {
     final chat = context.read<ChatCubit>();
-    final store = chat.podRuntime(widget.session.sessionId)?.history;
+    // Reopening a closed session has no pod (it is disposed with its tab), so
+    // seed one here: the pod owns the send journal and the History store. A
+    // pod-less bind would read history from the fallback cubit with an empty
+    // send state, dropping the journal rows the transcript renders as system
+    // messages (the created-worktree line) and never running send recovery.
+    final pod = chat.ensurePodRuntime(
+      widget.session.sessionId,
+      workspaceId: widget.session.workspaceId,
+    );
+    final store = pod.history;
     _seat = store != null
         ? store.memberSeat(
             sessionId: widget.session.sessionId,
@@ -650,9 +659,12 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// accepted rows whose turn already landed are dropped.
   Future<void> _recoverSendsOnce(ChatCubit chat) async {
     if (_sendRecoveryDone || _sendRecoveryInFlight) return;
-    final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
-    // No pod yet: leave the latch open so a later load (after the pod is
-    // seeded) can still reconcile the journal.
+    final store = chat
+        .ensurePodRuntime(
+          widget.session.sessionId,
+          workspaceId: widget.session.workspaceId,
+        )
+        .sendStore;
     if (store == null) return;
     // A send created in this process still has its ports registered. Never
     // rebuild from the journal over a live pipeline; journal-restored rows
@@ -669,6 +681,9 @@ class _SessionChatViewState extends State<SessionChatView> {
     } finally {
       _sendRecoveryInFlight = false;
     }
+    // Restored rows (the created-worktree system message) are read through
+    // the pod's send state; repaint once the journal has been reconciled.
+    if (mounted) setState(() {});
   }
 
   /// Whether a recovered `accepted` row already landed.

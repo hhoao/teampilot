@@ -91,7 +91,48 @@ void main() {
 
     expect(cubit.podFor('s1')!.phase, SessionPhase.provisioning);
   });
+  test('reopening a session restores its landed worktree row', () async {
+    final store = cubit.ensurePodRuntime('s1', workspaceId: 'ws').sendStore!;
+    final tx = store.begin(
+      const SendIntent(
+        workspaceId: 'ws',
+        sessionId: 's1',
+        memberId: 'team-lead',
+        text: 'hello',
+        origin: SendOrigin.landing,
+      ),
+    );
+    store.transition(
+      tx.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.creating),
+    );
+    store.transition(
+      tx.id,
+      SendPhase.launching,
+      worktree: const SendWorktreeStep(phase: SendWorktreePhase.created),
+    );
+    store.transition(tx.id, SendPhase.delivering);
+    store.transition(tx.id, SendPhase.accepted);
+    store.transition(tx.id, SendPhase.landed);
+    await store.persist();
+
+    // Closing the session tab disposes its pod; reopening must re-read the
+    // journal instead of showing an empty send state.
+    await cubit.disposePod('s1');
+    expect(cubit.podRuntime('s1'), isNull);
+
+    final reopened = cubit.ensurePodRuntime('s1', workspaceId: 'ws');
+    await reopened.sendStore!.restoreWithRecovery(
+      hasLanded: (_) async => true,
+    );
+
+    final row = reopened.state.sends.transactions.single;
+    expect(row.phase, SendPhase.landed);
+    expect(row.worktree.phase, SendWorktreePhase.created);
+  });
 }
+
 
 class _FailSession implements SendSessionPort {
   @override

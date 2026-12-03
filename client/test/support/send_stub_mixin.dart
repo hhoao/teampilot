@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:teampilot/cubits/chat_cubit.dart';
+import 'package:teampilot/cubits/session/session_pod.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_ports.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
@@ -12,6 +13,26 @@ import 'package:mocktail/mocktail.dart';
 mixin SendStub on Mock implements ChatCubit {
   final _sendPhases = <String, Completer<SendPhase>>{};
   var _sendSeq = 0;
+  final _pods = <String, SessionPod>{};
+
+  // The real cubit seeds a pod when the chat surface binds a seat. Tests use
+  // journal-less pods (no send store, no History store) so the view keeps the
+  // AiHistoryCubit fallback it stubbed.
+  @override
+  SessionPod ensurePodRuntime(String sessionId, {String? workspaceId}) =>
+      _pods.putIfAbsent(
+        sessionId,
+        () => SessionPod(
+          sessionId: sessionId,
+          workspaceId: workspaceId ?? '',
+        ),
+      );
+
+  @override
+  SessionPod? podRuntime(String sessionId) => _pods[sessionId];
+
+  @override
+  SessionPodState? podFor(String sessionId) => _pods[sessionId]?.state;
 
   @override
   SendTransaction beginSend(SendIntent intent, SendPorts ports, {String? id}) {
