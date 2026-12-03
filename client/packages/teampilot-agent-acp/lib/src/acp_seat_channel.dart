@@ -11,6 +11,7 @@ import 'acp_permission.dart';
 import 'acp_protocol_config.dart';
 
 part 'acp_seat_channel_content.dart';
+part 'acp_seat_channel_subagent_rfd.dart';
 part 'acp_seat_channel_switch.dart';
 
 /// Seat-facing side of one ACP session, including protocol-neutral session
@@ -56,6 +57,10 @@ final class AcpSeatChannel implements SeatChannel {
   final _toolSnapshots = <String, ToolCallSnapshot>{};
   final _nativeEventFingerprints = <String, String>{};
   final _nativeContentEvents = <String, SeatContentEvent>{};
+
+  /// Child session ids announced by the subagents RFD. Their content stays on
+  /// the side transcript; only lifecycle frames are translated.
+  final _subagentSessionIds = <String>{};
 
   late final AcpPermissionManager _permissions;
   final _promptHandles = <String, acpd.RequestHandle<acpd.PromptResponse>>{};
@@ -289,35 +294,6 @@ final class AcpSeatChannel implements SeatChannel {
         payload: ClientNotification(method: 'session/update', params: update),
       ),
     ], collecting: _historyBuffer != null);
-  }
-
-  @internal
-  void handleRawSessionUpdate(Map<String, Object?> params) {
-    if (_closed || params['sessionId'] != _sessionId) return;
-    final update = params['update'];
-    if (update is! Map) return;
-    final decoded = Map<String, Object?>.from(update);
-    final private = _config.translatePrivateSessionUpdate?.call(decoded);
-    if (private != null) {
-      if (_suppressBootstrapUpdates && _historyBuffer == null) return;
-      if (_discardContentAfterCancel) return;
-      _publishDecoded([
-        SeatContentEvent(
-          payload: ClientNotification(
-            method: 'session/update',
-            params: private,
-          ),
-        ),
-      ], collecting: _historyBuffer != null);
-      return;
-    }
-    final reason = _config.translateOutOfTurnRunEnd?.call(decoded);
-    if (reason == null || _discardContentAfterCancel) return;
-    _emitContent(
-      _withSourceCursor(
-        SeatContentEvent(payload: OutOfTurnRunEnded(reason: reason)),
-      ),
-    );
   }
 
   @internal
