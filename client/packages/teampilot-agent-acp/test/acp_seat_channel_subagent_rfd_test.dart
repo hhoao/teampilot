@@ -119,6 +119,103 @@ void main() {
     live.release.complete();
   });
 
+  test('a terminal parent snapshot completes the announced child', () async {
+    final agent = MockAgent();
+    final live = await _liveSeat(agent);
+
+    _notify(
+      agent,
+      sessionId: 'acp-1',
+      update: {
+        'sessionUpdate': 'subagent_update',
+        'sessionId': 'child-1',
+        'title': 'Investigator',
+        'state': {'state': 'running'},
+      },
+    );
+    await waitFor(() => live.events.isNotEmpty);
+
+    _notify(
+      agent,
+      sessionId: 'acp-1',
+      update: {
+        'sessionUpdate': 'subagent_update',
+        'sessionId': 'child-1',
+        'title': 'Investigator',
+        'state': {'state': 'idle', 'stopReason': 'end_turn'},
+      },
+    );
+    await waitFor(() => live.events.length >= 2);
+
+    expect(live.events, hasLength(2));
+    expect(_paramsOf(live.events.first), {
+      'sessionUpdate': 'subagent_spawned',
+      'subagentSessionId': 'child-1',
+      'name': 'Investigator',
+    });
+    expect(_paramsOf(live.events.last), {
+      'sessionUpdate': 'subagent_state_update',
+      'subagentSessionId': 'child-1',
+      'name': 'Investigator',
+      'state': 'completed',
+    });
+    live.release.complete();
+  });
+
+  test(
+    'a cleared parent snapshot does not re-announce or end the child',
+    () async {
+      final agent = MockAgent();
+      final live = await _liveSeat(agent);
+
+      _notify(
+        agent,
+        sessionId: 'acp-1',
+        update: {
+          'sessionUpdate': 'subagent_update',
+          'sessionId': 'child-1',
+          'title': 'Investigator',
+          'state': {'state': 'running'},
+        },
+      );
+      await waitFor(() => live.events.isNotEmpty);
+
+      _notify(
+        agent,
+        sessionId: 'acp-1',
+        update: {
+          'sessionUpdate': 'subagent_update',
+          'sessionId': 'child-1',
+          'title': 'Investigator',
+          'state': null,
+        },
+      );
+      // Barrier: `state: null` clears the parent's snapshot during replay, so it
+      // must publish nothing. A later parent chunk proves the clear was handled.
+      _notify(
+        agent,
+        sessionId: 'acp-1',
+        update: {
+          'sessionUpdate': 'agent_message_chunk',
+          'content': {'type': 'text', 'text': 'parent still talking'},
+        },
+      );
+      await waitFor(() => live.events.length >= 2);
+
+      expect(live.events, hasLength(2));
+      expect(_paramsOf(live.events.first)['sessionUpdate'], 'subagent_spawned');
+      expect(
+        live.events.last.payload,
+        isA<TextDelta>().having(
+          (delta) => delta.text,
+          'text',
+          'parent still talking',
+        ),
+      );
+      live.release.complete();
+    },
+  );
+
   test('child content frames never reach the parent event stream', () async {
     final agent = MockAgent();
     final live = await _liveSeat(agent);

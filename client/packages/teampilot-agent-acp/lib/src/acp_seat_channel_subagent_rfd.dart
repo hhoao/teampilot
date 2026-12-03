@@ -59,8 +59,12 @@ extension AcpSeatChannelSubagentRfd on AcpSeatChannel {
     if (!_advertisedSubagents) return null;
     final sessionId = _rfdText(update['sessionId']);
     if (sessionId == null) return null;
+    final known = _subagentSessionIds.contains(sessionId);
     _subagentSessionIds.add(sessionId);
     final state = _rfdTerminalState(update);
+    // `state: null` clears the parent's snapshot during replay: for a child we
+    // already announced that is neither a new spawn nor a termination.
+    if (state == null && known) return null;
     return {
       'sessionUpdate': state == null
           ? 'subagent_spawned'

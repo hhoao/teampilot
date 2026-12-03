@@ -60,6 +60,8 @@ extension AcpSeatChannelSwitch on AcpSeatChannel {
     _toolSnapshots.clear();
     _nativeEventFingerprints.clear();
     _nativeContentEvents.clear();
+    // A previous session's children must not stay routable on the new one.
+    _subagentSessionIds.clear();
     _historyToolSnapshots.clear();
     final buffer = <SeatContentEvent>[];
     _historyBuffer = buffer;

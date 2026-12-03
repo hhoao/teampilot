@@ -557,6 +557,7 @@ final class AcpSeatChannel implements SeatChannel {
     _toolSnapshots.clear();
     _nativeEventFingerprints.clear();
     _nativeContentEvents.clear();
+    _subagentSessionIds.clear();
     _bootstrapUpdates.clear();
     _historyToolSnapshots.clear();
     _historyBuffer = null;
