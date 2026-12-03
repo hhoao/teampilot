@@ -569,7 +569,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     // messages (the created-worktree line) and never running send recovery.
     final pod = chat.ensurePodRuntime(
       widget.session.sessionId,
-      workspaceId: widget.session.workspaceId,
+      workspaceId: chatSessionWorkspaceId(widget.session, widget.workspace),
     );
     _boundPod = pod;
     appLogger.d(

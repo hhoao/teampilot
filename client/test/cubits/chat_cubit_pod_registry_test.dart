@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/session_phase.dart';
 import 'package:teampilot/cubits/session/session_pod.dart';
+import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
@@ -62,6 +63,20 @@ void main() {
     final pod = cubit.ensurePodRuntime('s-new', workspaceId: 'ws-1');
     expect(pod.workspaceId, 'ws-1');
     expect(cubit.podRuntime('s-new'), same(pod));
+  });
+
+  test('a blank workspace id falls back to the session index', () {
+    cubit.applyState(
+      cubit.state.copyWith(
+        sessions: [
+          AppSession(sessionId: 's1', workspaceId: 'ws-index', createdAt: 1),
+        ],
+      ),
+    );
+
+    final pod = cubit.ensurePodRuntime('s1', workspaceId: '  ');
+
+    expect(pod.workspaceId, 'ws-index');
   });
 
   test(

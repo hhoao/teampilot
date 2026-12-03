@@ -837,11 +837,20 @@ class ChatCubit extends Cubit<ChatState>
     if (existing != null) return existing;
     final tab = _tabStore.getOpenTabBySessionId(sid);
     // A blank id roots the pod at the empty workspace, so its journal never
-    // matches the session's real one. Prefer the tab binding in that case.
-    final requestedWorkspace = workspaceId?.trim() ?? '';
-    final resolvedWorkspaceId = requestedWorkspace.isNotEmpty
-        ? requestedWorkspace
-        : (tab?.workspaceId ?? '');
+    // matches the session's real one. Fall back to the tab binding, then the
+    // session index (a reopened view can hold a list-row stub with no id).
+    var resolvedWorkspaceId = workspaceId?.trim() ?? '';
+    if (resolvedWorkspaceId.isEmpty) {
+      resolvedWorkspaceId = tab?.workspaceId.trim() ?? '';
+    }
+    if (resolvedWorkspaceId.isEmpty) {
+      for (final session in state.sessions) {
+        if (session.sessionId == sid) {
+          resolvedWorkspaceId = session.workspaceId.trim();
+          break;
+        }
+      }
+    }
     final loader = historyLoader;
     final pod = SessionPod(
       sessionId: sid,
