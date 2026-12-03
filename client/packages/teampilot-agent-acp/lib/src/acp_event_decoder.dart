@@ -190,12 +190,10 @@ ToolCallSnapshot _startedTool(
 /// Subagents-RFD binding: the child session id lives in the tool call `_meta`
 /// as `{"subagent_session_info": {"session_id": …}}`.
 String? _subagentSessionId(Object? meta) {
-  if (meta is! Map) return null;
-  final info = meta['subagent_session_info'];
-  if (info is! Map) return null;
-  final id = info['session_id'];
-  if (id is! String) return null;
-  final trimmed = id.trim();
+  final trimmed =
+      acpMetaNestedString(meta, 'subagent_session_info', 'session_id')
+          ?.trim() ??
+      '';
   return trimmed.isEmpty ? null : trimmed;
 }
 
