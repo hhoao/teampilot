@@ -57,7 +57,7 @@ Widget _harness({
 }
 
 void main() {
-  testWidgets('creating worktree shows the row and Starting', (tester) async {
+  testWidgets('creating worktree shows only the worktree row', (tester) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
 
     await tester.pumpWidget(
@@ -74,7 +74,7 @@ void main() {
     expect(find.byType(WorktreeLaunchRows), findsOneWidget);
     expect(find.text('Creating worktree'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
-    expect(find.text('Starting…'), findsOneWidget);
+    expect(find.text('Starting…'), findsNothing);
   });
 
   testWidgets('failed worktree shows the row and log without Starting', (

@@ -1252,11 +1252,22 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       );
     }
 
-    // The head transaction owns the worktree step: it renders under the
-    // pending prompt and evolves creating → created/failed in place, then
-    // disappears with the transaction once the send lands.
-    final step = widget.sends.head?.worktree;
-    if (step != null && step.phase != SendWorktreePhase.none) {
+    // The head transaction owns the worktree step. It is the single progress
+    // line while the worktree is being prepared (including the window before
+    // the pipeline reports its first step), then hands over to the launch
+    // status. Showing both at once read as two competing states.
+    final head = widget.sends.head;
+    final plannedWorktree = head?.intent.autoWorktree != null;
+    final rawStep = head?.worktree ?? const SendWorktreeStep();
+    final worktreePreparing = plannedWorktree &&
+        head?.phase != SendPhase.failed &&
+        (rawStep.phase == SendWorktreePhase.none ||
+            rawStep.phase == SendWorktreePhase.creating);
+    final step = worktreePreparing
+        ? const SendWorktreeStep(phase: SendWorktreePhase.creating)
+        : rawStep;
+    final showWorktreeRow = step.phase != SendWorktreePhase.none;
+    if (showWorktreeRow) {
       overlays.add(
         TranscriptOverlay(
           entry: BlockEntry(
@@ -1289,8 +1300,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         : widget.sendStatus;
     // While the worktree step is running it already owns the progress line;
     // stacking the generic launch status under it reads as two states at once.
-    final worktreeOwnsProgress =
-        step != null && step.phase == SendWorktreePhase.creating;
+    final worktreeOwnsProgress = showWorktreeRow;
     final redundantLaunchStatus =
         worktreeOwnsProgress &&
         (liveStatus is SessionStartingStatus ||
