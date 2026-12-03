@@ -270,6 +270,7 @@ class AcpRuntimeAttach {
       baseEnv: baseEnv,
       mcpServers: acpMcpServersFromExtra(extraMcpServers),
       permissionPolicy: session.acpPermission,
+      additionalDirectories: [_storage.context.skillsRoot],
     );
     if (_host.isClosed) return true;
     _host.finishSessionConnect(session.sessionId);
@@ -622,6 +623,7 @@ class AcpRuntimeAttach {
       permissionPolicy:
           session.bindingFor(member.id)?.acpPermission ??
           LaunchSecurityPolicy.fullAccess,
+      additionalDirectories: [_storage.context.skillsRoot],
     );
     if (_host.isClosed) return true;
     _host.finishSessionConnect(session.sessionId);

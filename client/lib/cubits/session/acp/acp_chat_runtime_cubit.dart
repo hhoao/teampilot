@@ -602,6 +602,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     Map<String, String> baseEnv = const {},
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
+    List<String> additionalDirectories = const [],
   }) async {
     if (state.phase != AcpChatPhase.launching) return;
     _hydrateInFlight ??= _hydrateTranscript();
@@ -634,6 +635,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeId,
+        additionalDirectories: additionalDirectories,
       );
     } on TimeoutException catch (error, stackTrace) {
       appLogger.e(
@@ -679,6 +681,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeId,
+        additionalDirectories: additionalDirectories,
       );
       if (outcome != _AuthRecoveryOutcome.recovered) {
         final launchFailure = outcome == _AuthRecoveryOutcome.launchFailure;
@@ -2796,6 +2799,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     required List<acpd.McpServer> mcpServers,
     required LaunchSecurityPolicy permissionPolicy,
     required String? resumeSessionId,
+    required List<String> additionalDirectories,
   }) async {
     final recovery = authRecovery;
     if (recovery == null) return _AuthRecoveryOutcome.needsLogin;
@@ -2833,6 +2837,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeSessionId,
+        additionalDirectories: additionalDirectories,
       );
       return _AuthRecoveryOutcome.recovered;
     } on acpd.RpcError catch (error, stackTrace) {

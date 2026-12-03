@@ -190,6 +190,26 @@ void main() {
     },
   );
 
+  test('attachMemberAcpRuntime passes the shared skills root', () async {
+    final harness = _Harness();
+    final bus = TeamBus(launcher: FakeMemberLauncher());
+    bus.declareMember(
+      AgentNode.test(memberId: 'lead', lifecycle: MemberLifecycle.declared),
+    );
+    harness.tab.teamBus = bus;
+
+    final attached = await harness.service.attachMemberAcpRuntime(
+      _job(_mixedSession(protocol: AgentProtocol.acp), _mixedTeam(), _lead()),
+      _mixedSession(protocol: AgentProtocol.acp),
+      (team: _mixedTeam(), member: _lead(), cli: const AgentId('claude')),
+    );
+
+    expect(attached, isTrue);
+    expect(harness.runtime.additionalDirectories, [
+      harness.storage.context.skillsRoot,
+    ]);
+  });
+
   test(
     'attachMemberAcpRuntime throws when lifecycle gate fails and does not start',
     () async {
@@ -1423,6 +1443,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi {
   Map<String, String> baseEnv = const {};
   List<acpd.McpServer> mcpServers = const [];
   LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess;
+  List<String> additionalDirectories = const [];
   void Function()? onStart;
   Completer<void>? startHold;
 
@@ -1447,6 +1468,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi {
     this.baseEnv = baseEnv;
     this.mcpServers = mcpServers;
     this.permissionPolicy = permissionPolicy;
+    this.additionalDirectories = additionalDirectories;
   }
 
   @override
