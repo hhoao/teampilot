@@ -167,10 +167,12 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
+    final fromInstaller = await adapter.latestVersion();
+    if (fromInstaller != null && fromInstaller.isNotEmpty) return fromInstaller;
     if (adapter is NpmInstallerCapability) {
       return _probe.latestNpm(adapter.npmPackage);
     }
-    return adapter.latestVersion();
+    return null;
   }
 
   Future<void> _probeInstalled(CliBinaryKind kind, String path) async {
@@ -182,6 +184,23 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       kind: kind,
       installed: version,
     );
+  }
+
+  /// Prefers the installer's own version (registry-pinned binary layouts)
+  /// and falls back to probing `<binary> --version`.
+  Future<void> _probeAdapterVersion(String path) async {
+    final adapter = _settings?.adapterInstaller;
+    final reported = await adapter?.installedVersion();
+    if (!mounted) return;
+    if (reported != null && reported.isNotEmpty) {
+      widget.cubit.mergeBinaryVersion(
+        cli: widget.cli,
+        kind: CliBinaryKind.adapter,
+        installed: reported,
+      );
+      return;
+    }
+    await _probeInstalled(CliBinaryKind.adapter, path);
   }
 
   static bool _looksAbsolute(String value) =>
@@ -252,7 +271,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     final picked = (await FilePicker.pickFile(type: FileType.any))?.path;
     if (picked == null || !mounted) return;
     await widget.cubit.setAcpAdapterPathFor(widget.cli, picked);
-    await _probeInstalled(CliBinaryKind.adapter, picked);
+    await _probeAdapterVersion(picked);
   }
 
   Future<void> _resetCliPath() async {
@@ -423,7 +442,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       }
       widget.cubit.mergeLocatedAcpAdapters({widget.cli: path});
       await widget.cubit.setAcpAdapterPathFor(widget.cli, path);
-      await _probeInstalled(CliBinaryKind.adapter, path);
+      await _probeAdapterVersion(path);
     } finally {
       if (mounted) setState(() => _locatingAdapter = false);
     }
@@ -484,7 +503,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         if (path.isEmpty || !_looksAbsolute(path)) return;
         widget.cubit.mergeLocatedAcpAdapters({widget.cli: path});
         await widget.cubit.setAcpAdapterPathFor(widget.cli, path);
-        await _probeInstalled(CliBinaryKind.adapter, path);
+        await _probeAdapterVersion(path);
       }
 
       final result = installer == null
