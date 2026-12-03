@@ -344,6 +344,91 @@ void main() {
     expect(result.success, isFalse);
     expect(result.message, contains('checksum'));
   });
+
+  test('install fails closed when the release has no platform target', () async {
+    final root = await Directory.systemTemp.createTemp('agy-acp-notarget-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _storageAt(root.path);
+    var fetches = 0;
+    final installer = AntigravityAcpAdapterInstaller(
+      storage: storage,
+      releases: _FakeReleases(
+        const AcpAdapterRelease(
+          id: 'antigravity-acp',
+          version: '9.9.9',
+          binaryTargets: {},
+        ),
+      ),
+      binary: BinaryArchiveInstaller(
+        fs: LocalFilesystem(),
+        fetch: (uri, {expectedSha256, onProgress, isCancelled}) async {
+          fetches++;
+          return File('${root.path}/never.zip');
+        },
+        extract: ({required archive, required destDir}) async {},
+        chmod: (_) async {},
+      ),
+    );
+
+    final result = await installer.install(
+      CliInstallContext(
+        mode: CliInstallMode.local,
+        host: _FakeHost(),
+        hostEnvironment: _FakeHost().hostEnvironment,
+      ),
+    );
+
+    expect(result.success, isFalse);
+    expect(result.message, contains('does not publish'));
+    expect(fetches, 0);
+  });
+
+  test('ssh install uses the registry version, url, and checksum', () async {
+    final host = FakeCliInstallerHost(
+      sshResponses: (command) {
+        final line = command.commandLine;
+        if (line.contains('uname -s')) {
+          return const CliInstallerCommandResult(
+            exitCode: 0,
+            stdout: 'Linux\n',
+          );
+        }
+        if (line.contains('uname -m')) {
+          return const CliInstallerCommandResult(
+            exitCode: 0,
+            stdout: 'x86_64\n',
+          );
+        }
+        return const CliInstallerCommandResult(
+          exitCode: 0,
+          stdout:
+              '/home/dev/.local/share/teampilot/toolchain/antigravity-acp/9.9.9/agy_acp_server.par\n',
+        );
+      },
+    );
+    final installer = AntigravityAcpAdapterInstaller(
+      releases: _FakeReleases(_release()),
+    );
+    final result = await installer.install(
+      CliInstallContext(
+        mode: CliInstallMode.ssh,
+        host: host,
+        hostEnvironment: host.hostEnvironment,
+        sshProfile: const SshProfile(
+          id: 'p1',
+          name: 'box',
+          host: 'example.invalid',
+          username: 'dev',
+        ),
+      ),
+    );
+
+    expect(result.success, isTrue);
+    final script = host.sshCommands.last;
+    expect(script, contains('antigravity-acp/9.9.9'));
+    expect(script, contains('registry.zip'));
+    expect(script, contains('ff'));
+  });
 }
 
 final class _FakeReleases implements AcpAdapterReleaseSource {
