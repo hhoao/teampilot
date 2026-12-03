@@ -12,6 +12,9 @@ import 'package:teampilot/pages/chat/history_scroll_cursor_lock.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_scroll_to_bottom_button.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_state.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/services/chat/rewind/seat_branches.dart';
 import 'package:teampilot/widgets/scroll_cursor_lock.dart';
 import 'package:teampilot/widgets/session_working_spinner.dart';
@@ -48,6 +51,7 @@ Widget _harness({
   SeatBranches? branches,
   VoidCallback? onFindRequested,
   VoidCallback? onJumpToUserRequested,
+  SendState sends = const SendState(),
   Future<bool> Function(
     String messageId,
     String text, {
@@ -79,6 +83,7 @@ Widget _harness({
           branches: branches ?? const SeatBranches.empty(),
           onFindRequested: onFindRequested,
           onJumpToUserRequested: onJumpToUserRequested,
+          sends: sends,
           onEditUserMessage: onEditUserMessage,
         ),
       ),
@@ -94,7 +99,64 @@ Future<void> _pumpLive(WidgetTester tester) async {
   }
 }
 
+SendTransaction _sendTx({
+  required String text,
+  required SendOrigin origin,
+  SendPhase phase = SendPhase.accepted,
+}) => SendTransaction(
+  id: 'tx-${origin.name}',
+  intent: SendIntent(
+    workspaceId: 'ws',
+    sessionId: 's',
+    memberId: 'm',
+    text: text,
+    origin: origin,
+  ),
+  channel: SendChannelKind.pty,
+  phase: phase,
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);
+
 void main() {
+  testWidgets('an edit resend paints no tail bubble', (tester) async {
+    final runtime = ExternalStoreAiThreadRuntime()
+      ..setMessages(const [
+        AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'original')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: runtime,
+        sends: SendState(
+          transactions: [
+            _sendTx(text: 'edited text', origin: SendOrigin.edit),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('edited text'), findsNothing);
+
+    // The same row from a normal send still paints its bubble.
+    await tester.pumpWidget(
+      _harness(
+        runtime: runtime,
+        sends: SendState(
+          transactions: [
+            _sendTx(text: 'edited text', origin: SendOrigin.history),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('edited text'), findsOneWidget);
+  });
+
   testWidgets(
     'SessionHistoryThread builds SelectionArea and VirtualThreadViewport',
     (tester) async {
