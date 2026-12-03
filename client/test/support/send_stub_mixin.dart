@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/session_pod.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
@@ -14,6 +16,10 @@ mixin SendStub on Mock implements ChatCubit {
   final _sendPhases = <String, Completer<SendPhase>>{};
   var _sendSeq = 0;
   final _pods = <String, SessionPod>{};
+  final _podRegistry = ChangeNotifier();
+
+  @override
+  Listenable get podRegistry => _podRegistry;
 
   // The real cubit seeds a pod when the chat surface binds a seat. Tests use
   // journal-less pods (no send store, no History store) so the view keeps the

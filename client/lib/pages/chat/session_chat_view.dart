@@ -94,6 +94,16 @@ class _ChatFindToggleIntent extends Intent {
 /// [pty] loaded a CLI transcript; [acp] republished the app-owned transcript.
 enum _HistoryLoadOutcome { deferred, pty, acp }
 
+/// The workspace that owns a chat session's send journal.
+///
+/// A session reopened from the sidebar can be a list-row stub with an empty
+/// workspaceId. Rooting its pod at an empty workspace silently reads the wrong
+/// journal path, so fall back to the workspace the view is rendering.
+String chatSessionWorkspaceId(AppSession session, Workspace workspace) {
+  final fromSession = session.workspaceId.trim();
+  return fromSession.isNotEmpty ? fromSession : workspace.workspaceId;
+}
+
 class SessionChatView extends StatefulWidget {
   const SessionChatView({
     required this.session,
@@ -178,6 +188,7 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// Journal recovery runs once per bound seat, after its first completed load.
   var _sendRecoveryDone = false;
   var _sendRecoveryInFlight = false;
+  Listenable? _podRegistry;
 
 
   /// Streams [AcpChatRuntimeCubit] state into the history seat (ACP sessions).
@@ -278,6 +289,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     _bindSeat();
     unawaited(_loadHistoryThenHydratePersistedPendingUsers());
+    // A kept-alive seat can outlive its pod (closing the session disposes it,
+    // reopening reuses the widget). Rebind as soon as a pod disappears so the
+    // journal-backed rows (the created-worktree system message) come back.
+    _podRegistry = context.read<ChatCubit>().podRegistry;
+    _podRegistry!.addListener(_onPodRegistryChanged);
     _bindAcpRuntime();
     _syncAcpSnapshotPoll();
     _contentInvalidationSub = SessionContentInvalidationBus.stream.listen((
@@ -511,6 +527,25 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
+  /// Rebinding is idempotent; only an absent pod triggers it.
+  void _onPodRegistryChanged() {
+    if (!mounted) return;
+    _ensureSeatPod();
+  }
+
+  /// Re-seeds the pod (and its journal-backed send state) after a teardown.
+  void _ensureSeatPod() {
+    final chat = context.read<ChatCubit>();
+    if (chat.podRuntime(widget.session.sessionId) != null) return;
+    appLogger.d(
+      '[send] rebind seat session=${widget.session.sessionId} '
+      'routeActive=${widget.routeActive}',
+    );
+    _sendRecoveryDone = false;
+    _bindSeat();
+    unawaited(_recoverSendsOnce(chat));
+  }
+
   void _bindSeat() {
     final chat = context.read<ChatCubit>();
     // Reopening a closed session has no pod (it is disposed with its tab), so
@@ -521,6 +556,10 @@ class _SessionChatViewState extends State<SessionChatView> {
     final pod = chat.ensurePodRuntime(
       widget.session.sessionId,
       workspaceId: widget.session.workspaceId,
+    );
+    appLogger.d(
+      '[send] bind seat session=${widget.session.sessionId} '
+      'history=${pod.history != null} sends=${pod.state.sends.transactions.length}',
     );
     final store = pod.history;
     _seat = store != null
@@ -585,6 +624,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         unawaited(_loadHistoryThenHydratePersistedPendingUsers());
       });
     } else if (oldWidget.routeActive != widget.routeActive) {
+      if (widget.routeActive) _ensureSeatPod();
       unawaited(_refreshWhenHot());
     }
     _syncAcpSnapshotPoll();
@@ -662,7 +702,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final store = chat
         .ensurePodRuntime(
           widget.session.sessionId,
-          workspaceId: widget.session.workspaceId,
+          workspaceId: chatSessionWorkspaceId(widget.session, widget.workspace),
         )
         .sendStore;
     if (store == null) return;
@@ -677,6 +717,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     try {
       _sendRecoveryDone = await store.restoreWithRecovery(
         hasLanded: (tx) => _recoverHasLanded(chat, tx),
+      );
+      appLogger.d(
+        '[send] recover session=${widget.session.sessionId} '
+        'rows=${store.state.transactions.length} '
+        'landed=${store.state.transactions.where((t) => t.phase == SendPhase.landed).length}',
       );
     } finally {
       _sendRecoveryInFlight = false;
@@ -783,6 +828,8 @@ class _SessionChatViewState extends State<SessionChatView> {
     unawaited(_acpRuntimeSub?.cancel());
     _acpRuntimeSub = null;
     _controller.removeListener(_onComposeChanged);
+    _podRegistry?.removeListener(_onPodRegistryChanged);
+    _podRegistry = null;
     _voice.dispose();
     final live = _liveRefresh;
     _liveRefresh = null;

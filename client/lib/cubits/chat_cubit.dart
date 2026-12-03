@@ -836,10 +836,16 @@ class ChatCubit extends Cubit<ChatState>
     final existing = _pods[sid];
     if (existing != null) return existing;
     final tab = _tabStore.getOpenTabBySessionId(sid);
+    // A blank id roots the pod at the empty workspace, so its journal never
+    // matches the session's real one. Prefer the tab binding in that case.
+    final requestedWorkspace = workspaceId?.trim() ?? '';
+    final resolvedWorkspaceId = requestedWorkspace.isNotEmpty
+        ? requestedWorkspace
+        : (tab?.workspaceId ?? '');
     final loader = historyLoader;
     final pod = SessionPod(
       sessionId: sid,
-      workspaceId: workspaceId ?? tab?.workspaceId ?? '',
+      workspaceId: resolvedWorkspaceId,
       history: loader == null
           ? null
           : HistoryStore(
@@ -1119,6 +1125,10 @@ class ChatCubit extends Cubit<ChatState>
   Future<void> disposePod(String sessionId) async {
     final pod = _pods.remove(sessionId.trim());
     if (pod == null) return;
+    appLogger.d(
+      '[send] dispose pod session=${sessionId.trim()} '
+      'rows=${pod.state.sends.transactions.length}',
+    );
     for (final tx in pod.state.sends.transactions) {
       _sendPorts.remove(tx.id);
     }
