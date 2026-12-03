@@ -91,6 +91,16 @@ void main() {
 
     expect(cubit.podFor('s1')!.phase, SessionPhase.provisioning);
   });
+  test('a pod seeded without a workspace is re-rooted when it is known', () {
+    final stale = cubit.ensurePodRuntime('s1');
+    expect(stale.workspaceId, isEmpty);
+
+    final repaired = cubit.ensurePodRuntime('s1', workspaceId: 'ws');
+
+    expect(identical(repaired, stale), isFalse);
+    expect(repaired.workspaceId, 'ws');
+  });
+
   test('reopening a session restores its landed worktree row', () async {
     final store = cubit.ensurePodRuntime('s1', workspaceId: 'ws').sendStore!;
     final tx = store.begin(

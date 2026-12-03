@@ -540,7 +540,9 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (identical(pod, _boundPod)) return;
     final open =
         chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
-    if (pod == null && !open) {
+    // A closed session must not be resurrected here; its kept-alive view
+    // rebinds on the next open, when the tab (and workspace) is back.
+    if (!open) {
       _boundPod = null;
       return;
     }

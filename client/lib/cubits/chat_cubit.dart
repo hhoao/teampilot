@@ -833,8 +833,6 @@ class ChatCubit extends Cubit<ChatState>
   @override
   SessionPod ensurePodRuntime(String sessionId, {String? workspaceId}) {
     final sid = sessionId.trim();
-    final existing = _pods[sid];
-    if (existing != null) return existing;
     final tab = _tabStore.getOpenTabBySessionId(sid);
     // A blank id roots the pod at the empty workspace, so its journal never
     // matches the session's real one. Fall back to the tab binding, then the
@@ -850,6 +848,17 @@ class ChatCubit extends Cubit<ChatState>
           break;
         }
       }
+    }
+    // A pod seeded before its workspace was known (sidebar tile for a closed
+    // tab) roots its journal at the empty workspace and reads nothing. Repair
+    // it once a real id is available, as long as no send state would be lost.
+    final existing = _pods[sid];
+    if (existing != null) {
+      if (existing.workspaceId.isNotEmpty || resolvedWorkspaceId.isEmpty) {
+        return existing;
+      }
+      if (existing.state.sends.transactions.isNotEmpty) return existing;
+      _pods.remove(sid);
     }
     final loader = historyLoader;
     final pod = SessionPod(
