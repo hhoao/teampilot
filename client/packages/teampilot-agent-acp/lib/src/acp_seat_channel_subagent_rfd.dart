@@ -60,6 +60,8 @@ extension AcpSeatChannelSubagentRfd on AcpSeatChannel {
     final sessionId = _rfdText(update['sessionId']);
     if (sessionId == null) return null;
     final known = _subagentSessionIds.contains(sessionId);
+    // Recorded before the bootstrap/cancel publish suppression below on
+    // purpose: routing only needs to know the child exists.
     _subagentSessionIds.add(sessionId);
     final state = _rfdTerminalState(update);
     // `state: null` clears the parent's snapshot during replay: for a child we

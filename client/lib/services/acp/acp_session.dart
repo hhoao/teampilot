@@ -395,7 +395,8 @@ final class AcpAvailableCommandsUpdate extends AcpSessionUpdate {
   final List<AcpAvailableCommand> commands;
 }
 
-/// Cursor ACP child-agent lifecycle (`subagent_spawned` / `subagent_state_update`).
+/// ACP child-agent lifecycle in the private dialect (`subagent_spawned` /
+/// `subagent_state_update`).
 ///
 /// A background Task returns immediately (`rawOutput.isBackground`), and the
 /// parent turn ends while the child keeps running. These frames are the only

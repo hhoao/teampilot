@@ -240,9 +240,27 @@ void main() {
       sessionId: 'child-1',
       update: {'sessionUpdate': 'state_update', 'state': 'running'},
     );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Barrier: a parent chunk proves the child frames above were already
+    // handled, so a leaked child frame would have landed before it.
+    _notify(
+      agent,
+      sessionId: 'acp-1',
+      update: {
+        'sessionUpdate': 'agent_message_chunk',
+        'content': {'type': 'text', 'text': 'parent barrier'},
+      },
+    );
+    await waitFor(() => live.events.length >= 2);
 
-    expect(live.events, hasLength(1));
+    expect(live.events, hasLength(2));
+    expect(_paramsOf(live.events.first), {
+      'sessionUpdate': 'subagent_spawned',
+      'subagentSessionId': 'child-1',
+    });
+    expect(
+      live.events.last.payload,
+      isA<TextDelta>().having((delta) => delta.text, 'text', 'parent barrier'),
+    );
     live.release.complete();
   });
 
@@ -262,9 +280,23 @@ void main() {
         'title': 'Investigator',
       },
     );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Barrier: the parent chunk is published only after the RFD frame above
+    // was seen and dropped, so a wrongly published frame would show up first.
+    _notify(
+      agent,
+      sessionId: 'acp-1',
+      update: {
+        'sessionUpdate': 'agent_message_chunk',
+        'content': {'type': 'text', 'text': 'parent only'},
+      },
+    );
+    await waitFor(() => live.events.isNotEmpty);
 
-    expect(live.events, isEmpty);
+    expect(live.events, hasLength(1));
+    expect(
+      live.events.single.payload,
+      isA<TextDelta>().having((delta) => delta.text, 'text', 'parent only'),
+    );
     live.release.complete();
   });
 }

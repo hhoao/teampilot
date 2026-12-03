@@ -3986,6 +3986,16 @@ void main() {
       );
       await pumpEventQueue();
 
+      // A status-only patch carries no subagentSessionId and no tool identity;
+      // the card must keep the binding recorded above rather than lose it.
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'call-1',
+          status: AcpToolCallStatus.completed,
+        ),
+      );
+      await pumpEventQueue();
+
       final bound = cubit.state.messages
           .expand((message) => message.parts)
           .whereType<AiToolCallPart>()

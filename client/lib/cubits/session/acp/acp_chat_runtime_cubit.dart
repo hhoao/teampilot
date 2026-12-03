@@ -1601,7 +1601,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Binds a Cursor child session to its parent tool card and tracks liveness.
+  /// Binds a child session to its parent tool card and tracks liveness.
   void _applySubagent(AcpSubagentUpdate update) {
     final id = update.subagentSessionId.trim();
     if (id.isEmpty) return;
