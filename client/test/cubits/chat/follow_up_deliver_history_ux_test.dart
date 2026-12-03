@@ -24,7 +24,7 @@ void main() {
   });
 
   test(
-    'PTY follow-up persists pending before deliver and stales History',
+    'PTY follow-up creates a transaction and stales History',
     () async {
       final stale = <String>[];
       cubit.onSessionHistoryStale = stale.add;
@@ -34,32 +34,43 @@ void main() {
 
       await cubit.resumeFollowUpQueue('session-1', 'selected-member');
 
-      expect(cubit.calls, [
-        'persist:workspace-1:session-1:session-1:follow up',
-        'deliver:session-1:session-1:follow up',
-      ]);
+      expect(cubit.calls, ['deliver:session-1:session-1:follow up']);
       expect(stale, ['session-1']);
       expect(cubit.podHistorySoftReloads, ['session-1:session-1']);
+      expect(
+        cubit
+            .podRuntime('session-1')
+            ?.sendStore
+            ?.state
+            .transactions
+            .single
+            .mailId,
+        isNull,
+      );
     },
   );
 
   test(
-    'mailbox follow-up emits once and does not persist History pending',
+    'mailbox follow-up does not persist History pending',
     () async {
       cubit.peekChannel = HistoryContinueChannel.mailbox;
       cubit.deliveryChannel = HistoryContinueChannel.mailbox;
       cubit.enqueueFollowUp('mail follow up');
-      final queued = cubit.operatorMailboxQueued.first;
 
       await cubit.resumeFollowUpQueue('session-1', 'selected-member');
-      final event = await queued;
 
       expect(cubit.persistCount, 0);
       expect(cubit.calls, ['deliver:session-1:session-1:mail follow up']);
-      expect(event.sessionId, 'session-1');
-      expect(event.memberId, 'session-1');
-      expect(event.mailId, 'mail-1');
-      expect(event.text, 'mail follow up');
+      expect(
+        cubit
+            .podRuntime('session-1')
+            ?.sendStore
+            ?.state
+            .transactions
+            .single
+            .mailId,
+        'mail-1',
+      );
     },
   );
 
@@ -71,18 +82,21 @@ void main() {
       cubit.peekChannel = HistoryContinueChannel.pty;
       cubit.deliveryChannel = HistoryContinueChannel.mailbox;
       cubit.enqueueFollowUp('channel flipped');
-      final queued = cubit.operatorMailboxQueued.first;
 
       await cubit.resumeFollowUpQueue('session-1', 'selected-member');
-      final event = await queued;
 
-      expect(cubit.calls, [
-        'persist:workspace-1:session-1:session-1:channel flipped',
-        'deliver:session-1:session-1:channel flipped',
-        'clear:workspace-1:session-1:session-1:pending-1',
-      ]);
+      expect(cubit.calls, ['deliver:session-1:session-1:channel flipped']);
       expect(stale, isEmpty);
-      expect(event.mailId, 'mail-1');
+      expect(
+        cubit
+            .podRuntime('session-1')
+            ?.sendStore
+            ?.state
+            .transactions
+            .single
+            .mailId,
+        'mail-1',
+      );
     },
   );
 }

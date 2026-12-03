@@ -1756,51 +1756,60 @@ class ChatCubit extends Cubit<ChatState>
     }
     final workspaceId = session.workspaceId;
 
-    return runOperatorHistorySend(
-      sessionId: sessionId,
-      memberId: shellMemberId,
-      text: content,
-      ports: (
-        resolveChannel: () async =>
-            resolveOperatorMessageChannel(sessionId, shellMemberId),
-        persistPending: (text) => persistHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          text: text,
-        ),
-        markFailed: (record) => markHistoryPendingFailed(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          record: record,
-        ),
-        clearPending: (record) => clearHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          recordId: record.id,
-        ),
-        deliver: (text) => submitSessionOperatorMessage(
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          message: text,
-        ),
-        onPtyDelivered: () {
-          onSessionHistoryStale?.call(sessionId);
-          softReloadPodHistorySeat(sessionId, shellMemberId);
-        },
-        onMailboxQueued: (event) {
-          if (!_operatorMailboxQueued.isClosed) {
-            _operatorMailboxQueued.add(event);
-          }
-        },
-        refreshMailboxTimeline: () async {
-          await podRuntime(sessionId)?.history
-              ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
-              ?.refreshMailboxTimeline();
-        },
+    final peek = await resolveOperatorMessageChannel(
+      sessionId,
+      shellMemberId,
+    );
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: shellMemberId,
+        text: content,
+        origin: origin,
+        channelHint: peek == HistoryContinueChannel.mailbox
+            ? SendChannelKind.mailbox
+            : SendChannelKind.pty,
+        replacesMessageId: replacesMessageId,
       ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: _OperatorResultChannel(
+          (tx) => submitSessionOperatorMessage(
+            sessionId: sessionId,
+            memberId: shellMemberId,
+            message: tx.intent.text,
+          ),
+        ),
+        transcript: SendTranscriptProbe(hasLanded: (_) async => false),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.failed || phase == SendPhase.cancelled) {
+      dismissSend(sessionId, tx.id);
+      return const HistoryContinueSubmitResult.failed();
+    }
+    final mailId = podRuntime(sessionId)
+        ?.sendStore
+        ?.state
+        .byId(tx.id)
+        ?.mailId;
+    if (mailId != null) {
+      await podRuntime(sessionId)
+          ?.history
+          ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
+          ?.refreshMailboxTimeline();
+      return HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.mailbox,
+        mailId: mailId,
+      );
+    }
+    onSessionHistoryStale?.call(sessionId);
+    softReloadPodHistorySeat(sessionId, shellMemberId);
+    return const HistoryContinueSubmitResult(
+      ok: true,
+      channel: HistoryContinueChannel.pty,
     );
   }
 
@@ -4176,4 +4185,20 @@ class _NoopSendSessionPort implements SendSessionPort {
     SendTransaction tx, {
     required bool Function() cancelled,
   }) async {}
+}
+
+
+class _OperatorResultChannel implements SendChannel {
+  _OperatorResultChannel(this._deliver);
+
+  final Future<HistoryContinueSubmitResult> Function(SendTransaction) _deliver;
+
+  @override
+  SendChannelKind get kind => SendChannelKind.pty;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    final result = await _deliver(tx);
+    return SendChannelResult(accepted: result.ok, mailId: result.mailId);
+  }
 }
