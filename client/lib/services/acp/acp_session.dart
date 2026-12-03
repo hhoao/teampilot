@@ -104,6 +104,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     this.args,
     this.result,
     this.background = false,
+    this.subagentSessionId,
   });
 
   final String toolCallId;
@@ -137,6 +138,10 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
   /// The chat layer uses this flag to start history reconciliation.
   final bool background;
 
+  /// Child ACP session bound to this tool card by the subagents RFD
+  /// (`_meta.subagent_session_info`). Null until the agent reports it.
+  final String? subagentSessionId;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -146,6 +151,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
           title == other.title &&
           status == other.status &&
           background == other.background &&
+          subagentSessionId == other.subagentSessionId &&
           const DeepCollectionEquality().equals(result, other.result) &&
           const DeepCollectionEquality().equals(args, other.args);
 
@@ -156,6 +162,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     title,
     status,
     background,
+    subagentSessionId,
     result == null ? null : const DeepCollectionEquality().hash(result),
     args == null ? null : DeepCollectionEquality().hash(args),
   );

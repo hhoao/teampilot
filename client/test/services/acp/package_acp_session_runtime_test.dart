@@ -355,6 +355,9 @@ void main() {
             kind: acpd.ToolKind.execute,
             status: acpd.ToolCallStatus.inProgress,
             rawInput: 'dart test',
+            meta: {
+              'subagent_session_info': {'session_id': 'child-1'},
+            },
           ),
         ),
       );
@@ -396,6 +399,9 @@ void main() {
     expect(tools[1].title, 'Read file');
     expect(tools[1].status, AcpToolCallStatus.completed);
     expect(tools[1].args, {'input': '/tmp/file.dart'});
+    expect(tools[0].subagentSessionId, 'child-1');
+    // A status patch without meta keeps the binding from the start snapshot.
+    expect(tools[1].subagentSessionId, 'child-1');
 
     await sub.cancel();
     await runtime.close();
