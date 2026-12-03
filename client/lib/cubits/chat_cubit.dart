@@ -77,12 +77,14 @@ import '../services/chat/conversation/approvals/ask_user_question_answer_service
 import '../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import '../services/chat/session/session_member_cli_resolver.dart';
+import '../services/chat/send/send_channels.dart';
 import '../services/chat/send/send_intent.dart';
 import '../services/chat/send/send_journal.dart';
 import '../services/chat/send/send_pipeline.dart';
 import '../services/chat/send/send_ports.dart';
 import '../services/chat/send/send_transaction.dart';
 import '../services/chat/send/send_transaction_store.dart';
+import '../services/chat/send/send_transcript_probe.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -1638,23 +1640,51 @@ class ChatCubit extends Cubit<ChatState>
   /// Returns the operator-shaped result because the drainer only reads `ok`;
   /// the PTY / mailbox side effects must not run for ACP (the cubit owns the
   /// live transcript and the pending-bubble machinery).
-  HistoryContinueSubmitResult _deliverFollowUpToAcpSeat({
+  Future<HistoryContinueSubmitResult> _deliverFollowUpToAcpSeat({
+    required String workspaceId,
     required String sessionId,
     required String seatMemberId,
     required AcpChatRuntimeCubit acp,
     required String content,
-  }) {
-    final ok = acp.sendPrompt(content);
-    if (ok) {
+  }) async {
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: seatMemberId,
+        text: content,
+        origin: SendOrigin.history,
+        channelHint: SendChannelKind.acp,
+      ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: AcpSendChannel(
+          (tx) => acp.sendPrompt(tx.intent.text, clientTurnId: tx.id),
+        ),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async => acp.state.messages.any(
+            (message) => message.id == tx.id,
+          ),
+        ),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.accepted) {
       // ACP turns are sequential: latch the drainer so the remaining heads
       // wait for the next idle edge instead of racing the fresh turn.
       notifyFollowUpMemberWorking(sessionId, seatMemberId, working: true);
+      return const HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.pty,
+      );
     }
-    return HistoryContinueSubmitResult(
-      ok: ok,
+    dismissSend(sessionId, tx.id);
+    return const HistoryContinueSubmitResult(
+      ok: false,
       channel: HistoryContinueChannel.pty,
     );
   }
+
 
   Future<HistoryContinueSubmitResult> _deliverFollowUpAtSeat(
     String seat,
@@ -1678,6 +1708,7 @@ class ChatCubit extends Cubit<ChatState>
     final acp = tab?.acpRuntimes[memberId];
     if (acp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: acp,
@@ -1707,6 +1738,7 @@ class ChatCubit extends Cubit<ChatState>
         : tab?.acpRuntimes[shellMemberId];
     if (resolvedAcp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: resolvedAcp,
@@ -4111,4 +4143,18 @@ final class _PodRegistry extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+
+class _NoopSendSessionPort implements SendSessionPort {
+  const _NoopSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
 }
