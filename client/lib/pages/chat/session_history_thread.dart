@@ -1287,7 +1287,15 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   pendingEdit: _pendingEdit != null,
                 ))
         : widget.sendStatus;
-    if (liveStatus is! NoSessionLiveStatus) {
+    // While the worktree step is running it already owns the progress line;
+    // stacking the generic launch status under it reads as two states at once.
+    final worktreeOwnsProgress =
+        step != null && step.phase == SendWorktreePhase.creating;
+    final redundantLaunchStatus =
+        worktreeOwnsProgress &&
+        (liveStatus is SessionStartingStatus ||
+            liveStatus is SessionProvisioningStatus);
+    if (liveStatus is! NoSessionLiveStatus && !redundantLaunchStatus) {
       overlays.add(
         TranscriptOverlay(
           entry: BlockEntry(
