@@ -894,16 +894,25 @@ class ChatCubit extends Cubit<ChatState>
   /// Records the intent and starts the pipeline without awaiting it, so the
   /// caller can return to its synchronous stack (e.g. staging a tab) with the
   /// transaction already in the pod store.
-  SendTransaction beginSend(SendIntent intent, SendPorts ports) {
-    final id = intent.sessionId.trim();
-    final pod = ensurePodRuntime(id, workspaceId: intent.workspaceId);
+  SendTransaction beginSend(
+    SendIntent intent,
+    SendPorts ports, {
+    String? id,
+  }) {
+    final sessionId = intent.sessionId.trim();
+    final pod = ensurePodRuntime(sessionId, workspaceId: intent.workspaceId);
     final store = pod.sendStore;
     if (store == null) {
-      throw StateError('SendJournal is not wired for session $id');
+      throw StateError('SendJournal is not wired for session $sessionId');
     }
-    final tx = store.begin(intent);
+    final existing = id == null ? null : store.state.byId(id.trim());
+    final tx = store.begin(intent, id: id);
     _sendPorts[tx.id] = ports;
-    _runSend(pod, store, tx, ports);
+    // A caller-supplied id may name a row restored from the journal; those
+    // resume through retrySend instead of starting a second pipeline.
+    if (existing == null) {
+      _runSend(pod, store, tx, ports);
+    }
     return tx;
   }
 

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:ai_message_core/ai_message_core.dart';
+
 import '../../../models/app_session.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/simple_launch_identity.dart';
@@ -7,6 +9,10 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../repositories/session_repository.dart';
 import '../../chat/conversation/prompt_delivery/prompt_delivery.dart';
+import '../../chat/send/send_intent.dart';
+import '../../chat/send/send_ports.dart';
+import '../../chat/send/send_transaction.dart';
+import '../../chat/send/send_transcript_probe.dart';
 import '../../chat/team_generation/team_generation_session_port.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../cubits/chat_cubit.dart';
@@ -28,6 +34,7 @@ final class CubitTeamGenerationSessionPort
   final ChatCubit _chatCubit;
   final WorkbenchCubit _workbenchCubit;
   final SessionRepository _sessionRepository;
+  final _deliveryStates = <String, String>{};
 
   @override
   Future<SessionPortOpenResult> createBuilder({
@@ -219,20 +226,73 @@ final class CubitTeamGenerationSessionPort
     if (session == null) {
       throw StateError('team-generation history session missing: $sessionId');
     }
-    final record = await _chatCubit.persistHistoryPending(
-      workspaceId: session.workspaceId,
-      sessionId: sessionId,
-      // Simple sessions use the unscoped history seat, exactly like landing.
-      memberId: session.isSimple ? '' : memberId,
-      text: text,
-      deliveryId: deliveryId,
-      preserveText: true,
+    _chatCubit.beginSend(
+      SendIntent(
+        workspaceId: session.workspaceId,
+        sessionId: sessionId,
+        memberId: memberId,
+        text: text,
+        origin: SendOrigin.landing,
+        channelHint: SendChannelKind.pty,
+        purpose: SessionPurpose.teamGeneration,
+      ),
+      _generationPorts(
+        sessionId: sessionId,
+        memberId: memberId,
+        directToPty: true,
+      ),
+      id: deliveryId,
     );
-    if (record == null) {
-      throw StateError(
-        'team-generation history seed could not persist: $sessionId',
-      );
-    }
+  }
+
+  SendPorts _generationPorts({
+    required String sessionId,
+    required String memberId,
+    required bool directToPty,
+  }) {
+    return SendPorts(
+      session: const _GenerationSendSessionPort(),
+      channel: _GenerationSendChannel((tx) async {
+        await _chatCubit.memberMaterializer.ensureMemberInputReady(
+          sessionId,
+          memberId,
+          directToPty: directToPty,
+        );
+        final delivery = await _chatCubit.sessionRuntime
+            .deliverTrackedUserCommandToMember(
+              sessionId,
+              memberId,
+              tx.intent.text,
+              deliveryId: tx.id,
+            );
+        _deliveryStates[tx.id] = delivery.state;
+        return SendChannelResult(
+          accepted:
+              delivery.submitted ||
+              delivery.state == PromptDeliveryState.submittedUnknown.name ||
+              delivery.state == PromptDeliveryState.submitIssued.name,
+        );
+      }),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) async {
+          final seat = _chatCubit
+              .podRuntime(sessionId)
+              ?.history
+              ?.memberSeat(sessionId: sessionId, memberId: memberId);
+          return seat?.loadedMessages.any(
+                (m) =>
+                    m.role == AiRole.user &&
+                    m.parts
+                            .whereType<AiTextPart>()
+                            .map((p) => p.text)
+                            .join()
+                            .trim() ==
+                        tx.intent.text.trim(),
+              ) ??
+              false;
+        },
+      ),
+    );
   }
 
   @override
@@ -243,22 +303,44 @@ final class CubitTeamGenerationSessionPort
     required bool directToPty,
     required String deliveryId,
   }) async {
-    // Direct-to-PTY delivery through the app-scoped durable coordinator.
-    final delivery = await _chatCubit.sessionRuntime
-        .deliverTrackedUserCommandToMember(
-          sessionId,
-          memberId,
-          text,
-          deliveryId: deliveryId,
-        );
-    final state = delivery.state;
-    final result = delivery.submitted
-        ? 'submitted'
-        : (state == PromptDeliveryState.submittedUnknown.name ||
-              state == PromptDeliveryState.submitIssued.name)
-        ? 'dropped'
-        : 'failed';
-    return PortDeliveryOutcome(result: result, deliveryState: state);
+    var row = _chatCubit
+        .podRuntime(sessionId)
+        ?.sendStore
+        ?.state
+        .byId(deliveryId);
+    if (row == null) {
+      await persistHistoryPending(
+        sessionId,
+        memberId,
+        text,
+        deliveryId: deliveryId,
+      );
+      row = _chatCubit
+          .podRuntime(sessionId)
+          ?.sendStore
+          ?.state
+          .byId(deliveryId);
+    }
+    if (row == null) {
+      return const PortDeliveryOutcome(result: 'failed');
+    }
+    if (row.phase == SendPhase.failed) {
+      _chatCubit.retrySend(
+        sessionId,
+        deliveryId,
+        ports: _generationPorts(
+          sessionId: sessionId,
+          memberId: memberId,
+          directToPty: directToPty,
+        ),
+      );
+    }
+    final phase = await _chatCubit.awaitSendAccepted(sessionId, deliveryId);
+    final state = _deliveryStates[deliveryId] ?? '';
+    if (phase == SendPhase.accepted || phase == SendPhase.landed) {
+      return PortDeliveryOutcome(result: 'submitted', deliveryState: state);
+    }
+    return PortDeliveryOutcome(result: 'failed', deliveryState: state);
   }
 
   @override
@@ -308,3 +390,28 @@ LandingLaunchContext landingContextForGeneratedTeam({
   required String teamId,
 }) =>
     previous.copyWith(isPersonal: false, generateLaunch: false, teamId: teamId);
+
+final class _GenerationSendSessionPort implements SendSessionPort {
+  const _GenerationSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
+}
+
+final class _GenerationSendChannel implements SendChannel {
+  _GenerationSendChannel(this._deliver);
+
+  final Future<SendChannelResult> Function(SendTransaction) _deliver;
+
+  @override
+  SendChannelKind get kind => SendChannelKind.pty;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) => _deliver(tx);
+}

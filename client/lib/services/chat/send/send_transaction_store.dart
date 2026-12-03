@@ -29,10 +29,15 @@ class SendTransactionStore {
   SendState _state = const SendState();
   SendState get state => _state;
 
-  SendTransaction begin(SendIntent intent) {
+  SendTransaction begin(SendIntent intent, {String? id}) {
+    final requested = id?.trim();
+    if (requested != null && requested.isNotEmpty) {
+      final existing = _state.byId(requested);
+      if (existing != null) return existing;
+    }
     final now = _now();
     final tx = SendTransaction(
-      id: _newId(),
+      id: requested != null && requested.isNotEmpty ? requested : _newId(),
       intent: intent,
       channel: intent.channelHint ?? SendChannelKind.acp,
       phase: SendPhase.submitted,

@@ -941,8 +941,8 @@ class _GateStopChatCubit extends ChatCubit {
   String? stagedSessionId;
 
   @override
-  SendTransaction beginSend(SendIntent intent, SendPorts ports) {
-    final tx = super.beginSend(intent, ports);
+  SendTransaction beginSend(SendIntent intent, SendPorts ports, {String? id}) {
+    final tx = super.beginSend(intent, ports, id: id);
     begun.add(tx);
     return tx;
   }

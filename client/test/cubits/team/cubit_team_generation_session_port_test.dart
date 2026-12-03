@@ -44,11 +44,11 @@ AiHistoryLoader _stubLoader() => AiHistoryLoader(
 class _SessionRepository extends Fake implements SessionRepository {
   _SessionRepository(this.session);
 
-  final AppSession session;
+  final AppSession? session;
 
   @override
   Future<AppSession?> findById(String sessionId) async =>
-      sessionId == session.sessionId ? session : null;
+      sessionId == session?.sessionId ? session : null;
 }
 
 void main() {
@@ -56,16 +56,14 @@ void main() {
   tearDown(tearDownTestAppStorage);
 
   test(
-    'history seed fails when ChatCubit cannot persist a pending record',
+    'history seed fails when the builder session is missing',
     () async {
       final chatCubit = testChatCubit(executableResolver: () => 'true');
       addTearDown(chatCubit.close);
       final port = CubitTeamGenerationSessionPort(
         chatCubit: chatCubit,
         workbenchCubit: WorkbenchCubit(),
-        sessionRepository: _SessionRepository(
-          AppSession(sessionId: 'builder', workspaceId: 'ws', createdAt: 1),
-        ),
+        sessionRepository: _SessionRepository(null),
       );
 
       await expectLater(
@@ -108,11 +106,12 @@ void main() {
         deliveryId: 'teamgen-prompt-123',
       );
 
-      final records = await FailedMessageStore(
-        fs: testHomeStorage.fs,
-        rootPath: testHomeStorage.appDataRoot,
-      ).load('ws', sessionId);
-      expect(records.single.text, originalPrompt);
+      final tx = chatCubit
+          .podRuntime(sessionId)
+          ?.sendStore
+          ?.state
+          .byId('teamgen-prompt-123');
+      expect(tx?.intent.text, originalPrompt);
     },
   );
 }
