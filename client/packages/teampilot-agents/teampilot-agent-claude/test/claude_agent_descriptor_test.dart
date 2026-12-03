@@ -1,4 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show
+        AcpAdapterRelease,
+        AcpAdapterReleaseSource,
+        AcpSettingsCapability,
+        AgentHomeStorage,
+        AgentHostEnvironment,
+        AppProviderCatalog;
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
@@ -67,6 +75,16 @@ void main() {
     );
   });
 
+  test('Claude descriptor forwards the host registry source', () async {
+    final definition = const ClaudeAgentDescriptor().createDefinition(
+      _context(_FakeHostServices(_StubReleases('9.9.9'))),
+    );
+    final settings = definition.capabilities
+        .whereType<AcpSettingsCapability>()
+        .single;
+    expect(await settings.adapterInstaller!.latestVersion(), '9.9.9');
+  });
+
   test('Claude descriptor fails closed without its host capability source', () {
     expect(
       () => const ClaudeAgentDescriptor().createDefinition(
@@ -103,4 +121,45 @@ final class _FakeCapabilitySource implements AgentCapabilitySource {
 final class _MissingCapabilitySource implements AgentHostServices {
   @override
   bool supports(Type port) => false;
+}
+
+final class _FakeHostServices
+    implements AgentCapabilitySource, ClaudeExecutionHostServices {
+  _FakeHostServices(this.acpAdapterReleases);
+
+  @override
+  final AcpAdapterReleaseSource? acpAdapterReleases;
+
+  @override
+  List<AgentCapability> capabilitiesFor(AgentId id) => const [];
+
+  @override
+  bool supports(Type port) =>
+      port == AgentCapabilitySource || port == ClaudeExecutionHostServices;
+
+  @override
+  AgentHostEnvironment get hostEnvironment =>
+      const AgentHostEnvironment.standard();
+
+  @override
+  AgentHomeStorage? get storage => null;
+
+  @override
+  AppProviderCatalog? get providerCatalog => null;
+
+  @override
+  ClaudeAcpAuthSource? get claudeAcpAuthSource => null;
+
+  @override
+  String Function(String cliExecutable)? get claudeLocateAdapter => null;
+}
+
+final class _StubReleases implements AcpAdapterReleaseSource {
+  _StubReleases(this.version);
+
+  final String version;
+
+  @override
+  Future<AcpAdapterRelease?> releaseFor(String registryId) async =>
+      AcpAdapterRelease(id: registryId, version: version);
 }

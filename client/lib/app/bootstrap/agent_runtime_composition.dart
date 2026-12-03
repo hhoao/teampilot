@@ -426,8 +426,16 @@ final class _RevisionHostServices
       (executionServices! as CodexExecutionHostServices).codexPathSource;
 
   @override
-  AcpAdapterReleaseSource? get acpAdapterReleases =>
-      (executionServices! as ClaudeExecutionHostServices).acpAdapterReleases;
+  AcpAdapterReleaseSource? get acpAdapterReleases {
+    final services = executionServices;
+    if (services is ClaudeExecutionHostServices) {
+      return services.acpAdapterReleases;
+    }
+    if (services is CodexExecutionHostServices) {
+      return services.acpAdapterReleases;
+    }
+    return null;
+  }
 
   @override
   AcpCredentialSource? get geminiCredentialSource =>

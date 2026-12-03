@@ -27,7 +27,8 @@ class CliBootstrap {
   /// compile.
   final AgentHomeStorage storage;
 
-  /// Registry lookup shared by adapter installers; null in tests/fixtures.
+  /// Registry lookup shared by adapter installers; null until the app wires
+  /// one, and in tests/fixtures.
   final AcpAdapterReleaseSource? acpAdapterReleases;
 
   /// Returns the [CliBootstrapEntry] for [cli] cast to [T], or `null`.

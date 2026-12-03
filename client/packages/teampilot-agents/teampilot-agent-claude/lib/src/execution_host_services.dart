@@ -8,6 +8,7 @@ abstract interface class ClaudeExecutionHostServices
   ClaudeAcpAuthSource? get claudeAcpAuthSource;
   String Function(String cliExecutable)? get claudeLocateAdapter;
 
-  /// Registry lookup shared by adapter installers; null in tests/fixtures.
+  /// Registry lookup shared by adapter installers; null until the app wires
+  /// one, and in tests/fixtures.
   AcpAdapterReleaseSource? get acpAdapterReleases;
 }

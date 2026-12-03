@@ -22,6 +22,17 @@ void main() {
     expect(await const CodexAcpAdapterInstaller().latestVersion(), isNull);
   });
 
+  test('latestVersion asks the registry for codex-acp', () async {
+    final source = _StubReleases('2.13.0');
+    await CodexAcpAdapterInstaller(releases: source).latestVersion();
+    expect(source.requested, [CodexAcpAdapterInstaller.registryId]);
+  });
+
+  test('latestVersion is null when the registry has no entry', () async {
+    final installer = CodexAcpAdapterInstaller(releases: _StubReleases(null));
+    expect(await installer.latestVersion(), isNull);
+  });
+
   test('Codex CLI package is unchanged', () {
     expect(const CodexExecutableCapability().npmPackage, '@openai/codex');
   });
@@ -94,12 +105,15 @@ void main() {
 final class _StubReleases implements AcpAdapterReleaseSource {
   _StubReleases(this.version);
 
-  final String version;
+  final String? version;
   final requested = <String>[];
 
   @override
   Future<AcpAdapterRelease?> releaseFor(String registryId) async {
     requested.add(registryId);
-    return AcpAdapterRelease(id: registryId, version: version);
+    final version = this.version;
+    return version == null
+        ? null
+        : AcpAdapterRelease(id: registryId, version: version);
   }
 }

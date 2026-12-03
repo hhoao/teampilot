@@ -1,6 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show CacheLayoutCapability, PackageAcpExecutionCapability;
+    show
+        AcpAdapterRelease,
+        AcpAdapterReleaseSource,
+        AcpSettingsCapability,
+        AgentHomeStorage,
+        AgentHostEnvironment,
+        AppProviderCatalog,
+        CacheLayoutCapability,
+        PackageAcpExecutionCapability;
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
@@ -163,6 +171,16 @@ void main() {
     );
   });
 
+  test('Codex descriptor forwards the host registry source', () async {
+    final definition = const CodexAgentDescriptor().createDefinition(
+      _context(_FakeHostServices(_StubReleases('2.13.0'))),
+    );
+    final settings = definition.capabilities
+        .whereType<AcpSettingsCapability>()
+        .single;
+    expect(await settings.adapterInstaller!.latestVersion(), '2.13.0');
+  });
+
   test('Codex descriptor rejects a missing capability source', () {
     const descriptor = CodexAgentDescriptor();
 
@@ -209,4 +227,48 @@ final class _FakeCapabilitySource implements AgentCapabilitySource {
 final class _MissingCapabilitySource implements AgentHostServices {
   @override
   bool supports(Type port) => false;
+}
+
+final class _FakeHostServices
+    implements AgentCapabilitySource, CodexExecutionHostServices {
+  _FakeHostServices(this.acpAdapterReleases);
+
+  @override
+  final AcpAdapterReleaseSource? acpAdapterReleases;
+
+  @override
+  List<AgentCapability> capabilitiesFor(AgentId id) => const [];
+
+  @override
+  bool supports(Type port) =>
+      port == AgentCapabilitySource || port == CodexExecutionHostServices;
+
+  @override
+  AgentHostEnvironment get hostEnvironment =>
+      const AgentHostEnvironment.standard();
+
+  @override
+  AgentHomeStorage? get storage => null;
+
+  @override
+  AppProviderCatalog? get providerCatalog => null;
+
+  @override
+  CodexAcpAuthSource? get codexAcpAuthSource => null;
+
+  @override
+  String Function(String cliExecutable)? get codexLocateAdapter => null;
+
+  @override
+  String Function()? get codexPathSource => null;
+}
+
+final class _StubReleases implements AcpAdapterReleaseSource {
+  _StubReleases(this.version);
+
+  final String version;
+
+  @override
+  Future<AcpAdapterRelease?> releaseFor(String registryId) async =>
+      AcpAdapterRelease(id: registryId, version: version);
 }

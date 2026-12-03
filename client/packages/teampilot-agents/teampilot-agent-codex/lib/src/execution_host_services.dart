@@ -9,6 +9,7 @@ abstract interface class CodexExecutionHostServices
   String Function(String cliExecutable)? get codexLocateAdapter;
   String Function()? get codexPathSource;
 
-  /// Registry lookup shared by adapter installers; null in tests/fixtures.
+  /// Registry lookup shared by adapter installers; null until the app wires
+  /// one, and in tests/fixtures.
   AcpAdapterReleaseSource? get acpAdapterReleases;
 }

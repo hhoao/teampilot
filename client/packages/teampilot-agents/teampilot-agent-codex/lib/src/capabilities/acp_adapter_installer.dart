@@ -29,6 +29,7 @@ final class CodexAcpAdapterInstaller extends NpmInstallerCapability {
   @override
   String get displayName => 'Codex ACP adapter';
 
+  /// Registry-reported version; null when no source is wired.
   @override
   Future<String?> latestVersion() async =>
       (await releases?.releaseFor(registryId))?.version;

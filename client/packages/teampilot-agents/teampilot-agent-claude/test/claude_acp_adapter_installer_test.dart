@@ -22,6 +22,17 @@ void main() {
     expect(await const ClaudeAcpAdapterInstaller().latestVersion(), isNull);
   });
 
+  test('latestVersion asks the registry for claude-acp', () async {
+    final source = _StubReleases('0.114.0');
+    await ClaudeAcpAdapterInstaller(releases: source).latestVersion();
+    expect(source.requested, [ClaudeAcpAdapterInstaller.registryId]);
+  });
+
+  test('latestVersion is null when the registry has no entry', () async {
+    final installer = ClaudeAcpAdapterInstaller(releases: _StubReleases(null));
+    expect(await installer.latestVersion(), isNull);
+  });
+
   test('Claude Code package is unchanged', () {
     expect(
       const ClaudeExecutableCapability().npmPackage,
@@ -97,12 +108,15 @@ void main() {
 final class _StubReleases implements AcpAdapterReleaseSource {
   _StubReleases(this.version);
 
-  final String version;
+  final String? version;
   final requested = <String>[];
 
   @override
   Future<AcpAdapterRelease?> releaseFor(String registryId) async {
     requested.add(registryId);
-    return AcpAdapterRelease(id: registryId, version: version);
+    final version = this.version;
+    return version == null
+        ? null
+        : AcpAdapterRelease(id: registryId, version: version);
   }
 }
