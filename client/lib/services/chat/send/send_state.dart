@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'send_intent.dart';
 import 'send_transaction.dart';
 
 class SendState extends Equatable {
@@ -9,9 +10,14 @@ class SendState extends Equatable {
 
   bool get isEmpty => transactions.isEmpty;
 
+  /// Rows the thread renders as its own user bubble.
+  ///
+  /// Edit resends are excluded: the rewind editor already paints the edited
+  /// bubble in place, so a tail overlay would duplicate it (and pin the
+  /// footer to Starting until the transcript catches up).
   List<SendTransaction> get visible => [
     for (final tx in transactions)
-      if (tx.phase.isVisible) tx,
+      if (tx.phase.isVisible && tx.intent.origin != SendOrigin.edit) tx,
   ];
 
   SendTransaction? get head {
