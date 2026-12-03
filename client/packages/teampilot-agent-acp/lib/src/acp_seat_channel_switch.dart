@@ -7,9 +7,7 @@ extension AcpSeatChannelSwitch on AcpSeatChannel {
   /// capability and the protocol config, so a rewind can decide the order
   /// before touching the work tree.
   bool get canSwitchSession =>
-      !_closed &&
-      _loadHistorySupported &&
-      _config.supportsInPlaceSessionLoad;
+      !_closed && _loadHistorySupported && _config.supportsInPlaceSessionLoad;
 
   /// Rebinds this channel to a different session on the same live agent.
   ///

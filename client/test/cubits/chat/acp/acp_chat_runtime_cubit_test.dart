@@ -3961,8 +3961,7 @@ void main() {
       AiToolCallPart? part;
       for (final message in cubit.state.messages) {
         for (final candidate in message.parts) {
-          if (candidate is AiToolCallPart &&
-              candidate.toolCallId == 'call-1') {
+          if (candidate is AiToolCallPart && candidate.toolCallId == 'call-1') {
             part = candidate;
           }
         }
