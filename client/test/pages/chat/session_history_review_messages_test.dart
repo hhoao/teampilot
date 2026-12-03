@@ -425,12 +425,12 @@ void main() {
     expect(find.text('Worktree created'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('hello')).dy,
-      lessThan(tester.getTopLeft(find.text('Worktree created')).dy),
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
     );
   });
 
-  testWidgets('the worktree row owns launch progress without a second state', (
+  testWidgets('created worktree keeps Starting below the prompt', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
@@ -446,10 +446,14 @@ void main() {
 
     expect(find.text('hello'), findsOneWidget);
     expect(find.text('Worktree created'), findsOneWidget);
-    expect(find.text('Starting…'), findsNothing);
+    expect(find.text('Starting…'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
+    );
   });
 
-  testWidgets('worktree row suppresses starting and running chrome', (
+  testWidgets('created worktree still defers the running footer', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
@@ -465,7 +469,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Worktree created'), findsOneWidget);
-    expect(find.text('Starting…'), findsNothing);
+    expect(find.text('Starting…'), findsOneWidget);
     expect(find.text('Running…'), findsNothing);
   });
 }

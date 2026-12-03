@@ -1277,7 +1277,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             identity: '${step.phase.name}|${step.log}',
           ),
           anchor: const TranscriptTailAnchor(),
-          order: 20,
+          // Above the send bubble: the worktree prelude belongs to the turn
+          // that is about to start, not to the transcript tail.
+          order: 0,
         ),
       );
     }
@@ -1300,7 +1302,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         : widget.sendStatus;
     // While the worktree step is running it already owns the progress line;
     // stacking the generic launch status under it reads as two states at once.
-    final worktreeOwnsProgress = showWorktreeRow;
+    final worktreeOwnsProgress =
+        step.phase == SendWorktreePhase.creating;
     final redundantLaunchStatus =
         worktreeOwnsProgress &&
         (liveStatus is SessionStartingStatus ||
