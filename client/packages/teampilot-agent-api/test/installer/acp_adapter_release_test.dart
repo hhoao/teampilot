@@ -29,6 +29,13 @@ void main() {
     expect(acpBinaryTargetKey(os: 'linux', arch: 'sparc'), isNull);
   });
 
+  test('covers every published os/arch pair', () {
+    for (final os in ['darwin', 'linux', 'windows']) {
+      expect(acpBinaryTargetKey(os: os, arch: 'x64'), '$os-x86_64');
+      expect(acpBinaryTargetKey(os: os, arch: 'arm64'), '$os-aarch64');
+    }
+  });
+
   test('selects the target for the host', () {
     final target = selectBinaryTarget(_release, os: 'linux', arch: 'arm64');
     expect(target, isNotNull);

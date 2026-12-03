@@ -61,4 +61,56 @@ void main() {
       );
     },
   );
+
+  test(
+    'prefers the installer-reported adapter version over --version',
+    () async {
+      final cubit = await makeCubit();
+      await cubit.load();
+      final probed = <String>[];
+      await runLocalCliDiscovery(
+        cubit: cubit,
+        locateCli: () async => const {},
+        locateAdapters: () async => {
+          const AgentId('antigravity'): '/opt/agy_acp_server.par',
+        },
+        locateToolchains: () async => const {},
+        probeInstalled: (path) async {
+          probed.add(path);
+          return 'Built on Sat Oct 24 02:49:03 2026 (1792781343)';
+        },
+        resolveAdapterVersion: (cli) async =>
+            cli == const AgentId('antigravity') ? '1.5.2' : null,
+      );
+
+      expect(
+        cubit.installedVersion(
+          const AgentId('antigravity'),
+          CliBinaryKind.adapter,
+        ),
+        '1.5.2',
+      );
+      expect(probed, isEmpty);
+    },
+  );
+
+  test('falls back to --version when the installer reports nothing', () async {
+    final cubit = await makeCubit();
+    await cubit.load();
+    await runLocalCliDiscovery(
+      cubit: cubit,
+      locateCli: () async => const {},
+      locateAdapters: () async => {
+        const AgentId('claude'): '/bin/claude-agent-acp',
+      },
+      locateToolchains: () async => const {},
+      probeInstalled: (path) async => '0.12.1',
+      resolveAdapterVersion: (cli) async => null,
+    );
+
+    expect(
+      cubit.installedVersion(const AgentId('claude'), CliBinaryKind.adapter),
+      '0.12.1',
+    );
+  });
 }

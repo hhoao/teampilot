@@ -11,24 +11,6 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import '../fake_cli_installer_host.dart';
 
 void main() {
-  test('maps platform/arch to the pinned ACP asset key', () {
-    expect(antigravityAcpAssetKey(os: 'linux', arch: 'x64'), 'linux-x86_64');
-    expect(antigravityAcpAssetKey(os: 'linux', arch: 'arm64'), 'linux-aarch64');
-    expect(antigravityAcpAssetKey(os: 'darwin', arch: 'x64'), 'darwin-x86_64');
-    expect(
-      antigravityAcpAssetKey(os: 'darwin', arch: 'arm64'),
-      'darwin-aarch64',
-    );
-    expect(
-      antigravityAcpAssetKey(os: 'windows', arch: 'x64'),
-      'windows-x86_64',
-    );
-    expect(
-      antigravityAcpAssetKey(os: 'windows', arch: 'arm64'),
-      'windows-aarch64',
-    );
-  });
-
   test('exposes the neutral contract and pins the version', () {
     const installer = AntigravityAcpAdapterInstaller();
     expect(installer, isA<AcpAdapterInstaller>());
@@ -74,7 +56,7 @@ void main() {
   test('every mappable asset key has a pinned sha256', () {
     for (final os in ['darwin', 'linux', 'windows']) {
       for (final arch in ['x64', 'arm64']) {
-        final key = antigravityAcpAssetKey(os: os, arch: arch);
+        final key = acpBinaryTargetKey(os: os, arch: arch)!;
         final sha = antigravityAcpSha256[key];
         expect(sha, isNotNull, reason: 'missing sha256 for $key');
         expect(sha, matches(RegExp(r'^[0-9a-f]{64}$')));
@@ -141,6 +123,16 @@ void main() {
     }
 
     expect(await installer.installedVersion(), '1.10.0');
+    expect(
+      await installer.resolveInstalledPath(),
+      storage.fs.pathContext.join(
+        root.path,
+        'toolchain',
+        'antigravity-acp',
+        '1.10.0',
+        installer.executableName,
+      ),
+    );
   });
 
   test('ssh install probes, downloads, extracts, and returns the path', () async {
@@ -407,7 +399,7 @@ void main() {
       },
     );
     final installer = AntigravityAcpAdapterInstaller(
-      releases: _FakeReleases(_release()),
+      releases: _FakeReleases(_release(key: 'linux-x86_64')),
     );
     final result = await installer.install(
       CliInstallContext(
@@ -448,11 +440,12 @@ AcpAdapterRelease _release({
   String version = '9.9.9',
   String? sha256 = 'ff',
   String archive = 'https://example.test/registry.zip',
+  String? key,
 }) => AcpAdapterRelease(
   id: 'antigravity-acp',
   version: version,
   binaryTargets: {
-    _hostKey: AcpBinaryTarget(
+    key ?? _hostKey: AcpBinaryTarget(
       archive: archive,
       cmd: './agy_acp_server.par',
       sha256: sha256,
@@ -471,8 +464,8 @@ String get _hostOs =>
 String get _hostKey =>
     '$_hostOs-${Platform.version.contains('arm64') ? 'aarch64' : 'x86_64'}';
 
-/// The `.par` plus its `localharness_external` sidecar (probe 1.4.3: the
-/// adapter cannot open a session without the sidecar next to it).
+/// The `.par` plus its `localharness_external` sidecar (the adapter cannot
+/// open a session without the sidecar next to it).
 List<String> get _hostExecutables => [
   Platform.isWindows ? 'agy_acp_server.exe' : 'agy_acp_server.par',
   Platform.isWindows ? 'localharness_external.exe' : 'localharness_external',

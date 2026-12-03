@@ -165,7 +165,7 @@ Phase 1 只用它取 `result.response` 文本，**尚不落盘/汇总**。
 | 账号隔离 | token 在 OS keyring，进程级共享 | 多个 official 行共享同一 Google 账号；按 provider 隔离留待后续 |
 | Headless 凭证供给 | 隔离 HOME 不物化 API key / ADC 配置 | 已显式记录的能力缺口（OAuth 依赖 keyring；key/ADC 需调用方自带 env） |
 | adapter 版本 | ACP release 滞后 `agy` | 在线读 registry；离线用 `1.5.2` 常量；只提示新版本，不自动升级 |
-| 平台面 | Android / SSH ACP 不支持 | Phase 1 仅桌面本地；远程安装返回结构化失败 |
+| 平台面 | Android ACP 不支持 | Phase 1 仅桌面本地；SSH 目标可下载安装 adapter，但 ACP 会话仍限本地 |
 | Phase 2 历史 | 不解析 `brain/.../transcript.jsonl` | 历史以 ACP transcript 为准 |
 
 ## 8. 验证

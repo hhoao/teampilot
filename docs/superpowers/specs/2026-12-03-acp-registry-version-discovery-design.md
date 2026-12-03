@@ -82,7 +82,7 @@ Built on Sat Oct 24 02:49:03 2026 (1792781343)
 |---|---|---|
 | 版本来源 | 官方 ACP registry | 与 Zed 相同；上游发布当天可见，不需要发 App 版本 |
 | 升级策略 | 只提示，用户点安装 | 升级会改变权限边界（1.5.0 起 `run_command` 也纳入文件访问策略），不能静默发生 |
-| 检查时机 | 启动预热 + 打开配置页且缓存超过 1h | 与 Zed 的 `REFRESH_THROTTLE_DURATION` 一致 |
+| 检查时机 | 打开配置页且缓存超过 1h；启动不预热 | 与 Zed 的 `REFRESH_THROTTLE_DURATION` 一致；启动期不发网络请求（离线首屏不被 30s 超时拖住） |
 | registry 不可用 | 用过期缓存；无缓存用源码常量 | 常量是离线基线，不能删 |
 | 已安装版本 | 安装目录名 | 目录本来就是版本号，零子进程、零额外文件 |
 | npm adapter 安装 | 不 pin，仍装 npm latest | registry 版本与 npm latest 当前一致；pin 只增加 `ETARGET` 失败模式 |
@@ -256,9 +256,10 @@ static const registryId = 'antigravity-acp';
 ```
 
 - `latestVersion()` → `(await releases?.releaseFor(registryId))?.version ?? antigravityAcpVersion`
-- `installedVersion()` → 扫 `toolchain/antigravity-acp/`，取版本号最大的子目录名
-- `resolveInstalledPath()` → 扫目录取最高版本目录里的可执行文件；最高目录缺文件
-  视为未安装
+- `installedVersion()` → 扫 `toolchain/antigravity-acp/`，取**含可执行文件的**最高版本
+  子目录名（半成品高版本目录会被跳过，继续向下找）
+- `resolveInstalledPath()` → 与 `installedVersion()` 同源：返回同一个最高版本目录里的
+  可执行文件
 - `install()` 本地：先取 release，成功则 `selectBinaryTarget`，用
   `target.archive` + `target.sha256`，装到 `toolchain/antigravity-acp/<release.version>/`；
   取不到则用常量兜底
@@ -302,6 +303,11 @@ Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
 先问 installer，再回退 npm 探测。已安装版本同理：先试
 `adapter.installedVersion()`，拿到就不再跑 `--version`。
 
+启动时的后台发现（`runLocalCliDiscovery`）也走同一条规则：adapter 条目先问
+`AcpSettingsCapability.adapterInstaller.installedVersion()`，为空才回退
+`CliVersionProbe.installed`（`--version`）。否则 antigravity 的 banner 会被当成
+已安装版本，冷启动后一直误报"可升级"。
+
 ### 常量降级为离线基线
 
 `antigravityAcpVersion` 升到 `'1.5.2'`，`antigravityAcpSha256` 换成下表，
@@ -335,16 +341,16 @@ Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
 
 | 层 | 文件 | 覆盖 |
 |---|---|---|
-| agent-api | `test/installer/acp_adapter_release_test.dart` | `selectBinaryTarget` 六种 (os,arch)；arm64 target key 与文件名不一致；缺失 target → null；uvx 解析为 null |
+| agent-api | `test/installer/acp_adapter_release_test.dart` | `acpBinaryTargetKey` 六种 (os,arch) + 别名归一；`selectBinaryTarget` 命中 / 缺失 target → null；arm64 target key 与文件名不一致；uvx 解析为 null |
 | app | `test/services/acp/acp_registry_release_source_test.dart` | 200 解析；缓存命中不发请求；过期刷新；404 / 坏 JSON / schema 不匹配 → 旧缓存；无缓存 → null；并发只发一次 |
 | agent 包 | `test/services/cli/antigravity/antigravity_acp_adapter_test.dart` | `latestVersion` 走 source / 回退常量；install 用 registry 的 URL+sha；sha 缺失 fail closed；`installedVersion` 多版本取最大；`resolveInstalledPath` 取最高版本 |
 | agent 包 | claude / codex adapter 测试 | `latestVersion` 走 source；无 source → null |
 | app | `test/services/acp/package_acp_session_runtime_test.dart` | `session/new` 带 `additionalDirectories` |
-| integration | `test/integration/antigravity_acp_local_smoke_test.dart`（新增，`@Tags(['integration'])`） | 真 adapter 下读取被软链的 `SKILL.md`；缺 adapter 或未登录时 skip |
+| integration | `test/integration/antigravity_acp_local_smoke_test.dart`（新增，`@Tags(['integration'])`） | 真实访问 ACP registry，断言 `antigravity-acp` 存在、版本为 semver、每个 target 的 archive 是 https 且 sha256 为 64 位 hex；离线时 skip |
 
-> 注：`docs/cli-formats/antigravity.md` 第 8 节引用的
-> `test/integration/antigravity_acp_local_smoke_test.dart` 目前并不存在，
-> 这是文档里的失效引用。本次要么新建该文件，要么同步修掉那条引用，二选一。
+> 注：真 adapter 下"读取被软链的 `SKILL.md`"需要已安装且已登录的 adapter，
+> 不适合放进 CI；本分支只自动化到"`session/new` 带 `additionalDirectories`"与
+> registry 可达性两层，真机读取仍按第 8 节手动验证。
 
 
 ## Risks and Known Limitations

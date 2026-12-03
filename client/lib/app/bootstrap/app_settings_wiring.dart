@@ -76,6 +76,11 @@ Future<AppSettingsWiring> wireAppSettings({
             AcpAdapterDiscovery(registry: cliToolRegistry).locateLocal(),
         locateToolchains: () => ToolchainExecutableDiscovery().locateLocal(),
         probeInstalled: CliVersionProbe().installed,
+        resolveAdapterVersion: (cli) async =>
+            await cliToolRegistry
+                .capability<AcpSettingsCapability>(cli)
+                ?.adapterInstaller
+                ?.installedVersion(),
       );
       appLogger.i(
         '[boot] CLI/toolchain discovery complete '

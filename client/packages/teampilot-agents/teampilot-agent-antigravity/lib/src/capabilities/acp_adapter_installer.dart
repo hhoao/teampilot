@@ -8,16 +8,6 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// as the offline baseline.
 const antigravityAcpVersion = '1.5.2';
 
-/// Asset key for the pinned release, e.g. `linux-x86_64`.
-///
-/// Anything that is not `arm64`/`aarch64` maps to the x86_64 asset: the adapter
-/// is the same binary for both macOS/Linux/Windows x86_64 hosts and no other
-/// arch exists in the catalog.
-String antigravityAcpAssetKey({required String os, required String arch}) {
-  final a = (arch == 'arm64' || arch == 'aarch64') ? 'aarch64' : 'x86_64';
-  return '$os-$a';
-}
-
 /// Published SHA-256 per asset key (from the 1.5.2 release).
 const antigravityAcpSha256 = <String, String>{
   'darwin-aarch64':
@@ -57,11 +47,8 @@ const antigravityAcpArchiveUrls = <String, String>{
 String antigravityAcpArchiveUrl(String assetKey) =>
     antigravityAcpArchiveUrls[assetKey]!;
 
-/// Downloads the pinned Antigravity ACP adapter archive into app data.
-///
-/// Local installs only: the adapter is a host executable, so an SSH target
-/// would need a remote download path that does not exist yet. Readiness UI and
-/// install jobs depend on [AcpAdapterInstaller] only.
+/// Downloads the Antigravity ACP adapter archive into app data, locally or
+/// over SSH.
 final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
   const AntigravityAcpAdapterInstaller({
     this.storage,
@@ -277,7 +264,7 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
         version,
       );
 
-  /// Probe 1.4.3: the adapter is a Dart `.par` on Unix and a `.exe` on Windows.
+  /// The adapter is a Dart `.par` on Unix and a `.exe` on Windows.
   String _exeName() =>
       Platform.isWindows ? 'agy_acp_server.exe' : 'agy_acp_server.par';
 

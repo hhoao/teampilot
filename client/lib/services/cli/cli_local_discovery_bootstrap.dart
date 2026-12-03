@@ -11,6 +11,7 @@ runLocalCliDiscovery({
   required Future<Map<AgentId, String>> Function() locateAdapters,
   required Future<Map<String, String>> Function() locateToolchains,
   required Future<String?> Function(String path) probeInstalled,
+  Future<String?> Function(AgentId cli)? resolveAdapterVersion,
 }) async {
   final cliPaths = await locateCli();
   final acpPaths = await locateAdapters();
@@ -31,6 +32,15 @@ runLocalCliDiscovery({
     await probe(e.key, CliBinaryKind.cli, e.value);
   }
   for (final e in acpPaths.entries) {
+    final reported = await resolveAdapterVersion?.call(e.key);
+    if (reported != null && reported.isNotEmpty) {
+      cubit.mergeBinaryVersion(
+        cli: e.key,
+        kind: CliBinaryKind.adapter,
+        installed: reported,
+      );
+      continue;
+    }
     await probe(e.key, CliBinaryKind.adapter, e.value);
   }
 
