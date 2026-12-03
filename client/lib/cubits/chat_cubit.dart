@@ -1006,7 +1006,14 @@ class ChatCubit extends Cubit<ChatState>
     void check() {
       final row = store.state.byId(id);
       if (row == null) {
-        if (!completer.isCompleted) completer.complete(SendPhase.cancelled);
+        if (!completer.isCompleted) {
+          // A removed row is a landed send unless the pipeline cancelled it.
+          completer.complete(
+            _sendPipeline.isCancelled(id)
+                ? SendPhase.cancelled
+                : SendPhase.landed,
+          );
+        }
         return;
       }
       if ((row.phase == SendPhase.accepted ||
@@ -1684,7 +1691,22 @@ class ChatCubit extends Cubit<ChatState>
             message: tx.intent.text,
           ),
         ),
-        transcript: SendTranscriptProbe(hasLanded: (_) async => false),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async {
+            final seat = podRuntime(sessionId)
+                ?.history
+                ?.memberSeat(sessionId: sessionId, memberId: shellMemberId);
+            return seat?.loadedMessages.any((message) {
+                  if (message.role != AiRole.user) return false;
+                  final text = message.parts
+                      .whereType<AiTextPart>()
+                      .map((part) => part.text)
+                      .join();
+                  return text.trim() == tx.intent.text.trim();
+                }) ??
+                false;
+          },
+        ),
       ),
     );
     final phase = await awaitSendAccepted(sessionId, tx.id);
