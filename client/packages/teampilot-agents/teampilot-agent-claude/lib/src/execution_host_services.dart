@@ -7,4 +7,7 @@ abstract interface class ClaudeExecutionHostServices
     implements AgentExecutionEnvironmentServices {
   ClaudeAcpAuthSource? get claudeAcpAuthSource;
   String Function(String cliExecutable)? get claudeLocateAdapter;
+
+  /// Registry lookup shared by adapter installers; null in tests/fixtures.
+  AcpAdapterReleaseSource? get acpAdapterReleases;
 }

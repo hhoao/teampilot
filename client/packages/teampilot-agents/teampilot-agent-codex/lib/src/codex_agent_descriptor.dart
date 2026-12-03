@@ -1,8 +1,12 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show AgentHostEnvironment, AgentHostEnvironmentServices;
+    show
+        AgentHostEnvironment,
+        AgentHostEnvironmentServices,
+        DefaultAcpSettingsCapability;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 import 'acp.dart';
+import 'capabilities/acp_adapter_installer.dart';
 import 'capabilities/headless.dart';
 import 'codex_cli_tool.dart';
 import 'execution_host_services.dart';
@@ -119,6 +123,13 @@ final class CodexAgentDescriptor implements AgentDescriptor {
         authSource: host?.codexAcpAuthSource,
         locateAdapter: host?.codexLocateAdapter,
         codexPathSource: host?.codexPathSource,
+      ),
+      acpSettings: DefaultAcpSettingsCapability(
+        usesSeparateAdapter: true,
+        adapterExecutableName: CodexAcpCapability.adapterName,
+        adapterInstaller: CodexAcpAdapterInstaller(
+          releases: host?.acpAdapterReleases,
+        ),
       ),
       headless: CodexHeadlessCapability(
         storage: host?.storage,

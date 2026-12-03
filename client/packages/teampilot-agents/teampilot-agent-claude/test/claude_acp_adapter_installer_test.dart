@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 
 void main() {
@@ -8,6 +9,17 @@ void main() {
     expect(installer.executableName, 'claude-agent-acp');
     expect(installer.displayName, 'Claude ACP adapter');
     expect(installer.executableName, ClaudeAcpCapability.adapterName);
+  });
+
+  test('latestVersion comes from the registry when available', () async {
+    final installer = ClaudeAcpAdapterInstaller(
+      releases: _StubReleases('0.114.0'),
+    );
+    expect(await installer.latestVersion(), '0.114.0');
+  });
+
+  test('latestVersion is null without a registry source', () async {
+    expect(await const ClaudeAcpAdapterInstaller().latestVersion(), isNull);
   });
 
   test('Claude Code package is unchanged', () {
@@ -80,4 +92,17 @@ void main() {
       expect(probes, greaterThan(0));
     });
   });
+}
+
+final class _StubReleases implements AcpAdapterReleaseSource {
+  _StubReleases(this.version);
+
+  final String version;
+  final requested = <String>[];
+
+  @override
+  Future<AcpAdapterRelease?> releaseFor(String registryId) async {
+    requested.add(registryId);
+    return AcpAdapterRelease(id: registryId, version: version);
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 
 void main() {
@@ -8,6 +9,17 @@ void main() {
     expect(installer.executableName, 'codex-acp');
     expect(installer.displayName, 'Codex ACP adapter');
     expect(installer.executableName, CodexAcpCapability.adapterName);
+  });
+
+  test('latestVersion comes from the registry when available', () async {
+    final installer = CodexAcpAdapterInstaller(
+      releases: _StubReleases('2.13.0'),
+    );
+    expect(await installer.latestVersion(), '2.13.0');
+  });
+
+  test('latestVersion is null without a registry source', () async {
+    expect(await const CodexAcpAdapterInstaller().latestVersion(), isNull);
   });
 
   test('Codex CLI package is unchanged', () {
@@ -77,4 +89,17 @@ void main() {
       expect(probes, greaterThan(0));
     });
   });
+}
+
+final class _StubReleases implements AcpAdapterReleaseSource {
+  _StubReleases(this.version);
+
+  final String version;
+  final requested = <String>[];
+
+  @override
+  Future<AcpAdapterRelease?> releaseFor(String registryId) async {
+    requested.add(registryId);
+    return AcpAdapterRelease(id: registryId, version: version);
+  }
 }

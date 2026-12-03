@@ -8,12 +8,17 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// `CodexExecutableCapability.npmPackage`. Installs are user-initiated from
 /// the Codex ACP settings row only — connect never installs.
 final class CodexAcpAdapterInstaller extends NpmInstallerCapability {
-  const CodexAcpAdapterInstaller();
+  const CodexAcpAdapterInstaller({this.releases});
 
   static const package = '@agentclientprotocol/codex-acp';
 
   /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:codex-acp';
+
+  /// Registry id published by the Agent Client Protocol registry.
+  static const registryId = 'codex-acp';
+
+  final AcpAdapterReleaseSource? releases;
 
   @override
   String get npmPackage => package;
@@ -23,6 +28,10 @@ final class CodexAcpAdapterInstaller extends NpmInstallerCapability {
 
   @override
   String get displayName => 'Codex ACP adapter';
+
+  @override
+  Future<String?> latestVersion() async =>
+      (await releases?.releaseFor(registryId))?.version;
 }
 
 /// Resolves the adapter binary without installing anything.

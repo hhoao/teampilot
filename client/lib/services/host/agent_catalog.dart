@@ -359,6 +359,9 @@ final class _TestHostServices
   String Function()? get codexPathSource => null;
 
   @override
+  AcpAdapterReleaseSource? get acpAdapterReleases => null;
+
+  @override
   AcpCredentialSource? get geminiCredentialSource => null;
 
   @override

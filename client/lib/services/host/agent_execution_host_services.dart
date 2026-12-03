@@ -82,6 +82,10 @@ final class AppAgentExecutionHostServices
       ?.codexPathSource;
 
   @override
+  AcpAdapterReleaseSource? get acpAdapterReleases =>
+      _bootstrap?.acpAdapterReleases;
+
+  @override
   AcpCredentialSource? get geminiCredentialSource => _bootstrap
       ?.entry<GeminiBootstrapEntry>(const AgentId('gemini'))
       ?.credentialSource;

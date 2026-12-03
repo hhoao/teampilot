@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show
         AcpAdapterInstaller,
+        AcpAdapterReleaseSource,
         AcpCredentialSource,
         AgentExecutionEnvironmentServices,
         AgentHostEnvironment,
@@ -423,6 +424,10 @@ final class _RevisionHostServices
   @override
   String Function()? get codexPathSource =>
       (executionServices! as CodexExecutionHostServices).codexPathSource;
+
+  @override
+  AcpAdapterReleaseSource? get acpAdapterReleases =>
+      (executionServices! as ClaudeExecutionHostServices).acpAdapterReleases;
 
   @override
   AcpCredentialSource? get geminiCredentialSource =>
