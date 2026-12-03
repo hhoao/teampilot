@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pinned Antigravity ACP adapter release (`agy_acp_server`).
 ///
@@ -64,13 +63,21 @@ String antigravityAcpArchiveUrl(String assetKey) =>
 /// would need a remote download path that does not exist yet. Readiness UI and
 /// install jobs depend on [AcpAdapterInstaller] only.
 final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
-  const AntigravityAcpAdapterInstaller({this.storage, this.binary});
+  const AntigravityAcpAdapterInstaller({
+    this.storage,
+    this.binary,
+    this.releases,
+  });
 
   /// Install-job target id (kept distinct from any agent identity value).
   static const jobTarget = 'adapter:antigravity-acp';
 
+  /// Registry id published by the Agent Client Protocol registry.
+  static const registryId = 'antigravity-acp';
+
   final AgentHomeStorage? storage;
   final AgentBinaryArchiveInstaller? binary;
+  final AcpAdapterReleaseSource? releases;
 
   @override
   String get adapterJobTarget => jobTarget;
@@ -84,7 +91,10 @@ final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
   @override
   bool get supportsInstaller => true;
 
-  Future<CliInstallResult> _installSsh(CliInstallContext context) async {
+  Future<CliInstallResult> _installSsh(
+    CliInstallContext context,
+    AcpAdapterRelease? release,
+  ) async {
     final profile = context.sshProfile;
     if (profile == null) {
       return const CliInstallResult(
@@ -112,29 +122,47 @@ final class AntigravityAcpAdapterInstaller implements AcpAdapterInstaller {
         ),
       );
     }
-    final os = osResult.stdout.trim();
-    final archRaw = archResult.stdout.trim();
-    final arch = (archRaw == 'arm64' || archRaw == 'aarch64') ? 'arm64' : 'x64';
-    final assetKey = switch (os) {
-      'Linux' => antigravityAcpAssetKey(os: 'linux', arch: arch),
-      'Darwin' => antigravityAcpAssetKey(os: 'darwin', arch: arch),
+    final os = switch (osResult.stdout.trim()) {
+      'Linux' => 'linux',
+      'Darwin' => 'darwin',
       _ => '',
     };
-    final sha = antigravityAcpSha256[assetKey];
-    if (assetKey.isEmpty || sha == null) {
+    final archRaw = archResult.stdout.trim();
+    final arch = (archRaw == 'arm64' || archRaw == 'aarch64') ? 'arm64' : 'x64';
+    if (os.isEmpty) {
       return CliInstallResult(
         success: false,
         message:
             'Remote Antigravity adapter only supports POSIX hosts; '
-            'detected os=$os arch=$archRaw.',
+            'detected os=${osResult.stdout.trim()} arch=$archRaw.',
       );
     }
+    final assetKey = acpBinaryTargetKey(os: os, arch: arch)!;
+    final target = release == null
+        ? null
+        : selectBinaryTarget(release, os: os, arch: arch);
+    if (release != null && target == null) {
+      return CliInstallResult(
+        success: false,
+        message: 'Release ${release.version} does not publish $assetKey.',
+      );
+    }
+    final sha = release == null
+        ? antigravityAcpSha256[assetKey]
+        : target?.sha256;
+    if (sha == null || sha.isEmpty) {
+      return const CliInstallResult(
+        success: false,
+        message: 'No checksum published for this platform; refusing to install.',
+      );
+    }
+    final url = target?.archive ?? antigravityAcpArchiveUrl(assetKey);
+    final version = release?.version ?? antigravityAcpVersion;
 
-    final url = antigravityAcpArchiveUrl(assetKey);
     final script =
         '''
 set -eu
-dest="\$HOME/.local/share/teampilot/toolchain/antigravity-acp/$antigravityAcpVersion"
+dest="\$HOME/.local/share/teampilot/toolchain/antigravity-acp/$version"
 mkdir -p "\$dest"
 tmp="\$(mktemp -d)"
 trap 'rm -rf "\$tmp"' EXIT
@@ -190,15 +218,15 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
     );
   }
 
-  String _installDir(AgentHomeStorage s) => _installDirFor(s, antigravityAcpVersion);
-
   @override
-  Future<String?> installedVersion() async {
+  Future<String?> installedVersion() async => (await _installed())?.version;
+
+  Future<({String version, String path})?> _installed() async {
     final s = storage;
     if (s == null) return null;
     for (final version in await _installedVersions(s)) {
       final path = s.fs.pathContext.join(_installDirFor(s, version), _exeName());
-      if ((await s.fs.stat(path)).isFile) return version;
+      if ((await s.fs.stat(path)).isFile) return (version: version, path: path);
     }
     return null;
   }
@@ -259,21 +287,27 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
       : 'localharness_external';
 
   @override
-  Future<String?> resolveInstalledPath() async {
-    final s = storage;
-    if (s == null) return null;
-    final path = s.fs.pathContext.join(_installDir(s), _exeName());
-    return (await s.fs.stat(path)).isFile ? path : null;
+  Future<String?> resolveInstalledPath() async => (await _installed())?.path;
+
+  @override
+  Future<String?> latestVersion() async {
+    final release = await releases?.releaseFor(registryId);
+    return release?.version ?? antigravityAcpVersion;
   }
 
   @override
-  Future<String?> latestVersion() async => antigravityAcpVersion;
-
-  @override
   Future<CliInstallResult> install(CliInstallContext context) async {
+    final release = await releases?.releaseFor(registryId);
     if (context.mode == CliInstallMode.ssh) {
-      return _installSsh(context);
+      return _installSsh(context, release);
     }
+    return _installLocal(context, release);
+  }
+
+  Future<CliInstallResult> _installLocal(
+    CliInstallContext context,
+    AcpAdapterRelease? release,
+  ) async {
     final s = storage;
     final installer = binary;
     if (s == null || installer == null) {
@@ -282,19 +316,41 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
         message: 'Antigravity adapter installer is not configured.',
       );
     }
-    final asset = antigravityAcpAssetKey(
-      os: context.host.isWindows
-          ? 'windows'
-          : (Platform.isMacOS ? 'darwin' : 'linux'),
-      arch: Platform.version.contains('arm64') ? 'arm64' : 'x64',
+    final os = context.host.isWindows
+        ? 'windows'
+        : (Platform.isMacOS ? 'darwin' : 'linux');
+    final arch = Platform.version.contains('arm64') ? 'arm64' : 'x64';
+    final assetKey = acpBinaryTargetKey(os: os, arch: arch)!;
+    final target = release == null
+        ? null
+        : selectBinaryTarget(release, os: os, arch: arch);
+    if (release != null && target == null) {
+      return CliInstallResult(
+        success: false,
+        message: 'Release ${release.version} does not publish $assetKey.',
+      );
+    }
+    final sha = release == null
+        ? antigravityAcpSha256[assetKey]
+        : target?.sha256;
+    if (sha == null || sha.isEmpty) {
+      return const CliInstallResult(
+        success: false,
+        message: 'No checksum published for this platform; refusing to install.',
+      );
+    }
+    final archiveUri = Uri.parse(
+      target?.archive ?? antigravityAcpArchiveUrl(assetKey),
     );
+    final version = release?.version ?? antigravityAcpVersion;
+    final destDir = _installDirFor(s, version);
+
     context.host.report(CliInstallPhase.downloading);
     final path = await installer.install(
-      archiveUri: Uri.parse(antigravityAcpArchiveUrl(asset)),
-      sha256: antigravityAcpSha256[asset]!,
-      destDir: _installDir(s),
+      archiveUri: archiveUri,
+      sha256: sha,
+      destDir: destDir,
       executableName: _exeName(),
-      // Probe 1.4.3: every platform needs the sidecar next to the .par.
       extraExecutables: [_sidecarName()],
       onProgress: (received, total) => context.host.report(
         CliInstallPhase.downloading,

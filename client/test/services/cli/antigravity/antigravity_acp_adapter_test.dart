@@ -254,7 +254,126 @@ void main() {
     expect(host.reported, contains(CliInstallPhase.downloading));
     expect(host.reported, isNot(contains(CliInstallPhase.installingCli)));
   });
+
+  test('latestVersion prefers the registry release', () async {
+    final source = _FakeReleases(_release());
+    final installer = AntigravityAcpAdapterInstaller(releases: source);
+    expect(await installer.latestVersion(), '9.9.9');
+    expect(source.requested, ['antigravity-acp']);
+  });
+
+  test('latestVersion falls back to the pinned version', () async {
+    final installer = AntigravityAcpAdapterInstaller(
+      releases: _FakeReleases(null),
+    );
+    expect(await installer.latestVersion(), antigravityAcpVersion);
+  });
+
+  test('local install uses the registry archive and checksum', () async {
+    final root = await Directory.systemTemp.createTemp('agy-acp-registry-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _storageAt(root.path);
+    final downloads = <Uri>[];
+    final shas = <String?>[];
+    final installer = AntigravityAcpAdapterInstaller(
+      storage: storage,
+      releases: _FakeReleases(_release()),
+      binary: BinaryArchiveInstaller(
+        fs: LocalFilesystem(),
+        fetch: (uri, {expectedSha256, onProgress, isCancelled}) async {
+          downloads.add(uri);
+          shas.add(expectedSha256);
+          final file = File('${root.path}/fake.zip');
+          await file.writeAsBytes(const [0]);
+          return file;
+        },
+        extract: ({required archive, required destDir}) async {
+          await Directory(destDir).create(recursive: true);
+          for (final name in _hostExecutables) {
+            await File('$destDir/$name').writeAsBytes(const [1]);
+          }
+        },
+        chmod: (_) async {},
+      ),
+    );
+
+    final result = await installer.install(
+      CliInstallContext(
+        mode: CliInstallMode.local,
+        host: _FakeHost(),
+        hostEnvironment: _FakeHost().hostEnvironment,
+      ),
+    );
+
+    expect(result.success, isTrue);
+    expect(downloads.single.toString(), 'https://example.test/registry.zip');
+    expect(shas.single, 'ff');
+    expect(
+      result.executablePath,
+      contains(
+        storage.fs.pathContext.join('antigravity-acp', '9.9.9'),
+      ),
+    );
+    expect(await installer.installedVersion(), '9.9.9');
+  });
+
+  test('install fails closed when the release has no checksum', () async {
+    final root = await Directory.systemTemp.createTemp('agy-acp-nosha-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = _storageAt(root.path);
+    final installer = AntigravityAcpAdapterInstaller(
+      storage: storage,
+      releases: _FakeReleases(_release(sha256: null)),
+      binary: BinaryArchiveInstaller(
+        fs: LocalFilesystem(),
+        fetch: (uri, {expectedSha256, onProgress, isCancelled}) async =>
+            File('${root.path}/never.zip'),
+        extract: ({required archive, required destDir}) async {},
+        chmod: (_) async {},
+      ),
+    );
+
+    final result = await installer.install(
+      CliInstallContext(
+        mode: CliInstallMode.local,
+        host: _FakeHost(),
+        hostEnvironment: _FakeHost().hostEnvironment,
+      ),
+    );
+
+    expect(result.success, isFalse);
+    expect(result.message, contains('checksum'));
+  });
 }
+
+final class _FakeReleases implements AcpAdapterReleaseSource {
+  _FakeReleases(this.release);
+
+  final AcpAdapterRelease? release;
+  final requested = <String>[];
+
+  @override
+  Future<AcpAdapterRelease?> releaseFor(String registryId) async {
+    requested.add(registryId);
+    return release;
+  }
+}
+
+AcpAdapterRelease _release({
+  String version = '9.9.9',
+  String? sha256 = 'ff',
+  String archive = 'https://example.test/registry.zip',
+}) => AcpAdapterRelease(
+  id: 'antigravity-acp',
+  version: version,
+  binaryTargets: {
+    _hostKey: AcpBinaryTarget(
+      archive: archive,
+      cmd: './agy_acp_server.par',
+      sha256: sha256,
+    ),
+  },
+);
 
 HomeStorage _storageAt(String root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -263,6 +382,9 @@ HomeStorage _storageAt(String root) => HomeStorage.forTesting(
 
 String get _hostOs =>
     Platform.isWindows ? 'windows' : (Platform.isMacOS ? 'darwin' : 'linux');
+
+String get _hostKey =>
+    '$_hostOs-${Platform.version.contains('arm64') ? 'aarch64' : 'x86_64'}';
 
 /// The `.par` plus its `localharness_external` sidecar (probe 1.4.3: the
 /// adapter cannot open a session without the sidecar next to it).
