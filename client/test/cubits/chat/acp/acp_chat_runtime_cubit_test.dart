@@ -4998,6 +4998,21 @@ void main() {
       'acp-u-persisted',
       'acp-a-persisted',
     ]);
+
+    // The agent session is append-only and may carry turns from another
+    // branch; a history replay must not inject them after a switch.
+    switchable.historyUpdates = const [
+      AcpMessageChunk(
+        role: AcpRole.user,
+        content: 'other branch prompt',
+        isThought: false,
+      ),
+    ];
+    await cubit.syncHistory();
+    expect(cubit.state.messages.map(_textOf), [
+      'parent prompt',
+      'parent answer',
+    ]);
     await cubit.close();
   });
 

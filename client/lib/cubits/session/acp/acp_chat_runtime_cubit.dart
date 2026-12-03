@@ -383,6 +383,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// In-flight [syncHistory] so overlapping background ticks coalesce.
   Future<void>? _historySyncInFlight;
 
+  /// Set after a version switch: the restored branch snapshot is authoritative
+  /// and the agent's session is append-only, so a history replay would inject
+  /// turns from other branches. Cleared by the next real prompt.
+  var _restoredBranchTranscript = false;
+
   /// Launch inputs [reloadSession] needs to rebind the seat after an in-place
   /// session switch: the tool dir the background probes are scoped to, and the
   /// cwd persisted with the agent session record.
@@ -925,6 +930,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     } else if (_hasMatchingTipUser(trimmed)) {
       return;
     }
+    _restoredBranchTranscript = false;
     final message = _userMessage(trimmed);
     if (clientTurnId != null) {
       _clientTurnMessageIds[clientTurnId] = message.id;
@@ -1759,6 +1765,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// No-ops while a turn is in flight, after the session ended, or when
   /// neither a transcript nor [AcpHistorySyncApi] is available.
   Future<void> syncHistory() async {
+    if (_restoredBranchTranscript) return;
     final runtime = _runtime;
     if (runtime is! AcpHistorySyncApi && _backgroundTranscript == null) return;
     if (_closing || isClosed) return;
@@ -1930,6 +1937,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     );
     await _applyLaunchModel();
     _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
+    _restoredBranchTranscript = true;
     unawaited(_persist());
     return true;
   }
