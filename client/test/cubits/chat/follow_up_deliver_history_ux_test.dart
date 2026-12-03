@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
 
@@ -154,35 +153,6 @@ final class _RecordingChatCubit extends ChatCubit {
   @override
   void softReloadPodHistorySeat(String sessionId, String memberId) {
     podHistorySoftReloads.add('$sessionId:$memberId');
-  }
-
-  @override
-  Future<FailedMessageRecord?> persistHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String text,
-    String? deliveryId,
-    bool preserveText = false,
-  }) async {
-    persistCount += 1;
-    calls.add('persist:$workspaceId:$sessionId:$memberId:$text');
-    return FailedMessageRecord(
-      id: 'pending-1',
-      text: text,
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.sending,
-    );
-  }
-
-  @override
-  Future<void> clearHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String recordId,
-  }) async {
-    calls.add('clear:$workspaceId:$sessionId:$memberId:$recordId');
   }
 
   @override

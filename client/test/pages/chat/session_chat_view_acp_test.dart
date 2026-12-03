@@ -40,7 +40,6 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot/models/workspace.dart';
@@ -50,8 +49,6 @@ import 'package:teampilot/pages/chat/acp_ask_card.dart';
 import 'package:teampilot/pages/chat/acp_permission_card.dart';
 import 'package:teampilot/pages/chat/acp_plan_card.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
-import 'package:teampilot/pages/chat/operator_history_send.dart'
-    show OperatorMailboxQueuedEvent;
 import 'package:teampilot/pages/chat/session_chat_view.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
@@ -64,7 +61,6 @@ import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -81,6 +77,7 @@ import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 import 'package:teampilot/l10n/l10n_compat.dart';
+import '../../support/send_stub_mixin.dart';
 
 /// [InMemoryFilesystem] that can simulate a dropped SSH home connection on
 /// the next transcript read (mobile remote-viewer path).
@@ -97,7 +94,7 @@ class _FailingReadFilesystem extends InMemoryFilesystem {
 /// `SessionChatMessageArea` reads the non-nullable `sessionScrollAnchors`
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
-class _MockChatCubit extends Mock implements ChatCubit {
+class _MockChatCubit extends Mock with SendStub implements ChatCubit {
   final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
     sessionId: 's1',
     run: _noopRun,
@@ -147,8 +144,6 @@ class _MockLayoutCubit extends Mock implements LayoutCubit {}
 
 class _MockSessionLifecycleService extends Mock
     implements SessionLifecycleService {}
-
-class _FakeFailedMessageStore extends Fake implements FailedMessageStore {}
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
@@ -284,16 +279,8 @@ void main() {
         members: [],
       ),
     );
-    registerFallbackValue(_FakeFailedMessageStore());
     registerFallbackValue(PersonalSessionConnect(workspaceId: 'fb'));
     registerFallbackValue(<AiMessage>[]);
-    registerFallbackValue(
-      FailedMessageRecord(
-        id: 'fb-pending',
-        text: 'fb',
-        createdAt: DateTime.utc(2020),
-      ),
-    );
   });
 
   setUp(() {
@@ -314,20 +301,12 @@ void main() {
     when(() => seat.subagentAttachments).thenReturn(const {});
     when(() => seat.runtime).thenReturn(ExternalStoreAiThreadRuntime());
     when(() => seat.loadedMessages).thenReturn(const []);
-    when(() => seat.pendingDeliveryStatuses).thenReturn(const {});
     when(() => seat.hasOptimisticPending).thenReturn(false);
     when(() => seat.markExternalLoading()).thenReturn(null);
     when(() => seat.adoptExternalMessages(any())).thenReturn(null);
     when(
       () => seat.adoptExternalMessages(any(), dropPendings: false),
     ).thenReturn(null);
-    when(
-      () => seat.hydratePendingUsers(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-      ),
-    ).thenAnswer((_) async {});
     when(
       () => seat.applyWorkingSessionSync(
         sessionWorking: any(named: 'sessionWorking'),
@@ -438,9 +417,6 @@ void main() {
       () => chatCubit.tabStore,
     ).thenReturn(ChatTabStore(storage: testHomeStorage));
     when(
-      () => chatCubit.operatorMailboxQueued,
-    ).thenAnswer((_) => const Stream<OperatorMailboxQueuedEvent>.empty());
-    when(
       () => aiHistoryCubit.ensureSeat(
         sessionId: any(named: 'sessionId'),
         selectedMemberId: any(named: 'selectedMemberId'),
@@ -542,31 +518,6 @@ void main() {
       SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
     ],
   );
-
-  void stubPtyPendingDelivery() {
-    when(
-      () => seat.persistPendingUser(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        text: any(named: 'text'),
-      ),
-    ).thenAnswer((invocation) async {
-      return FailedMessageRecord(
-        id: 'pending:test',
-        text: invocation.namedArguments[#text] as String,
-        createdAt: DateTime.utc(2020),
-      );
-    });
-    when(
-      () => seat.markPendingFailed(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        record: any(named: 'record'),
-      ),
-    ).thenAnswer((_) async {});
-  }
 
   Future<void> enterCompose(WidgetTester tester, String text) async {
     await enterComposeText(tester, text);
@@ -1094,19 +1045,6 @@ void main() {
 
       expect(hostSubmissions, 1);
       expect(submitted, 'continue please');
-      // The optimistic bubble lands before the host attach starts, so the send
-      // is not silent while the lazy attach stages/spawns.
-      verify(() => seat.enqueuePendingUser('continue please')).called(1);
-      verifyNever(() => seat.removePendingMatching(any()));
-      // Terminal-less seats never write PTY pending records.
-      verifyNever(
-        () => seat.persistPendingUser(
-          store: any(named: 'store'),
-          workspaceId: any(named: 'workspaceId'),
-          sessionId: any(named: 'sessionId'),
-          text: any(named: 'text'),
-        ),
-      );
     },
   );
 
@@ -1122,8 +1060,6 @@ void main() {
     await enterCompose(tester, 'continue please');
     await submitCompose(tester);
 
-    verify(() => seat.enqueuePendingUser('continue please')).called(1);
-    verify(() => seat.removePendingMatching('continue please')).called(1);
   });
 
   testWidgets('ACP compose Stop cancels the in-flight turn via the runtime', (
@@ -1402,7 +1338,6 @@ void main() {
       await runtime.permissionsController.close();
       await runtime.clientRequestsController.close();
     });
-    stubPtyPendingDelivery();
     final ptySubmits = <String>[];
 
     await pumpSession(
@@ -1428,8 +1363,7 @@ void main() {
   testWidgets(
     'mixed ACP seat without a runtime does not deliver through PTY onSubmit',
     (tester) async {
-      stubPtyPendingDelivery();
-      final ptySubmits = <String>[];
+        final ptySubmits = <String>[];
 
       await pumpSession(
         tester,

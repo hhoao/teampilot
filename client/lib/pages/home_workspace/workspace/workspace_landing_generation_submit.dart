@@ -75,13 +75,10 @@ Future<bool> submitWorkspaceLandingGeneration(
         )
       : null;
 
-  String? paintedSessionId;
-  ChatCubit? paintedChat;
   Future<bool> Function(String builderSessionId)? beforeRuntime;
   var gateProceed = true;
   if (autoWorktree != null || autoCreateWorktree) {
     final chatCubit = context.read<ChatCubit>();
-    paintedChat = chatCubit;
     WorktreeCubit? worktreeCubit;
     try {
       worktreeCubit = context.read<WorktreeCubit>();
@@ -95,11 +92,6 @@ Future<bool> submitWorkspaceLandingGeneration(
     final capturedWorktree = worktreeCubit;
     final capturedPlan = autoWorktree;
     beforeRuntime = (builderSessionId) async {
-      paintedSessionId = builderSessionId;
-      chatCubit.beginPendingLandingPrompt(
-        sessionId: builderSessionId,
-        text: trimmed,
-      );
       return chatCubit.withCancellableOperatorDelivery(builderSessionId, (
         cancelled,
       ) async {
@@ -216,13 +208,6 @@ Future<bool> submitWorkspaceLandingGeneration(
     );
     return false;
   } finally {
-    final sessionId = paintedSessionId;
-    final chat = paintedChat;
-    // The gate never persisted a replacement prompt. Keep the bubble so a
-    // stopped or failed add does not drop the only copy of the text.
-    if (gateProceed && sessionId != null && chat != null) {
-      chat.clearPendingLandingPrompt(sessionId);
-    }
   }
 }
 

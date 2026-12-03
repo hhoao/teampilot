@@ -95,7 +95,6 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.hasLoadedUserMessages,
     this.historyLoadDeferred = false,
     required this.onRetry,
-    required this.onRetryFailedMessage,
     required this.onRetrySend,
     this.onPickEditAttachments,
     required this.onCloseFind,
@@ -136,7 +135,6 @@ class SessionChatMessageArea extends StatelessWidget {
   final bool historyLoadDeferred;
 
   final VoidCallback onRetry;
-  final ValueChanged<String> onRetryFailedMessage;
 
   /// Re-runs a failed send transaction identified by id.
   final void Function(String id) onRetrySend;
@@ -483,11 +481,6 @@ class SessionChatMessageArea extends StatelessWidget {
                                               backgroundLabel: backgroundLabel,
                                               provisioningLabel:
                                                   provisioningLabel,
-                                              pendingDeliveryStatuses:
-                                                  historySeat
-                                                      .pendingDeliveryStatuses,
-                                              onRetryFailedMessage:
-                                                  onRetryFailedMessage,
                                               highlightMessageId:
                                                   highlightMessageId,
                                               revealRequest: revealController,

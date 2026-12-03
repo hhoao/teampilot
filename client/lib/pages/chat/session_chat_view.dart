@@ -21,7 +21,6 @@ import '../../cubits/member_presence_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/failed_message_record.dart';
 import '../../models/member_presence.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
@@ -44,7 +43,6 @@ import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../../services/chat/conversation/history/acp_seat_transcript_reader.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/chat/conversation/history/ai_history_live_refresh_controller.dart';
-import '../../services/chat/conversation/history/failed_message_store.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
 import '../../services/acp/acp_chat_transcript_replay.dart';
 import '../../services/acp/acp_tool_bubble.dart';
@@ -67,7 +65,6 @@ import '../../widgets/home_storage_scope.dart';
 import '../../utils/debug/debug_bloc_rebuild.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/session/session_chat_identity.dart';
-import 'launch_error_card_retry.dart';
 import 'session_chat_compose_section.dart';
 import 'session_seat_working.dart';
 import 'acp_runtime_scope.dart';
@@ -112,7 +109,6 @@ class SessionChatView extends StatefulWidget {
     this.peekContinueChannel,
     this.routeActive = true,
     this.projectConfigRepository,
-    this.failedMessageStore,
     this.acpRuntime,
     this.viewToggle,
     super.key,
@@ -141,9 +137,6 @@ class SessionChatView extends StatefulWidget {
 
   /// Injectable for tests; defaults to the app storage-backed repository.
   final WorkspaceProjectConfigRepository? projectConfigRepository;
-
-  /// Injectable persisted delivery state for restart-safe optimistic bubbles.
-  final FailedMessageStore? failedMessageStore;
 
   /// Terminal-less ACP runtime (gemini phase 1) driving this view's history
   /// seat; null for regular PTY-backed sessions.
@@ -224,9 +217,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   ConfigBundle _workspaceBundle = const ConfigBundle();
   int _workspaceBundleGeneration = 0;
   late final WorkspaceProjectConfigRepository _projectConfigRepository;
-  late final FailedMessageStore _failedMessageStore;
-  FailedMessageRecord? _editingFailedMessage;
-  final Set<String> _retryingFailedMessageIds = <String>{};
 
   /// Host-owned Timer for [historyAwaitingIdleGrace]; latch lives on the seat.
   Timer? _awaitingIdleGraceTimer;
@@ -268,14 +258,6 @@ class _SessionChatViewState extends State<SessionChatView> {
         // Bare widget tests may construct this view without a repository;
         // homeStorageOf falls back to the native default there.
         WorkspaceProjectConfigRepository(storage: homeStorageOf(context));
-    final homeStorage = homeStorageOf(context);
-    _failedMessageStore =
-        widget.failedMessageStore ??
-        FailedMessageStore(
-          fs: homeStorage.fs,
-          rootPath: homeStorage.appDataRoot,
-          locks: homeStorage.locks.pool('failed-messages'),
-        );
     _locator = ChatMessageLocator(
       loadedMessages: () => _seat?.loadedMessages ?? const [],
       runtime: () => _seat?.runtime ?? _emptyRuntime,
@@ -577,7 +559,6 @@ class _SessionChatViewState extends State<SessionChatView> {
       _visibleOwnerId.value = null;
       _locateHighlightId = null;
       unawaited(_stopLiveRefreshForSeatChange());
-      _editingFailedMessage = null;
       _subagentPreview.clear();
       _bindSeat();
       // The single-flight is seat-scoped: if the previous seat's non-forced
@@ -625,16 +606,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     });
   }
 
-  Future<void> _hydratePersistedPendingUsers() async {
-    final seat = _seat;
-    if (seat == null) return;
-    await seat.hydratePendingUsers(
-      store: _failedMessageStore,
-      workspaceId: widget.session.workspaceId,
-      sessionId: widget.session.sessionId,
-    );
-  }
-
   /// The CLI snapshot establishes the user-turn baseline used by FIFO
   /// confirmation. Hydrating before it completes lets existing transcript
   /// turns consume restored records as though they were freshly sent.
@@ -670,11 +641,6 @@ class _SessionChatViewState extends State<SessionChatView> {
         return;
       }
     }
-    // Terminal-less ACP: the cubit owns the app-side message table; the
-    // failed-message store is a PTY delivery concern and must not resurrect
-    // stale pending bubbles. Deferred seats have not loaded anything yet.
-    if (outcome != _HistoryLoadOutcome.pty) return;
-    await _hydratePersistedPendingUsers();
   }
 
   /// Reconciles journal rows whose send pipeline died with the app.
@@ -1544,15 +1510,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     if (!delivered) return const HistoryContinueSubmitResult.failed();
 
-    return await _deliverComposeMessage(
-      trimmed,
-      retryRecord: _editingFailedMessage,
-    );
+    return await _deliverComposeMessage(trimmed);
   }
 
   Future<HistoryContinueSubmitResult> _deliverComposeMessage(
     String text, {
-    FailedMessageRecord? retryRecord,
     bool clearCompose = true,
     SendOrigin origin = SendOrigin.history,
   }) async {
@@ -1592,9 +1554,7 @@ class _SessionChatViewState extends State<SessionChatView> {
       return const HistoryContinueSubmitResult.failed();
     }
 
-    SendTransaction? tx;
-    try {
-      tx = chat.beginSend(
+    final tx = chat.beginSend(
         SendIntent(
           workspaceId: widget.session.workspaceId,
           sessionId: widget.session.sessionId,
@@ -1606,69 +1566,14 @@ class _SessionChatViewState extends State<SessionChatView> {
               : _usesAcpTranscript
               ? SendChannelKind.acp
               : SendChannelKind.pty,
-          replacesMessageId: retryRecord?.id,
-        ),
+          ),
         _historySendPorts(mailbox: mailbox),
       );
-    } on StateError {
-      // Journal-less host: deliver directly instead of losing the message.
-      tx = null;
-    } on TypeError {
-      // Journal-less test host whose cubit double returns null.
-      tx = null;
-    }
     if (!_usesAcpTranscript) {
       _syncAwaitingFromWorkingSessions(chat.state);
     }
 
     try {
-      if (tx == null) {
-        // Journal-less host: keep the legacy pending-record delivery.
-        final pending = retryRecord != null
-            ? await _seat?.retryPendingUser(
-                store: _failedMessageStore,
-                workspaceId: widget.session.workspaceId,
-                sessionId: widget.session.sessionId,
-                record: retryRecord.copyWith(text: text),
-              )
-            : null;
-        if (retryRecord == null) {
-          _seat?.enqueuePendingUser(text);
-        }
-        if (_usesAcpTranscript) {
-          final runtime = widget.acpRuntime;
-          if (runtime != null) {
-            final sent = runtime.sendPrompt(text);
-            if (!sent) _seat?.removePendingMatching(text);
-            return HistoryContinueSubmitResult(
-              ok: sent,
-              channel: HistoryContinueChannel.pty,
-            );
-          }
-        }
-        final result = await widget.onSubmit(text);
-        if (!result.ok) {
-          if (pending != null) {
-            await _seat?.markPendingFailed(
-              store: _failedMessageStore,
-              workspaceId: widget.session.workspaceId,
-              sessionId: widget.session.sessionId,
-              record: pending,
-            );
-          } else {
-            _seat?.removePendingMatching(text);
-          }
-          if (retryRecord != null) {
-            _editingFailedMessage = retryRecord.copyWith(
-              status: FailedMessageStatus.failed,
-            );
-            if (mounted) setState(() {});
-          }
-        } else if (retryRecord != null) {
-          _editingFailedMessage = null;
-        }
-        return result;
-      }
       final phase = await chat.awaitSendAccepted(
         widget.session.sessionId,
         tx.id,
@@ -1677,14 +1582,6 @@ class _SessionChatViewState extends State<SessionChatView> {
       final failed =
           phase == SendPhase.failed || phase == SendPhase.cancelled;
       if (!failed) {
-        if (retryRecord != null) {
-          _editingFailedMessage = null;
-          await _failedMessageStore.remove(
-            widget.session.workspaceId,
-            widget.session.sessionId,
-            retryRecord.id,
-          );
-        }
         if (!mounted) return const HistoryContinueSubmitResult.failed();
         if (mailbox) {
           _cancelAwaitingIdleGrace();
@@ -1720,22 +1617,9 @@ class _SessionChatViewState extends State<SessionChatView> {
         chat.dismissSend(widget.session.sessionId, tx.id);
         chat.followUpQueue.enqueue(_followUpSeatKey, text);
         _notifyFollowUpMemberWorking(chat);
-        if (retryRecord != null) {
-          _editingFailedMessage = null;
-          await _failedMessageStore.remove(
-            widget.session.workspaceId,
-            widget.session.sessionId,
-            retryRecord.id,
-          );
-        }
         return const HistoryContinueSubmitResult(
           ok: true,
           channel: HistoryContinueChannel.pty,
-        );
-      }
-      if (retryRecord != null) {
-        _editingFailedMessage = retryRecord.copyWith(
-          status: FailedMessageStatus.failed,
         );
       }
       if (mounted) setState(() {});
@@ -1754,50 +1638,6 @@ class _SessionChatViewState extends State<SessionChatView> {
           _seat?.flushHeldTip(endAwaiting: true);
         }
       }
-    }
-  }
-
-  Future<FailedMessageRecord?> _loadFailedMessage(String messageId) async {
-    final seat = _seat;
-    if (seat == null) return null;
-    final scope = HistoryHydrationScope(
-      seat: seat,
-      sessionId: widget.session.sessionId,
-      memberId: widget.selectedMemberId,
-    );
-    final records = await _failedMessageStore.load(
-      widget.session.workspaceId,
-      widget.session.sessionId,
-    );
-    if (!mounted ||
-        !scope.isCurrent(
-          seat: _seat,
-          sessionId: widget.session.sessionId,
-          memberId: widget.selectedMemberId,
-        )) {
-      return null;
-    }
-    for (final record in records) {
-      if (record.id == messageId &&
-          record.status == FailedMessageStatus.failed) {
-        return record;
-      }
-    }
-    return null;
-  }
-
-  Future<void> _retryFailedMessage(String messageId) async {
-    if (_isSubmitting || !_retryingFailedMessageIds.add(messageId)) return;
-    try {
-      final record = await _loadFailedMessage(messageId);
-      if (record == null || !mounted) return;
-      await _deliverComposeMessage(
-        record.text,
-        retryRecord: record,
-        clearCompose: false,
-      );
-    } finally {
-      _retryingFailedMessageIds.remove(messageId);
     }
   }
 
@@ -1850,37 +1690,26 @@ class _SessionChatViewState extends State<SessionChatView> {
   }
 
   Future<void> _retryLaunchOrLatestFailed() async {
-    await runLaunchErrorCardRetry(
-      loadRecords: () => _failedMessageStore.load(
-        widget.session.workspaceId,
-        widget.session.sessionId,
-      ),
-      retryFailed: (record) async {
-        if (!mounted) return true;
-        final permissionWaiting =
-            AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-              attention: context.read<AgentAttentionCubit>(),
-              session: widget.session,
-              selectedMemberId: widget.selectedMemberId,
-            );
-        if (_seat == null || permissionWaiting) return false;
-        if (_isSubmitting || !_retryingFailedMessageIds.add(record.id)) {
-          return true;
-        }
-        try {
-          if (!mounted) return true;
-          await _deliverComposeMessage(
-            record.text,
-            retryRecord: record,
-            clearCompose: false,
-          );
-          return true;
-        } finally {
-          _retryingFailedMessageIds.remove(record.id);
-        }
-      },
-      reconnectOnly: () => widget.onRetry?.call(),
-    );
+    if (!mounted) return;
+    final permissionWaiting =
+        AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+          attention: context.read<AgentAttentionCubit>(),
+          session: widget.session,
+          selectedMemberId: widget.selectedMemberId,
+        );
+    final sends = context
+        .read<ChatCubit>()
+        .podFor(widget.session.sessionId)
+        ?.sends;
+    SendTransaction? failed;
+    for (final tx in sends?.transactions ?? const <SendTransaction>[]) {
+      if (tx.phase == SendPhase.failed) failed = tx;
+    }
+    if (_seat == null || permissionWaiting || failed == null) {
+      widget.onRetry?.call();
+      return;
+    }
+    _retrySend(failed.id);
   }
 
   void _cancelAwaitingIdleGrace() {
@@ -2259,10 +2088,6 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               historyCap: historyCap,
                                               onRetry: () =>
                                                   _loadHistory(force: true),
-                                              onRetryFailedMessage: (id) =>
-                                                  unawaited(
-                                                    _retryFailedMessage(id),
-                                                  ),
                                               onRetrySend: _retrySend,
                                               onPickEditAttachments:
                                                   _pickEditAttachments,

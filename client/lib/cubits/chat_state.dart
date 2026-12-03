@@ -37,7 +37,6 @@ class ChatState extends Equatable {
     this.sessionActivities = const {},
     this.rewindForkInProgress = const {},
     this.rewindHistoryGenerations = const {},
-    this.pendingLandingPrompts = const {},
   });
 
   final List<Workspace> workspaces;
@@ -87,7 +86,6 @@ class ChatState extends Equatable {
   /// UI-only transport for the transient in-thread user bubble: never
   /// persisted and never written to the history store. Cleared once the
   /// delivery call settles — by then the real user turn lives in the runtime.
-  final Map<String, String> pendingLandingPrompts;
 
   Set<String> get busySessionIds => {
     for (final e in sessionActivities.entries)
@@ -113,7 +111,6 @@ class ChatState extends Equatable {
     Map<String, SessionActivity>? sessionActivities,
     Set<String>? rewindForkInProgress,
     Map<String, int>? rewindHistoryGenerations,
-    Map<String, String>? pendingLandingPrompts,
   }) {
     return ChatState(
       workspaces: workspaces ?? this.workspaces,
@@ -137,8 +134,6 @@ class ChatState extends Equatable {
       rewindForkInProgress: rewindForkInProgress ?? this.rewindForkInProgress,
       rewindHistoryGenerations:
           rewindHistoryGenerations ?? this.rewindHistoryGenerations,
-      pendingLandingPrompts:
-          pendingLandingPrompts ?? this.pendingLandingPrompts,
     );
   }
 
@@ -157,6 +152,5 @@ class ChatState extends Equatable {
     sessionActivities,
     rewindForkInProgress,
     rewindHistoryGenerations,
-    pendingLandingPrompts,
   ];
 }

@@ -5,7 +5,6 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/ai_history_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/failed_message_record.dart';
 import '../../models/session_live_status.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../services/chat/send/send_state.dart';
@@ -38,8 +37,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
     this.provisioningLabel,
-    this.pendingDeliveryStatuses = const {},
-    this.onRetryFailedMessage,
     this.highlightMessageId,
     this.revealRequest,
     this.visibleOwnerId,
@@ -80,10 +77,8 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// Fixed status text while a remote environment provisions, forwarded to
   /// [SessionHistoryThread.provisioningLabel].
   final String? provisioningLabel;
-  final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
 
   /// Actions for a persisted failed optimistic bubble.
-  final ValueChanged<String>? onRetryFailedMessage;
 
   /// Message id whose bubble gets a highlight ring (chat find current match).
   final String? highlightMessageId;
@@ -195,8 +190,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               liveChrome: liveChrome,
               backgroundLabel: backgroundLabel,
               provisioningLabel: provisioningLabel,
-              pendingDeliveryStatuses: pendingDeliveryStatuses,
-              onRetryFailedMessage: onRetryFailedMessage,
               highlightMessageId: highlightMessageId,
               revealRequest: revealRequest,
               visibleOwnerId: visibleOwnerId,

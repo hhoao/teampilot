@@ -835,7 +835,6 @@ void main() {
       final job = await built.jobStore.read(workspace.workspaceId, workflowId);
       expect(chat.enqueued, isEmpty);
       expect(chat.discarded, [sessionId]);
-      expect(chat.state.pendingLandingPrompts[sessionId], text);
       expect(chat.state.sessionLaunchError, isNull);
       expect(job, isNotNull);
       expect(job!.phase, TeamGenerationPhase.cancelled);

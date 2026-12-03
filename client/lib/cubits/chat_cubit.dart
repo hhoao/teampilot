@@ -11,7 +11,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/failed_message_record.dart';
 import '../models/session_activity.dart';
 import '../models/session_list_entry.dart';
 import '../models/workspace.dart';
@@ -46,7 +45,6 @@ import '../services/chat/rewind/seat_runtime_resolver.dart';
 import '../services/git/git_command_runner.dart';
 import '../services/cli/git_on_path.dart';
 import '../services/chat/runtime/session_activity_reduce.dart';
-import '../services/chat/conversation/history/failed_message_store.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/chat/launch/session/session_member_cli_locks.dart';
 import '../services/remote/remote_cli_readiness.dart';
@@ -92,7 +90,6 @@ import '../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue_drainer.dart';
 import '../pages/chat/history_continue_delivery.dart';
-import '../pages/chat/operator_history_send.dart';
 import '../pages/chat/session_chat_continue_seat.dart';
 import '../pages/chat/session_history_review_submit.dart';
 import '../utils/session/workspace_sessions.dart';
@@ -368,10 +365,6 @@ class ChatCubit extends Cubit<ChatState>
   /// Clears the optimistic bubble once the runtime publishes the new prompt.
   void clearSeatEdit(String sessionId) => _seatEdits[sessionId]?.markLanded();
 
-  final _operatorMailboxQueued =
-      StreamController<OperatorMailboxQueuedEvent>.broadcast();
-  Stream<OperatorMailboxQueuedEvent> get operatorMailboxQueued =>
-      _operatorMailboxQueued.stream;
 
   /// Fired when a session tab is torn down so History can dispose its seats.
   void Function(String sessionId)? onHistorySeatsDispose;
@@ -1066,38 +1059,6 @@ class ChatCubit extends Cubit<ChatState>
   onSeedHistoryPending;
   void Function(String sessionId, String text)? onCancelSeedHistoryPending;
 
-  /// Publishes the landing first prompt so Chat can paint the user bubble
-  /// before the seat exists (connect / first delivery window).
-  ///
-  /// UI-only: nothing is persisted or seeded into the history store. The
-  /// bubble disappears once [clearPendingLandingPrompt] runs (the real turn
-  /// lives in the seat runtime by then) or as soon as the runtime owns a user
-  /// turn with the same text.
-  void beginPendingLandingPrompt({
-    required String sessionId,
-    required String text,
-  }) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    final trimmed = text.trim();
-    if (id.isEmpty || trimmed.isEmpty) return;
-    if (state.pendingLandingPrompts[id] == trimmed) return;
-    emit(
-      state.copyWith(
-        pendingLandingPrompts: {...state.pendingLandingPrompts, id: trimmed},
-      ),
-    );
-  }
-
-  /// Drops the transient landing bubble (success, failure, or cancel).
-  void clearPendingLandingPrompt(String sessionId) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    if (id.isEmpty || !state.pendingLandingPrompts.containsKey(id)) return;
-    final next = {...state.pendingLandingPrompts}..remove(id);
-    emit(state.copyWith(pendingLandingPrompts: next));
-  }
-
   /// Seeds an optimistic user bubble on the pod's HistoryStore (or the global
   /// cubit as fallback) so Chat shows the user turn before connect/deliver.
   void seedHistoryPending({
@@ -1128,73 +1089,6 @@ class ChatCubit extends Cubit<ChatState>
       return;
     }
     onCancelSeedHistoryPending?.call(sessionId, text);
-  }
-
-  FailedMessageStore get _failedMessageStore => FailedMessageStore(
-    fs: _storage.fs,
-    rootPath: _storage.appDataRoot,
-    locks: _storage.locks.pool('failed-messages'),
-  );
-
-  /// Persists the optimistic user bubble for landing create+send (same record
-  /// model as History continue) so it survives tab close and app restart.
-  Future<FailedMessageRecord?> persistHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String text,
-    String? deliveryId,
-    bool preserveText = false,
-  }) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty ||
-        workspaceId.trim().isEmpty ||
-        sessionId.trim().isEmpty) {
-      return null;
-    }
-    final history = ensurePodRuntime(sessionId).history;
-    if (history == null) return null;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    return seat.persistPendingUser(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      text: preserveText ? text : trimmed,
-      deliveryId: deliveryId,
-    );
-  }
-
-  /// Marks a persisted landing bubble failed instead of rolling it back.
-  Future<void> markHistoryPendingFailed({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required FailedMessageRecord record,
-  }) async {
-    final history = podRuntime(sessionId)?.history;
-    if (history == null) return;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    await seat.markPendingFailed(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      record: record,
-    );
-  }
-
-  /// Clears a delivered pending bubble from memory and disk.
-  Future<void> clearHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String recordId,
-  }) async {
-    final trimmed = recordId.trim();
-    if (trimmed.isEmpty) return;
-    await _failedMessageStore.remove(workspaceId, sessionId, trimmed);
-    await podRuntime(sessionId)?.history
-        ?.memberSeat(sessionId: sessionId, memberId: memberId)
-        .removePendingById(trimmed);
   }
 
   /// Releases a session's pod: closes its HistoryStore and drops the registry
@@ -4150,7 +4044,6 @@ class ChatCubit extends Cubit<ChatState>
     await _teammateBusMcpGateway.dispose();
     _tabStore.clear();
     _podRegistry.dispose();
-    await _operatorMailboxQueued.close();
     await _rewindPlaneSub.cancel();
     await super.close();
   }

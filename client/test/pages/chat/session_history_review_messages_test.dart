@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
 import 'package:teampilot/pages/chat/send_failure_row.dart';
@@ -32,8 +31,6 @@ final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
 Widget _harness({
   required AiHistoryState state,
   required AiThreadRuntime runtime,
-  Map<String, FailedMessageStatus> pendingDeliveryStatuses = const {},
-  ValueChanged<String>? onRetryFailedMessage,
   SendState sends = const SendState(),
   SessionLiveStatus sendStatus = const NoSessionLiveStatus(),
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
@@ -56,8 +53,6 @@ Widget _harness({
           onLoadOlder: () async {},
           sends: sends,
           sendStatus: sendStatus,
-          pendingDeliveryStatuses: pendingDeliveryStatuses,
-          onRetryFailedMessage: onRetryFailedMessage,
           liveChrome: liveChrome,
           provisioningLabel: provisioningLabel,
           historyLoadDeferred: historyLoadDeferred,
@@ -343,63 +338,6 @@ void main() {
     }
 
     expect(find.text('landing hello'), findsOneWidget);
-  });
-
-  testWidgets('pending delivery status does not show inline labels', (
-    tester,
-  ) async {
-    final runtime = ExternalStoreAiThreadRuntime()
-      ..setMessages([
-        const AiMessage(
-          id: 'pending:failed',
-          role: AiRole.user,
-          parts: [AiTextPart(text: 'recover me')],
-        ),
-      ]);
-
-    await tester.pumpWidget(
-      _harness(
-        state: const AiHistoryState(status: AiHistoryViewStatus.ready),
-        runtime: runtime,
-        pendingDeliveryStatuses: const {
-          'pending:failed': FailedMessageStatus.failed,
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('recover me'), findsOneWidget);
-    expect(find.text('Failed'), findsNothing);
-    expect(find.text('Sending'), findsNothing);
-  });
-
-  testWidgets('failed bubble exposes retry in the action bar', (tester) async {
-    String? retryId;
-    final runtime = ExternalStoreAiThreadRuntime()
-      ..setMessages([
-        const AiMessage(
-          id: 'pending:failed',
-          role: AiRole.user,
-          parts: [AiTextPart(text: 'recover me')],
-        ),
-      ]);
-
-    await tester.pumpWidget(
-      _harness(
-        state: const AiHistoryState(status: AiHistoryViewStatus.ready),
-        runtime: runtime,
-        pendingDeliveryStatuses: const {
-          'pending:failed': FailedMessageStatus.failed,
-        },
-        onRetryFailedMessage: (id) => retryId = id,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-
-    expect(retryId, 'pending:failed');
   });
 
   testWidgets('default prefs fold read but keep subagent standalone', (

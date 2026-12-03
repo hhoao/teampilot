@@ -10,7 +10,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/failed_message_record.dart';
 import '../../models/pending_branch_edit.dart';
 import '../../models/session_live_status.dart';
 import '../../models/transcript/transcript_anchor.dart';
@@ -70,8 +69,6 @@ class SessionHistoryThread extends StatefulWidget {
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
     this.provisioningLabel,
-    this.pendingDeliveryStatuses = const {},
-    this.onRetryFailedMessage,
     this.highlightMessageId,
     this.revealRequest,
     this.visibleOwnerId,
@@ -142,8 +139,6 @@ class SessionHistoryThread extends StatefulWidget {
   /// [runtime].messages.
   final bool? hasLoadedUserMessages;
 
-  final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
-  final ValueChanged<String>? onRetryFailedMessage;
 
   /// Message id whose bubble gets a highlight ring (chat find current match).
   final String? highlightMessageId;
@@ -361,8 +356,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     ];
     for (final id in turn.entryIds) {
       if (id == _edit.editingMessageId) keys.add('editing:$id');
-      // A failed-delivery flip must refresh the "Retry" menu item.
-      keys.add(widget.pendingDeliveryStatuses[id]);
       final version = widget.branches.turnOf(id);
       if (version != null) {
         keys.add(Object.hash(version.commit, version.index, version.count));
@@ -1540,10 +1533,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               // reads as the turn's chrome.
                               final tightenForRunning =
                                   liveStatusBlockLast && ai.id == lastMessageId;
-                              final deliveryStatus =
-                                  widget.pendingDeliveryStatuses[ai.id];
-                              final deliveryFailed =
-                                  deliveryStatus == FailedMessageStatus.failed;
                               // Keep the live thinking tail expanded (reasoning
                               // followed by tool calls) while the turn streams, so
                               // the newest reasoning line stays visible. Once
@@ -1604,16 +1593,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 timestampText: timestampText,
                                 actionBarHoverEnabled: _hoverEffectsEnabled,
                                 actionBarReveal:
-                                    deliveryFailed ||
-                                        ai.id == lastId ||
-                                        showsVersion
+                                    ai.id == lastId || showsVersion
                                     ? AiActionBarReveal.always
                                     : AiActionBarReveal.hover,
-                                onRetryDelivery:
-                                    deliveryFailed &&
-                                        widget.onRetryFailedMessage != null
-                                    ? () => widget.onRetryFailedMessage!(ai.id)
-                                    : null,
                                 chainOfThoughtAutoExpand:
                                     liveThinkingTail &&
                                     aiTheme.cotExpandLatestOnOpen,
@@ -1727,11 +1709,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   version != null &&
                                   widget.onEditUserMessage != null;
                               final handlers = ChatMessageActionHandlers(
-                                onRetry:
-                                    deliveryFailed &&
-                                        widget.onRetryFailedMessage != null
-                                    ? () => widget.onRetryFailedMessage!(ai.id)
-                                    : null,
                                 onEdit: canEdit
                                     ? () => unawaited(
                                         _openMobileEdit(context, ai),
@@ -1766,7 +1743,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                         context,
                                         globalPosition: details.globalPosition,
                                         message: ai,
-                                        deliveryFailed: deliveryFailed,
+                                        deliveryFailed: false,
                                         showsVersion: showsVersion,
                                         rewindEnabled:
                                             AiMessageInteractionScope.maybeRewindEnabled(
