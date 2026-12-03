@@ -1646,6 +1646,8 @@ class ChatCubit extends Cubit<ChatState>
     required String seatMemberId,
     required AcpChatRuntimeCubit acp,
     required String content,
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
   }) async {
     final tx = beginSend(
       SendIntent(
@@ -1653,8 +1655,9 @@ class ChatCubit extends Cubit<ChatState>
         sessionId: sessionId,
         memberId: seatMemberId,
         text: content,
-        origin: SendOrigin.history,
+        origin: origin,
         channelHint: SendChannelKind.acp,
+        replacesMessageId: replacesMessageId,
       ),
       SendPorts(
         session: const _NoopSendSessionPort(),
@@ -1688,8 +1691,10 @@ class ChatCubit extends Cubit<ChatState>
 
   Future<HistoryContinueSubmitResult> _deliverFollowUpAtSeat(
     String seat,
-    String content,
-  ) async {
+    String content, {
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
+  }) async {
     final parsed = parseFollowUpSeatKey(seat);
     if (parsed == null) return const HistoryContinueSubmitResult.failed();
 
@@ -1713,6 +1718,8 @@ class ChatCubit extends Cubit<ChatState>
         seatMemberId: memberId,
         acp: acp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
 
@@ -1743,6 +1750,8 @@ class ChatCubit extends Cubit<ChatState>
         seatMemberId: memberId,
         acp: resolvedAcp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
     final workspaceId = session.workspaceId;
@@ -3703,6 +3712,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required String memberId,
     required String message,
+    String? userIdForEdit,
   }) {
     // A terminal-less ACP seat has no PTY and no mailbox: the operator
     // history-continue path would report "unconfirmed" without ever sending.
@@ -3710,6 +3720,8 @@ class ChatCubit extends Cubit<ChatState>
     return _deliverFollowUpAtSeat(
       followUpSeatKey(sessionId, memberId),
       message,
+      origin: SendOrigin.edit,
+      replacesMessageId: userIdForEdit,
     );
   }
 
@@ -3797,12 +3809,19 @@ class ChatCubit extends Cubit<ChatState>
     required String memberId,
     required String message,
   }) async {
-    final deliver = debugDeliverEditedMessage ?? _deliverEditedMessage;
-    final result = await deliver(
-      sessionId: sessionId,
-      memberId: memberId,
-      message: message,
-    );
+    final debug = debugDeliverEditedMessage;
+    final result = debug != null
+        ? await debug(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+          )
+        : await _deliverEditedMessage(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+            userIdForEdit: _seatEdits[sessionId]?.operation?.messageId,
+          );
     return result.ok;
   }
 
