@@ -340,7 +340,12 @@ Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
 | agent 包 | `test/services/cli/antigravity/antigravity_acp_adapter_test.dart` | `latestVersion` 走 source / 回退常量；install 用 registry 的 URL+sha；sha 缺失 fail closed；`installedVersion` 多版本取最大；`resolveInstalledPath` 取最高版本 |
 | agent 包 | claude / codex adapter 测试 | `latestVersion` 走 source；无 source → null |
 | app | `test/services/acp/package_acp_session_runtime_test.dart` | `session/new` 带 `additionalDirectories` |
-| integration | `test/integration/antigravity_acp_local_smoke_test.dart` | 真 adapter 下读取被软链的 `SKILL.md` |
+| integration | `test/integration/antigravity_acp_local_smoke_test.dart`（新增，`@Tags(['integration'])`） | 真 adapter 下读取被软链的 `SKILL.md`；缺 adapter 或未登录时 skip |
+
+> 注：`docs/cli-formats/antigravity.md` 第 8 节引用的
+> `test/integration/antigravity_acp_local_smoke_test.dart` 目前并不存在，
+> 这是文档里的失效引用。本次要么新建该文件，要么同步修掉那条引用，二选一。
+
 
 ## Risks and Known Limitations
 
