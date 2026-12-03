@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
@@ -31,6 +33,21 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   final kernel.AgentRegistry _emptyRegistry =
       kernel.AgentRegistry.fromDefinitions(const []);
   bool _configured = false;
+  Completer<void> _configuredSignal = Completer<void>();
+
+  /// Completes once [configure] (or a test setup) has installed the real
+  /// registry.
+  ///
+  /// Background work scheduled before wiring can await this instead of reading
+  /// the pre-wiring registry, which builds descriptors with no host services and
+  /// would silently report absent capabilities.
+  Future<void> get whenConfigured =>
+      _configured ? Future<void>.value() : _configuredSignal.future;
+
+  void _markConfigured() {
+    _configured = true;
+    if (!_configuredSignal.isCompleted) _configuredSignal.complete();
+  }
 
   /// The app singleton behaves like the legacy `AgentCatalog.instance`:
   /// package definitions plus host contributions built with a null storage are
@@ -235,13 +252,13 @@ final class AgentCatalog implements AgentCapabilityCatalog {
         ),
       ),
     );
-    _configured = true;
+    _markConfigured();
   }
 
   void configureForTestWithNoopPorts() {
     if (_configured) return;
     _configuredRegistry = _buildNoopRegistry();
-    _configured = true;
+    _markConfigured();
   }
 
   void configureForTestWithDefinitions(
@@ -249,11 +266,12 @@ final class AgentCatalog implements AgentCapabilityCatalog {
   ) {
     if (_configured) return;
     _configuredRegistry = kernel.AgentRegistry.fromDefinitions(definitions);
-    _configured = true;
+    _markConfigured();
   }
 
   void resetForTest() {
     _configured = false;
+    _configuredSignal = Completer<void>();
     _configuredRegistry = null;
     _autoRegistry = null;
     _executionRegistry = null;

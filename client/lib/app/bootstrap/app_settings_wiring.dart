@@ -76,11 +76,17 @@ Future<AppSettingsWiring> wireAppSettings({
             AcpAdapterDiscovery(registry: cliToolRegistry).locateLocal(),
         locateToolchains: () => ToolchainExecutableDiscovery().locateLocal(),
         probeInstalled: CliVersionProbe().installed,
-        resolveAdapterVersion: (cli) async =>
-            await cliToolRegistry
-                .capability<AcpSettingsCapability>(cli)
-                ?.adapterInstaller
-                ?.installedVersion(),
+        resolveAdapterVersion: (cli) async {
+          // Adapter versions come from the installer, which only exists once
+          // the catalog is wired; before that the pre-wiring registry reports
+          // no capability and the `--version` fallback would store the
+          // Antigravity banner as the installed version.
+          await AgentCatalog.instance.whenConfigured;
+          return await cliToolRegistry
+              .capability<AcpSettingsCapability>(cli)
+              ?.adapterInstaller
+              ?.installedVersion();
+        },
       );
       appLogger.i(
         '[boot] CLI/toolchain discovery complete '
