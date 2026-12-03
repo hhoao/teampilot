@@ -900,27 +900,36 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (!identical(history, loaded) && !_closing) await _persist();
   }
 
+  /// Durable transaction id → the optimistic user message it produced.
+  ///
+  /// The bubble keeps its normal `acp-u-…` id: rewind checkpoints key turns by
+  /// the transcript id, and a transaction id would never map back after a
+  /// replay/version switch.
+  final Map<String, String> _clientTurnMessageIds = {};
+
+  String? userMessageIdForClientTurn(String clientTurnId) =>
+      _clientTurnMessageIds[clientTurnId];
+
   void _showUserMessage(String trimmed, {String? clientTurnId}) {
     // An explicit turn id is the transaction's durable dedupe key: skip only
-    // when that exact bubble is already the tip. The text-based dedupe would
+    // when that exact bubble is already present. The text-based dedupe would
     // drop it behind a stale optimistic bubble with the same text (for
     // example after cancelTurn), so the transaction id would never reach the
     // transcript and the probe would wait forever.
     if (clientTurnId != null) {
-      if (state.messages.any((message) => message.id == clientTurnId)) {
+      final existingId = _clientTurnMessageIds[clientTurnId];
+      if (existingId != null &&
+          state.messages.any((message) => message.id == existingId)) {
         return;
       }
     } else if (_hasMatchingTipUser(trimmed)) {
       return;
     }
-    emit(
-      state.copyWith(
-        messages: [
-          ...state.messages,
-          _userMessage(trimmed, id: clientTurnId),
-        ],
-      ),
-    );
+    final message = _userMessage(trimmed);
+    if (clientTurnId != null) {
+      _clientTurnMessageIds[clientTurnId] = message.id;
+    }
+    emit(state.copyWith(messages: [...state.messages, message]));
   }
 
   bool _hasMatchingTipUser(String trimmed) {
@@ -1905,9 +1914,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     if (_closing || isClosed) return false;
     _rebindAfterSessionSwitch();
+    // The rewind restored this branch's own transcript before asking for the
+    // switch; keep its message ids so rewind checkpoints (keyed by the user
+    // message id) still map after the version change.
+    final rekeyed = await _reusePersistedTurnIds(rebuilt);
+    if (_closing || isClosed) return false;
     emit(
       state.copyWith(
-        messages: rebuilt,
+        messages: rekeyed,
         modelState: _readModelState(),
         availableCommands: _readAvailableCommands(),
       ),
@@ -1916,6 +1930,44 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
     unawaited(_persist());
     return true;
+  }
+
+  /// Adopts the restored transcript's user-message ids when the replayed turn
+  /// structure matches, so version checkpoints keep their anchors.
+  Future<List<AiMessage>> _reusePersistedTurnIds(
+    List<AiMessage> messages,
+  ) async {
+    final transcript = _transcript;
+    if (transcript == null) return messages;
+    List<AiMessage> persisted;
+    try {
+      persisted = await transcript.loadMessages();
+    } on Object {
+      return messages;
+    }
+    final persistedUsers = [
+      for (final message in persisted)
+        if (message.role == AiRole.user) message,
+    ];
+    final replayedUsers = [
+      for (final message in messages)
+        if (message.role == AiRole.user) message,
+    ];
+    if (persistedUsers.length != replayedUsers.length) return messages;
+    bool sameText(AiMessage a, AiMessage b) =>
+        a.parts.whereType<AiTextPart>().map((p) => p.text).join().trim() ==
+        b.parts.whereType<AiTextPart>().map((p) => p.text).join().trim();
+    for (var i = 0; i < persistedUsers.length; i++) {
+      if (!sameText(persistedUsers[i], replayedUsers[i])) return messages;
+    }
+    var index = 0;
+    return [
+      for (final message in messages)
+        if (message.role == AiRole.user)
+          message.copyWith(id: persistedUsers[index++].id)
+        else
+          message,
+    ];
   }
 
   /// Re-points the out-of-turn evidence sources at the session the seat now

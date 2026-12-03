@@ -730,7 +730,11 @@ void main() {
       (cubit.state.messages.single.parts.single as AiTextPart).text,
       'hello',
     );
-    expect(cubit.state.messages.single.id, 'turn-1');
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
+    expect(
+      cubit.userMessageIdForClientTurn('turn-1'),
+      cubit.state.messages.single.id,
+    );
     await cubit.start(
       executable: 'gemini',
       sessionToolDir: '/tmp/tool',
@@ -740,7 +744,7 @@ void main() {
     expect(runtime.prompts, ['hello']);
     expect(cubit.state.messages, hasLength(1));
     expect(cubit.state.messages.single.role, AiRole.user);
-    expect(cubit.state.messages.single.id, 'turn-1');
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
     await cubit.close();
   });
 
@@ -756,13 +760,16 @@ void main() {
       // not drop it behind the stale bubble, or the probe never lands.
       expect(cubit.sendPrompt('hello', clientTurnId: 'turn-2'), isTrue);
       expect(cubit.state.messages, hasLength(2));
-      expect(cubit.state.messages.last.id, 'turn-2');
+      expect(
+        cubit.userMessageIdForClientTurn('turn-2'),
+        cubit.state.messages.last.id,
+      );
       await cubit.close();
     },
   );
 
   test(
-    'sendPrompt keeps the client turn id on the optimistic user message',
+    'sendPrompt maps the client turn id without replacing the message id',
     () async {
       final cubit = bootCubit();
       await cubit.start(
@@ -772,7 +779,11 @@ void main() {
       );
       await pumpEventQueue();
       expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
-      expect(cubit.state.messages.last.id, 'turn-1');
+      expect(cubit.state.messages.last.id, isNot('turn-1'));
+      expect(
+        cubit.userMessageIdForClientTurn('turn-1'),
+        cubit.state.messages.last.id,
+      );
       await cubit.close();
     },
   );

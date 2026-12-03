@@ -1575,9 +1575,23 @@ class ChatCubit extends Cubit<ChatState>
           (tx) => acp.sendPrompt(tx.intent.text, clientTurnId: tx.id),
         ),
         transcript: SendTranscriptProbe(
-          hasLanded: (tx) async => acp.state.messages.any(
-            (message) => message.id == tx.id,
-          ),
+          hasLanded: (tx) async {
+            final clientId = acp.userMessageIdForClientTurn(tx.id);
+            final text = tx.intent.text.trim();
+            final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+            return acp.state.messages.any((message) {
+              if (message.role != AiRole.user) return false;
+              if (message.id == tx.id || message.id == clientId) return true;
+              final body = message.parts
+                  .whereType<AiTextPart>()
+                  .map((part) => part.text)
+                  .join()
+                  .trim();
+              if (body != text) return false;
+              final createdAt = message.createdAt;
+              return createdAt == null || !createdAt.isBefore(cutoff);
+            });
+          },
         ),
       ),
     );

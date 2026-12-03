@@ -810,8 +810,9 @@ Future<bool> sendTransactionLanded(
           selectedMemberId: memberId,
         );
   if (runtime != null && landingPromptUsesAcp(session, memberId)) {
+    final clientId = runtime.userMessageIdForClientTurn(tx.id);
     return runtime.state.messages.any(
-      (m) => m.role == AiRole.user && m.id == tx.id,
+      (m) => _isSendUserTurn(m, tx, clientTurnMessageId: clientId),
     );
   }
   final seat = chat
@@ -1048,4 +1049,24 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
     effort: seeded.effort,
     expertKey: expertKey ?? seeded.expertKey,
   );
+}
+
+
+/// Whether [message] is the user turn produced by [tx].
+///
+/// ACP keeps the transaction id in a side map (the bubble keeps its normal
+/// message id so rewind checkpoints survive replay); PTY matches text inside
+/// the send's time window.
+bool _isSendUserTurn(
+  AiMessage message,
+  SendTransaction tx, {
+  String? clientTurnMessageId,
+}) {
+  if (message.role != AiRole.user) return false;
+  if (message.id == tx.id || message.id == clientTurnMessageId) return true;
+  final text = message.parts.whereType<AiTextPart>().map((p) => p.text).join();
+  if (text.trim() != tx.intent.text.trim()) return false;
+  final createdAt = message.createdAt;
+  return createdAt == null ||
+      !createdAt.isBefore(tx.createdAt.subtract(const Duration(seconds: 2)));
 }
