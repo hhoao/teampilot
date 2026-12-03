@@ -213,6 +213,7 @@ class _FakeAcpRuntime
     required String sessionToolDir,
     required String workingDirectory,
     Map<String, String> baseEnv = const {},
+    List<String> additionalDirectories = const [],
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
