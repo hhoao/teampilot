@@ -75,6 +75,11 @@ void main() {
     expect(find.text('Creating worktree'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
     expect(find.text('Starting…'), findsNothing);
+    // A creating worktree is progress under the bubble, not a system row.
+    expect(
+      tester.getTopLeft(find.text('hello')).dy,
+      lessThan(tester.getTopLeft(find.text('Creating worktree')).dy),
+    );
   });
 
   testWidgets('failed worktree shows the row and log without Starting', (
@@ -107,7 +112,7 @@ void main() {
     expect(find.text('fatal: boom'), findsOneWidget);
   });
 
-  testWidgets('worktree row disappears once the transaction lands', (
+  testWidgets('landed worktree stays above the conversation', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()
@@ -141,8 +146,12 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(WorktreeLaunchRows), findsNothing);
-    expect(find.text('Worktree created'), findsNothing);
+    expect(find.byType(WorktreeLaunchRows), findsOneWidget);
+    expect(find.text('Worktree created'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
+    );
   });
 }

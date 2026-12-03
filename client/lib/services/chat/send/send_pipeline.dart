@@ -86,7 +86,15 @@ class SendPipeline {
       );
       if (cancelled() || store.state.byId(tx.id) == null) return;
       if (landed) {
-        store.remove(tx.id);
+        // A created worktree is part of the turn's story: keep the row as a
+        // landed record so the transcript can show the system message above
+        // the conversation. Plain sends drop their row.
+        final row = store.state.byId(tx.id);
+        if (row?.worktree.phase == SendWorktreePhase.created) {
+          store.transition(tx.id, SendPhase.landed);
+        } else {
+          store.remove(tx.id);
+        }
         await _persist(store);
       } else {
         appLogger.i('[send] not landed id=${tx.id}; keeping the bubble');

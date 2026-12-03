@@ -1276,10 +1276,34 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             payload: step,
             identity: '${step.phase.name}|${step.log}',
           ),
-          anchor: const TranscriptTailAnchor(),
-          // Above the send bubble: the worktree prelude belongs to the turn
-          // that is about to start, not to the transcript tail.
-          order: 0,
+          anchor: step.phase == SendWorktreePhase.created
+              ? const TranscriptTopAnchor()
+              : const TranscriptTailAnchor(),
+          // While creating this is a status under the pending bubble; once
+          // created it becomes a system message at the top of the turn.
+          order: step.phase == SendWorktreePhase.creating ? 20 : 0,
+        ),
+      );
+    }
+
+    // Landed sends that created a worktree keep that step as a system message
+    // pinned above the conversation records.
+    var historyOrder = 0;
+    for (final tx in widget.sends.transactions) {
+      if (tx.phase != SendPhase.landed ||
+          tx.worktree.phase != SendWorktreePhase.created) {
+        continue;
+      }
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: 'send-worktree-landed-${tx.id}',
+            kind: kTranscriptWorktreeStepKind,
+            payload: tx.worktree,
+            identity: '${tx.worktree.phase.name}|${tx.worktree.log}',
+          ),
+          anchor: const TranscriptTopAnchor(),
+          order: historyOrder++,
         ),
       );
     }

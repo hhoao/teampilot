@@ -142,6 +142,10 @@ class SendTransactionStore {
         case SendPhase.failed:
           next.add(tx);
         case SendPhase.landed:
+          if (tx.worktree.phase == SendWorktreePhase.created) {
+            next.add(tx);
+          }
+          continue;
         case SendPhase.cancelled:
           continue;
       }
