@@ -917,6 +917,18 @@ class _ChatWorkbenchBody extends StatelessWidget {
             session: appSession,
             selectedMemberId: historyMemberId,
           );
+          // The cubit is registered a beat after the launch settles. Report
+          // the first send as accepted once it appears instead of failing a
+          // send the attach already delivered (the retry used to be the only
+          // way through).
+          for (var i = 0; i < 40 && acpRuntime == null; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            acpRuntime = _acpRuntimeForSelectedSeat(
+              chatCubit: chatCubit,
+              session: appSession,
+              selectedMemberId: historyMemberId,
+            );
+          }
           return HistoryContinueSubmitResult(
             ok:
                 acpRuntime != null &&

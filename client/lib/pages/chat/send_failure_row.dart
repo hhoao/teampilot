@@ -61,39 +61,55 @@ class _SendFailureCard extends StatelessWidget {
     return SelectionContainer.disabled(
       child: Align(
         alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 4),
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
+        child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          decoration: BoxDecoration(
-            color: scheme.errorContainer.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: scheme.error.withValues(alpha: 0.4)),
-          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(text, style: styles.mdColored(scheme.onSurface)),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, size: 14, color: scheme.error),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      message,
-                      style: styles.mdColored(scheme.error),
-                    ),
-                  ),
-                ],
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(text, style: styles.mdColored(scheme.onSurface)),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: onRetry,
-                  child: Text(retryLabel),
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 14, color: scheme.error),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: styles.xsColored(scheme.error),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    TextButton(
+                      onPressed: onRetry,
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(
+                        retryLabel,
+                        style: styles.xsColored(scheme.primary),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
