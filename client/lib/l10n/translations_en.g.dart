@@ -1328,11 +1328,17 @@ class AppLocalizations$antigravity$en {
 	/// en: 'Antigravity'
 	String get displayName => 'Antigravity';
 
+	/// en: 'Open the link below in your browser and finish the Google sign-in. The sign-in is stored on this device and shared by all Antigravity sessions.'
+	String get credentialsLoginAcpIntro => 'Open the link below in your browser and finish the Google sign-in. The sign-in is stored on this device and shared by all Antigravity sessions.';
+
+	/// en: 'Install the Antigravity ACP adapter first, then sign in again.'
+	String get credentialsLoginAdapterMissing => 'Install the Antigravity ACP adapter first, then sign in again.';
+
 	/// en: 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.'
 	String get credentialsLoginIntro => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.';
 
-	/// en: 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.'
-	String get credentialsLoginVerifyFailed => 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.';
+	/// en: 'Antigravity did not save the sign-in token. Try signing in again.'
+	String get credentialsLoginVerifyFailed => 'Antigravity did not save the sign-in token. Try signing in again.';
 }
 
 // Path: app
@@ -2722,8 +2728,14 @@ class AppLocalizations$credentialLogin$en {
 
 	// Translations
 
+	/// en: 'Open this link in your browser to finish signing in:'
+	String get browserPrompt => 'Open this link in your browser to finish signing in:';
+
 	/// en: 'Cancel'
 	String get cancel => 'Cancel';
+
+	/// en: 'Copy link'
+	String get copyLink => 'Copy link';
 
 	/// en: 'Done'
 	String get done => 'Done';
@@ -2731,8 +2743,14 @@ class AppLocalizations$credentialLogin$en {
 	/// en: '{cliName: String} exited. Close this dialog and start the sign-in again.'
 	String exited({required String cliName}) => '${cliName} exited. Close this dialog and start the sign-in again.';
 
-	/// en: 'Could not start the login terminal: {error: String}'
-	String failed({required String error}) => 'Could not start the login terminal: ${error}';
+	/// en: 'Could not sign in: {error: String}'
+	String failed({required String error}) => 'Could not sign in: ${error}';
+
+	/// en: 'Copied'
+	String get linkCopied => 'Copied';
+
+	/// en: 'Open browser'
+	String get openBrowser => 'Open browser';
 
 	/// en: 'Relaunch'
 	String get relaunch => 'Relaunch';
@@ -2751,6 +2769,9 @@ class AppLocalizations$credentialLogin$en {
 
 	/// en: 'Sign in to {cliName: String}'
 	String title({required String cliName}) => 'Sign in to ${cliName}';
+
+	/// en: 'Waiting for the browser to confirm the sign-in…'
+	String get waiting => 'Waiting for the browser to confirm the sign-in…';
 }
 
 // Path: cursor
@@ -10654,8 +10675,10 @@ extension on AppLocalizations {
 			'ai.messageWritingFile' => 'Writing file',
 			'ai.toolFileNotFound' => ({required String path}) => 'Could not find file: ${path}',
 			'antigravity.displayName' => 'Antigravity',
+			'antigravity.credentialsLoginAcpIntro' => 'Open the link below in your browser and finish the Google sign-in. The sign-in is stored on this device and shared by all Antigravity sessions.',
+			'antigravity.credentialsLoginAdapterMissing' => 'Install the Antigravity ACP adapter first, then sign in again.',
 			'antigravity.credentialsLoginIntro' => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.',
-			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again.',
+			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity did not save the sign-in token. Try signing in again.',
 			'app.dropdownSearchHint' => 'Search…',
 			'app.dropdownSearchNoResults' => 'No results found.',
 			'app.rail' => 'App rail',
@@ -10783,10 +10806,10 @@ extension on AppLocalizations {
 			'automations.message' => 'Message',
 			'automations.name' => 'Name',
 			'automations.kNew' => 'New automation',
-			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
-			'automations.nextRunNone' => 'No upcoming run',
 			_ => null,
 		} ?? switch (path) {
+			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
+			'automations.nextRunNone' => 'No upcoming run',
 			'automations.presetCliMismatch' => 'The selected preset does not match the bound session\'s CLI.',
 			'automations.presetEmptyForCli' => 'No presets available for this CLI.',
 			'automations.presetScopeHint' => 'Bound to a session — only presets for that session\'s CLI are shown.',
@@ -11072,16 +11095,21 @@ extension on AppLocalizations {
 			'connect.systemSshdDownLinux' => 'No SSH server is listening on port 22. Start the OpenSSH sshd service, then retry.',
 			'connect.systemSshdDownMacos' => 'No SSH server is listening on port 22. Enable Remote Login in Sharing settings, then retry.',
 			'copilot.displayName' => 'GitHub Copilot',
+			'credentialLogin.browserPrompt' => 'Open this link in your browser to finish signing in:',
 			'credentialLogin.cancel' => 'Cancel',
+			'credentialLogin.copyLink' => 'Copy link',
 			'credentialLogin.done' => 'Done',
 			'credentialLogin.exited' => ({required String cliName}) => '${cliName} exited. Close this dialog and start the sign-in again.',
-			'credentialLogin.failed' => ({required String error}) => 'Could not start the login terminal: ${error}',
+			'credentialLogin.failed' => ({required String error}) => 'Could not sign in: ${error}',
+			'credentialLogin.linkCopied' => 'Copied',
+			'credentialLogin.openBrowser' => 'Open browser',
 			'credentialLogin.relaunch' => 'Relaunch',
 			'credentialLogin.retry' => 'Retry',
 			'credentialLogin.signedIn' => ({required String cliName}) => 'Signed in to ${cliName}.',
 			'credentialLogin.signedInSimple' => 'Signed in',
 			'credentialLogin.starting' => ({required String cliName}) => 'Starting ${cliName}…',
 			'credentialLogin.title' => ({required String cliName}) => 'Sign in to ${cliName}',
+			'credentialLogin.waiting' => 'Waiting for the browser to confirm the sign-in…',
 			'cursor.displayName' => 'Cursor',
 			'delete.delete' => 'Delete',
 			'delete.conversation' => 'Delete conversation',
@@ -11292,6 +11320,8 @@ extension on AppLocalizations {
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
 			'fileTree.importConflictRemainingZero' => 'No further conflicts.',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importConflictTitle' => 'Item already exists',
 			'fileTree.importConflictTypeMismatch' => 'A file and a folder cannot replace each other.',
 			'fileTree.importDropCopy' => 'Copy',
@@ -11299,8 +11329,6 @@ extension on AppLocalizations {
 			'fileTree.importOverwrite' => 'Overwrite',
 			'fileTree.importProgressCancel' => 'Cancel',
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => 'Importing…',
 			'fileTree.importRejectSelf' => 'Cannot move or copy an item into itself or its children.',
@@ -11806,6 +11834,8 @@ extension on AppLocalizations {
 			'managedProviders.disable' => 'Disable',
 			'managedProviders.disabled' => 'Disabled',
 			'managedProviders.display' => 'Display configuration',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.displaySectionSubtitle' => 'How balances and quotas are shown.',
 			'managedProviders.displaySectionTitle' => 'Balance and quota display',
 			'managedProviders.dynamicCurrencyHelper' => 'Currency comes from the response mapping.',
@@ -11813,8 +11843,6 @@ extension on AppLocalizations {
 			'managedProviders.editTitle' => 'Edit Managed Provider',
 			'managedProviders.emptyHint' => 'Add a provider to track balances and quotas independently from CLI providers.',
 			'managedProviders.emptyTitle' => 'No managed providers',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.enable' => 'Enable',
 			'managedProviders.enabled' => 'Enabled',
 			'managedProviders.enabledSubtitle' => 'Hides the provider and stops queries when off.',
@@ -12320,6 +12348,8 @@ extension on AppLocalizations {
 			'rtk.settingsEnableTitle' => 'Enable RTK',
 			'rtk.settingsInstallLink' => 'Install guide',
 			'rtk.settingsStatusTitle' => 'Host status',
+			_ => null,
+		} ?? switch (path) {
 			'rtk.settingsTitle' => 'RTK token savings',
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} ready',
 			'rtk.statusInstalledGeneric' => 'rtk ready',
@@ -12327,8 +12357,6 @@ extension on AppLocalizations {
 			'rtk.statusNotFound' => 'rtk not found on PATH',
 			'rtk.statusVersionTooOld' => ({required String version}) => 'rtk ${version} is too old (need >= 0.23.0)',
 			'run.acceptRecommendation' => 'Add suggested configuration to launch.json',
-			_ => null,
-		} ?? switch (path) {
 			'run.action' => 'Run',
 			'run.addConfiguration' => 'Add configuration',
 			'run.alreadyRunningMessage' => 'Restart the running session, or start a new instance?',
@@ -12834,6 +12862,8 @@ extension on AppLocalizations {
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
 			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
 			'sshProfile.formAuthChangeTitle' => 'Switch authentication?',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formAuthPrivateKey' => 'Private key',
 			'sshProfile.formAuthType' => 'Authentication',
 			'sshProfile.formCredentialRequired' => 'Provide a private key or password.',
@@ -12841,8 +12871,6 @@ extension on AppLocalizations {
 			'sshProfile.formFieldRequired' => 'Required',
 			'sshProfile.formHost' => 'Host or alias',
 			'sshProfile.formHostHint' => 'server, deploy@server:2222',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formIdentityFile' => 'Private key',
 			'sshProfile.formIdentityFileHelper' => 'Paste the private key, or import it from a file.',
 			'sshProfile.formIdentityFileHint' => '-----BEGIN OPENSSH PRIVATE KEY-----',
@@ -13348,6 +13376,8 @@ extension on AppLocalizations {
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
 			'workspace.skillsManage' => 'Manage skills',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
 			'workspace.targetTitle' => 'Workspace machine',
 			'workspace.terminal' => 'Terminal',
@@ -13355,8 +13385,6 @@ extension on AppLocalizations {
 			'workspace.terminalCloseSession' => 'Close terminal',
 			'workspace.terminalNewSession' => 'New terminal',
 			'workspace.terminalNewSessionMenu' => 'New terminal session menu',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.terminalNewSshSession' => 'New SSH Session…',
 			'workspace.terminalNoWorkingDirectory' => 'Connect a session to open the shell terminal',
 			'workspace.terminalRestoring' => 'Restoring terminal…',

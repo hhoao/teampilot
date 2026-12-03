@@ -2,7 +2,8 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
@@ -601,6 +602,70 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       expect((await readJson(acpSettingsPath()))['auth'], {
         'type': 'oauth-personal',
       });
+    });
+  });
+
+  group('credential probe', () {
+    late Directory base;
+    late InMemoryFilesystem homeFs;
+    late HomeStorage storage;
+
+    final provider = AppProviderConfig(
+      id: 'antigravity',
+      cli: const AgentId('antigravity'),
+      name: 'Google account',
+    );
+
+    setUp(() async {
+      base = await Directory.systemTemp.createTemp('antigravity_probe_');
+      homeFs = InMemoryFilesystem();
+      storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: base.path);
+    });
+
+    tearDown(() async {
+      if (await base.exists()) await base.delete(recursive: true);
+    });
+
+    Future<void> writeToken(String path) async {
+      await homeFs.ensureDir(p.dirname(path));
+      await homeFs.writeBytes(path, utf8.encode('{}'));
+    }
+
+    test('reports missing when neither token exists', () async {
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.missing);
+      expect(probe.credentialPath, isEmpty);
+    });
+
+    test('reports ready for the persistent sign-in token', () async {
+      final token = p.join(
+        base.path,
+        'cli-login',
+        'antigravity',
+        'antigravity',
+        'home',
+        '.gemini',
+        'antigravity-acp',
+        'acp_token.json',
+      );
+      await writeToken(token);
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.ready);
+      expect(probe.credentialPath, token);
+    });
+
+    test('falls back to the bare host ~/.gemini token', () async {
+      await writeToken(
+        p.join(storage.home, '.gemini', 'antigravity-acp', 'acp_token.json'),
+      );
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.ready);
     });
   });
 }
