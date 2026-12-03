@@ -169,21 +169,34 @@ String? _choiceCredits(Object? meta) {
   return text.isEmpty ? null : text;
 }
 
-ToolCallSnapshot _startedTool(
-  acpd.ToolCall call,
-  Object? notificationMeta,
-) => ToolCallSnapshot(
-  id: call.toolCallId,
-  name: _toolName(call.kind?.toJson(), call.meta, notificationMeta),
-  title: call.title,
-  status: _status(call.status),
-  inputText: _text(call.rawInput),
-  outputText: call.rawOutput != null
-      ? _text(call.rawOutput)
-      : call.content.isEmpty
-      ? null
-      : _toolContentText(call.content),
-);
+ToolCallSnapshot _startedTool(acpd.ToolCall call, Object? notificationMeta) =>
+    ToolCallSnapshot(
+      id: call.toolCallId,
+      name: _toolName(call.kind?.toJson(), call.meta, notificationMeta),
+      title: call.title,
+      status: _status(call.status),
+      inputText: _text(call.rawInput),
+      outputText: call.rawOutput != null
+          ? _text(call.rawOutput)
+          : call.content.isEmpty
+          ? null
+          : _toolContentText(call.content),
+      subagentSessionId:
+          _subagentSessionId(call.meta) ?? _subagentSessionId(notificationMeta),
+    );
+
+/// Subagents-RFD binding: the child session id lives in the tool call `_meta`
+/// as `{"subagent_session_info": {"session_id": …}}`.
+String? _subagentSessionId(Object? meta) {
+  final trimmed =
+      acpMetaNestedString(
+        meta,
+        'subagent_session_info',
+        'session_id',
+      )?.trim() ??
+      '';
+  return trimmed.isEmpty ? null : trimmed;
+}
 
 AgentEvent _updatedTool(
   acpd.ToolCallUpdate update,
@@ -228,6 +241,8 @@ ToolCallSnapshot mergeAcpToolCallUpdate(
         : update.content != null
         ? _toolContentText(update.content!)
         : previous?.outputText,
+    subagentSessionId:
+        _subagentSessionId(update.meta) ?? previous?.subagentSessionId,
   );
 }
 
@@ -268,11 +283,7 @@ String? _text(Object? value) => switch (value) {
   _ => jsonEncode(value),
 };
 
-String _toolName(
-  String? kind,
-  Object? meta,
-  Object? notificationMeta,
-) {
+String _toolName(String? kind, Object? meta, Object? notificationMeta) {
   for (final candidate in [meta, notificationMeta]) {
     final name = acpMetaNestedString(candidate, 'qoder', 'toolName');
     if (name != null && name.trim().isNotEmpty) return name.trim();

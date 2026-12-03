@@ -568,6 +568,7 @@ final class PackageAcpSessionRuntime
               ),
         result: _decodeResult(result),
         background: _isBackground(snapshot?.inputText, snapshot?.outputText),
+        subagentSessionId: snapshot?.subagentSessionId,
       ),
     ],
     PlanUpdated(:final entries) => [
@@ -719,6 +720,7 @@ final class PackageAcpSessionRuntime
     args: acpToolArgsFromInput(name: tool.name, inputText: tool.inputText),
     result: _decodeResult(tool.outputText),
     background: _isBackground(tool.inputText, tool.outputText),
+    subagentSessionId: tool.subagentSessionId,
   );
 
   Map<String, Object?>? _decodeObject(String? text) {

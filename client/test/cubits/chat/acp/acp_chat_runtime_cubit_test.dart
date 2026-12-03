@@ -3927,6 +3927,85 @@ void main() {
     },
   );
 
+  test(
+    'tool-call subagent_session_info binds the child session to its card',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+
+      cubit.sendPrompt('investigate the failure');
+      await pumpEventQueue();
+      runtime.emit(
+        const AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'Spawning',
+          isThought: false,
+        ),
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'call-1',
+          toolName: 'Task',
+          title: 'Task',
+          status: AcpToolCallStatus.inProgress,
+          subagentSessionId: 'child-1',
+        ),
+      );
+      await pumpEventQueue();
+
+      AiToolCallPart? part;
+      for (final message in cubit.state.messages) {
+        for (final candidate in message.parts) {
+          if (candidate is AiToolCallPart && candidate.toolCallId == 'call-1') {
+            part = candidate;
+          }
+        }
+      }
+      expect(part, isNotNull);
+      expect(part!.category, AiToolCallCategory.subagent);
+      expect(part.subagentSessionId, 'child-1');
+
+      // An RFD lifecycle frame carries no parentToolCallId; the binding above
+      // is what lets the terminal state resolve back to this card.
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          task: 'Investigate',
+        ),
+      );
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          state: 'completed',
+        ),
+      );
+      await pumpEventQueue();
+
+      // A status-only patch carries no subagentSessionId and no tool identity;
+      // the card must keep the binding recorded above rather than lose it.
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'call-1',
+          status: AcpToolCallStatus.completed,
+        ),
+      );
+      await pumpEventQueue();
+
+      final bound = cubit.state.messages
+          .expand((message) => message.parts)
+          .whereType<AiToolCallPart>()
+          .singleWhere((candidate) => candidate.toolCallId == 'call-1');
+      expect(bound.category, AiToolCallCategory.subagent);
+      expect(bound.subagentSessionId, 'child-1');
+      await cubit.close();
+    },
+  );
+
   /// Polls [condition] in real time (up to [timeout]) so the background-watch
   /// tests do not hinge on a fixed delay surviving full-suite load.
   Future<void> waitFor(

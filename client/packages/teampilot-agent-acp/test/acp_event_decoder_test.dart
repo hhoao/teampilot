@@ -349,6 +349,45 @@ void main() {
         ),
       );
     });
+
+    test('tool call subagent_session_info carries the child session id', () {
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'tool-1',
+              title: 'Task',
+              kind: acpd.ToolKind.other,
+              status: acpd.ToolCallStatus.inProgress,
+              meta: {
+                'subagent_session_info': {'session_id': 'child-1'},
+              },
+            ),
+          ),
+        ),
+      ).single;
+
+      final tool = (event.payload as ToolStarted).tool;
+      expect(tool.subagentSessionId, 'child-1');
+    });
+
+    test('tool patch keeps the child session id from the start snapshot', () {
+      const previous = ToolCallSnapshot(
+        id: 'tool-1',
+        name: 'Task',
+        status: ToolCallStatus.running,
+        subagentSessionId: 'child-1',
+      );
+      final merged = mergeAcpToolCallUpdate(
+        const acpd.ToolCallUpdate(
+          toolCallId: 'tool-1',
+          status: acpd.ToolCallStatus.completed,
+        ),
+        previous: previous,
+      );
+
+      expect(merged.subagentSessionId, 'child-1');
+    });
   });
 
   group('usage and identity', () {
