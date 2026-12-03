@@ -43,27 +43,31 @@ void main() {
     expect(installer.supportsInstaller, isTrue);
   });
 
-  test('archive URL folder is macos for darwin, OS name otherwise', () {
+  test('archive URL table covers all six targets', () {
     const base = 'https://dl.google.com/agy-extensions/releases';
     expect(
       antigravityAcpArchiveUrl('darwin-aarch64'),
-      '$base/macos/agy-acp-server-1.4.3-darwin-aarch64.zip',
+      '$base/macos/agy-acp-server-1.5.2-darwin-arm64.zip',
     );
     expect(
       antigravityAcpArchiveUrl('darwin-x86_64'),
-      '$base/macos/agy-acp-server-1.4.3-darwin-x86_64.zip',
+      '$base/macos/agy-acp-server-1.5.2-darwin-x86_64.zip',
     );
     expect(
       antigravityAcpArchiveUrl('linux-x86_64'),
-      '$base/linux/agy-acp-server-1.4.3-linux-x86_64.zip',
+      '$base/linux/agy-acp-server-1.5.2-linux-x86_64.zip',
     );
     expect(
       antigravityAcpArchiveUrl('linux-aarch64'),
-      '$base/linux/agy-acp-server-1.4.3-linux-aarch64.zip',
+      '$base/linux/agy-acp-server-1.5.2-linux-arm64.zip',
+    );
+    expect(
+      antigravityAcpArchiveUrl('windows-x86_64'),
+      '$base/windows/agy-acp-server-1.5.2-windows-x86_64.zip',
     );
     expect(
       antigravityAcpArchiveUrl('windows-aarch64'),
-      '$base/windows/agy-acp-server-1.4.3-windows-aarch64.zip',
+      '$base/windows/agy-acp-server-1.5.2-windows-arm64.zip',
     );
   });
 
@@ -223,10 +227,7 @@ void main() {
     final expectedKey = '$_hostOs-$arch';
     expect(url.host, 'dl.google.com');
     expect(url.pathSegments[2], Platform.isMacOS ? 'macos' : _hostOs);
-    expect(
-      url.pathSegments.last,
-      'agy-acp-server-$antigravityAcpVersion-$expectedKey.zip',
-    );
+    expect(url.toString(), antigravityAcpArchiveUrl(expectedKey));
     expect(shas.single, antigravityAcpSha256[expectedKey]);
     expect(host.reported, contains(CliInstallPhase.downloading));
     expect(host.reported, isNot(contains(CliInstallPhase.installingCli)));

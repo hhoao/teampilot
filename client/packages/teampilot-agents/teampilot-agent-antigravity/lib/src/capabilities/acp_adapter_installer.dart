@@ -4,45 +4,59 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pinned Antigravity ACP adapter release (`agy_acp_server`).
-const antigravityAcpVersion = '1.4.3';
+///
+/// Registry discovery supersedes this for online installs; the constant stays
+/// as the offline baseline.
+const antigravityAcpVersion = '1.5.2';
 
 /// Asset key for the pinned release, e.g. `linux-x86_64`.
 ///
-/// Anything that is not `arm64` maps to the x86_64 asset: the adapter is the
-/// same binary for both macOS/Linux/Windows x86_64 hosts and no other arch
-/// exists in the catalog.
+/// Anything that is not `arm64`/`aarch64` maps to the x86_64 asset: the adapter
+/// is the same binary for both macOS/Linux/Windows x86_64 hosts and no other
+/// arch exists in the catalog.
 String antigravityAcpAssetKey({required String os, required String arch}) {
-  final a = arch == 'arm64' ? 'aarch64' : 'x86_64';
+  final a = (arch == 'arm64' || arch == 'aarch64') ? 'aarch64' : 'x86_64';
   return '$os-$a';
 }
 
-/// Published SHA-256 per asset key (from the 1.4.3 release listing).
+/// Published SHA-256 per asset key (from the 1.5.2 release).
 const antigravityAcpSha256 = <String, String>{
   'darwin-aarch64':
-      'c57db0a9b8b712daa9c3c17cdb990a61842ea569f279e8bd79d7aa85a303b20b',
+      '123a16d5c40a8ac99e20f01a62b68dd860fd96b1c528dfb8eaa37ca8733d4845',
   'darwin-x86_64':
-      '9392dbbdad7f0663dbfb5a0bf641297b0cf80d2ee9cd2d49a616bbbc7378731d',
+      '92addb5580577b5356d35484d72d1a113d9c5312ad766bcb304983aa8e3fbb06',
   'linux-x86_64':
-      '0634ce5306ba92c932945455e7a83fda78e2d99c33fa8aa6ee0566206a382714',
+      '99dd8612450805011619d7b8447ce374c289e00549d8557f36790e1dd6256852',
   'linux-aarch64':
-      '05c153443b0b1175151c760eeddea538950bc9843e317d54786a1f03670182bc',
+      'e729e05ef54ef0763e48900032466b47fa7c9939cde257f93ba49410ab577acb',
   'windows-x86_64':
-      '54c2e16378d9a4952e1da70e355f3c33c4f284308d6de48ab3e6e34a127bd325',
+      '5cbadd4f4df698572473d8890fc26ec2dc1724501f06e3a963941daec2bd21d6',
   'windows-aarch64':
-      'fcd46431ad33d3b510ce0b98fe7b43d095bd8b3f1c363ee2d57faa7ee981c7bb',
+      '8a4b2ea8df2ffefae33309348752e9119d21a6d36090c0eb48631c2e8f5781ab',
+};
+
+/// Complete download URLs for the pinned release.
+///
+/// Literal URLs, not `$os-$arch` composition: 1.5.x names the arm64 archives
+/// `*-arm64.zip` while the registry target key stays `*-aarch64`.
+const antigravityAcpArchiveUrls = <String, String>{
+  'darwin-aarch64':
+      'https://dl.google.com/agy-extensions/releases/macos/agy-acp-server-1.5.2-darwin-arm64.zip',
+  'darwin-x86_64':
+      'https://dl.google.com/agy-extensions/releases/macos/agy-acp-server-1.5.2-darwin-x86_64.zip',
+  'linux-x86_64':
+      'https://dl.google.com/agy-extensions/releases/linux/agy-acp-server-1.5.2-linux-x86_64.zip',
+  'linux-aarch64':
+      'https://dl.google.com/agy-extensions/releases/linux/agy-acp-server-1.5.2-linux-arm64.zip',
+  'windows-x86_64':
+      'https://dl.google.com/agy-extensions/releases/windows/agy-acp-server-1.5.2-windows-x86_64.zip',
+  'windows-aarch64':
+      'https://dl.google.com/agy-extensions/releases/windows/agy-acp-server-1.5.2-windows-arm64.zip',
 };
 
 /// Download URL for [assetKey].
-///
-/// The release host uses `macos` for Darwin assets and the plain OS name
-/// (`linux` / `windows`) otherwise — not the `darwin` prefix from the key.
-String antigravityAcpArchiveUrl(String assetKey) {
-  final folder = assetKey.startsWith('darwin')
-      ? 'macos'
-      : assetKey.split('-').first;
-  return 'https://dl.google.com/agy-extensions/releases/$folder/'
-      'agy-acp-server-$antigravityAcpVersion-$assetKey.zip';
-}
+String antigravityAcpArchiveUrl(String assetKey) =>
+    antigravityAcpArchiveUrls[assetKey]!;
 
 /// Downloads the pinned Antigravity ACP adapter archive into app data.
 ///
