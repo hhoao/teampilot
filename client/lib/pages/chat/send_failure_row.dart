@@ -59,15 +59,17 @@ class _SendFailureCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     return SelectionContainer.disabled(
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The message keeps the normal user bubble so a failed send still
+            // reads as something the user said.
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -79,20 +81,27 @@ class _SendFailureCard extends StatelessWidget {
                 ),
                 child: Text(text, style: styles.mdColored(scheme.onSurface)),
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+            ),
+            // The failure reads as the reply side: left-aligned bubble with
+            // the reason and the retry action.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(Icons.error_outline, size: 14, color: scheme.error),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        message,
-                        style: styles.xsColored(scheme.error),
-                      ),
+                    Text(
+                      message,
+                      style: styles.xsColored(scheme.onSurfaceVariant),
                     ),
-                    const SizedBox(width: 4),
                     OutlinedButton(
                       onPressed: onRetry,
                       style: OutlinedButton.styleFrom(
@@ -103,24 +112,21 @@ class _SendFailureCard extends StatelessWidget {
                         ),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
-                        foregroundColor: scheme.error,
+                        foregroundColor: scheme.primary,
                         side: BorderSide(
-                          color: scheme.error.withValues(alpha: 0.35),
+                          color: scheme.outlineVariant,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: Text(
-                        retryLabel,
-                        style: styles.xsColored(scheme.error),
-                      ),
+                      child: Text(retryLabel, style: styles.xsColored(scheme.primary)),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
