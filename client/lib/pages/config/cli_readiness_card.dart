@@ -189,6 +189,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   /// Prefers the installer's own version (registry-pinned binary layouts)
   /// and falls back to probing `<binary> --version`.
   Future<void> _probeAdapterVersion(String path) async {
+    if (!mounted) return;
     final adapter = _settings?.adapterInstaller;
     final reported = await adapter?.installedVersion();
     if (!mounted) return;
