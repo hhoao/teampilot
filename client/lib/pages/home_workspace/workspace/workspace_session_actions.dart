@@ -14,6 +14,7 @@ import '../../../widgets/app_toast/app_toast.dart';
 import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/session/member_input_ready_wait.dart';
 import '../../../cubits/chat_cubit.dart';
+import '../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
 import '../../../cubits/expert_hub_cubit.dart';
 import '../../../cubits/layout_cubit.dart';
@@ -741,17 +742,24 @@ Future<bool> submitWorkspaceLandingMessage(
       worktree: worktree,
       channel: DeferredSendChannel((tx) {
         if (landingPromptUsesAcp(openedSession, memberId)) {
-          return AcpSendChannel((tx) {
-            final tab = chatCubit.tabStore.getOpenTabBySessionId(
-              openedSession.sessionId,
-            );
-            final runtime = tab == null
-                ? null
-                : acpRuntimeForView(
-                    session: openedSession,
-                    tab: tab,
-                    selectedMemberId: memberId,
-                  );
+          // The ACP cubit is registered a beat after the landing connect
+          // settles; wait for it instead of failing the very first send.
+          return PtySendChannel((tx) async {
+            AcpChatRuntimeCubit? runtime;
+            for (var i = 0; i < 200; i++) {
+              final tab = chatCubit.tabStore.getOpenTabBySessionId(
+                openedSession.sessionId,
+              );
+              runtime = tab == null
+                  ? null
+                  : acpRuntimeForView(
+                      session: openedSession,
+                      tab: tab,
+                      selectedMemberId: memberId,
+                    );
+              if (runtime != null) break;
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
             return runtime?.sendPrompt(tx.intent.text, clientTurnId: tx.id) ??
                 false;
           });
