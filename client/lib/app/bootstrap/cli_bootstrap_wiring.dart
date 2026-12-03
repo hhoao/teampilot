@@ -12,6 +12,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/host/app_host_environment.dart';
+import '../../services/acp/acp_registry_release_source.dart';
 import '../../services/cli/binary_archive_installer.dart';
 import '../../services/host/host_one_shot_runner_for_context.dart';
 import '../../services/host/host_process_starter_for_context.dart';
@@ -40,6 +41,8 @@ wireCliBootstrap({
   void onCredentialLoginHint(CredentialLoginProgress progress) {
     appProviderCubit.reportCredentialLoginProgress(progress);
   }
+
+  final acpAdapterReleases = AcpRegistryReleaseSource(storage: homeStorage);
 
   final credentialHostRunner = ProviderCredentialHostRunner(
     oneShot: () => hostOneShotRunnerForContext(homeStorage.context),
@@ -168,6 +171,7 @@ wireCliBootstrap({
       storage: homeStorage,
       acpInstaller: AntigravityAcpAdapterInstaller(
         storage: homeStorage,
+        releases: acpAdapterReleases,
         binary: BinaryArchiveInstaller(
           fs: homeStorage.fs,
           fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
@@ -181,7 +185,7 @@ wireCliBootstrap({
         ),
       ),
     ),
-  }, storage: homeStorage);
+  }, storage: homeStorage, acpAdapterReleases: acpAdapterReleases);
   // Keep the cached Gemini API key current: the credential source must be
   // sync (AcpCredentialSource), but provider rows load asynchronously.
   var geminiCredentialRefreshInFlight = false;
