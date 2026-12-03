@@ -1320,6 +1320,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   }
 
   void _applyToolCall(AcpToolCallUpdate update) {
+    final childSessionId = update.subagentSessionId?.trim() ?? '';
+    if (childSessionId.isNotEmpty) {
+      _subagentToolCallBySession[childSessionId] = update.toolCallId;
+      _subagentSessionByToolCall[update.toolCallId] = childSessionId;
+    }
     final replaying = _replayMessages != null;
     // Cursor's Task tool reports the background launch as a *completed*
     // update whose result is `{isBackground: true}` — the child is still
