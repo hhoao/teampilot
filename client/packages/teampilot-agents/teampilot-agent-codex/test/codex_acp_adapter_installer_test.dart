@@ -25,7 +25,7 @@ void main() {
   test('latestVersion asks the registry for codex-acp', () async {
     final source = _StubReleases('2.13.0');
     await CodexAcpAdapterInstaller(releases: source).latestVersion();
-    expect(source.requested, [CodexAcpAdapterInstaller.registryId]);
+    expect(source.requested, ['codex-acp']);
   });
 
   test('latestVersion is null when the registry has no entry', () async {

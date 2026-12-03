@@ -33,7 +33,8 @@ abstract class NpmInstallerCapability implements AcpAdapterInstaller {
   @override
   Future<String?> resolveInstalledPath() async => null;
 
-  /// npm adapters have no pinned release catalog; callers fall back to npm.
+  /// Base npm adapters report no catalog version; subclasses backed by a
+  /// release source override this.
   @override
   Future<String?> latestVersion() async => null;
 

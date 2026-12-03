@@ -25,7 +25,7 @@ void main() {
   test('latestVersion asks the registry for claude-acp', () async {
     final source = _StubReleases('0.114.0');
     await ClaudeAcpAdapterInstaller(releases: source).latestVersion();
-    expect(source.requested, [ClaudeAcpAdapterInstaller.registryId]);
+    expect(source.requested, ['claude-acp']);
   });
 
   test('latestVersion is null when the registry has no entry', () async {
