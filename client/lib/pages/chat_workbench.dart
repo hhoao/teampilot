@@ -938,10 +938,11 @@ class _ChatWorkbenchBody extends StatelessWidget {
               'session=${appSession.sessionId}',
             );
           }
+          // The prompt was handed to the attach: a runtime that later ends
+          // (agent error, quota, crash) is a turn failure already rendered in
+          // the transcript, not an undeliverable send.
           return HistoryContinueSubmitResult(
-            ok:
-                acpRuntime != null &&
-                acpRuntime.state.phase != AcpChatPhase.ended,
+            ok: acpRuntime != null,
             channel: HistoryContinueChannel.pty,
           );
         }
