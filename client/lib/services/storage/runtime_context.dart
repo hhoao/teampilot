@@ -102,4 +102,6 @@ class RuntimeContext {
       AppPaths.mcpRegistrySourcesConfigPathForTeampilotRoot(appDataRoot);
   String get mcpDiscoveryCacheDir =>
       AppPaths.mcpDiscoveryCacheDirForTeampilotRoot(appDataRoot);
+  String get acpRegistryCacheDir =>
+      AppPaths.acpRegistryCacheDirForTeampilotRoot(appDataRoot);
 }

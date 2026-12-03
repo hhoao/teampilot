@@ -191,6 +191,10 @@ class AppPaths implements AgentAppPaths {
   static String mcpDiscoveryCacheDirForTeampilotRoot(String teampilotRoot) =>
       _pathUnderTeampilotRoot(teampilotRoot, 'mcp/discovery-cache');
 
+  /// Cached ACP agent registry (`registry.json` + fetch timestamp).
+  static String acpRegistryCacheDirForTeampilotRoot(String teampilotRoot) =>
+      _pathUnderTeampilotRoot(teampilotRoot, 'acp/registry-cache');
+
   static String teamHubDirForTeampilotRoot(String teampilotRoot) =>
       _pathUnderTeampilotRoot(teampilotRoot, 'team-hub');
 
@@ -282,6 +286,8 @@ class AppPaths implements AgentAppPaths {
   String get mcpBackupsDir => mcpBackupsDirForTeampilotRoot(basePath);
   String get mcpDiscoveryCacheDir =>
       mcpDiscoveryCacheDirForTeampilotRoot(basePath);
+  String get acpRegistryCacheDir =>
+      acpRegistryCacheDirForTeampilotRoot(basePath);
   String get pluginMarketplacesConfigPath =>
       pluginMarketplacesConfigPathForTeampilotRoot(basePath);
 
