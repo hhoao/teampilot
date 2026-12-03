@@ -93,20 +93,27 @@ class _SendFailureCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    TextButton(
+                    OutlinedButton(
                       onPressed: onRetry,
-                      style: TextButton.styleFrom(
+                      style: OutlinedButton.styleFrom(
                         minimumSize: Size.zero,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                          horizontal: 10,
+                          vertical: 4,
                         ),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
+                        foregroundColor: scheme.error,
+                        side: BorderSide(
+                          color: scheme.error.withValues(alpha: 0.35),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       child: Text(
                         retryLabel,
-                        style: styles.xsColored(scheme.primary),
+                        style: styles.xsColored(scheme.error),
                       ),
                     ),
                   ],

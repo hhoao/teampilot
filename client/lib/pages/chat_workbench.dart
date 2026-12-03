@@ -51,6 +51,7 @@ import 'chat/session_launch_error_banner.dart';
 import 'chat/session_launch_error_visibility.dart';
 import 'chat/session_launch_failure_presenter.dart';
 import 'chat/session_workbench_view_toggle.dart';
+import '../../utils/logging/logger.dart';
 
 class ChatWorkbench extends StatefulWidget {
   const ChatWorkbench({
@@ -921,12 +922,20 @@ class _ChatWorkbenchBody extends StatelessWidget {
           // the first send as accepted once it appears instead of failing a
           // send the attach already delivered (the retry used to be the only
           // way through).
-          for (var i = 0; i < 40 && acpRuntime == null; i++) {
+          // A cold ACP launch takes seconds; wait for the cubit instead of
+          // failing a send the attach already owns.
+          for (var i = 0; i < 200 && acpRuntime == null; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 50));
             acpRuntime = _acpRuntimeForSelectedSeat(
               chatCubit: chatCubit,
               session: appSession,
               selectedMemberId: historyMemberId,
+            );
+          }
+          if (acpRuntime == null) {
+            appLogger.w(
+              '[send] ACP runtime missing after lazy attach '
+              'session=${appSession.sessionId}',
             );
           }
           return HistoryContinueSubmitResult(
