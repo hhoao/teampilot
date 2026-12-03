@@ -569,16 +569,28 @@ class _SessionChatViewState extends State<SessionChatView> {
     // pod-less bind would read history from the fallback cubit with an empty
     // send state, dropping the journal rows the transcript renders as system
     // messages (the created-worktree line) and never running send recovery.
-    final pod = chat.ensurePodRuntime(
-      widget.session.sessionId,
-      workspaceId: chatSessionWorkspaceId(widget.session, widget.workspace),
-    );
+    //
+    // Session-list previews mount this view for every row: never seed a pod
+    // for one (that would read a journal per session at startup). Only an
+    // open tab or the active route seeds.
+    final openTab =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    final pod = openTab || widget.routeActive
+        ? chat.ensurePodRuntime(
+            widget.session.sessionId,
+            workspaceId: chatSessionWorkspaceId(
+              widget.session,
+              widget.workspace,
+            ),
+          )
+        : chat.podRuntime(widget.session.sessionId);
     _boundPod = pod;
     appLogger.d(
       '[send] bind seat session=${widget.session.sessionId} '
-      'history=${pod.history != null} sends=${pod.state.sends.transactions.length}',
+      'pod=${pod != null} open=$openTab '
+      'sends=${pod?.state.sends.transactions.length ?? 0}',
     );
-    final store = pod.history;
+    final store = pod?.history;
     _seat = store != null
         ? store.memberSeat(
             sessionId: widget.session.sessionId,
@@ -716,6 +728,11 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// accepted rows whose turn already landed are dropped.
   Future<void> _recoverSendsOnce(ChatCubit chat) async {
     if (_sendRecoveryDone || _sendRecoveryInFlight) return;
+    // Previews and offstage seats must not seed a pod (and read its journal)
+    // just to reconcile sends nobody can see.
+    final openTab =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    if (!openTab && !widget.routeActive) return;
     final store = chat
         .ensurePodRuntime(
           widget.session.sessionId,
