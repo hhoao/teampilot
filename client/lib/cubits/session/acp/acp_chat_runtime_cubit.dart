@@ -1915,9 +1915,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (_closing || isClosed) return false;
     _rebindAfterSessionSwitch();
     // The rewind restored this branch's own transcript before asking for the
-    // switch; keep its message ids so rewind checkpoints (keyed by the user
-    // message id) still map after the version change.
-    final rekeyed = await _reusePersistedTurnIds(rebuilt);
+    // switch. The agent's session is append-only and may replay turns that
+    // belong to another branch, so the restored snapshot is authoritative:
+    // it keeps the branch's exact rows and the user message ids that rewind
+    // checkpoints are keyed by.
+    final rekeyed = await _preferRestoredTranscript(rebuilt);
     if (_closing || isClosed) return false;
     emit(
       state.copyWith(
@@ -1932,42 +1934,22 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return true;
   }
 
-  /// Adopts the restored transcript's user-message ids when the replayed turn
-  /// structure matches, so version checkpoints keep their anchors.
-  Future<List<AiMessage>> _reusePersistedTurnIds(
-    List<AiMessage> messages,
+  /// Uses the restored branch transcript after a version switch.
+  ///
+  /// Falls back to [rebuilt] when no snapshot is on disk (first bind) so the
+  /// replay still paints the conversation.
+  Future<List<AiMessage>> _preferRestoredTranscript(
+    List<AiMessage> rebuilt,
   ) async {
     final transcript = _transcript;
-    if (transcript == null) return messages;
+    if (transcript == null) return rebuilt;
     List<AiMessage> persisted;
     try {
       persisted = await transcript.loadMessages();
     } on Object {
-      return messages;
+      return rebuilt;
     }
-    final persistedUsers = [
-      for (final message in persisted)
-        if (message.role == AiRole.user) message,
-    ];
-    final replayedUsers = [
-      for (final message in messages)
-        if (message.role == AiRole.user) message,
-    ];
-    if (persistedUsers.length != replayedUsers.length) return messages;
-    bool sameText(AiMessage a, AiMessage b) =>
-        a.parts.whereType<AiTextPart>().map((p) => p.text).join().trim() ==
-        b.parts.whereType<AiTextPart>().map((p) => p.text).join().trim();
-    for (var i = 0; i < persistedUsers.length; i++) {
-      if (!sameText(persistedUsers[i], replayedUsers[i])) return messages;
-    }
-    var index = 0;
-    return [
-      for (final message in messages)
-        if (message.role == AiRole.user)
-          message.copyWith(id: persistedUsers[index++].id)
-        else
-          message,
-    ];
+    return persisted.isEmpty ? rebuilt : persisted;
   }
 
   /// Re-points the out-of-turn evidence sources at the session the seat now

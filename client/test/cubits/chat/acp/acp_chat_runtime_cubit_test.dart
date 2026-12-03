@@ -4955,6 +4955,52 @@ void main() {
     });
   });
 
+  test('reloadSession keeps the restored branch transcript ids', () async {
+    final fs = InMemoryFilesystem();
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: '/tp/acp.jsonl');
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'parent answer',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit(transcript: transcript);
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    // The rewind restored this branch's snapshot before asking for the switch.
+    await transcript.saveMessages(const [
+      AiMessage(
+        id: 'acp-u-persisted',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'parent prompt')],
+      ),
+      AiMessage(
+        id: 'acp-a-persisted',
+        role: AiRole.assistant,
+        parts: [AiTextPart(text: 'parent answer')],
+      ),
+    ]);
+
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+
+    expect(cubit.state.messages.map((m) => m.id), [
+      'acp-u-persisted',
+      'acp-a-persisted',
+    ]);
+    await cubit.close();
+  });
+
   test('reloadSession replaces the transcript with the replay', () async {
     final switchable = _SwitchableAcpRuntime()
       ..reloadUpdates = const [
