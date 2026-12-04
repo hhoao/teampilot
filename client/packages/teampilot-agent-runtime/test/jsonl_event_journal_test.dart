@@ -6,6 +6,10 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
+/// The journal root below is POSIX, so expectations must be spelled POSIX even
+/// when the test host is Windows.
+final _posix = p.Context(style: p.Style.posix);
+
 void main() {
   test(
     'concurrent appends are serialized into continuous seat sequences',
@@ -51,13 +55,13 @@ void main() {
         await journal.seatsForSession(a.sessionId),
         unorderedEquals([a, b]),
       );
-      final sessionPath = p.context.join(
+      final sessionPath = _posix.join(
         '/runtime/events',
         _segment(a.sessionId),
       );
       final names = (await storage.list(
         sessionPath,
-      )).map((entry) => p.context.basename(entry.path));
+      )).map((entry) => _posix.basename(entry.path));
       expect(names, contains('${_segment(a.memberId)}.jsonl'));
       expect(
         names.every((name) => !name.contains('=') && !name.contains('/')),
@@ -237,7 +241,7 @@ void main() {
   test('unknown event schema fails replay and append closed', () async {
     final storage = MemoryEventStorage();
     const seat = EventSeatRef(sessionId: 'unknown', memberId: 'member');
-    await storage.ensureDirectory(p.context.dirname(_fileFor(seat)));
+    await storage.ensureDirectory(_posix.dirname(_fileFor(seat)));
     await storage.appendBytes(
       _fileFor(seat),
       utf8.encode('{"schemaVersion":999,"type":"future"}\n'),
@@ -254,7 +258,7 @@ void main() {
   test('blank complete records fail replay and append closed', () async {
     final storage = MemoryEventStorage();
     const seat = EventSeatRef(sessionId: 'blank', memberId: 'member');
-    await storage.ensureDirectory(p.context.dirname(_fileFor(seat)));
+    await storage.ensureDirectory(_posix.dirname(_fileFor(seat)));
     await storage.appendBytes(_fileFor(seat), utf8.encode('\n'));
     final reopened = _journal(storage);
 
@@ -295,7 +299,7 @@ void main() {
       const seat = EventSeatRef(sessionId: 'listed', memberId: 'member');
       await journal.append(_draft(seat, 'one'));
       await storage.appendBytes(
-        p.context.join('/runtime/events', _segment('listed'), 'empty.jsonl'),
+        _posix.join('/runtime/events', _segment('listed'), 'empty.jsonl'),
         <int>[],
       );
       storage.reset();
@@ -353,7 +357,7 @@ EventDraft _draft(EventSeatRef seat, String text) {
 String _segment(String value) =>
     base64Url.encode(utf8.encode(value)).replaceAll('=', '');
 
-String _fileFor(EventSeatRef seat) => p.context.join(
+String _fileFor(EventSeatRef seat) => _posix.join(
   '/runtime/events',
   _segment(seat.sessionId),
   '${_segment(seat.memberId)}.jsonl',
