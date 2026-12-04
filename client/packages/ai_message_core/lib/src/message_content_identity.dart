@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'message.dart';
 import 'subagent_attachment.dart';
+import 'tool_edit_hunk.dart';
 
 /// Per-instance part fingerprints.
 ///
@@ -11,6 +12,14 @@ import 'subagent_attachment.dart';
 /// hundreds of parts and megabytes of tool output: unchanged parts hit the
 /// cache instead of re-serialising their payload.
 final Expando<String> _partDigestCache = Expando<String>('aiMessagePartDigest');
+
+/// Per-instance edit hunk fingerprints.
+///
+/// Hunks are immutable and `copyWith` allocates a fresh part, so the digest of
+/// one hunk instance is stable and can be memoised the same way as parts.
+final Expando<String> _editHunkDigestCache = Expando<String>(
+  'aiEditHunkDigest',
+);
 
 /// Length + hash of a payload string.
 ///
@@ -74,10 +83,33 @@ String _partDigest(AiMessagePart part) {
     ) =>
       'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
           '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
-          '${editHunk?.path}:${editHunk?.addedCount}:'
-          '${editHunk?.removedCount}:${editHunk?.startLine}',
+          '${_editHunkDigest(editHunk)}',
   };
   _partDigestCache[part] = digest;
+  return digest;
+}
+
+/// Fingerprint of an edit hunk, including every line's kind and text.
+///
+/// The metadata alone (path / counts / start line) cannot distinguish two hunks
+/// whose line bodies differ, so the encoded lines are folded in. Line text goes
+/// through [_payloadDigest] to keep the digest fixed-size.
+String _editHunkDigest(AiEditHunk? hunk) {
+  if (hunk == null) return '-';
+  final cached = _editHunkDigestCache[hunk];
+  if (cached != null) return cached;
+  final buf = StringBuffer(
+    '${hunk.path}:${hunk.addedCount}:${hunk.removedCount}:${hunk.startLine}',
+  );
+  for (final line in hunk.lines) {
+    buf
+      ..write('|')
+      ..write(line.kind.name)
+      ..write(':')
+      ..write(_payloadDigest(line.text));
+  }
+  final digest = buf.toString();
+  _editHunkDigestCache[hunk] = digest;
   return digest;
 }
 
@@ -118,10 +150,7 @@ bool _toolCallsCheapEqual(AiToolCallPart a, AiToolCallPart b) {
   if ((aHunk == null) != (bHunk == null)) return false;
   if (aHunk != null &&
       bHunk != null &&
-      (aHunk.path != bHunk.path ||
-          aHunk.addedCount != bHunk.addedCount ||
-          aHunk.removedCount != bHunk.removedCount ||
-          aHunk.startLine != bHunk.startLine)) {
+      _editHunkDigest(aHunk) != _editHunkDigest(bHunk)) {
     return false;
   }
   return cheapStringEqual(_toolResultText(a.result), _toolResultText(b.result));
@@ -147,11 +176,7 @@ bool messagesCheapEqual(AiMessage a, AiMessage b) {
         if (!cheapStringEqual(text, (pb as AiReasoningPart).text)) return false;
       case AiToolCallPart():
         if (!_toolCallsCheapEqual(pa, pb as AiToolCallPart)) return false;
-      case AiCompactionPart(
-        :final status,
-        :final summary,
-        :final error,
-      ):
+      case AiCompactionPart(:final status, :final summary, :final error):
         final other = pb as AiCompactionPart;
         if (status != other.status ||
             !cheapStringEqual(summary, other.summary) ||
