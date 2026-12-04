@@ -42,11 +42,11 @@ class ChatBench {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
 
-        final runtime = ExternalStoreAiThreadRuntime()
+        _runtime = ExternalStoreAiThreadRuntime()
           ..setMessages(transcript.messages);
         final before = _builds;
         final stopwatch = Stopwatch()..start();
-        await tester.pumpWidget(ChatBenchHarness(runtime: runtime));
+        await tester.pumpWidget(ChatBenchHarness(runtime: _runtime!));
         stopwatch.stop();
 
         samples.add(
