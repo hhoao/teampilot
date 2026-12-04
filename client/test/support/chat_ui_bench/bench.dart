@@ -148,6 +148,73 @@ class ChatBench {
     );
   }
 
+  Future<void> measureChain(
+    ChatBenchTranscript transcript, {
+    required bool expanded,
+    int prefixes = 5,
+    int stepMs = 16,
+    int warmupSteps = 3,
+  }) async {
+    _hookBuilds();
+    final full = transcript.streamText;
+    if (full.isEmpty) {
+      throw StateError('ChatBenchTranscript has no non-empty stream text');
+    }
+    final liveChrome = expanded
+        ? SessionHistoryLiveChrome.running
+        : SessionHistoryLiveChrome.none;
+
+    await _mount(transcript, liveChrome, full);
+    for (var i = 1; i <= warmupSteps; i++) {
+      final chars = (full.length * i / (warmupSteps + 1)).floor();
+      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+    }
+
+    clearMessageContentCache();
+    final id = expanded ? 'tool_chain_expanded' : 'tool_chain_collapsed';
+    final params = <String, Object?>{
+      'tools': transcript.messages.last.parts
+          .whereType<AiToolCallPart>()
+          .length,
+      'prefixes': prefixes,
+      'stepMs': stepMs,
+    };
+    final frames = <BenchFrame>[];
+    try {
+      for (var i = 0; i < prefixes; i++) {
+        final chars = ((i + 1) * full.length / prefixes).floor();
+        final beforeBuilds = _builds;
+        final beforeCompiles = messageContentCompiles;
+        final stopwatch = Stopwatch()..start();
+        await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+        stopwatch.stop();
+        frames.add(
+          BenchFrame(
+            index: i,
+            chars: chars,
+            us: stopwatch.elapsedMicroseconds,
+            builds: _builds - beforeBuilds,
+            compiles: messageContentCompiles - beforeCompiles,
+          ),
+        );
+      }
+    } on Object catch (error) {
+      _results.add(
+        BenchScenarioResult.frames(
+          id: id,
+          params: params,
+          frames: frames,
+          error: '$error',
+        ),
+      );
+      rethrow;
+    }
+
+    _results.add(
+      BenchScenarioResult.frames(id: id, params: params, frames: frames),
+    );
+  }
+
   Future<void> _mount(
     ChatBenchTranscript transcript,
     SessionHistoryLiveChrome liveChrome,
