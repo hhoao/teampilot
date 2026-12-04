@@ -393,13 +393,12 @@ void main() {
     );
 
     group('sweepAll', () {
-      void writeMarketplaceConfig() {
-        File(
-          p.join(teampilotRoot, 'plugins', 'marketplaces.json'),
-        ).createSync(recursive: true);
-        File(
-          p.join(teampilotRoot, 'plugins', 'marketplaces.json'),
-        ).writeAsString(
+      Future<void> writeMarketplaceConfig() async {
+        final file = File(p.join(teampilotRoot, 'plugins', 'marketplaces.json'));
+        file.createSync(recursive: true);
+        // Await the write so sweepAll cannot read a half-written config and
+        // misclassify a registered marketplace as an unregistered clone.
+        await file.writeAsString(
           jsonEncode({
             'marketplaces': [marketplace.toJson()],
           }),
@@ -410,7 +409,7 @@ void main() {
         'replaces unstamped clones, keeps stamped and active sessions',
         () async {
           createCache();
-          writeMarketplaceConfig();
+          await writeMarketplaceConfig();
           createClone('claude', 'sess-sweep');
           createClone('claude', 'sess-stamped', stamped: true);
           createClone('claude', 'sess-active');
@@ -436,7 +435,7 @@ void main() {
 
       test('covers mixed member-nested config dirs', () async {
         createCache();
-        writeMarketplaceConfig();
+        await writeMarketplaceConfig();
         final memberDest = p.join(
           teampilotRoot,
           'workspace',
@@ -462,7 +461,7 @@ void main() {
       });
 
       test('no-op when the shared cache is missing', () async {
-        writeMarketplaceConfig();
+        await writeMarketplaceConfig();
         createClone('claude', 'sess-nocache');
         await store.sweepAll(workspaceIds: const ['proj-1']);
         final d = dest('claude', 'sess-nocache');
@@ -516,7 +515,7 @@ void main() {
       test(
         'adopts unregistered marketplace clones into one shared flavor',
         () async {
-          writeMarketplaceConfig();
+          await writeMarketplaceConfig();
           createUnregisteredClone(
             'codebuddy',
             'sess-a',
@@ -553,7 +552,7 @@ void main() {
       );
 
       test('never adopts the synthesized local marketplace', () async {
-        writeMarketplaceConfig();
+        await writeMarketplaceConfig();
         createUnregisteredClone('claude', 'sess-local', 'local');
 
         await store.sweepAll(workspaceIds: const ['proj-1']);
@@ -569,7 +568,7 @@ void main() {
       });
 
       test('keeps stamped unregistered clones', () async {
-        writeMarketplaceConfig();
+        await writeMarketplaceConfig();
         createUnregisteredClone(
           'codebuddy',
           'sess-stamped',

@@ -6,15 +6,15 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart';
 import 'package:test/test.dart';
 
-/// The journal root below is POSIX, so expectations must be spelled POSIX even
-/// when the test host is Windows.
+/// The journal root below is POSIX, so both the expectations and the storage
+/// must be spelled POSIX even when the test host is Windows.
 final _posix = p.Context(style: p.Style.posix);
 
 void main() {
   test(
     'concurrent appends are serialized into continuous seat sequences',
     () async {
-      final storage = MemoryEventStorage();
+      final storage = MemoryEventStorage(pathContext: _posix);
       final journal = _journal(storage);
       const seat = EventSeatRef(sessionId: 'session', memberId: 'member');
 
@@ -37,7 +37,7 @@ void main() {
   test(
     'different seats have independent sequences and encoded paths',
     () async {
-      final storage = MemoryEventStorage();
+      final storage = MemoryEventStorage(pathContext: _posix);
       final journal = _journal(storage);
       const a = EventSeatRef(sessionId: '会话/一', memberId: '成员=甲');
       const b = EventSeatRef(sessionId: '会话/一', memberId: 'member-b');
@@ -73,7 +73,7 @@ void main() {
   test(
     'cold journal replays durable envelopes and continues the sequence',
     () async {
-      final storage = MemoryEventStorage();
+      final storage = MemoryEventStorage(pathContext: _posix);
       const seat = EventSeatRef(sessionId: 'cold', memberId: 'member');
       final occurredAt = DateTime.utc(2026, 11, 27, 1, 2, 3, 4);
       final first = await _journal(storage).append(
@@ -107,7 +107,7 @@ void main() {
   test(
     'warm incremental replay skips prefix bytes using line-end offsets',
     () async {
-      final storage = _CountingStorage(MemoryEventStorage());
+      final storage = _CountingStorage(MemoryEventStorage(pathContext: _posix));
       final journal = _journal(storage);
       const seat = EventSeatRef(sessionId: 'warm', memberId: 'member');
       for (var index = 0; index < 15; index++) {
@@ -125,7 +125,7 @@ void main() {
   test(
     'reopened append finds the last sequence from a bounded tail window',
     () async {
-      final storage = _CountingStorage(MemoryEventStorage());
+      final storage = _CountingStorage(MemoryEventStorage(pathContext: _posix));
       const seat = EventSeatRef(sessionId: 'tail', memberId: 'member');
       final original = _journal(storage);
       for (var index = 0; index < 80; index++) {
@@ -149,7 +149,7 @@ void main() {
     'reopened append finds a last record longer than every tail window',
     () async {
       for (final payloadBytes in [20 * 1024, 100 * 1024]) {
-        final storage = MemoryEventStorage();
+        final storage = MemoryEventStorage(pathContext: _posix);
         const seat = EventSeatRef(sessionId: 'wide', memberId: 'member');
         final original = _journal(storage);
         final first = await original.append(_draft(seat, 'one'));
@@ -171,7 +171,7 @@ void main() {
   test(
     'Unicode records keep byte offsets across read chunks and warm appends',
     () async {
-      final storage = _CountingStorage(MemoryEventStorage());
+      final storage = _CountingStorage(MemoryEventStorage(pathContext: _posix));
       final journal = _journal(storage);
       const seat = EventSeatRef(sessionId: 'unicode', memberId: '成员');
       final large = List.filled(12000, '你好🌍').join();
@@ -192,7 +192,7 @@ void main() {
   test(
     'a partial trailing record is separated before the next append',
     () async {
-      final storage = MemoryEventStorage();
+      final storage = MemoryEventStorage(pathContext: _posix);
       const seat = EventSeatRef(sessionId: 'partial', memberId: 'member');
       final first = await _journal(storage).append(_draft(seat, 'one'));
       final path = _fileFor(seat);
@@ -214,7 +214,7 @@ void main() {
   );
 
   test('complete malformed records fail replay and append closed', () async {
-    final storage = MemoryEventStorage();
+    final storage = MemoryEventStorage(pathContext: _posix);
     const seat = EventSeatRef(sessionId: 'corrupt', memberId: 'member');
     final first = await _journal(storage).append(_draft(seat, 'one'));
     final path = _fileFor(seat);
@@ -239,7 +239,7 @@ void main() {
   });
 
   test('unknown event schema fails replay and append closed', () async {
-    final storage = MemoryEventStorage();
+    final storage = MemoryEventStorage(pathContext: _posix);
     const seat = EventSeatRef(sessionId: 'unknown', memberId: 'member');
     await storage.ensureDirectory(_posix.dirname(_fileFor(seat)));
     await storage.appendBytes(
@@ -256,7 +256,7 @@ void main() {
   });
 
   test('blank complete records fail replay and append closed', () async {
-    final storage = MemoryEventStorage();
+    final storage = MemoryEventStorage(pathContext: _posix);
     const seat = EventSeatRef(sessionId: 'blank', memberId: 'member');
     await storage.ensureDirectory(_posix.dirname(_fileFor(seat)));
     await storage.appendBytes(_fileFor(seat), utf8.encode('\n'));
@@ -272,7 +272,7 @@ void main() {
   test(
     'failed append leaves partial-tail recovery state intact for retry',
     () async {
-      final backing = MemoryEventStorage();
+      final backing = MemoryEventStorage(pathContext: _posix);
       final storage = _FailingStorage(backing);
       const seat = EventSeatRef(sessionId: 'retry', memberId: 'member');
       final first = await _journal(storage).append(_draft(seat, 'one'));
@@ -294,7 +294,7 @@ void main() {
   test(
     'seat discovery lists metadata without reading journal bodies',
     () async {
-      final storage = _CountingStorage(MemoryEventStorage());
+      final storage = _CountingStorage(MemoryEventStorage(pathContext: _posix));
       final journal = _journal(storage);
       const seat = EventSeatRef(sessionId: 'listed', memberId: 'member');
       await journal.append(_draft(seat, 'one'));
@@ -314,8 +314,8 @@ void main() {
     'separate roots and storage instances do not share cursor state',
     () async {
       const seat = EventSeatRef(sessionId: 'same', memberId: 'member');
-      final firstStorage = MemoryEventStorage();
-      final secondStorage = MemoryEventStorage();
+      final firstStorage = MemoryEventStorage(pathContext: _posix);
+      final secondStorage = MemoryEventStorage(pathContext: _posix);
       final first = _journal(firstStorage, root: '/runtime/one');
       final second = _journal(secondStorage, root: '/runtime/two');
 
