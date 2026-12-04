@@ -385,4 +385,46 @@ void main() {
     await refresh;
     expect(reader.modelIdsFor(providerId: 'openai-test'), ['live-model']);
   });
+
+  test('failed refresh keeps a disk-seeded stale cache', () async {
+    final fs = InMemoryFilesystem();
+    final storage = fakeHomeStorage();
+    final writer = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+    );
+    await writer.writeCacheForTest(
+      providerId: 'openai-test',
+      entry: ApiModelCatalogCacheEntry(
+        fetchedAtMs: DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        modelIds: const ['cached-model'],
+      ),
+    );
+
+    final reader = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('not-json', 500)),
+      cacheTtl: const Duration(minutes: 1),
+    );
+    await reader.ensureLoaded(
+      providerId: 'openai-test',
+      provider: const AppProviderConfig(
+        id: 'openai-test',
+        cli: AgentId('codex'),
+        name: 'OpenAI',
+        apiKey: 'secret',
+      ),
+    );
+
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
+  });
 }
