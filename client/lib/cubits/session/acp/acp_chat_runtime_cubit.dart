@@ -203,7 +203,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     SeatBackgroundLeasePort? seatLeases,
     AcpBackgroundTranscriptSourceFactory? backgroundTranscriptFactory,
     AcpBackgroundLivenessProbeFactory? backgroundLivenessFactory,
-    Duration? backgroundSyncInterval,
     this.backgroundSyncWindow = defaultBackgroundSyncWindow,
     this.holdsLeaseForOutOfTurnRun = false,
     this.toolBubbles,
@@ -218,7 +217,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
        _seatLeases = seatLeases,
        _backgroundTranscriptFactory = backgroundTranscriptFactory,
        _backgroundLivenessFactory = backgroundLivenessFactory,
-       _backgroundSyncInterval = backgroundSyncInterval,
        super(const AcpChatRuntimeState());
 
   /// Synthetic seat member id — an ACP session has exactly one member, the
@@ -229,22 +227,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// signal, so the whole watch shares one coarse hold).
   static const backgroundLeaseId = 'acp-background-task';
 
-  /// Upper bound on out-of-turn history polling after a background tool call.
+  /// Upper bound on how long a background watch holds the seat lease.
+  ///
+  /// The watch itself is event-driven: out-of-turn `session/update` frames and
+  /// the agent's `session_end` end it. This window only bounds a watch whose
+  /// agent never reports anything, so the lease cannot be held forever.
   static const defaultBackgroundSyncWindow = Duration(minutes: 45);
-
-  /// Poll cadence: responsive right after a launch (the first completion is
-  /// usually minutes out), calmer for long suites so the agent is not asked to
-  /// replay its history every few seconds for an hour.
-  static const _backgroundSyncFastInterval = Duration(seconds: 10);
-  static const _backgroundSyncSlowInterval = Duration(seconds: 60);
-  static const _backgroundSyncFastWindow = Duration(minutes: 3);
-
-  /// Poll cadence while the agent's own transcript is readable: each tick is a
-  /// stat plus (when it grew) the appended bytes, so it can stay responsive
-  /// without replaying the session over the protocol. Long waits back off to
-  /// the slow cadence — a background shell can run for the whole window.
-  static const _backgroundTranscriptInterval = Duration(seconds: 2);
-  static const _backgroundTranscriptSlowInterval = Duration(seconds: 10);
 
   static const _uuid = Uuid();
 
@@ -304,7 +292,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final AcpBackgroundTranscriptSourceFactory? _backgroundTranscriptFactory;
   final AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory;
 
-  /// Polls the agent's own metadata for out-of-turn work, built once the agent
+  /// Reads the agent's own metadata for out-of-turn work, built once the agent
   /// session id is known. Null when this CLI keeps no readable evidence.
   AcpBackgroundLivenessProbe? _backgroundLiveness;
 
@@ -312,13 +300,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// session id is known. Null when this CLI keeps no readable transcript.
   AcpBackgroundTranscriptSource? _backgroundTranscript;
 
-  /// Whether the last transcript read located the file. Only then may the
-  /// watch tick at the transcript cadence — a bound source whose file is
-  /// missing must keep the slow `session/load` cadence.
-  bool _backgroundTranscriptActive = false;
-
-  /// Test/embedding override for the history-sync poll cadence.
-  final Duration? _backgroundSyncInterval;
+  /// Upper bound on how long a background watch holds the seat lease. The
+  /// watch is event-driven; this only releases a lease whose agent never
+  /// reported anything.
   final Duration backgroundSyncWindow;
 
   /// Whether this agent reports the end of a run it started on its own (see
@@ -381,7 +365,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// live turn trackers or emitting intermediate states.
   List<AiMessage>? _replayMessages;
 
-  /// In-flight [syncHistory] so overlapping background ticks coalesce.
+  /// In-flight [syncHistory] so overlapping background reconciles coalesce.
   Future<void>? _historySyncInFlight;
 
   /// Set after a version switch: the restored branch snapshot is authoritative
@@ -400,9 +384,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// prompt is cancelled) instead of blocking the turn behind `session/load`.
   bool _reconcileAfterTurn = false;
 
-  /// Out-of-turn history polling: armed by a background tool call, disarmed
-  /// when the session closes, the completion is observed, or
-  /// [backgroundSyncWindow] elapses.
+  /// Out-of-turn watch: armed by a background tool call, disarmed when the
+  /// session closes, the completion is observed, or [backgroundSyncWindow]
+  /// elapses. Holds the single expiry timer; nothing is requested while live.
   Timer? _backgroundSyncTimer;
   DateTime? _backgroundSyncStartedAt;
 
@@ -434,7 +418,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// surfaced on the seat lease so the sidebar can say what is still running.
   String? _turnBackgroundLabel;
 
-  /// A background watch is live (lease held, polling scheduled).
+  /// A background watch is live (lease held, expiry scheduled).
   bool _backgroundWorkActive = false;
 
   /// The watch has seen the agent resume on its own (live output, or replayed
@@ -1209,7 +1193,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         !state.inTurn &&
         (update is AcpMessageChunk && update.role == AcpRole.assistant ||
             update is AcpToolCallUpdate)) {
-      _beginResumedTurn();
+      if (holdsLeaseForOutOfTurnRun) {
+        // The agent reports the end of this run, so hold the lease until it
+        // arrives and model the run as an in-flight turn.
+        _beginResumedTurn();
+      } else {
+        // No end-of-run report: this output is the last evidence the watch
+        // gets, so release the lease and let it render as normal output.
+        _stopBackgroundSync();
+      }
     }
     switch (update) {
       case AcpMessageChunk():
@@ -2108,7 +2100,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     _stopBackgroundSync();
     _backgroundTranscript = null;
     _backgroundLiveness = null;
-    _backgroundTranscriptActive = false;
     final liveId = _runtime.sessionId;
     if (liveId.isEmpty) return;
     unawaited(_agentSession?.write(liveId, cwd: _sessionWorkingDirectory));
@@ -2166,7 +2157,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   ///
   /// Returns false when this session has no readable transcript (the caller
   /// then reconciles through `session/load`), true when the reconcile is done
-  /// — including the common "nothing changed" tick.
+  /// — including the common "nothing changed" reconcile.
   Future<bool> _tryTranscriptSync(
     AcpBackgroundTranscriptSource source,
     int serial,
@@ -2183,12 +2174,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       return false;
     }
     if (result == null) {
-      // The source could not locate the file: keep the slow protocol cadence
-      // so a capability mismatch never turns into a 2 s replay loop.
-      _backgroundTranscriptActive = false;
+      // The source could not locate the file: the caller falls back to
+      // `session/load` for this reconcile.
       return false;
     }
-    _backgroundTranscriptActive = true;
     if (_closing || isClosed) return true;
     if (serial != _turnSerial || state.inTurn) return true;
     if (!result.changed || result.messages.isEmpty) return true;
@@ -2247,7 +2236,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// Arms the out-of-turn watch and the seat keep-alive after a turn that
   /// launched a background tool call. Idempotent while a watch is live.
-  /// Ticks read the agent transcript when one is bound, else replay history.
+  ///
+  /// The watch is event-driven: out-of-turn `session/update` frames and the
+  /// agent's `session_end` end it. No history is requested while it runs.
   void _armBackgroundWatch({String? label}) {
     if (_closing || isClosed) return;
     if (!_backgroundWorkActive) {
@@ -2267,7 +2258,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       label: label ?? _liveSubagentLabel(),
     );
     _backgroundSyncStartedAt ??= DateTime.now();
-    _scheduleBackgroundSyncTick();
+    _scheduleBackgroundExpiry();
   }
 
   /// Drains [AcpChatRuntimeState]'s background watch from a replay: a new
@@ -2285,7 +2276,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       _backgroundFirstReplay = false;
       _backgroundKnownBgIds.addAll(replayBgIds);
       // One bg id is the task armed by this watch; more than one means the
-      // agent already finished it and launched another before the first poll.
+      // agent already finished it and launched another before the first reconcile.
       if (replayBgIds.length > 1) {
         _backgroundBaselineTextLen = textLen;
         return;
@@ -2361,63 +2352,36 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return total;
   }
 
-  void _scheduleBackgroundSyncTick() {
+  /// Schedules the single expiry check for the watch window.
+  ///
+  /// This is not a poll: nothing is requested while the watch is live. The
+  /// timer only bounds a watch whose agent never reports out-of-turn progress,
+  /// so the seat lease cannot be held forever.
+  void _scheduleBackgroundExpiry() {
     if (_closing || isClosed || _backgroundSyncTimer != null) return;
     final started = _backgroundSyncStartedAt;
     if (started == null) return;
-    if (DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _expireBackgroundWatch();
+    final remaining = backgroundSyncWindow - DateTime.now().difference(started);
+    if (remaining <= Duration.zero) {
+      unawaited(_onBackgroundWatchExpired(started));
       return;
     }
-    _backgroundSyncTimer = Timer(_nextBackgroundSyncDelay(started), () {
+    _backgroundSyncTimer = Timer(remaining, () {
       _backgroundSyncTimer = null;
-      _onBackgroundSyncTick();
+      unawaited(_onBackgroundWatchExpired(started));
     });
   }
 
-  Duration _nextBackgroundSyncDelay(DateTime started) {
-    final override = _backgroundSyncInterval;
-    if (override != null) return override;
-    if (_backgroundTranscriptActive) {
-      return DateTime.now().difference(started) < _backgroundSyncFastWindow
-          ? _backgroundTranscriptInterval
-          : _backgroundTranscriptSlowInterval;
-    }
-    if (DateTime.now().difference(started) < _backgroundSyncFastWindow) {
-      return _backgroundSyncFastInterval;
-    }
-    return _backgroundSyncSlowInterval;
-  }
-
-  void _onBackgroundSyncTick() {
+  Future<void> _onBackgroundWatchExpired(DateTime started) async {
     if (_closing || isClosed) {
       _stopBackgroundSync();
       return;
     }
-    final started = _backgroundSyncStartedAt;
-    if (started == null ||
-        DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _expireBackgroundWatch();
-      return;
-    }
-    unawaited(_runBackgroundSyncTick(started));
-  }
-
-  Future<void> _runBackgroundSyncTick(DateTime started) async {
-    // The agent's own on-disk evidence is authoritative: Cursor never reports a
-    // background child's completion over ACP, so waiting for replayed text
-    // would hold the lease for the whole window after the work is already gone.
+    // One liveness check at the window edge: the agent's own on-disk evidence
+    // can settle a watch whose end frame never arrived.
     if (await _backgroundWorkSettled(started)) return;
-    if (_closing || isClosed) {
-      _stopBackgroundSync();
-      return;
-    }
-    // A turn or an in-flight reconciliation owns the connection; retry later.
-    try {
-      await syncHistory();
-    } finally {
-      _scheduleBackgroundSyncTick();
-    }
+    if (_closing || isClosed) return;
+    _expireBackgroundWatch();
   }
 
   /// Releases the lease when the liveness probe proves the out-of-turn work is
@@ -2439,8 +2403,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// ([_beginResumedTurn]), so this ends it.
   ///
   /// The same frame also ends a run the client cancelled, so it only settles a
-  /// watch whose resumed run the watch has actually seen. A run shorter than
-  /// the poll cadence gets one reconcile first.
+  /// watch whose resumed run the watch has actually seen. A run that produced
+  /// no live output gets one reconcile first.
   Future<void> _onOutOfTurnStop() async {
     if (!_backgroundWorkActive) return;
     if (!_resumedRunActive) {

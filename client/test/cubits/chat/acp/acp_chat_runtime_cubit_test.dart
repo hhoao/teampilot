@@ -70,7 +70,7 @@ class _RecordingAttention implements AgentAttentionPort {
   void clearSession(String sessionId) {}
 }
 
-/// Records the background keep-alive lease the ACP cubit holds while it polls
+/// Records the background keep-alive lease the ACP cubit holds while it watches
 /// an out-of-turn shell task.
 class _RecordingSeatLeases implements SeatBackgroundLeasePort {
   final acquires =
@@ -363,7 +363,6 @@ void main() {
     SeatBackgroundLeasePort? seatLeases,
     AcpBackgroundTranscriptSourceFactory? backgroundTranscriptFactory,
     AcpBackgroundLivenessProbeFactory? backgroundLivenessFactory,
-    Duration? backgroundSyncInterval,
     Duration chunkCoalesceWindow = Duration.zero,
     String launchProvider = '',
     String launchModel = '',
@@ -391,7 +390,6 @@ void main() {
       seatLeases: seatLeases,
       backgroundTranscriptFactory: backgroundTranscriptFactory,
       backgroundLivenessFactory: backgroundLivenessFactory,
-      backgroundSyncInterval: backgroundSyncInterval,
     )..ensureStrings(_testStrings);
     return cubit;
   }
@@ -3728,13 +3726,12 @@ void main() {
   });
 
   test(
-    'background tool call polls until the out-of-turn summary lands',
+    'background tool call reconciles on the out-of-turn stop',
     () async {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
         tool: const AgentId('gemini'),
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -3781,17 +3778,19 @@ void main() {
       runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
 
-      // The shell is still running: polling continues with no change.
+      // The watch is event-driven: while the shell is still running, no
+      // history request is made.
+      final callsWhileRunning = runtime.loadHistoryCalls;
       await Future<void>.delayed(const Duration(milliseconds: 40));
       await pumpEventQueue();
-      final callsWhileRunning = runtime.loadHistoryCalls;
-      expect(callsWhileRunning, greaterThan(1));
+      expect(runtime.loadHistoryCalls, callsWhileRunning);
       expect(
         _textOf(cubit.state.messages.last),
         isNot(contains('All tests passed')),
       );
 
-      // The shell finished: the next poll picks the summary up.
+      // The shell finished and the agent reports the end of its follow-up
+      // run: one reconcile picks the summary up.
       runtime.historyUpdates = const [
         ...running,
         AcpMessageChunk(
@@ -3800,10 +3799,11 @@ void main() {
           isThought: false,
         ),
       ];
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      runtime.emit(const AcpOutOfTurnStop(kind: AcpStopKind.endTurn));
+      await pumpEventQueue();
       await pumpEventQueue();
 
-      expect(runtime.loadHistoryCalls, greaterThan(callsWhileRunning));
+      expect(runtime.loadHistoryCalls, callsWhileRunning + 1);
       expect(_textOf(cubit.state.messages.last), contains('All tests passed'));
       await cubit.close();
     },
@@ -3919,7 +3919,6 @@ void main() {
       final leases = _RecordingSeatLeases();
       final cubit = bootCubit(
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(hours: 1),
       );
       await cubit.start(
         executable: 'cursor-agent',
@@ -3982,7 +3981,6 @@ void main() {
       final leases = _RecordingSeatLeases();
       final cubit = bootCubit(
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(hours: 1),
       );
       await cubit.start(
         executable: 'cursor-agent',
@@ -4228,7 +4226,6 @@ void main() {
               boundSessionId = sessionId;
               return source;
             },
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4244,7 +4241,8 @@ void main() {
       expect(runtime.loadHistoryCalls, 0);
 
       await sendBackgroundTurn(cubit);
-      await waitFor(() => source.refreshes > 1);
+      await cubit.syncHistory();
+      await pumpEventQueue();
 
       expect(
         runtime.loadHistoryCalls,
@@ -4252,6 +4250,7 @@ void main() {
         reason:
             'the watch must not replay history when the transcript is readable',
       );
+      expect(source.refreshes, greaterThan(1));
       expect(leases.acquires, hasLength(1));
       await cubit.close();
     },
@@ -4268,7 +4267,6 @@ void main() {
       backgroundTranscriptFactory:
           ({required String sessionToolDir, required String sessionId}) =>
               source,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4302,7 +4300,9 @@ void main() {
       ],
     );
 
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
+    expect(leases.releases, isNotEmpty);
     expect(_textOf(cubit.state.messages.last), contains('All tests passed'));
     await cubit.close();
   });
@@ -4310,20 +4310,15 @@ void main() {
   test(
     'a reported out-of-turn run end releases the lease, not resumed output',
     () async {
-      final source = _FakeBackgroundTranscript();
       final leases = _RecordingSeatLeases();
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
         tool: const AgentId('claude'),
         seatLeases: leases,
-        backgroundTranscriptFactory:
-            ({required String sessionToolDir, required String sessionId}) =>
-                source,
         // The CLI reports the end of the run it drains for the finished
         // background task (CodeBuddy's `session_end`).
         holdsLeaseForOutOfTurnRun: true,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4338,27 +4333,13 @@ void main() {
 
       // The task finished and the agent resumed: its first output is the
       // *start* of a follow-up run, which can stay busy long after this text.
-      source.result = AcpBackgroundTranscriptResult(
-        changed: true,
-        messages: [
-          AiMessage(
-            id: 'claude-0',
-            role: AiRole.user,
-            parts: const [AiTextPart(text: 'run')],
-          ),
-          AiMessage(
-            id: 'claude-1',
-            role: AiRole.assistant,
-            parts: const [AiTextPart(text: 'Started')],
-          ),
-          AiMessage(
-            id: 'claude-2',
-            role: AiRole.assistant,
-            parts: const [AiTextPart(text: 'Task done, running the follow-up')],
-          ),
-        ],
+      runtime.emit(
+        const AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'Task done, running the follow-up',
+          isThought: false,
+        ),
       );
-
       await waitFor(
         () => _textOf(cubit.state.messages.last).contains('follow-up'),
       );
@@ -4392,7 +4373,6 @@ void main() {
       tool: const AgentId('claude'),
       seatLeases: leases,
       holdsLeaseForOutOfTurnRun: true,
-      backgroundSyncInterval: const Duration(hours: 1),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4436,9 +4416,8 @@ void main() {
           ({required String sessionToolDir, required String sessionId}) =>
               source,
       holdsLeaseForOutOfTurnRun: true,
-      // No poll between arming and the stop, so the watch cannot have seen
-      // the follow-up run's output yet.
-      backgroundSyncInterval: const Duration(hours: 1),
+      // No out-of-turn output arrived before the stop, so the watch cannot
+      // have seen the follow-up run yet.
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4462,20 +4441,23 @@ void main() {
   });
 
   test(
-    'on-disk liveness releases the lease once Cursor work is over',
+    'on-disk liveness settles the lease at the watch window',
     () async {
-      final probe = _FakeLivenessProbe();
+      final probe = _FakeLivenessProbe(AcpBackgroundLiveness.idle);
       final leases = _RecordingSeatLeases();
       String? boundSessionId;
-      final cubit = bootCubit(
+      final cubit = AcpChatRuntimeCubit(
+        runtime: runtime,
+        sessionId: 's1',
+        tool: const AgentId('cursor'),
         seatLeases: leases,
         backgroundLivenessFactory:
             ({required String sessionToolDir, required String sessionId}) {
               boundSessionId = sessionId;
               return probe;
             },
-        backgroundSyncInterval: const Duration(milliseconds: 10),
-      );
+        backgroundSyncWindow: const Duration(milliseconds: 100),
+      )..ensureStrings(_testStrings);
       await cubit.start(
         executable: 'cursor-agent',
         sessionToolDir: '/tmp/cursor',
@@ -4485,11 +4467,8 @@ void main() {
 
       await sendBackgroundTurn(cubit);
       await waitFor(() => leases.acquires.isNotEmpty);
-      // The child agent is still alive on disk: the lease must survive.
+      // The window edge runs one liveness check; an idle verdict settles it.
       await waitFor(() => probe.probes > 0);
-      expect(leases.releases, isEmpty);
-
-      probe.verdict = AcpBackgroundLiveness.idle;
       await waitFor(() => leases.releases.isNotEmpty);
       expect(
         leases.releases.single.leaseId,
@@ -4501,16 +4480,19 @@ void main() {
     },
   );
 
-  test('a finished Cursor child is not reported as still running', () async {
+  test('an unknown liveness verdict still releases at the window', () async {
     final probe = _FakeLivenessProbe(AcpBackgroundLiveness.unknown);
     final leases = _RecordingSeatLeases();
-    final cubit = bootCubit(
+    final cubit = AcpChatRuntimeCubit(
+      runtime: runtime,
+      sessionId: 's1',
+      tool: const AgentId('cursor'),
       seatLeases: leases,
       backgroundLivenessFactory:
           ({required String sessionToolDir, required String sessionId}) =>
               probe,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
-    );
+      backgroundSyncWindow: const Duration(milliseconds: 100),
+    )..ensureStrings(_testStrings);
     await cubit.start(
       executable: 'cursor-agent',
       sessionToolDir: '/tmp/cursor',
@@ -4520,10 +4502,9 @@ void main() {
 
     await sendBackgroundTurn(cubit);
     await waitFor(() => probe.probes > 0);
-    // "unknown" means no evidence either way: the watch keeps its window
-    // rather than clearing a lease it cannot justify.
-    expect(leases.acquires, isNotEmpty);
-    expect(leases.releases, isEmpty);
+    // No evidence either way: the window is the hard bound, so the lease is
+    // released rather than held forever.
+    await waitFor(() => leases.releases.isNotEmpty);
     await cubit.close();
   });
 
@@ -4558,7 +4539,6 @@ void main() {
         sessionId: 's1',
         tool: const AgentId('gemini'),
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4599,10 +4579,16 @@ void main() {
       expect(leases.acquires.single.label, 'run_tests');
       expect(leases.releases, isEmpty);
 
-      // First tick only establishes the arm baseline (the launch ack) — the
-      // still-running replay must not look like a completion.
-      final callsBeforeRunningPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeRunningPoll);
+      // No history is requested while the watch is live.
+      final callsBefore = runtime.loadHistoryCalls;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await pumpEventQueue();
+      expect(runtime.loadHistoryCalls, callsBefore);
+      expect(leases.releases, isEmpty);
+
+      // The first reconcile only establishes the arm baseline (the launch
+      // ack) — the still-running replay must not look like a completion.
+      await cubit.syncHistory();
       expect(leases.releases, isEmpty);
 
       // The shell finished: the replay now carries the out-of-turn summary.
@@ -4614,7 +4600,8 @@ void main() {
           isThought: false,
         ),
       ];
-      await waitFor(() => leases.releases.isNotEmpty);
+      await cubit.syncHistory();
+      await pumpEventQueue();
 
       expect(leases.releases, hasLength(1));
       expect(
@@ -4635,7 +4622,6 @@ void main() {
         sessionId: 's1',
         tool: const AgentId('gemini'),
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4664,8 +4650,8 @@ void main() {
       await waitFor(() => leases.acquires.isNotEmpty);
       expect(leases.acquires, hasLength(1));
 
-      final callsBeforeFirstPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeFirstPoll);
+      // First reconcile establishes the arm baseline.
+      await cubit.syncHistory();
 
       // First task done, but the agent immediately launches a second one.
       runtime.historyUpdates = const [
@@ -4682,8 +4668,7 @@ void main() {
           background: true,
         ),
       ];
-      final callsBeforeSecondPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeSecondPoll);
+      await cubit.syncHistory();
       expect(
         leases.releases,
         isEmpty,
@@ -4710,7 +4695,8 @@ void main() {
           isThought: false,
         ),
       ];
-      await waitFor(() => leases.releases.isNotEmpty);
+      await cubit.syncHistory();
+      await pumpEventQueue();
       expect(leases.releases, hasLength(1));
       await cubit.close();
     },
@@ -4723,7 +4709,6 @@ void main() {
       sessionId: 's1',
       tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4781,14 +4766,13 @@ void main() {
     await cubit.close();
   });
 
-  test('a fast background task releases the lease on the first poll', () async {
+  test('a fast background task releases the lease on the first reconcile', () async {
     final leases = _RecordingSeatLeases();
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
       tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4798,7 +4782,7 @@ void main() {
     );
     await pumpEventQueue();
 
-    // The task is already finished by the time the first poll runs.
+    // The task is already finished by the time the watch reconciles.
     runtime.historyUpdates = const [
       AcpMessageChunk(role: AcpRole.user, content: 'run', isThought: false),
       AcpMessageChunk(
@@ -4821,8 +4805,14 @@ void main() {
     await sendBackgroundTurn(cubit);
     await waitFor(() => leases.acquires.isNotEmpty);
     expect(leases.acquires, hasLength(1));
+    expect(
+      leases.releases,
+      isEmpty,
+      reason: 'arming the watch requests nothing and releases nothing',
+    );
 
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, hasLength(1));
     expect(_textOf(cubit.state.messages.last), contains('quick result'));
     await cubit.close();
@@ -4835,7 +4825,6 @@ void main() {
       sessionId: 's1',
       tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4864,8 +4853,9 @@ void main() {
     await waitFor(() => leases.acquires.isNotEmpty);
     expect(leases.acquires, hasLength(1));
 
-    final callsBeforeArmPoll = runtime.loadHistoryCalls;
-    await waitFor(() => runtime.loadHistoryCalls > callsBeforeArmPoll);
+    // One reconcile that shows only the launch: nothing new, so the watch stays.
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, isEmpty);
 
     // A second (foreground) turn arrives while the shell is still running.
@@ -4891,8 +4881,9 @@ void main() {
     runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
     await pumpEventQueue();
 
-    final callsBeforeFollowUpPoll = runtime.loadHistoryCalls;
-    await waitFor(() => runtime.loadHistoryCalls > callsBeforeFollowUpPoll);
+    // The follow-up turn's own text must not read as the shell finishing.
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(
       leases.releases,
       isEmpty,
@@ -4914,7 +4905,8 @@ void main() {
         isThought: false,
       ),
     ];
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, hasLength(1));
     expect(_textOf(cubit.state.messages.last), contains('shell done'));
     await cubit.close();
