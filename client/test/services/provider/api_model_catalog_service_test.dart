@@ -341,17 +341,16 @@ void main() {
 
   test('stale disk cache is visible before the live refresh completes', () async {
     final fs = InMemoryFilesystem();
+    final storage = fakeHomeStorage();
     final gate = Completer<http.Response>();
-    final service = ApiModelCatalogService(
-      storage: fakeHomeStorage(),
+    final writer = ApiModelCatalogService(
+      storage: storage,
       protocol: ApiModelCatalogProtocol.openAi,
       fs: fs,
       basePath: '/data/tp',
       cacheDirectory: 'codex_models',
-      httpClient: MockClient((_) => gate.future),
-      cacheTtl: const Duration(minutes: 1),
     );
-    await service.writeCacheForTest(
+    await writer.writeCacheForTest(
       providerId: 'openai-test',
       entry: ApiModelCatalogCacheEntry(
         fetchedAtMs: DateTime.now()
@@ -361,7 +360,16 @@ void main() {
       ),
     );
 
-    final refresh = service.ensureLoaded(
+    final reader = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) => gate.future),
+      cacheTtl: const Duration(minutes: 1),
+    );
+    final refresh = reader.ensureLoaded(
       providerId: 'openai-test',
       provider: const AppProviderConfig(
         id: 'openai-test',
@@ -371,10 +379,10 @@ void main() {
       ),
     );
     await Future<void>.delayed(Duration.zero);
-    expect(service.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
 
     gate.complete(http.Response('{"data":[{"id":"live-model"}]}', 200));
     await refresh;
-    expect(service.modelIdsFor(providerId: 'openai-test'), ['live-model']);
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['live-model']);
   });
 }
