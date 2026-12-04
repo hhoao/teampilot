@@ -124,6 +124,7 @@ class _SqliteWorker {
         requestTimeout: queryTimeout,
         onFailure: (error, stackTrace) =>
             _fail(error, stackTrace, killWorker: true),
+        onEvent: _onWorkerEvent,
       );
       _rpc = rpc;
       if (!_ready.isCompleted) _ready.complete(rpc);
@@ -181,6 +182,22 @@ class _SqliteWorker {
       // best-effort
     }
     unawaited(handle.kill());
+  }
+
+  /// The worker announces its own idle exit before tearing down. A query still
+  /// waiting on a busy lease would otherwise hang until the client timeout;
+  /// fail it now and detach the dead worker.
+  void _onWorkerEvent(Object? message) {
+    if (message is! _WorkerExited) return;
+    _fail(
+      StateError('opencode sqlite worker exited: $dbPath'),
+      StackTrace.current,
+    );
+    final handle = _handle;
+    _handle = null;
+    _rpc?.dispose();
+    _rpc = null;
+    if (handle != null) unawaited(handle.release());
   }
 
   void close() {
@@ -264,6 +281,9 @@ void _sqliteWorkerMain(WorkerBootstrap<_SqliteStart> bootstrap) {
     if (exited) return;
     exited = true;
     idleTimer?.cancel();
+    // Announce before closing the port: a query blocked on a busy lease must
+    // fail now instead of waiting for the isolate to finish tearing down.
+    host.send(const _WorkerExited());
     host.dispose();
     pool.close();
   }
@@ -278,7 +298,9 @@ void _sqliteWorkerMain(WorkerBootstrap<_SqliteStart> bootstrap) {
     host,
     handle: (Object? payload) async {
       final request = payload as _SqliteQuery;
-      idleTimer?.cancel();
+      // Do not cancel the idle timer here: a query that blocks on a busy lease
+      // must still be bounded by the idle window so it fails instead of
+      // hanging. The timer is re-armed when the query completes.
       try {
         // 与旧 Isolate.run 语义一致:查询失败 → null,不抛出。
         Object? result;
@@ -313,4 +335,12 @@ Database _openReadOnlyConnection(String dbPath) {
 /// 显式关池请求(客户端 dispose 时发送,worker 立即关池退出)。
 final class _CloseRequest {
   const _CloseRequest();
+}
+
+/// Worker → host: the idle timer fired and the worker is closing its pool.
+///
+/// Sent explicitly so a query still waiting on a busy lease fails right away
+/// instead of hanging until the client timeout.
+final class _WorkerExited {
+  const _WorkerExited();
 }
