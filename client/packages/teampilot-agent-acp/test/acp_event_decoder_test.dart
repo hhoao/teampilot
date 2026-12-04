@@ -388,6 +388,56 @@ void main() {
 
       expect(merged.subagentSessionId, 'child-1');
     });
+
+    test('diff content is carried beside the display text', () {
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'edit-1',
+              title: 'Edit a.txt',
+              kind: acpd.ToolKind.edit,
+              status: acpd.ToolCallStatus.completed,
+              content: [
+                acpd.ToolCallDiff(
+                  path: '/w/a.txt',
+                  oldText: 'one\ntwo',
+                  newText: 'one\nTWO',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ).single;
+
+      final tool = (event.payload as ToolStarted).tool;
+      expect(tool.diffs, const [
+        ToolDiffSnapshot(
+          path: '/w/a.txt',
+          oldText: 'one\ntwo',
+          newText: 'one\nTWO',
+        ),
+      ]);
+    });
+
+    test('a status-only patch keeps the previous diffs', () {
+      const previous = ToolCallSnapshot(
+        id: 'edit-1',
+        name: 'edit',
+        status: ToolCallStatus.running,
+        diffs: [ToolDiffSnapshot(path: '/w/a.txt', newText: 'x')],
+      );
+
+      final merged = mergeAcpToolCallUpdate(
+        const acpd.ToolCallUpdate(
+          toolCallId: 'edit-1',
+          status: acpd.ToolCallStatus.completed,
+        ),
+        previous: previous,
+      );
+
+      expect(merged.diffs, previous.diffs);
+    });
   });
 
   group('usage and identity', () {
