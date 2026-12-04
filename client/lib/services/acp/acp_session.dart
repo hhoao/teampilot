@@ -94,6 +94,43 @@ final class AcpMessageChunk extends AcpSessionUpdate {
   int get hashCode => Object.hash(role, content, isThought);
 }
 
+/// Lifecycle of a context-window compaction reported by the agent.
+enum AcpCompactionStatus { inProgress, completed, failed, cancelled, other }
+
+/// A compaction boundary or a patch to one.
+///
+/// [status], [summary] and [error] are patches: null means "unchanged".
+/// [summaryAppend] streams a chunk of retained summary text.
+final class AcpCompactionUpdate extends AcpSessionUpdate {
+  const AcpCompactionUpdate({
+    required this.compactionId,
+    this.status,
+    this.summary,
+    this.summaryAppend,
+    this.error,
+  });
+
+  final String compactionId;
+  final AcpCompactionStatus? status;
+  final String? summary;
+  final String? summaryAppend;
+  final String? error;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpCompactionUpdate &&
+          compactionId == other.compactionId &&
+          status == other.status &&
+          summary == other.summary &&
+          summaryAppend == other.summaryAppend &&
+          error == other.error;
+
+  @override
+  int get hashCode =>
+      Object.hash(compactionId, status, summary, summaryAppend, error);
+}
+
 /// A tool call initiation or status/content update.
 final class AcpToolCallUpdate extends AcpSessionUpdate {
   const AcpToolCallUpdate({

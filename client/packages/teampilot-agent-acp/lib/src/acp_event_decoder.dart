@@ -19,9 +19,22 @@ List<SeatContentEvent> decodeAcpSessionUpdate(
 }) {
   final update = notification.update;
   final payload = switch (update) {
-    acpd.AgentMessageChunk(:final chunk) => _textDelta(chunk.content),
+    acpd.AgentMessageChunk(:final chunk) => _agentMessageDelta(
+      chunk,
+      notification.meta,
+    ),
     acpd.UserMessageChunk(:final chunk) => _userTextDelta(chunk.content),
     acpd.AgentThoughtChunk(:final chunk) => _reasoningDelta(chunk.content),
+    acpd.CompactionUpdateSession() => CompactionUpdated(
+      compactionId: update.compactionId,
+      status: _compactionStatus(update.status),
+      summary: update.summary == null ? null : _summaryText(update.summary!),
+      error: update.error,
+    ),
+    acpd.CompactionSummaryChunkSession() => CompactionSummaryDelta(
+      compactionId: update.compactionId,
+      text: _contentText(update.content) ?? '',
+    ),
     acpd.ToolCallUpdateSession(:final toolCall) => ToolStarted(
       _startedTool(toolCall, notification.meta),
     ),
@@ -86,9 +99,68 @@ List<SeatContentEvent> decodeAcpSessionUpdate(
   ];
 }
 
-TextDelta? _textDelta(acpd.ContentBlock content) {
-  final text = _contentText(content);
-  return text == null ? null : TextDelta(text);
+/// A `agent_message_chunk` is normally reply text, but CodeBuddy's legacy
+/// compaction path reuses it: the frame carries
+/// `_meta['codebuddy.ai/isCompactInternal'] = true` and the summary wrapped in
+/// `<conversation_history_summary><summary>…</summary></…>`. Translate those to
+/// compaction events so they never land in the reply as prose.
+///
+/// The wrapper tag alone is also accepted: a `session/load` replay of a
+/// compacted boundary may drop the vendor meta.
+AgentEvent? _agentMessageDelta(acpd.ContentChunk chunk, Object? notificationMeta) {
+  final text = _contentText(chunk.content);
+  if (text == null) return null;
+  final compactFrame = _isCompactFrame(chunk.meta) ||
+      _isCompactFrame(notificationMeta);
+  final compactReplay = text.trimLeft().startsWith(_compactSummaryTag);
+  if (!compactFrame && !compactReplay) return TextDelta(text);
+  final id = chunk.messageId?.trim();
+  final body = _stripSummaryWrapper(text);
+  return CompactionUpdated(
+    compactionId: id == null || id.isEmpty ? _legacyCompactionId : id,
+    status: body.isEmpty
+        ? CompactionStatus.inProgress
+        : CompactionStatus.completed,
+    summary: body,
+  );
+}
+
+/// Fallback id for a compacted replay frame without a `messageId`. One
+/// compaction boundary per replay is enough to keep the divider stable.
+const _legacyCompactionId = 'codebuddy-compact';
+
+const _compactSummaryTag = '<conversation_history_summary>';
+const _compactSummaryCloseTag = '</conversation_history_summary>';
+const _summaryTag = '<summary>';
+const _summaryCloseTag = '</summary>';
+
+bool _isCompactFrame(Object? meta) =>
+    acpMetaText(meta, 'codebuddy.ai/isCompactInternal') == 'true';
+
+String _stripSummaryWrapper(String text) {
+  var body = text;
+  body = body.replaceAll(_compactSummaryTag, '');
+  body = body.replaceAll(_compactSummaryCloseTag, '');
+  body = body.replaceAll(_summaryTag, '');
+  body = body.replaceAll(_summaryCloseTag, '');
+  return body.trim();
+}
+
+CompactionStatus _compactionStatus(acpd.CompactionStatus status) =>
+    switch (status) {
+      acpd.CompactionStatus.inProgress => CompactionStatus.inProgress,
+      acpd.CompactionStatus.completed => CompactionStatus.completed,
+      acpd.CompactionStatus.failed => CompactionStatus.failed,
+      acpd.CompactionStatus.cancelled => CompactionStatus.cancelled,
+      acpd.CompactionStatus.other => CompactionStatus.other,
+    };
+
+String _summaryText(List<acpd.ContentBlock> blocks) {
+  final text = [
+    for (final block in blocks)
+      if (_contentText(block) case final value?) value,
+  ];
+  return text.join('\n\n').trim();
 }
 
 UserTextDelta? _userTextDelta(acpd.ContentBlock content) {

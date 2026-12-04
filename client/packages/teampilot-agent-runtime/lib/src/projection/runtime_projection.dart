@@ -119,6 +119,8 @@ abstract interface class RuntimeProjection {
       TextDelta() ||
       UserTextDelta() ||
       ReasoningDelta() ||
+      CompactionUpdated() ||
+      CompactionSummaryDelta() ||
       ClientNotification() ||
       OutOfTurnRunEnded() => state,
       PlanUpdated() ||

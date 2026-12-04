@@ -102,6 +102,9 @@ final class AcpProtocolDriver implements ProtocolDriver {
             writeTextFile: false,
           ),
           terminal: false,
+          session: const acpd.ClientSessionCapabilities(
+            compaction: acpd.CompactionCapabilities(),
+          ),
           meta: _config.clientCapabilitiesMeta,
         ),
         clientInfo: acpd.Implementation(

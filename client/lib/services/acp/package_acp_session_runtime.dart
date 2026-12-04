@@ -546,6 +546,23 @@ final class PackageAcpSessionRuntime
     UserTextDelta(:final text) => [
       AcpMessageChunk(role: AcpRole.user, content: text, isThought: false),
     ],
+    CompactionUpdated(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ) =>
+      [
+        AcpCompactionUpdate(
+          compactionId: compactionId,
+          status: _compactionStatus(status),
+          summary: summary,
+          error: error,
+        ),
+      ],
+    CompactionSummaryDelta(:final compactionId, :final text) => [
+      AcpCompactionUpdate(compactionId: compactionId, summaryAppend: text),
+    ],
     OutOfTurnRunEnded(:final reason) => [
       AcpOutOfTurnStop(kind: _stopKind(reason)),
     ],
@@ -679,6 +696,15 @@ final class PackageAcpSessionRuntime
       },
     };
   }
+
+  AcpCompactionStatus _compactionStatus(CompactionStatus status) =>
+      switch (status) {
+        CompactionStatus.inProgress => AcpCompactionStatus.inProgress,
+        CompactionStatus.completed => AcpCompactionStatus.completed,
+        CompactionStatus.failed => AcpCompactionStatus.failed,
+        CompactionStatus.cancelled => AcpCompactionStatus.cancelled,
+        CompactionStatus.other => AcpCompactionStatus.other,
+      };
 
   AcpStopKind _stopKind(String? reason) => switch (reason) {
     null || 'end_turn' => AcpStopKind.endTurn,

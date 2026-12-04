@@ -97,6 +97,42 @@ class AiReasoningPart implements AiMessagePart {
   final String text;
 }
 
+/// Lifecycle of a context-window compaction boundary.
+enum AiCompactionStatus { inProgress, completed, failed, cancelled, other }
+
+/// A point in the thread where the agent compacted the conversation history.
+///
+/// Rendered as a collapsible divider, never as reply prose. [summary] is the
+/// retained history the agent kept in context.
+class AiCompactionPart implements AiMessagePart {
+  const AiCompactionPart({
+    required this.compactionId,
+    required this.status,
+    this.summary = '',
+    this.error,
+  });
+
+  final String compactionId;
+  final AiCompactionStatus status;
+  final String summary;
+  final String? error;
+
+  bool get isInProgress => status == AiCompactionStatus.inProgress;
+
+  AiCompactionPart copyWith({
+    AiCompactionStatus? status,
+    String? summary,
+    String? error,
+  }) {
+    return AiCompactionPart(
+      compactionId: compactionId,
+      status: status ?? this.status,
+      summary: summary ?? this.summary,
+      error: error ?? this.error,
+    );
+  }
+}
+
 enum AiMessageStatus { complete, incomplete, cancelled }
 
 /// True when an assistant message consists entirely of reasoning ("thinking")

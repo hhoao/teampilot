@@ -12,6 +12,8 @@ void appendAcpStreamChannelPart(
   switch (part) {
     case AiToolCallPart():
       out.add(part);
+    case AiCompactionPart():
+      out.add(part);
     case AiTextPart(:final text):
       for (var i = out.length - 1; i >= 0; i--) {
         final current = out[i];

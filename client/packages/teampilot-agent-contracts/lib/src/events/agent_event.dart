@@ -144,6 +144,9 @@ enum PlanEntryPriority { high, medium, low }
 
 enum PlanEntryStatus { pending, inProgress, completed }
 
+/// Lifecycle of a context-window compaction reported by the agent.
+enum CompactionStatus { inProgress, completed, failed, cancelled, other }
+
 final class PlanEntrySnapshot with Equatable {
   const PlanEntrySnapshot({
     required this.content,
@@ -305,6 +308,41 @@ final class UserTextDelta extends AgentEvent {
 
   @override
   List<Object?> get props => [text];
+}
+
+/// The agent compacted (or is compacting) the conversation history.
+///
+/// Null [summary] and [error] mean "unchanged" so a status-only patch does not
+/// clear retained content.
+final class CompactionUpdated extends AgentEvent {
+  const CompactionUpdated({
+    required this.compactionId,
+    required this.status,
+    this.summary,
+    this.error,
+  });
+
+  final String compactionId;
+  final CompactionStatus status;
+  final String? summary;
+  final String? error;
+
+  @override
+  List<Object?> get props => [compactionId, status, summary, error];
+}
+
+/// A streamed chunk of the retained summary for [compactionId].
+final class CompactionSummaryDelta extends AgentEvent {
+  const CompactionSummaryDelta({
+    required this.compactionId,
+    required this.text,
+  });
+
+  final String compactionId;
+  final String text;
+
+  @override
+  List<Object?> get props => [compactionId, text];
 }
 
 final class OutOfTurnRunEnded extends AgentEvent {

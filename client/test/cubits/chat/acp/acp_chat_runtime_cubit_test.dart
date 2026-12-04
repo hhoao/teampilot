@@ -722,6 +722,59 @@ void main() {
     await cubit.close();
   });
 
+  test('compaction frames upsert one divider instead of leaking text', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
+    final cubit = bootCubit(transcript: transcript);
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    await pumpEventQueue();
+
+    runtime.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'working',
+        isThought: false,
+      ),
+    );
+    runtime.emit(
+      const AcpCompactionUpdate(
+        compactionId: 'cmp-1',
+        status: AcpCompactionStatus.inProgress,
+        summary: '',
+      ),
+    );
+    await pumpEventQueue();
+    runtime.emit(
+      const AcpCompactionUpdate(
+        compactionId: 'cmp-1',
+        status: AcpCompactionStatus.completed,
+        summary: 'kept history',
+      ),
+    );
+    await pumpEventQueue();
+
+    final message = cubit.state.messages.single;
+    final parts = message.parts.whereType<AiCompactionPart>().toList();
+    expect(parts, hasLength(1));
+    expect(parts.single.status, AiCompactionStatus.completed);
+    expect(parts.single.summary, 'kept history');
+    expect(_textOf(message), 'working');
+
+    final replayed = decodeAcpChatTranscript(await fs.readString(path));
+    final replayedPart = replayed.single.parts
+        .whereType<AiCompactionPart>()
+        .single;
+    expect(replayedPart.status, AiCompactionStatus.completed);
+    expect(replayedPart.summary, 'kept history');
+
+    await cubit.close();
+  });
+
   test('sendPrompt during launching is flushed after start', () async {
     final cubit = bootCubit();
     expect(cubit.sendPrompt('hello'), isTrue);
@@ -5195,6 +5248,7 @@ List<String> _messageShape(List<AiMessage> messages) {
           AiTextPart(:final text) => 'text:$text',
           AiReasoningPart(:final text) => 'think:$text',
           AiToolCallPart(:final toolCallId, :final toolName, :final status) => 'tool:$toolCallId:$toolName:${status.name}',
+          AiCompactionPart(:final compactionId, :final status) => 'compact:$compactionId:${status.name}',
         }].join('|')}',
   ];
 }

@@ -1211,6 +1211,21 @@ class AppLocalizations$ai$en {
 	/// en: 'Copied'
 	String get messageCopied => 'Copied';
 
+	/// en: 'Context compaction cancelled'
+	String get messageCompactionCancelled => 'Context compaction cancelled';
+
+	/// en: 'Context compaction failed'
+	String get messageCompactionFailed => 'Context compaction failed';
+
+	/// en: 'Context compaction'
+	String get messageCompactionOther => 'Context compaction';
+
+	/// en: 'Compacting context…'
+	String get messageCompactingContext => 'Compacting context…';
+
+	/// en: 'Context compacted'
+	String get messageContextCompacted => 'Context compacted';
+
 	/// en: 'Editing file'
 	String get messageEditingFile => 'Editing file';
 
@@ -10640,6 +10655,11 @@ extension on AppLocalizations {
 			'ai.messageCancelled' => 'Message cancelled',
 			'ai.messageCancelledTool' => 'Cancelled tool',
 			'ai.messageCopied' => 'Copied',
+			'ai.messageCompactionCancelled' => 'Context compaction cancelled',
+			'ai.messageCompactionFailed' => 'Context compaction failed',
+			'ai.messageCompactionOther' => 'Context compaction',
+			'ai.messageCompactingContext' => 'Compacting context…',
+			'ai.messageContextCompacted' => 'Context compacted',
 			'ai.messageEditingFile' => 'Editing file',
 			'ai.messageExportMarkdown' => 'Export Markdown',
 			'ai.messageIncomplete' => 'Message incomplete',
@@ -10798,13 +10818,13 @@ extension on AppLocalizations {
 			'automations.manageAll' => 'Manage all scheduled tasks',
 			'automations.manageSessionContextMenu' => 'Manage scheduled messages',
 			'automations.maxRunCount' => 'Run limit',
+			_ => null,
+		} ?? switch (path) {
 			'automations.maxRunCountHint' => 'Leave empty for unlimited',
 			'automations.message' => 'Message',
 			'automations.name' => 'Name',
 			'automations.kNew' => 'New automation',
 			'automations.nextRun' => ({required String time}) => 'Next run: ${time}',
-			_ => null,
-		} ?? switch (path) {
 			'automations.nextRunNone' => 'No upcoming run',
 			'automations.presetCliMismatch' => 'The selected preset does not match the bound session\'s CLI.',
 			'automations.presetEmptyForCli' => 'No presets available for this CLI.',
@@ -11312,13 +11332,13 @@ extension on AppLocalizations {
 			'fileTree.folderCreated' => 'Folder created',
 			'fileTree.hideFilter' => 'Hide file filter',
 			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importCancelAll' => 'Cancel all',
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
 			'fileTree.importConflictRemainingZero' => 'No further conflicts.',
 			'fileTree.importConflictTitle' => 'Item already exists',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.importConflictTypeMismatch' => 'A file and a folder cannot replace each other.',
 			'fileTree.importDropCopy' => 'Copy',
 			'fileTree.importDropMove' => 'Move',
@@ -11826,13 +11846,13 @@ extension on AppLocalizations {
 			'managedProviders.delete' => 'Delete',
 			'managedProviders.deleteContent' => ({required Object name}) => 'Delete “${name}” and its cached usage?',
 			'managedProviders.deleteFailed' => 'Unable to delete managed provider.',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.deleteTitle' => 'Delete managed provider?',
 			'managedProviders.disable' => 'Disable',
 			'managedProviders.disabled' => 'Disabled',
 			'managedProviders.display' => 'Display configuration',
 			'managedProviders.displaySectionSubtitle' => 'How balances and quotas are shown.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.displaySectionTitle' => 'Balance and quota display',
 			'managedProviders.dynamicCurrencyHelper' => 'Currency comes from the response mapping.',
 			'managedProviders.edit' => 'Edit',
@@ -12340,13 +12360,13 @@ extension on AppLocalizations {
 			'resource.managerTooltip' => ({required int count}) => 'Resource Manager - ${count} running sessions',
 			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
 			'rtk.bashOnlyHint' => 'Only applies to Agent Bash tool calls. Built-in Read, Grep, and Glob are not rewritten.',
+			_ => null,
+		} ?? switch (path) {
 			'rtk.settingsDescription' => 'Compress Agent Bash command output before it reaches the model (requires rtk and jq on PATH).',
 			'rtk.settingsEnableTitle' => 'Enable RTK',
 			'rtk.settingsInstallLink' => 'Install guide',
 			'rtk.settingsStatusTitle' => 'Host status',
 			'rtk.settingsTitle' => 'RTK token savings',
-			_ => null,
-		} ?? switch (path) {
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} ready',
 			'rtk.statusInstalledGeneric' => 'rtk ready',
 			'rtk.statusJqMissing' => 'jq not found on PATH',
@@ -12854,13 +12874,13 @@ extension on AppLocalizations {
 			'sshProfile.connectSuccess' => ({required String host}) => 'Connected to ${host}',
 			'sshProfile.delete' => 'Delete',
 			'sshProfile.disconnect' => 'Disconnect',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.edit' => 'Edit',
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
 			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
 			'sshProfile.formAuthChangeTitle' => 'Switch authentication?',
 			'sshProfile.formAuthPrivateKey' => 'Private key',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formAuthType' => 'Authentication',
 			'sshProfile.formCredentialRequired' => 'Provide a private key or password.',
 			'sshProfile.formCredentialSaveFailed' => 'Target saved, but credentials could not be stored. Unlock the system keyring and edit the target to re-enter them.',
@@ -13368,13 +13388,13 @@ extension on AppLocalizations {
 			'workspace.searchTruncated' => 'Results truncated — refine your query',
 			'workspace.searchUseGitignore' => 'Use .gitignore settings',
 			'workspace.sessionCount' => 'Sessions',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.sidebarGroupsView' => 'Groups',
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
 			'workspace.skillsManage' => 'Manage skills',
 			'workspace.targetSubtitle' => 'The machine this workspace\'s folders live and run on. Sessions launch on this target; switching does not move files.',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.targetTitle' => 'Workspace machine',
 			'workspace.terminal' => 'Terminal',
 			'workspace.terminalClose' => 'Close terminal panel',

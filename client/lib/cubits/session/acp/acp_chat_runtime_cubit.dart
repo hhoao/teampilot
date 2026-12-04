@@ -1177,6 +1177,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
           _seenChunkThisTurn = true;
         }
         _queueStreamChunk(update);
+      case AcpCompactionUpdate():
+        if (isClosed) return;
+        _flushPendingStreamRuns();
+        _applyCompaction(update);
+        if (!replaying) unawaited(_persist());
       case AcpToolCallUpdate():
         if (isClosed) return;
         _flushPendingStreamRuns();
@@ -1439,6 +1444,67 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       ),
     ]);
   }
+
+  /// Upserts a compaction boundary by id onto the tip assistant message.
+  ///
+  /// The started frame creates the divider; the completed frame patches the
+  /// same part, so a compaction never appends twice or leaks its summary into
+  /// the reply prose.
+  void _applyCompaction(AcpCompactionUpdate update) {
+    final replaying = _replayMessages != null;
+    final messages = [...(_replayMessages ?? state.messages)];
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      if (message.role != AiRole.assistant) break;
+      final parts = [...message.parts];
+      for (var j = parts.length - 1; j >= 0; j--) {
+        final part = parts[j];
+        if (part is! AiCompactionPart ||
+            part.compactionId != update.compactionId) {
+          continue;
+        }
+        parts[j] = _mergeCompaction(part, update);
+        messages[i] = message.copyWith(parts: parts);
+        _emitCompaction(messages, replaying);
+        return;
+      }
+    }
+    _appendMessageParts([_mergeCompaction(null, update)]);
+  }
+
+  void _emitCompaction(List<AiMessage> messages, bool replaying) {
+    if (replaying) {
+      _replayMessages = messages;
+      return;
+    }
+    emit(state.copyWith(messages: messages));
+  }
+
+  static AiCompactionPart _mergeCompaction(
+    AiCompactionPart? existing,
+    AcpCompactionUpdate update,
+  ) {
+    final summary = update.summaryAppend != null
+        ? '${existing?.summary ?? ''}${update.summaryAppend}'
+        : (update.summary ?? existing?.summary ?? '');
+    return AiCompactionPart(
+      compactionId: update.compactionId,
+      status: update.status == null
+          ? (existing?.status ?? AiCompactionStatus.inProgress)
+          : _mapCompactionStatus(update.status!),
+      summary: summary,
+      error: update.error ?? existing?.error,
+    );
+  }
+
+  static AiCompactionStatus _mapCompactionStatus(AcpCompactionStatus status) =>
+      switch (status) {
+        AcpCompactionStatus.inProgress => AiCompactionStatus.inProgress,
+        AcpCompactionStatus.completed => AiCompactionStatus.completed,
+        AcpCompactionStatus.failed => AiCompactionStatus.failed,
+        AcpCompactionStatus.cancelled => AiCompactionStatus.cancelled,
+        AcpCompactionStatus.other => AiCompactionStatus.other,
+      };
 
   /// Adapts a tool update onto this agent's bubble resolvers.
   ///
@@ -2440,6 +2506,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   String _partShape(AiMessagePart part) => switch (part) {
     AiTextPart(:final text) => 'text:${text.hashCode}',
     AiReasoningPart(:final text) => 'reason:${text.hashCode}',
+    AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ) =>
+      'compaction:$compactionId:${status.name}:${summary.hashCode}:'
+          '${error?.hashCode}',
     AiToolCallPart(
       :final toolCallId,
       :final toolName,

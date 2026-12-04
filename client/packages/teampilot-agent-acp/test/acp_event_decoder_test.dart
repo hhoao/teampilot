@@ -574,6 +574,7 @@ void main() {
       const SessionInfoUpdated(title: 'Title'),
     );
   });
+
 }
 
 acpd.SessionUpdateNotification _notification(

@@ -607,6 +607,19 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
     case AiReasoningPart(:final text):
       if (text.isEmpty) return null;
       return {'kind': 'reasoning', 'text': text};
+    case AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ):
+      return {
+        'kind': 'compaction',
+        'compactionId': compactionId,
+        'status': status.name,
+        if (summary.isNotEmpty) 'summary': summary,
+        if (error != null && error.isNotEmpty) 'error': error,
+      };
     case AiToolCallPart():
       final args = _jsonSafeMap(part.args);
       return {
@@ -680,6 +693,15 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
       final text = entry['text'];
       if (text is! String || text.isEmpty) return null;
       return AiReasoningPart(text: text);
+    case 'compaction':
+      final compactionId = entry['compactionId'];
+      if (compactionId is! String || compactionId.isEmpty) return null;
+      return AiCompactionPart(
+        compactionId: compactionId,
+        status: _compactionStatus(entry['status']),
+        summary: _string(entry['summary']) ?? '',
+        error: _string(entry['error']),
+      );
     case 'tool':
       final toolCallId = entry['toolCallId'];
       if (toolCallId is! String || toolCallId.isEmpty) return null;
@@ -747,6 +769,14 @@ AiToolCallStatus _status(Object? raw) {
     if (value.name == raw) return value;
   }
   return AiToolCallStatus.incomplete;
+}
+
+AiCompactionStatus _compactionStatus(Object? raw) {
+  if (raw is! String) return AiCompactionStatus.inProgress;
+  for (final value in AiCompactionStatus.values) {
+    if (value.name == raw) return value;
+  }
+  return AiCompactionStatus.other;
 }
 
 AiMessageStatus _messageStatus(Object? raw) {

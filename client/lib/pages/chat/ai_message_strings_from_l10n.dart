@@ -128,6 +128,11 @@ AiMessageStrings _buildAiMessageStrings(
     formatToolsUsed: (count) => l10n.ai.messageToolsUsed(count: count),
     reasoning: l10n.ai.messageReasoning,
     reasoningInProgress: l10n.ai.messageReasoningInProgress,
+    compactionInProgress: l10n.ai.messageCompactingContext,
+    compactionCompleted: l10n.ai.messageContextCompacted,
+    compactionFailed: l10n.ai.messageCompactionFailed,
+    compactionCancelled: l10n.ai.messageCompactionCancelled,
+    compactionOther: l10n.ai.messageCompactionOther,
     formatToolActivity: (category, {required running}) =>
         _toolActivityLabel(l10n, category, running: running),
     result: l10n.ai.messageToolResult,

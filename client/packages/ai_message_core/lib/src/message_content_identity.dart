@@ -54,6 +54,14 @@ String _partDigest(AiMessagePart part) {
   final digest = switch (part) {
     AiTextPart(:final text) => 't:${_payloadDigest(text)}',
     AiReasoningPart(:final text) => 'r:${_payloadDigest(text)}',
+    AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ) =>
+      'k:$compactionId:${status.name}:${_payloadDigest(summary)}:'
+          '${_payloadDigest(error)}',
     AiToolCallPart(
       :final toolCallId,
       :final toolName,
@@ -125,6 +133,17 @@ bool messagesCheapEqual(AiMessage a, AiMessage b) {
         if (!cheapStringEqual(text, (pb as AiReasoningPart).text)) return false;
       case AiToolCallPart():
         if (!_toolCallsCheapEqual(pa, pb as AiToolCallPart)) return false;
+      case AiCompactionPart(
+        :final status,
+        :final summary,
+        :final error,
+      ):
+        final other = pb as AiCompactionPart;
+        if (status != other.status ||
+            !cheapStringEqual(summary, other.summary) ||
+            !cheapStringEqual(error ?? '', other.error ?? '')) {
+          return false;
+        }
     }
   }
   return true;

@@ -30,6 +30,18 @@ Map<String, Object?> _encodeEvent(AgentEvent event) => switch (event) {
   },
   TextDelta(:final text) => {'type': 'textDelta', 'text': text},
   UserTextDelta(:final text) => {'type': 'userTextDelta', 'text': text},
+  CompactionUpdated(:final compactionId, :final status, :final summary, :final error) => {
+    'type': 'compactionUpdated',
+    'compactionId': compactionId,
+    'status': status.name,
+    if (summary != null) 'summary': summary,
+    if (error != null) 'error': error,
+  },
+  CompactionSummaryDelta(:final compactionId, :final text) => {
+    'type': 'compactionSummaryDelta',
+    'compactionId': compactionId,
+    'text': text,
+  },
   OutOfTurnRunEnded(:final reason) => {
     'type': 'outOfTurnRunEnded',
     if (reason != null) 'reason': reason,
@@ -140,6 +152,24 @@ AgentEvent _decodeEvent(Map<String, Object?> json) {
     case 'userTextDelta':
       _eventKeys(json, {'type', 'text'});
       return UserTextDelta(_text(json, 'text'));
+    case 'compactionUpdated':
+      _eventKeys(
+        json,
+        {'type', 'compactionId', 'status'},
+        {'summary', 'error'},
+      );
+      return CompactionUpdated(
+        compactionId: _text(json, 'compactionId'),
+        status: _enum(CompactionStatus.values, json['status'], 'status'),
+        summary: _optionalText(json, 'summary'),
+        error: _optionalText(json, 'error'),
+      );
+    case 'compactionSummaryDelta':
+      _eventKeys(json, {'type', 'compactionId', 'text'});
+      return CompactionSummaryDelta(
+        compactionId: _text(json, 'compactionId'),
+        text: _text(json, 'text'),
+      );
     case 'outOfTurnRunEnded':
       _eventKeys(json, {'type'}, {'reason'});
       return OutOfTurnRunEnded(reason: _optionalText(json, 'reason'));

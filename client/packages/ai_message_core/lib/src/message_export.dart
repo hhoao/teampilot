@@ -18,6 +18,9 @@ String plainTextForCopy(AiMessage message) {
             ? ' (error)'
             : (status == AiToolCallStatus.incomplete ? ' (incomplete)' : '');
         chunks.add('Used tool: $toolName$suffix');
+      case AiCompactionPart(:final summary):
+        final t = summary.trim();
+        if (t.isNotEmpty) chunks.add(t);
     }
   }
   return chunks.join('\n\n');
@@ -36,6 +39,13 @@ String markdownForExport(AiMessage message) {
         if (t.isNotEmpty) {
           chunks.add(
             '<details>\n<summary>Reasoning</summary>\n\n$t\n\n</details>',
+          );
+        }
+      case AiCompactionPart(:final summary):
+        final t = summary.trim();
+        if (t.isNotEmpty) {
+          chunks.add(
+            '<details>\n<summary>Context compacted</summary>\n\n$t\n\n</details>',
           );
         }
       case AiToolCallPart(

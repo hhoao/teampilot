@@ -15,6 +15,11 @@ class AiMessageStrings {
     this.formatToolsUsed = _defaultToolsUsed,
     this.reasoning = 'Thought',
     this.reasoningInProgress = 'Thinking',
+    this.compactionInProgress = 'Compacting context…',
+    this.compactionCompleted = 'Context compacted',
+    this.compactionFailed = 'Context compaction failed',
+    this.compactionCancelled = 'Context compaction cancelled',
+    this.compactionOther = 'Context compaction',
     this.formatToolActivity,
     this.result = 'Result',
     this.searchContent = 'Search content',
@@ -91,6 +96,11 @@ class AiMessageStrings {
   final String Function(int steps, int toolCalls)? formatThinkingProcessStats;
   final String reasoning;
   final String reasoningInProgress;
+  final String compactionInProgress;
+  final String compactionCompleted;
+  final String compactionFailed;
+  final String compactionCancelled;
+  final String compactionOther;
   final AiToolActivityLabelFormatter? formatToolActivity;
   final String result;
   final String searchContent;
@@ -151,6 +161,14 @@ class AiMessageStrings {
 
   String reasoningLabel({required bool running}) =>
       running ? reasoningInProgress : reasoning;
+
+  String compactionLabel(AiCompactionStatus status) => switch (status) {
+    AiCompactionStatus.inProgress => compactionInProgress,
+    AiCompactionStatus.completed => compactionCompleted,
+    AiCompactionStatus.failed => compactionFailed,
+    AiCompactionStatus.cancelled => compactionCancelled,
+    AiCompactionStatus.other => compactionOther,
+  };
 
   String toolActivityLabel(
     AiToolCallCategory category, {

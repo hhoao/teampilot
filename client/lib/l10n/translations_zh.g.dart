@@ -507,6 +507,11 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String get messageCancelled => '消息已取消';
 	@override String get messageCancelledTool => '已取消工具';
 	@override String get messageCopied => '已复制';
+	@override String get messageCompactionCancelled => '上下文压缩已取消';
+	@override String get messageCompactionFailed => '上下文压缩失败';
+	@override String get messageCompactionOther => '上下文压缩';
+	@override String get messageCompactingContext => '正在压缩上下文…';
+	@override String get messageContextCompacted => '上下文已压缩';
 	@override String get messageEditingFile => '正在编辑文件';
 	@override String get messageExportMarkdown => '导出 Markdown';
 	@override String get messageIncomplete => '消息未完成';
@@ -4394,6 +4399,11 @@ extension on AppLocalizationsZh {
 			'ai.messageCancelled' => '消息已取消',
 			'ai.messageCancelledTool' => '已取消工具',
 			'ai.messageCopied' => '已复制',
+			'ai.messageCompactionCancelled' => '上下文压缩已取消',
+			'ai.messageCompactionFailed' => '上下文压缩失败',
+			'ai.messageCompactionOther' => '上下文压缩',
+			'ai.messageCompactingContext' => '正在压缩上下文…',
+			'ai.messageContextCompacted' => '上下文已压缩',
 			'ai.messageEditingFile' => '正在编辑文件',
 			'ai.messageExportMarkdown' => '导出 Markdown',
 			'ai.messageIncomplete' => '消息未完成',
@@ -4552,13 +4562,13 @@ extension on AppLocalizationsZh {
 			'automations.manageAll' => '管理全部定时任务',
 			'automations.manageSessionContextMenu' => '管理定时消息',
 			'automations.maxRunCount' => '运行次数上限',
+			_ => null,
+		} ?? switch (path) {
 			'automations.maxRunCountHint' => '留空表示无限制',
 			'automations.message' => '消息',
 			'automations.name' => '名称',
 			'automations.kNew' => '新建自动化',
 			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
-			_ => null,
-		} ?? switch (path) {
 			'automations.nextRunNone' => '暂无计划运行',
 			'automations.presetCliMismatch' => '所选预设与绑定会话的 CLI 不一致。',
 			'automations.presetEmptyForCli' => '该 CLI 暂无可用预设。',
@@ -5066,13 +5076,13 @@ extension on AppLocalizationsZh {
 			'fileTree.folderCreated' => '已创建文件夹',
 			'fileTree.hideFilter' => '隐藏筛选',
 			'fileTree.importApplyRemaining' => '应用于剩余冲突',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importCancelAll' => '全部取消',
 			'fileTree.importConflictBody' => ({required String name}) => '目标位置已存在「${name}」。',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '之后还有 ${count} 个冲突。', ), 
 			'fileTree.importConflictRemainingZero' => '没有更多冲突。',
 			'fileTree.importConflictTitle' => '项目已存在',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.importConflictTypeMismatch' => '文件和文件夹不能互相替换。',
 			'fileTree.importDropCopy' => '复制',
 			'fileTree.importDropMove' => '移动',
@@ -5580,13 +5590,13 @@ extension on AppLocalizationsZh {
 			'managedProviders.delete' => '删除',
 			'managedProviders.deleteContent' => ({required Object name}) => '删除“${name}”及其缓存用量？',
 			'managedProviders.deleteFailed' => '无法删除管理 Provider。',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.deleteTitle' => '删除管理 Provider？',
 			'managedProviders.disable' => '禁用',
 			'managedProviders.disabled' => '已禁用',
 			'managedProviders.display' => '显示配置',
 			'managedProviders.displaySectionSubtitle' => '余额与额度的显示格式。',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.displaySectionTitle' => '余额与额度显示',
 			'managedProviders.dynamicCurrencyHelper' => '货币从响应映射读取。',
 			'managedProviders.edit' => '编辑',
@@ -6094,13 +6104,13 @@ extension on AppLocalizationsZh {
 			'resource.managerTooltip' => ({required int count}) => '资源管理器 - ${count} 个运行中会话',
 			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
 			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
+			_ => null,
+		} ?? switch (path) {
 			'rtk.settingsDescription' => '在命令输出进入模型前压缩 Agent Bash 结果（需本机 PATH 中有 rtk 与 jq）。',
 			'rtk.settingsEnableTitle' => '启用 RTK',
 			'rtk.settingsInstallLink' => '安装说明',
 			'rtk.settingsStatusTitle' => '本机状态',
 			'rtk.settingsTitle' => 'RTK 省 token',
-			_ => null,
-		} ?? switch (path) {
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} 已就绪',
 			'rtk.statusInstalledGeneric' => 'rtk 已就绪',
 			'rtk.statusJqMissing' => 'PATH 中未找到 jq',
@@ -6608,13 +6618,13 @@ extension on AppLocalizationsZh {
 			'sshProfile.connectSuccess' => ({required String host}) => '已连接到 ${host}',
 			'sshProfile.delete' => '删除',
 			'sshProfile.disconnect' => '断开',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.edit' => '编辑',
 			'sshProfile.formAuthChangeBody' => '保存后会清除该目标另一种认证方式已保存的凭据。',
 			'sshProfile.formAuthChangeConfirm' => '切换并保存',
 			'sshProfile.formAuthChangeTitle' => '切换认证方式？',
 			'sshProfile.formAuthPrivateKey' => '私钥',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formAuthType' => '认证方式',
 			'sshProfile.formCredentialRequired' => '请提供私钥或密码。',
 			'sshProfile.formCredentialSaveFailed' => '目标已保存，但无法写入凭据。请解锁系统钥匙环后编辑该目标并重新填写。',
@@ -7122,13 +7132,13 @@ extension on AppLocalizationsZh {
 			'workspace.searchTruncated' => '结果过多已截断——请细化查询',
 			'workspace.searchUseGitignore' => '使用 .gitignore 设置',
 			'workspace.sessionCount' => '会话数',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.sidebarGroupsView' => '分组',
 			'workspace.sidebarProjectTreeView' => '项目树',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
 			'workspace.skillsManage' => '管理 Skills',
 			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.targetTitle' => '工作区所在机器',
 			'workspace.terminal' => '终端',
 			'workspace.terminalClose' => '关闭终端面板',
