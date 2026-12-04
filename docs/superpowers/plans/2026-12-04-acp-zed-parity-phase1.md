@@ -1034,7 +1034,7 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 1. **性能（部分完成）**：已按 diffs 签名缓存 hunk（状态补丁不再重算）、给 `computeLineDiff` 加 `inlineEdits: false` 的只算行路径（`2cc81f621`）。**仍待做**：`acpEditHunkFromDiffs` 仍在 UI isolate 同步跑整文件 Myers diff，大文件会卡帧；后续把 diff 移出 UI isolate（`compute()` / isolate worker）。
 2. ~~**事件日志重复存文本**~~：已修（`e5a8600bc`），`_toolTextOnly` 不再把 diff 的新文本拷进 `outputText`。
 3. **多文件 diff**：仅渲染 `diffs.first`，同一工具调用里的其余文件在卡片中不可见；需要按文件聚合或切换。
-4. ~~**hunk 窗口**~~：封顶已改为按输出行（`ae8aaaccd`）。**仍待做**：窗口不对称（前 3 行、后约 497 行），改为居中窗口。
+4. ~~**hunk 窗口**~~：封顶按输出行（`ae8aaaccd`），尾部上下文也止于改动后 3 行（`30d87597b`）。
 5. ~~**版本错误仅入日志**~~：已修（`1d305d972`），新增 `AcpChatErrorKind.unsupportedProtocolVersion` + l10n 文案，用户看到「请更新 TeamPilot」。
-6. **小项**：Task 3 测试未真正覆盖「竞争 codec」；Task 4 round-trip 未断言 `kind`/`lineNumber`，也无畸形 `editHunk` 降级测试；Task 5 守卫硬编码 `1` 而非 `_config.protocolVersion`。
+6. **小项**：Task 3 测试未真正覆盖「竞争 codec」；Task 4 round-trip 未断言 `kind`/`lineNumber`，也无畸形 `editHunk` 降级测试。~~Task 5 守卫硬编码 `1`~~：已改为 `_config.protocolVersion`（`1010b501e`）。
 
