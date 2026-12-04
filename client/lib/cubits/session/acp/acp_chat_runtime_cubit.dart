@@ -9,7 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
-    show SeatBinding;
+    show SeatBinding, ToolDiffSnapshot;
 import '../../../services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
@@ -19,6 +19,7 @@ import '../../../services/acp/acp_chat_transcript_replay.dart';
 import '../../../services/session_sync/session_content_invalidation_bus.dart';
 import '../../../services/session_sync/session_content_stream_bus.dart';
 import '../../../services/acp/acp_client_extensions.dart';
+import '../../../services/acp/acp_edit_hunk.dart';
 import '../../../services/acp/acp_model_ref.dart';
 import '../../../services/acp/acp_rpc_error.dart';
 import '../../../services/acp/acp_session.dart';
@@ -1372,6 +1373,23 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
+  /// Builds the edit hunk from a tool update's session-layer diffs.
+  ///
+  /// The cubit carries [AcpToolDiff] values; [acpEditHunkFromDiffs] works on
+  /// the agent-contract [ToolDiffSnapshot] shape, so bridge them here. Empty
+  /// diffs yield null, letting [AiToolCallPart.copyWith] keep any prior hunk.
+  AiEditHunk? _editHunkFromUpdate(AcpToolCallUpdate update) {
+    if (update.diffs.isEmpty) return null;
+    return acpEditHunkFromDiffs([
+      for (final diff in update.diffs)
+        ToolDiffSnapshot(
+          path: diff.path,
+          newText: diff.newText,
+          oldText: diff.oldText,
+        ),
+    ]);
+  }
+
   void _applyToolCall(AcpToolCallUpdate update) {
     final childSessionId = update.subagentSessionId?.trim() ?? '';
     if (childSessionId.isNotEmpty) {
@@ -1433,6 +1451,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
             category: bubble?.category,
+            editHunk: _editHunkFromUpdate(update),
           );
           matched = true;
           break;
@@ -1461,6 +1480,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
               args: bubble != null ? bubble.args : update.args,
               result: update.result,
               category: bubble?.category ?? AiToolCallCategory.other,
+              editHunk: _editHunkFromUpdate(update),
             ),
           ],
         );
@@ -1486,6 +1506,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             ? (bubble?.category ?? AiToolCallCategory.other)
             : AiToolCallCategory.subagent,
         subagentSessionId: childId,
+        editHunk: _editHunkFromUpdate(update),
       ),
     ]);
   }

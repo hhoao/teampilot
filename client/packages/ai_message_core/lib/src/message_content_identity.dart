@@ -70,9 +70,12 @@ String _partDigest(AiMessagePart part) {
       :final status,
       :final isError,
       :final result,
+      :final editHunk,
     ) =>
       'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
-          '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}',
+          '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
+          '${editHunk?.path}:${editHunk?.addedCount}:'
+          '${editHunk?.removedCount}:${editHunk?.startLine}',
   };
   _partDigestCache[part] = digest;
   return digest;
@@ -108,6 +111,17 @@ bool _toolCallsCheapEqual(AiToolCallPart a, AiToolCallPart b) {
   if (a.argsText != null || b.argsText != null) {
     if (!cheapStringEqual(aArgsText, bArgsText)) return false;
   } else if ((a.args?.length ?? 0) != (b.args?.length ?? 0)) {
+    return false;
+  }
+  final aHunk = a.editHunk;
+  final bHunk = b.editHunk;
+  if ((aHunk == null) != (bHunk == null)) return false;
+  if (aHunk != null &&
+      bHunk != null &&
+      (aHunk.path != bHunk.path ||
+          aHunk.addedCount != bHunk.addedCount ||
+          aHunk.removedCount != bHunk.removedCount ||
+          aHunk.startLine != bHunk.startLine)) {
     return false;
   }
   return cheapStringEqual(_toolResultText(a.result), _toolResultText(b.result));

@@ -131,6 +131,30 @@ final class AcpCompactionUpdate extends AcpSessionUpdate {
       Object.hash(compactionId, status, summary, summaryAppend, error);
 }
 
+/// One file replacement reported by an ACP tool call.
+final class AcpToolDiff {
+  const AcpToolDiff({
+    required this.path,
+    required this.newText,
+    this.oldText,
+  });
+
+  final String path;
+  final String newText;
+  final String? oldText;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpToolDiff &&
+          path == other.path &&
+          newText == other.newText &&
+          oldText == other.oldText;
+
+  @override
+  int get hashCode => Object.hash(path, newText, oldText);
+}
+
 /// A tool call initiation or status/content update.
 final class AcpToolCallUpdate extends AcpSessionUpdate {
   const AcpToolCallUpdate({
@@ -142,6 +166,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     this.result,
     this.background = false,
     this.subagentSessionId,
+    this.diffs = const [],
   });
 
   final String toolCallId;
@@ -179,6 +204,9 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
   /// (`_meta.subagent_session_info`). Null until the agent reports it.
   final String? subagentSessionId;
 
+  /// File replacements in wire order; empty on status-only patches.
+  final List<AcpToolDiff> diffs;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -189,6 +217,7 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
           status == other.status &&
           background == other.background &&
           subagentSessionId == other.subagentSessionId &&
+          _sameDiffs(diffs, other.diffs) &&
           const DeepCollectionEquality().equals(result, other.result) &&
           const DeepCollectionEquality().equals(args, other.args);
 
@@ -200,9 +229,18 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     status,
     background,
     subagentSessionId,
+    Object.hashAll(diffs),
     result == null ? null : const DeepCollectionEquality().hash(result),
     args == null ? null : DeepCollectionEquality().hash(args),
   );
+
+  static bool _sameDiffs(List<AcpToolDiff> a, List<AcpToolDiff> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// The agent's execution plan (each update replaces the previous plan).
