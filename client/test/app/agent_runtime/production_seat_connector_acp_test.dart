@@ -65,7 +65,7 @@ void main() {
       (params) async => {'sessionId': 'native-1'},
     );
     final channel = _PairChannel(agent.clientTransport);
-    final logger = AcpFrameLogger(mirrorToLog: false);
+    final logger = AcpFrameLogger(mirrorToLog: true);
     final plan = _launchPlan(arguments: const ['--rejected']);
     final connector = ProductionSeatConnector(
       registry: AgentRegistry.fromDefinitions([const _Definition()]),

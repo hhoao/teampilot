@@ -10,9 +10,11 @@ import '../acp/acp_frame_logger.dart';
 /// [AcpFrameLogger] without altering the bytes it forwards.
 ///
 /// One wrapper covers local pipe and SSH transports because both reach the
-/// agent through the same [ByteTransport] seam. Frames are always recorded
-/// (the logger keeps a redacted ring buffer); mirroring to `AppLogger` still
-/// follows the log viewer's ACP toggle.
+/// agent through the same [ByteTransport] seam. Tapping is gated by
+/// [AcpFrameLogger.mirrorToLog]: when the log viewer's ACP toggle is off the
+/// transport forwards bytes untouched and does no per-frame UTF-8 decoding or
+/// secret redaction. A multi-MB `session/load` replay otherwise pays that cost
+/// for frames the seat drops before it ever looks at them.
 final class AcpFrameLoggingByteTransport implements ByteTransport {
   const AcpFrameLoggingByteTransport(this._inner, this._logger);
 
@@ -26,10 +28,18 @@ final class AcpFrameLoggingByteTransport implements ByteTransport {
 
 final class _AcpFrameLoggingByteChannel implements ByteChannel {
   _AcpFrameLoggingByteChannel(this._inner, this._logger)
-    : _input = _tapLines(_inner.input, _logger.logIncoming) {
+    : _input = _tapLines(
+        _inner.input,
+        _logger.logIncoming,
+        enabled: () => _logger.mirrorToLog,
+      ) {
     _stderrSubscription = _inner.stderr.listen(
       (chunk) {
         if (!_stderr.isClosed) _stderr.add(chunk);
+        if (!_logger.mirrorToLog) {
+          _stderrPending.clear();
+          return;
+        }
         _stderrPending.addAll(chunk);
         _logCompleteLines(_stderrPending, _logger.logStderr);
       },
@@ -63,6 +73,10 @@ final class _AcpFrameLoggingByteChannel implements ByteChannel {
   @override
   void write(Uint8List data) {
     _inner.write(data);
+    if (!_logger.mirrorToLog) {
+      _outgoingPending.clear();
+      return;
+    }
     _outgoingPending.addAll(data);
     _logCompleteLines(_outgoingPending, _logger.logOutgoing);
   }
@@ -82,18 +96,27 @@ final class _AcpFrameLoggingByteChannel implements ByteChannel {
 /// line (bytes decoded as UTF-8) to [onLine].
 Stream<Uint8List> _tapLines(
   Stream<Uint8List> source,
-  void Function(String line) onLine,
-) {
+  void Function(String line) onLine, {
+  required bool Function() enabled,
+}) {
   final pending = <int>[];
   return source.transform(
     StreamTransformer<Uint8List, Uint8List>.fromHandlers(
       handleData: (chunk, sink) {
         sink.add(chunk);
+        if (!enabled()) {
+          pending.clear();
+          return;
+        }
         pending.addAll(chunk);
         _logCompleteLines(pending, onLine);
       },
       handleDone: (sink) {
-        _logTail(pending, onLine);
+        if (enabled()) {
+          _logTail(pending, onLine);
+        } else {
+          pending.clear();
+        }
         sink.close();
       },
       handleError: (error, stackTrace, sink) =>
