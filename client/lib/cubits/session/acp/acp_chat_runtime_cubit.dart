@@ -418,6 +418,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final Map<String, String> _subagentToolCallBySession = {};
   final Map<String, String> _subagentSessionByToolCall = {};
 
+  /// Signature of the diffs already turned into an edit hunk, per tool call.
+  ///
+  /// A tool call re-sends the same diffs on every status patch, and re-running
+  /// the whole-file diff for each would jank the UI. The signature is cheap
+  /// (lengths plus cached string hashes), so identical frames reuse the hunk
+  /// the part already carries.
+  final Map<String, String> _editHunkDiffSignature = {};
+
   /// Every Cursor child spawned this watch has already reported a terminal
   /// state. Stops [endTurn] from arming a lease for work that already finished.
   bool _cursorSubagentsSettled = false;
@@ -479,6 +487,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   void _resetTurnTrackers() {
     _seenChunkThisTurn = false;
     _runningToolCalls.clear();
+    _editHunkDiffSignature.clear();
     _turnHadBackgroundToolCall = false;
     _turnBackgroundLabel = null;
   }
@@ -1390,6 +1399,43 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     ]);
   }
 
+  /// Returns the hunk for [update], reusing [existing] when the diffs have not
+  /// changed since the last frame for this tool call.
+  ///
+  /// Every status patch carries the diffs forward, so without this guard a
+  /// single edit would re-run the whole-file diff on each pending → inProgress
+  /// → completed frame. [existing] is only reused when non-null, so a part
+  /// that lost its hunk still recomputes.
+  AiEditHunk? _editHunkFor(AcpToolCallUpdate update, AiEditHunk? existing) {
+    final signature = _diffSignature(update.diffs);
+    if (existing != null && _editHunkDiffSignature[update.toolCallId] == signature) {
+      return existing;
+    }
+    _editHunkDiffSignature[update.toolCallId] = signature;
+    return _editHunkFromUpdate(update);
+  }
+
+  /// Cheap fingerprint of [diffs]: path plus each text's length and cached
+  /// `String.hashCode`. Comparing text directly would be O(file size) per frame.
+  static String _diffSignature(List<AcpToolDiff> diffs) {
+    if (diffs.isEmpty) return '';
+    final buf = StringBuffer();
+    for (final diff in diffs) {
+      buf
+        ..write(diff.path)
+        ..write('|')
+        ..write(diff.oldText?.length ?? -1)
+        ..write(':')
+        ..write(diff.oldText?.hashCode ?? 0)
+        ..write('|')
+        ..write(diff.newText.length)
+        ..write(':')
+        ..write(diff.newText.hashCode)
+        ..write(';');
+    }
+    return buf.toString();
+  }
+
   void _applyToolCall(AcpToolCallUpdate update) {
     final childSessionId = update.subagentSessionId?.trim() ?? '';
     if (childSessionId.isNotEmpty) {
@@ -1451,7 +1497,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
             category: bubble?.category,
-            editHunk: _editHunkFromUpdate(update),
+            editHunk: _editHunkFor(update, part.editHunk),
           );
           matched = true;
           break;
@@ -1480,7 +1526,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
               args: bubble != null ? bubble.args : update.args,
               result: update.result,
               category: bubble?.category ?? AiToolCallCategory.other,
-              editHunk: _editHunkFromUpdate(update),
+              editHunk: _editHunkFor(update, null),
             ),
           ],
         );
@@ -1506,7 +1552,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             ? (bubble?.category ?? AiToolCallCategory.other)
             : AiToolCallCategory.subagent,
         subagentSessionId: childId,
-        editHunk: _editHunkFromUpdate(update),
+        editHunk: _editHunkFor(update, null),
       ),
     ]);
   }

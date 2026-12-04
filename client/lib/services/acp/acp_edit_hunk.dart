@@ -41,7 +41,9 @@ AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
     );
   }
 
-  final rows = computeLineDiff(oldText, diff.newText).rows;
+  // The hunk only needs line text and kinds; skip the token-level inline diff
+  // the full diff viewer uses, which this path would discard.
+  final rows = computeLineDiff(oldText, diff.newText, inlineEdits: false).rows;
   final firstChange = rows.indexWhere((row) => row.kind != DiffRowKind.equal);
   if (firstChange < 0) return null;
 

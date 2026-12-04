@@ -1097,6 +1097,56 @@ void main() {
     await cubit.close();
   });
 
+  test('a status-only update reuses the edit hunk instance', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit a.txt',
+        status: AcpToolCallStatus.inProgress,
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+    final first = (cubit.state.messages.last.parts.last as AiToolCallPart)
+        .editHunk;
+    expect(first, isNotNull);
+
+    // Same diffs, new status: the whole-file diff must not run again, so the
+    // part keeps the very same hunk instance.
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+    final second = (cubit.state.messages.last.parts.last as AiToolCallPart)
+        .editHunk;
+    expect(identical(first, second), isTrue);
+    await cubit.close();
+  });
+
   test('cancel watchdog does not kill the next turn', () async {
     final cubit = bootCubit();
     await cubit.start(

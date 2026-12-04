@@ -12,11 +12,13 @@ import 'line_pairing.dart';
 ///
 /// Replace blocks (adjacent delete-run + insert-run) are paired in index order
 /// for now; similarity-based pairing is layered on in `line_pairing.dart`
-/// (task 2). Paired lines additionally get char-level inline edits.
+/// (task 2). Paired lines additionally get char-level inline edits unless
+/// [inlineEdits] is false.
 DiffResult computeLineDiff(
   String left,
   String right, {
   DiffOptions options = DiffOptions.none,
+  bool inlineEdits = true,
 }) {
   final leftLines = _splitLines(left);
   final rightLines = _splitLines(right);
@@ -68,6 +70,7 @@ DiffResult computeLineDiff(
         leftStartNo: leftNo,
         rightStartNo: rightNo,
         options: options,
+        inlineEdits: inlineEdits,
       ),
     );
     leftNo += dels.length;
@@ -78,7 +81,9 @@ DiffResult computeLineDiff(
 }
 
 /// Aligns a single change block ([dels] removed lines + [ins] added lines) into
-/// modify/delete/insert rows, with inline token edits on modify rows.
+/// modify/delete/insert rows. When [inlineEdits] is true, modify rows also get
+/// token-level inline edits; callers that only need line text (an edit-card
+/// hunk) pass false to skip the token diff.
 ///
 /// Exposed so the unified-diff parser can reuse the same pairing + inline logic
 /// on the +/- runs git already classified.
@@ -88,6 +93,7 @@ List<DiffRow> buildChangeRows(
   required int leftStartNo,
   required int rightStartNo,
   DiffOptions options = DiffOptions.none,
+  bool inlineEdits = true,
 }) {
   final rows = <DiffRow>[];
   final ops = pairChangeBlock(dels, ins, options: options);
@@ -113,7 +119,7 @@ List<DiffRow> buildChangeRows(
           );
           break;
         }
-        final inline = _inlineEdits(left, right, options);
+        final inline = inlineEdits ? _inlineEdits(left, right, options) : null;
         rows.add(
           DiffRow(
             kind: DiffRowKind.modify,
@@ -121,8 +127,8 @@ List<DiffRow> buildChangeRows(
             rightLineNo: rightLineNo,
             leftText: left,
             rightText: right,
-            leftInline: inline.left,
-            rightInline: inline.right,
+            leftInline: inline?.left ?? const [],
+            rightInline: inline?.right ?? const [],
           ),
         );
       case PairOpKind.delete:

@@ -90,6 +90,25 @@ void main() {
       );
     });
 
+    test('inlineEdits: false keeps the rows but skips the token diff', () {
+      final result = computeLineDiff(
+        'a\nvalue = aaa\nc',
+        'a\nvalue = aaab\nc',
+        inlineEdits: false,
+      );
+
+      expect(result.rows.map((r) => r.kind), [
+        DiffRowKind.equal,
+        DiffRowKind.modify,
+        DiffRowKind.equal,
+      ]);
+      final row = result.rows[1];
+      expect(row.leftText, 'value = aaa');
+      expect(row.rightText, 'value = aaab');
+      expect(row.leftInline, isEmpty);
+      expect(row.rightInline, isEmpty);
+    });
+
     test('inline highlight keeps an operator together', () {
       final result = computeLineDiff('if (a != b) {', 'if (a == b) {');
       final row = result.rows.single;
