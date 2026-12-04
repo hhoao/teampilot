@@ -27,8 +27,10 @@ menu and shows a spinner chip while it runs.
 - Show `正在读取模型…` only when there is genuinely no cache for that provider.
 - Keep a stale cache when a refresh fails instead of dropping it.
 - Add a per-provider `刷新模型列表` row at the bottom of each provider submenu.
-  Tapping it does not close the menu; a trailing chip spins until the refresh
-  completes.
+  Tapping it does not close the menu. While any refresh for that provider is
+  in flight, the row's label switches to `正在读取模型…` and its trailing chip
+  spins — even when models are already visible (i.e. independent of
+  `models.isEmpty`).
 - Apply to all three surfaces that share `buildComposeModelCascadeMenuSpecs`:
   chat compose, home workspace compose, launch four-tuple picker.
 
@@ -49,12 +51,19 @@ menu and shows a spinner chip while it runs.
   - No cache → render `正在读取模型…` with a spinner until the fetch settles.
   - Fetch fails with no cache → fall back to `暂无模型目录`.
   - Fetch fails with a stale cache → keep showing the stale models.
-- `刷新模型列表` tap:
-  - Menu stays open.
-  - The trailing chip switches to a spinner for the duration of the forced
-    refresh; rows are replaced when it lands.
+- `刷新模型列表` row:
+  - Always rendered at the bottom of a refreshable provider's submenu.
+  - While a refresh for that provider is in flight (tracked), the row label
+    becomes `正在读取模型…`, the trailing chip spins, and the row is disabled to
+    avoid a duplicate request. This applies whether or not models are already
+    visible.
+  - Idle: label `刷新模型列表`, idle chip, row enabled.
+  - Menu stays open; rows are replaced when the refresh lands.
   - A provider that is not `RefreshableProviderModelCapability` does not get
     the row.
+- The provider submenu's own top loading row (`正在读取模型…`) still only
+  appears when `models.isEmpty`; the bottom refresh row reflects loading
+  independently.
 - The provider config form (`ProviderModelPickerField`) benefits from the same
   cache-first behavior because it reads the same services.
 
@@ -172,17 +181,19 @@ to offer the refresh row.
     tracked.
 - `providerSpec.onOpen` wraps the returned future with `trackLoading`.
 - `providerChildren` appends, for `p.refreshable`, at the bottom of the
-  submenu (after model rows / custom entry / context-window edit):
+  submenu (after model rows / custom entry / context-window edit). The row
+  reflects loading regardless of `models.isEmpty`:
 
 ```dart
+final loading = catalogLoads?.isLoading(group.cli, p.id) ?? false;
+// ...
 const TpActionMenuSpec.divider(),
 TpActionMenuSpec.item(
   value: CascadeModelRefreshRequest(cli: group.cli, providerId: p.id),
-  label: refreshModelsLabel,
+  label: loading ? modelsLoadingLabel : refreshModelsLabel,
   closeOnTap: false,
-  trailing: _ComposeCatalogRefreshChip(
-    loading: catalogLoads?.isLoading(group.cli, p.id) ?? false,
-  ),
+  enabled: !loading,
+  trailing: _ComposeCatalogRefreshChip(loading: loading),
   onAction: () {
     final future = onRefreshModels?.call(group.cli, p.id, p.config);
     if (future != null) catalogLoads?.trackLoading(group.cli, p.id, future);
@@ -245,7 +256,9 @@ Add `cascadeRefreshModels` (`刷新模型列表` / `Refresh models`) to
   - `catalogLoading` follows `catalogLoads.isLoading`.
 - `compose_cascade_live_refresh_test.dart`: tapping the refresh row keeps the
   submenu open, calls `refreshModelCatalog(forceRefresh: true)`, and shows the
-  chip spinner while pending.
+  chip spinner while pending. While loading the row label is
+  `正在读取模型…` and the row is disabled — including when models are already
+  visible.
 - Model service tests (shared HTTP service plus one CLI service): a stale disk
   cache is exposed before the fetch resolves and is kept when the fetch fails.
 
