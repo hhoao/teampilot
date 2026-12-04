@@ -133,23 +133,20 @@ class CodexModelsService {
     required bool forceRefresh,
   }) async {
     final roots = await _resolveStorage();
-    final disk = forceRefresh ? null : await _readDiskCache(roots, cacheKey);
-    if (disk != null && _isFresh(disk)) {
-      _memory[cacheKey] = disk;
-      _catalogUpdates.bump();
-      return;
+    var entry = _memory[cacheKey];
+    if (entry == null) {
+      entry = await _readDiskCache(roots, cacheKey);
+      if (entry != null) {
+        _memory[cacheKey] = entry;
+        _catalogUpdates.bump();
+      }
     }
+    if (!forceRefresh && _isFresh(entry)) return;
 
     final fetched = await _fetchLive(executable: executable);
     if (fetched != null) {
       _memory[cacheKey] = fetched;
       await _writeDiskCache(roots, cacheKey, fetched);
-      _catalogUpdates.bump();
-      return;
-    }
-
-    if (disk != null && _memory[cacheKey] == null) {
-      _memory[cacheKey] = disk;
       _catalogUpdates.bump();
     }
   }

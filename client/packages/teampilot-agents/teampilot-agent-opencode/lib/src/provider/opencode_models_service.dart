@@ -125,31 +125,24 @@ class OpencodeModelsService {
 
   Future<void> _load({bool forceRefresh = false}) async {
     final roots = await _resolveStorage();
-    final disk = await _readDiskCache(roots);
-    if (!forceRefresh && disk != null && _isFresh(disk)) {
-      _memory = disk;
-      _catalogUpdates.bump();
-      return;
+    var entry = _memory;
+    if (entry == null) {
+      entry = await _readDiskCache(roots);
+      if (entry != null) {
+        _memory = entry;
+        _catalogUpdates.bump();
+      }
     }
+    if (!forceRefresh && _isFresh(entry)) return;
 
     final fetched = await _fetchLive();
     if (fetched != null) {
-      // Populate memory BEFORE writing so candidates are available even if the
-      // write fails; swallow write errors (disk full, read-only FS, SFTP) so a
-      // fire-and-forget refresh never throws. The disk cache self-heals on the
-      // next refresh.
       _memory = fetched;
       try {
         await _writeDiskCache(roots, fetched);
       } on Object {
         // Ignored: memory is already populated.
       }
-      _catalogUpdates.bump();
-      return;
-    }
-
-    if (disk != null && _memory == null) {
-      _memory = disk;
       _catalogUpdates.bump();
     }
   }
