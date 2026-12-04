@@ -10,27 +10,42 @@ import '../storage/home_storage.dart';
 const acpRegistryUrl =
     'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
 
+/// How long a failed refresh suppresses further network attempts.
+const acpRegistryFailureBackoff = Duration(minutes: 5);
+
 /// Registry-backed [AcpAdapterReleaseSource] with a disk cache.
 ///
 /// Never throws: a failed refresh falls back to the cached document, and a
 /// missing cache yields `null` so callers use their pinned defaults.
+///
+/// A failed refresh starts a [failureBackoff] window during which lookups
+/// answer from memory or the cache only, so an offline config page does not
+/// pay the request timeout again on every adapter row.
 final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
   AcpRegistryReleaseSource({
     required HomeStorage storage,
     http.Client? httpClient,
     this.ttl = const Duration(hours: 1),
+    this.failureBackoff = acpRegistryFailureBackoff,
     DateTime Function()? clock,
   }) : _storage = storage,
-       _http = httpClient ?? http.Client(),
+       _injectedHttp = httpClient,
        _clock = clock ?? DateTime.now;
 
+  static const _requestTimeout = Duration(seconds: 30);
+
   final HomeStorage _storage;
-  final http.Client _http;
+
+  /// Client supplied by tests; production creates one per fetch so nothing has
+  /// to dispose this source.
+  final http.Client? _injectedHttp;
   final Duration ttl;
+  final Duration failureBackoff;
   final DateTime Function() _clock;
 
   Map<String, AcpAdapterRelease>? _agents;
   DateTime? _fetchedAt;
+  DateTime? _retryAfter;
   Future<void>? _inFlight;
 
   @override
@@ -47,6 +62,7 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
 
   Future<void> _ensureLoaded() async {
     if (_agents != null && !_isStale()) return;
+    if (_inBackoff()) return;
     final pending = _inFlight;
     if (pending != null) return pending;
     final task = _load();
@@ -66,10 +82,9 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
       if (!_isStale()) return;
     }
     try {
-      final response = await _http
-          .get(Uri.parse(acpRegistryUrl))
-          .timeout(const Duration(seconds: 30));
+      final response = await _fetch();
       if (response.statusCode != 200) {
+        _scheduleRetry();
         AppLogger.instance.w(
           '[acp-registry] registry fetch returned ${response.statusCode}',
         );
@@ -77,16 +92,40 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
       }
       final agents = _parse(response.body);
       if (agents == null) {
+        _scheduleRetry();
         AppLogger.instance.w('[acp-registry] registry payload was not usable');
         return;
       }
       _agents = agents;
       _fetchedAt = _clock();
+      _retryAfter = null;
       await _writeCache(response.body);
     } on Object catch (error) {
+      _scheduleRetry();
       AppLogger.instance.w('[acp-registry] registry fetch failed: $error');
     }
   }
+
+  /// One request per refresh: production builds and closes a client inline, so
+  /// the source owns no long-lived socket to dispose.
+  Future<http.Response> _fetch() async {
+    final uri = Uri.parse(acpRegistryUrl);
+    final injected = _injectedHttp;
+    if (injected != null) return injected.get(uri).timeout(_requestTimeout);
+    final client = http.Client();
+    try {
+      return await client.get(uri).timeout(_requestTimeout);
+    } finally {
+      client.close();
+    }
+  }
+
+  bool _inBackoff() {
+    final until = _retryAfter;
+    return until != null && _clock().isBefore(until);
+  }
+
+  void _scheduleRetry() => _retryAfter = _clock().add(failureBackoff);
 
   bool _isStale() {
     final fetchedAt = _fetchedAt;
@@ -101,9 +140,9 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
 
   Future<({Map<String, AcpAdapterRelease> agents, DateTime fetchedAt})?>
   _readCache() async {
-    final raw = await _storage.fs.readString(_cachePath);
-    if (raw == null || raw.trim().isEmpty) return null;
     try {
+      final raw = await _storage.fs.readString(_cachePath);
+      if (raw == null || raw.trim().isEmpty) return null;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
       final fetchedAt = DateTime.tryParse('${decoded['fetchedAt']}');
@@ -191,10 +230,7 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
     if (raw is! Map) return null;
     final package = raw['package'];
     if (package is! String || package.isEmpty) return null;
-    return AcpNpmDistribution(
-      package: package,
-      args: _stringList(raw['args']),
-    );
+    return AcpNpmDistribution(package: package, args: _stringList(raw['args']));
   }
 
   List<String> _stringList(Object? raw) {

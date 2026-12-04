@@ -92,9 +92,7 @@ void main() {
     await source.releaseFor('antigravity-acp');
     expect(calls, 1);
 
-    final cache = File(
-      '${root.path}/acp/registry-cache/registry.json',
-    );
+    final cache = File('${root.path}/acp/registry-cache/registry.json');
     expect(cache.existsSync(), isTrue);
 
     final second = AcpRegistryReleaseSource(
@@ -141,10 +139,8 @@ void main() {
     final source = AcpRegistryReleaseSource(
       storage: storage,
       httpClient: MockClient(
-        (_) async => http.Response(
-          jsonEncode({'version': '2.0.0', 'agents': []}),
-          200,
-        ),
+        (_) async =>
+            http.Response(jsonEncode({'version': '2.0.0', 'agents': []}), 200),
       ),
     );
     expect(await source.releaseFor('antigravity-acp'), isNull);
@@ -166,5 +162,75 @@ void main() {
       source.releaseFor('antigravity-acp'),
     ]);
     expect(calls, 1);
+  });
+
+  test(
+    'backs off after a failed refresh instead of retrying each lookup',
+    () async {
+      var now = DateTime.utc(2026, 12, 3, 12);
+      var calls = 0;
+      final source = AcpRegistryReleaseSource(
+        storage: storage,
+        clock: () => now,
+        httpClient: MockClient((_) async {
+          calls++;
+          return http.Response('nope', 502);
+        }),
+      );
+
+      expect(await source.releaseFor('antigravity-acp'), isNull);
+      expect(calls, 1);
+
+      now = now.add(const Duration(minutes: 1));
+      expect(await source.releaseFor('antigravity-acp'), isNull);
+      expect(await source.releaseFor('gemini'), isNull);
+      expect(
+        calls,
+        1,
+        reason: 'lookups inside the backoff window must not retry',
+      );
+    },
+  );
+
+  test('retries once the failure backoff elapses', () async {
+    var now = DateTime.utc(2026, 12, 3, 12);
+    var calls = 0;
+    final source = AcpRegistryReleaseSource(
+      storage: storage,
+      clock: () => now,
+      httpClient: MockClient((_) async {
+        calls++;
+        return calls == 1
+            ? http.Response('nope', 502)
+            : http.Response(_registryBody(), 200);
+      }),
+    );
+
+    expect(await source.releaseFor('antigravity-acp'), isNull);
+    expect(calls, 1);
+
+    now = now.add(const Duration(minutes: 6));
+    final release = await source.releaseFor('antigravity-acp');
+    expect(calls, 2);
+    expect(release!.version, '1.5.2');
+  });
+
+  test('ignores a corrupt cache file and refetches', () async {
+    final cacheDir = Directory('${root.path}/acp/registry-cache');
+    await cacheDir.create(recursive: true);
+    await File('${cacheDir.path}/registry.json').writeAsString('{not json');
+
+    var calls = 0;
+    final source = AcpRegistryReleaseSource(
+      storage: storage,
+      httpClient: MockClient((_) async {
+        calls++;
+        return http.Response(_registryBody(), 200);
+      }),
+    );
+
+    final release = await source.releaseFor('antigravity-acp');
+    expect(calls, 1);
+    expect(release!.version, '1.5.2');
   });
 }
