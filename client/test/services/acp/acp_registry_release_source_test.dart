@@ -271,6 +271,19 @@ void main() {
 
       final fresh = await source.releaseFor('antigravity-acp');
       expect(fresh!.version, '1.6.0');
+
+      // The refresh writes the cache behind the caller. Wait for that write to
+      // land, or tearDown can delete the directory while the write recreates a
+      // file inside it (ENOTEMPTY).
+      final cache = File('${root.path}/acp/registry-cache/registry.json');
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      var written = '';
+      while (DateTime.now().isBefore(deadline)) {
+        written = await cache.exists() ? await cache.readAsString() : '';
+        if (written.contains('1.6.0')) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(written, contains('1.6.0'));
     },
   );
 }
