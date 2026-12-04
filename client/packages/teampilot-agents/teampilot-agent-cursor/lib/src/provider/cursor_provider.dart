@@ -103,23 +103,26 @@ base class CursorProviderCapability extends CatalogModelCapability
     required String path,
   }) {
     if (kind != ProviderCredentialActionKind.importDirectory) return path;
-    if (_isConfigCursorDir(path) || _isWindowsCursorAuthDir(path)) {
-      return p.join(path, 'auth.json');
+    // Keep the user's spelling: an imported path may name a remote POSIX
+    // plane even when the control plane is Windows.
+    final ctx = pathContextForDataRoot(path);
+    if (_isConfigCursorDir(ctx, path) || _isWindowsCursorAuthDir(ctx, path)) {
+      return ctx.join(path, 'auth.json');
     }
-    if (p.basename(path) == 'auth.json') return path;
-    if (p.basename(path) == 'cli-config.json') return p.dirname(path);
-    if (p.basename(path) == '.cursor') return path;
-    return p.join(path, '.cursor');
+    if (ctx.basename(path) == 'auth.json') return path;
+    if (ctx.basename(path) == 'cli-config.json') return ctx.dirname(path);
+    if (ctx.basename(path) == '.cursor') return path;
+    return ctx.join(path, '.cursor');
   }
 
-  bool _isConfigCursorDir(String path) {
-    if (p.basename(path) != 'cursor') return false;
-    return p.basename(p.dirname(path)) == '.config';
+  bool _isConfigCursorDir(p.Context ctx, String path) {
+    if (ctx.basename(path) != 'cursor') return false;
+    return ctx.basename(ctx.dirname(path)) == '.config';
   }
 
-  bool _isWindowsCursorAuthDir(String path) {
-    if (p.basename(path) != 'Cursor') return false;
-    return p.basename(p.dirname(path)) == 'Roaming';
+  bool _isWindowsCursorAuthDir(p.Context ctx, String path) {
+    if (ctx.basename(path) != 'Cursor') return false;
+    return ctx.basename(ctx.dirname(path)) == 'Roaming';
   }
 
   @override

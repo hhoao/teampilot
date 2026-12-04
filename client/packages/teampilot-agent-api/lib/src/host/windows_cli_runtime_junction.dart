@@ -96,7 +96,12 @@ abstract final class WindowsCliRuntimeJunction {
     final canonical = fs.pathContext.normalize(
       fs.pathContext.absolute(canonicalHome.trim()),
     );
-    if (!needsJunction(spec, canonical, force: forceJunction)) {
+    // A junction belongs to the Windows plane itself. A POSIX home staged on a
+    // Windows control plane (remote SSH work) has no local junction target and
+    // must keep its POSIX spelling.
+    final junctionPlane = fs.addressing == PathAddressing.windows;
+    if (!junctionPlane ||
+        !needsJunction(spec, canonical, force: forceJunction)) {
       await fs.ensureDir(canonical);
       await _removeMarkerIfPresent(fs, canonical);
       return canonical;

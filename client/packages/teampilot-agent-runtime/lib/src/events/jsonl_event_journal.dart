@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Append-only JSONL journal with one byte-addressed file per event seat.
 ///
@@ -28,6 +29,10 @@ final class JsonlEventJournal implements RuntimeEventJournal {
   final Map<String, _SeatCursor> _cursors = {};
   final _codec = const AgentEventCodec();
 
+  /// Joins follow the spelling of [journalRoot]: a POSIX journal root staged
+  /// from a Windows control plane must not gain `\` separators.
+  p.Context get _context => pathContextForDataRoot(journalRoot);
+
   static const _tailWindows = <int>[
     4 * 1024,
     64 * 1024,
@@ -42,7 +47,7 @@ final class JsonlEventJournal implements RuntimeEventJournal {
 
   Future<EventEnvelope> _append(EventDraft draft) async {
     final path = _fileFor(draft.seat);
-    await _storage.ensureDirectory(p.context.dirname(path));
+    await _storage.ensureDirectory(_context.dirname(path));
     final tail = await _lastSequence(path);
     final cursor = _cursors[path]!;
     if (tail.validBytes < cursor.fileBytes) {
@@ -109,7 +114,7 @@ final class JsonlEventJournal implements RuntimeEventJournal {
 
   @override
   Future<List<EventSeatRef>> seatsForSession(String sessionId) async {
-    final sessionDirectory = p.context.join(
+    final sessionDirectory = _context.join(
       journalRoot,
       _pathSegment(sessionId),
     );
@@ -118,11 +123,11 @@ final class JsonlEventJournal implements RuntimeEventJournal {
     final seats = <EventSeatRef>[];
     for (final entry in await _storage.list(sessionDirectory)) {
       if (!entry.stat.isFile ||
-          !p.context.basename(entry.path).endsWith('.jsonl')) {
+          !_context.basename(entry.path).endsWith('.jsonl')) {
         continue;
       }
       if (entry.stat.size <= 0) continue;
-      final filename = p.context.basename(entry.path);
+      final filename = _context.basename(entry.path);
       final memberId = _fromPathSegment(
         filename.substring(0, filename.length - '.jsonl'.length),
       );
@@ -132,7 +137,7 @@ final class JsonlEventJournal implements RuntimeEventJournal {
     return seats;
   }
 
-  String _fileFor(EventSeatRef seat) => p.context.join(
+  String _fileFor(EventSeatRef seat) => _context.join(
     journalRoot,
     _pathSegment(seat.sessionId),
     '${_pathSegment(seat.memberId)}.jsonl',

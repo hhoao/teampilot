@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/teampilot_common.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
@@ -8,14 +9,19 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// `<config>/rules/*.md` under its fake HOME, so the assembled prompt is
 /// materialized there instead of a `GEMINI.md` memory file.
 abstract final class AntigravityPromptPaths {
-  static String rulesPath(String sessionToolDir) => p.join(
-    sessionToolDir,
-    'home',
-    '.gemini',
-    'config',
-    'rules',
-    'teampilot.md',
-  );
+  /// [sessionToolDir]'s own dialect decides the separator: a POSIX work plane
+  /// staged from a Windows control plane must not receive `\` segments.
+  static String rulesPath(String sessionToolDir, {p.Context? pathContext}) {
+    final ctx = pathContext ?? pathContextForDataRoot(sessionToolDir);
+    return ctx.join(
+      sessionToolDir,
+      'home',
+      '.gemini',
+      'config',
+      'rules',
+      'teampilot.md',
+    );
+  }
 }
 
 final class AntigravityPromptCapability
@@ -66,7 +72,10 @@ final class AntigravityPromptCapability
       toolId,
       memberId: scope.memberId,
     );
-    final path = AntigravityPromptPaths.rulesPath(toolDir);
+    final path = AntigravityPromptPaths.rulesPath(
+      toolDir,
+      pathContext: paths.pathContext,
+    );
     final body = document.content;
     final builder = AgentConfigPlanBuilder(
       fs: paths.fs,
