@@ -60,6 +60,13 @@ abstract interface class WorkerHandle {
   ///
   /// Shares the same teardown as [close]: whichever is called first wins.
   Future<void> release();
+
+  /// Immediate teardown: kills the worker now, then detaches. Use this for
+  /// workers that hold no native resources which need a cooperative shutdown,
+  /// or that are already wedged.
+  ///
+  /// Shares the same teardown as [close]: whichever is called first wins.
+  Future<void> kill();
 }
 
 /// Spawns workers. Production uses a real isolate; tests use
@@ -150,7 +157,7 @@ final class IsolateWorkerLauncher implements WorkerLauncher {
         events: outbound.stream,
         exited: exited.future,
         onClose: () => _teardown(
-          graceful: true,
+          mode: _TeardownMode.graceful,
           isolate: isolate!,
           events: events,
           errors: errors,
@@ -161,7 +168,18 @@ final class IsolateWorkerLauncher implements WorkerLauncher {
           shutdownTimeout: shutdownTimeout,
         ),
         onRelease: () => _teardown(
-          graceful: false,
+          mode: _TeardownMode.detach,
+          isolate: isolate!,
+          events: events,
+          errors: errors,
+          outbound: outbound,
+          subscription: subscription,
+          errorSubscription: errorSubscription,
+          exited: exited,
+          shutdownTimeout: shutdownTimeout,
+        ),
+        onKill: () => _teardown(
+          mode: _TeardownMode.kill,
           isolate: isolate!,
           events: events,
           errors: errors,
@@ -228,6 +246,7 @@ final class DirectWorkerLauncher implements WorkerLauncher {
         exited: exited.future,
         onClose: teardown,
         onRelease: teardown,
+        onKill: teardown,
       );
     } on Object {
       await subscription.cancel();
@@ -271,8 +290,10 @@ final class _IsolateWorkerHandle implements WorkerHandle {
     required this.exited,
     required Future<void> Function() onClose,
     required Future<void> Function() onRelease,
+    required Future<void> Function() onKill,
   }) : _onClose = onClose,
-       _onRelease = onRelease;
+       _onRelease = onRelease,
+       _onKill = onKill;
 
   @override
   final Object identity;
@@ -288,6 +309,7 @@ final class _IsolateWorkerHandle implements WorkerHandle {
 
   final Future<void> Function() _onClose;
   final Future<void> Function() _onRelease;
+  final Future<void> Function() _onKill;
   Future<void>? _teardownFuture;
 
   @override
@@ -295,6 +317,9 @@ final class _IsolateWorkerHandle implements WorkerHandle {
 
   @override
   Future<void> release() => _teardownFuture ??= _onRelease();
+
+  @override
+  Future<void> kill() => _teardownFuture ??= _onKill();
 }
 
 /// Sentinel sent through the event port by the exit listener.
@@ -355,8 +380,10 @@ Future<SendPort> _awaitReady({
   return (message ?? 'unknown worker error', null);
 }
 
+enum _TeardownMode { graceful, detach, kill }
+
 Future<void> _teardown({
-  required bool graceful,
+  required _TeardownMode mode,
   required Isolate isolate,
   required ReceivePort events,
   required ReceivePort errors,
@@ -366,14 +393,20 @@ Future<void> _teardown({
   required Completer<void> exited,
   required Duration shutdownTimeout,
 }) async {
-  if (graceful) {
-    try {
-      await exited.future.timeout(shutdownTimeout);
-    } on TimeoutException {
+  switch (mode) {
+    case _TeardownMode.graceful:
+      try {
+        await exited.future.timeout(shutdownTimeout);
+      } on TimeoutException {
+        isolate.kill(priority: Isolate.immediate);
+        // The exit-listener response races with teardown; a kill is an exit.
+        if (!exited.isCompleted) exited.complete();
+      }
+    case _TeardownMode.detach:
+      break;
+    case _TeardownMode.kill:
       isolate.kill(priority: Isolate.immediate);
-      // The exit-listener response races with teardown; a kill is an exit.
       if (!exited.isCompleted) exited.complete();
-    }
   }
   await subscription.cancel();
   await errorSubscription.cancel();

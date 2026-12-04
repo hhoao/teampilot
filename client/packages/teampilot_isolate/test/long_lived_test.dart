@@ -140,6 +140,21 @@ void main() {
     (handle.identity as Isolate).kill(priority: Isolate.immediate);
   });
 
+  test('kill tears down a hung worker without waiting', () async {
+    final handle = await launcher.spawn<String>(
+      debugName: 'kill',
+      main: _hungWorker,
+      start: '',
+    );
+
+    final stopwatch = Stopwatch()..start();
+    await handle.kill();
+    stopwatch.stop();
+
+    expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 200)));
+    await handle.exited.timeout(const Duration(seconds: 2));
+  });
+
   test('direct launcher runs the worker in-process', () async {
     const direct = DirectWorkerLauncher();
     final handle = await direct.spawn<String>(

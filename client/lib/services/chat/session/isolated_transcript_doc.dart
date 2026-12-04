@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 import 'session_transcript_doc.dart';
 
@@ -19,13 +19,14 @@ import 'session_transcript_doc.dart';
 /// capturing a closure in tests, say) [build] throws and the caller falls back
 /// to parsing locally.
 class IsolatedTranscriptDoc {
-  Isolate? _isolate;
-  ReceivePort? _reply;
-  SendPort? _control;
-  Future<void>? _starting;
-  Completer<void>? _ready;
-  int _nextId = 0;
-  final Map<int, Completer<SessionTranscriptDoc>> _pending = {};
+  IsolatedTranscriptDoc({WorkerLauncher? launcher})
+    : _launcher = launcher ?? const IsolateWorkerLauncher();
+
+  final WorkerLauncher _launcher;
+  WorkerHandle? _handle;
+  WorkerRpcClient? _rpc;
+  Future<WorkerRpcClient>? _starting;
+  var _generation = 0;
 
   /// How long a single parse may take before the worker is considered wedged.
   /// Generous: a huge transcript legitimately needs seconds.
@@ -37,149 +38,96 @@ class IsolatedTranscriptDoc {
     AiTranscriptAdapter adapter,
     AiTranscriptBundle bundle,
   ) async {
-    await _ensureStarted();
-    final control = _control;
-    if (control == null) {
-      throw StateError('transcript worker was released');
-    }
-    final id = ++_nextId;
-    final completer = Completer<SessionTranscriptDoc>();
-    _pending[id] = completer;
+    final rpc = await _ensureStarted();
     try {
-      control.send(_TranscriptBuildRequest(id, adapter, bundle));
-    } on Object {
-      _pending.remove(id);
-      rethrow;
-    }
-    try {
-      return await completer.future.timeout(parseTimeout);
+      return await rpc.call<SessionTranscriptDoc>(
+        _TranscriptBuildRequest(adapter, bundle),
+        timeout: parseTimeout,
+      );
     } on TimeoutException {
-      _pending.remove(id);
-      // The worker is wedged (or the message was dropped): recycle it so the
-      // next warm starts clean, and let the caller parse locally.
-      dispose();
+      // The worker is wedged (or the message was dropped): kill it so the next
+      // warm starts clean, and let the caller parse locally.
+      dispose(kill: true);
       rethrow;
     }
   }
 
   /// Tears the worker down. In-flight parses fail rather than hang.
-  void dispose() {
-    _control?.send(const _TranscriptCloseRequest());
-    _control = null;
-    _releaseWorker();
-    for (final completer in _pending.values) {
-      if (!completer.isCompleted) {
-        completer.completeError(StateError('transcript worker disposed'));
-      }
+  ///
+  /// [kill] is for a wedged worker that will never read the close request.
+  void dispose({bool kill = false}) {
+    _generation += 1;
+    final handle = _handle;
+    final rpc = _rpc;
+    _handle = null;
+    _rpc = null;
+    _starting = null;
+    rpc?.dispose();
+    if (handle == null) return;
+    if (kill) {
+      unawaited(handle.kill());
+      return;
     }
-    _pending.clear();
+    handle.commands.send(const _TranscriptCloseRequest());
+    unawaited(handle.release());
   }
 
-  Future<void> _ensureStarted() {
-    final started = _starting;
-    if (started != null) return started;
-    final future = _startWorker();
-    _starting = future;
-    return future;
+  Future<WorkerRpcClient> _ensureStarted() {
+    final existing = _rpc;
+    if (existing != null && !existing.isDead) return Future.value(existing);
+    return _starting ??= _startWorker();
   }
 
-  Future<void> _startWorker() async {
-    final reply = ReceivePort();
-    final ready = Completer<void>();
-    _reply = reply;
-    _ready = ready;
-    reply.listen(_onMessage);
+  Future<WorkerRpcClient> _startWorker() async {
+    final generation = _generation;
     try {
-      _isolate = await Isolate.spawn(_transcriptWorkerMain, reply.sendPort);
-      await ready.future;
-      if (_control == null) {
-        _isolate?.kill(priority: Isolate.immediate);
-        _isolate = null;
+      final handle = await _launcher.spawn<_TranscriptStart>(
+        debugName: 'transcript-doc-worker',
+        main: _transcriptWorkerMain,
+        start: const _TranscriptStart(),
+      );
+      if (generation != _generation) {
+        unawaited(handle.kill());
         throw StateError('transcript worker was released');
       }
-    } on Object {
-      _releaseWorker();
-      _starting = null;
-      rethrow;
+      final rpc = WorkerRpcClient(handle, serial: false);
+      _handle = handle;
+      _rpc = rpc;
+      return rpc;
+    } finally {
+      if (generation == _generation) _starting = null;
     }
-  }
-
-  void _onMessage(Object? message) {
-    switch (message) {
-      case _TranscriptWorkerReady(:final control):
-        _control = control;
-        final ready = _ready;
-        if (ready != null && !ready.isCompleted) ready.complete();
-      case _TranscriptBuildReply(:final id, :final doc, :final error):
-        final completer = _pending.remove(id);
-        if (completer == null || completer.isCompleted) return;
-        if (error != null) {
-          completer.completeError(StateError(error));
-          return;
-        }
-        completer.complete(doc!);
-    }
-  }
-
-  void _releaseWorker() {
-    _reply?.close();
-    _reply = null;
-    _isolate = null;
-    _starting = null;
-    final ready = _ready;
-    _ready = null;
-    if (ready != null && !ready.isCompleted) ready.complete();
   }
 }
 
-class _TranscriptWorkerReady {
-  const _TranscriptWorkerReady(this.control);
-
-  final SendPort control;
+final class _TranscriptStart {
+  const _TranscriptStart();
 }
 
-class _TranscriptBuildRequest {
-  const _TranscriptBuildRequest(this.id, this.adapter, this.bundle);
+final class _TranscriptBuildRequest {
+  const _TranscriptBuildRequest(this.adapter, this.bundle);
 
-  final int id;
   final AiTranscriptAdapter adapter;
   final AiTranscriptBundle bundle;
 }
 
-class _TranscriptBuildReply {
-  const _TranscriptBuildReply(this.id, this.doc, this.error);
-
-  final int id;
-
-  /// Null when [error] is set.
-  final SessionTranscriptDoc? doc;
-  final String? error;
-}
-
-class _TranscriptCloseRequest {
+final class _TranscriptCloseRequest {
   const _TranscriptCloseRequest();
 }
 
-Future<void> _transcriptWorkerMain(SendPort reply) async {
-  final control = ReceivePort();
-  reply.send(_TranscriptWorkerReady(control.sendPort));
-  try {
-    await for (final message in control) {
-      switch (message) {
-        case _TranscriptBuildRequest(:final id, :final adapter, :final bundle):
-          try {
-            final messages = await adapter.parse(bundle);
-            reply.send(
-              _TranscriptBuildReply(id, buildTranscriptDoc(messages), null),
-            );
-          } on Object catch (error) {
-            reply.send(_TranscriptBuildReply(id, null, '$error'));
-          }
-        case _TranscriptCloseRequest():
-          return;
-      }
-    }
-  } finally {
-    control.close();
-  }
+@pragma('vm:entry-point')
+void _transcriptWorkerMain(WorkerBootstrap<_TranscriptStart> bootstrap) {
+  final host = WorkerHost.start(bootstrap.hostPort);
+  WorkerRpcHost.start(
+    host,
+    serial: false,
+    handle: (Object? payload) async {
+      final request = payload as _TranscriptBuildRequest;
+      final messages = await request.adapter.parse(request.bundle);
+      return buildTranscriptDoc(messages);
+    },
+    onControl: (Object? message) {
+      if (message is _TranscriptCloseRequest) host.dispose();
+    },
+  );
 }

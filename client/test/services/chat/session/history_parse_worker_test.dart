@@ -170,19 +170,6 @@ void main() {
     await worker.parse(adapterId: 'claude', bundle: claudeBundle('u2', 'a2'));
     expect(worker.debugSpawnCount, 2);
   });
-
-  test('response port closure discards an idle worker', () async {
-    final worker = _worker(readyTimeout: const Duration(milliseconds: 200));
-    addTearDown(worker.dispose);
-
-    await worker.parse(adapterId: 'claude', bundle: claudeBundle('u1', 'a1'));
-    worker.debugCloseResponsePort();
-    await waitForWorkerDiscard(worker);
-
-    expect(worker.debugHasResidentWorker, isFalse);
-    await worker.parse(adapterId: 'claude', bundle: claudeBundle('u2', 'a2'));
-    expect(worker.debugSpawnCount, 2);
-  });
 }
 
 HistoryParseWorker _worker({

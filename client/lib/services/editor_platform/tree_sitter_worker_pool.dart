@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 import 'package:teampilot_tree_sitter/teampilot_tree_sitter.dart';
 
 import '../../utils/logging/logger.dart';
@@ -15,10 +15,12 @@ import 'worker_protocol.dart';
 /// `teampilot_tree_sitter` native asset, which is not built for the plain
 /// `flutter test` host.
 class TreeSitterWorkerPool implements TsWorkerPool {
-  TreeSitterWorkerPool({this.maxIsolates = 2})
-    : assert(maxIsolates >= 1, 'need at least one worker isolate');
+  TreeSitterWorkerPool({this.maxIsolates = 2, WorkerLauncher? launcher})
+    : assert(maxIsolates >= 1, 'need at least one worker isolate'),
+      _launcher = launcher ?? const IsolateWorkerLauncher();
 
   final int maxIsolates;
+  final WorkerLauncher _launcher;
   final List<_WorkerIsolate> _workers = [];
   bool _disposed = false;
 
@@ -37,7 +39,7 @@ class TreeSitterWorkerPool implements TsWorkerPool {
     // on that worker for its lifetime).
     final allBusy = _workers.every((w) => w.sessionCount > 0);
     if (_workers.length < maxIsolates && (_workers.isEmpty || allBusy)) {
-      final worker = _WorkerIsolate()..start();
+      final worker = _WorkerIsolate(launcher: _launcher)..start();
       _workers.add(worker);
       return worker;
     }
@@ -56,55 +58,59 @@ class TreeSitterWorkerPool implements TsWorkerPool {
   }
 }
 
+final class _TreeSitterStart {
+  const _TreeSitterStart();
+}
+
 /// One worker isolate plus the routing state the pool needs to fan query
 /// replies back to the correct session channel.
 class _WorkerIsolate {
-  final ReceivePort _fromWorker = ReceivePort();
+  _WorkerIsolate({required WorkerLauncher launcher}) : _launcher = launcher;
+
+  final WorkerLauncher _launcher;
   final List<TsCommand> _pending = [];
   final Map<String, StreamController<TsQueryResult>> _controllers = {};
 
-  Isolate? _isolate;
-  SendPort? _toWorker;
+  WorkerHandle? _handle;
+  StreamSubscription<Object?>? _eventsSub;
   int sessionCount = 0;
 
-  /// Set by [shutdown] when it runs while [Isolate.spawn] is still in
-  /// flight, so the `then` callback below kills the isolate the moment it
-  /// spawns instead of leaking a running isolate the pool no longer tracks.
+  /// Set by [shutdown] when it runs while the spawn is still in flight, so the
+  /// spawn callback kills the worker the moment it resolves instead of leaking
+  /// one the pool no longer tracks.
   bool _shutdownRequested = false;
 
   void start() {
-    _fromWorker.listen(_onMessage);
-    Isolate.spawn(
-      _workerEntry,
-      _fromWorker.sendPort,
-      debugName: 'tree-sitter-worker',
-    ).then(
-      (isolate) {
-        if (_shutdownRequested) {
-          isolate.kill(priority: Isolate.immediate);
-          return;
-        }
-        _isolate = isolate;
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        appLogger.e(
-          'TreeSitterWorkerPool: worker isolate spawn failed',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      },
-    );
+    _spawn();
   }
 
-  void _onMessage(dynamic message) {
-    if (message is SendPort) {
-      _toWorker = message;
+  Future<void> _spawn() async {
+    try {
+      final handle = await _launcher.spawn<_TreeSitterStart>(
+        debugName: 'tree-sitter-worker',
+        main: _workerEntry,
+        start: const _TreeSitterStart(),
+      );
+      if (_shutdownRequested) {
+        unawaited(handle.kill());
+        return;
+      }
+      _handle = handle;
+      _eventsSub = handle.events.listen(_onMessage);
       for (final command in _pending) {
-        message.send(command);
+        handle.commands.send(command);
       }
       _pending.clear();
-      return;
+    } on Object catch (error, stackTrace) {
+      appLogger.e(
+        'TreeSitterWorkerPool: worker isolate spawn failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
     }
+  }
+
+  void _onMessage(Object? message) {
     if (message is TsQueryResult) {
       _controllers[message.sessionId]?.add(message);
     }
@@ -118,11 +124,11 @@ class _WorkerIsolate {
   }
 
   void send(TsCommand command) {
-    final port = _toWorker;
-    if (port == null) {
+    final handle = _handle;
+    if (handle == null) {
       _pending.add(command);
     } else {
-      port.send(command);
+      handle.commands.send(command);
     }
   }
 
@@ -140,12 +146,13 @@ class _WorkerIsolate {
       unawaited(controller.close());
     }
     _controllers.clear();
-    _fromWorker.close();
-    // If spawn hasn't resolved yet, the `then` callback in start() checks
-    // `_shutdownRequested` and kills it there instead — no isolate leaks
-    // even when shutdown races the spawn.
-    _isolate?.kill(priority: Isolate.immediate);
-    _isolate = null;
+    unawaited(_eventsSub?.cancel());
+    _eventsSub = null;
+    // If spawn hasn't resolved yet, _spawn checks `_shutdownRequested` and
+    // kills it there instead — no isolate leaks even when shutdown races it.
+    final handle = _handle;
+    _handle = null;
+    if (handle != null) unawaited(handle.kill());
   }
 }
 
@@ -180,12 +187,12 @@ class _PooledSessionHandle implements TsSessionHandle {
 
 /// Entry point running inside each worker isolate. Owns one parse tree per
 /// session and processes commands serially in arrival order.
-void _workerEntry(SendPort toMain) {
-  final fromMain = ReceivePort();
-  toMain.send(fromMain.sendPort);
+@pragma('vm:entry-point')
+void _workerEntry(WorkerBootstrap<_TreeSitterStart> bootstrap) {
+  final host = WorkerHost.start(bootstrap.hostPort);
   final sessions = <String, _WorkerSessionState>{};
 
-  fromMain.listen((message) {
+  host.control.listen((message) {
     final command = message as TsCommand;
     switch (command) {
       case TsOpen():
@@ -196,7 +203,7 @@ void _workerEntry(SendPort toMain) {
       case TsQueryRange():
         final result = sessions[command.sessionId]?.runQuery(command);
         if (result != null) {
-          toMain.send(result);
+          host.send(result);
         }
       case TsDispose():
         sessions.remove(command.sessionId)?.dispose();
