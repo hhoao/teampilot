@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -17,6 +18,10 @@ const acpRegistryFailureBackoff = Duration(minutes: 5);
 ///
 /// Never throws: a failed refresh falls back to the cached document, and a
 /// missing cache yields `null` so callers use their pinned defaults.
+///
+/// Stale data is served immediately and refreshed in the background
+/// (stale-while-revalidate); only a cold cache with nothing to serve makes a
+/// lookup wait for the network.
 ///
 /// A failed refresh starts a [failureBackoff] window during which lookups
 /// answer from memory or the cache only, so an offline config page does not
@@ -63,24 +68,46 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
   Future<void> _ensureLoaded() async {
     if (_agents != null && !_isStale()) return;
     if (_inBackoff()) return;
+    if (_agents == null) {
+      // Nothing in memory yet: one cache read, then decide whether the caller
+      // has to wait for the network.
+      final disk = await _readCache();
+      if (disk != null) {
+        _agents = disk.agents;
+        _fetchedAt = disk.fetchedAt;
+        if (!_isStale()) return;
+      }
+    }
+    if (_agents == null) {
+      // Nothing cached at all: the caller needs this answer, so refresh inline.
+      await _refresh();
+      return;
+    }
+    // Stale data is good enough for a version badge: answer now and refresh
+    // behind the caller's back.
+    _startRefresh();
+  }
+
+  Future<void> _refresh() {
     final pending = _inFlight;
     if (pending != null) return pending;
     final task = _load();
     _inFlight = task;
-    try {
-      await task;
-    } finally {
-      _inFlight = null;
-    }
+    // `_load` never throws, but clear the slot however it settles.
+    unawaited(
+      task.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+        if (identical(_inFlight, task)) _inFlight = null;
+      }),
+    );
+    return task;
+  }
+
+  void _startRefresh() {
+    if (_inFlight != null) return;
+    unawaited(_refresh());
   }
 
   Future<void> _load() async {
-    final disk = await _readCache();
-    if (disk != null) {
-      _agents = disk.agents;
-      _fetchedAt = disk.fetchedAt;
-      if (!_isStale()) return;
-    }
     try {
       final response = await _fetch();
       if (response.statusCode != 200) {

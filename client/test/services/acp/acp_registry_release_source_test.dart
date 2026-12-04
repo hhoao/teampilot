@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -233,4 +234,43 @@ void main() {
     expect(calls, 1);
     expect(release!.version, '1.5.2');
   });
+
+  test(
+    'serves a stale cache immediately and refreshes behind the caller',
+    () async {
+      final now = DateTime.utc(2026, 12, 3, 12);
+      await AcpRegistryReleaseSource(
+        storage: storage,
+        clock: () => now,
+        httpClient: MockClient(
+          (_) async => http.Response(_registryBody(), 200),
+        ),
+      ).releaseFor('antigravity-acp');
+
+      final refresh = Completer<http.Response>();
+      var calls = 0;
+      final source = AcpRegistryReleaseSource(
+        storage: storage,
+        clock: () => now.add(const Duration(hours: 5)),
+        httpClient: MockClient((_) {
+          calls++;
+          return refresh.future;
+        }),
+      );
+
+      // The refresh never completes until the completer below, so the fact that
+      // this await returns at all proves the stale answer did not wait for it.
+      final stale = await source.releaseFor('antigravity-acp');
+      expect(stale!.version, '1.5.2');
+
+      await pumpEventQueue();
+      expect(calls, 1, reason: 'a stale cache must kick off a refresh');
+
+      refresh.complete(http.Response(_registryBody(version: '1.6.0'), 200));
+      await pumpEventQueue();
+
+      final fresh = await source.releaseFor('antigravity-acp');
+      expect(fresh!.version, '1.6.0');
+    },
+  );
 }

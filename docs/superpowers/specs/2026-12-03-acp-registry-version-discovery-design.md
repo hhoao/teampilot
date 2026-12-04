@@ -223,6 +223,8 @@ class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
   与 `mcpDiscoveryCacheDirForTeampilotRoot` 同款）。
 - 内容：`{"fetchedAt": "<ISO8601>", "payload": <上游原样 JSON>}`。
 - 读取顺序：进程内 memory → 磁盘（未过期直接返回）→ 网络。
+- 过期数据：stale-while-revalidate。有缓存（哪怕过期）时立刻返回旧值，刷新在后台
+  进行；只有**完全无缓存**时才让调用方等网络。版本徽标容忍一小时内的旧值。
 - 写入：临时文件 + `rename`，避免半截 JSON。
 - 失败：网络错误 / 非 200 / JSON 非法 / schema 不匹配 → `AppLogger.w` 记一条，
   返回过期缓存；连缓存都没有才返回 `null`。整个类不向上抛异常。
@@ -350,7 +352,7 @@ Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
 | 层 | 文件 | 覆盖 |
 |---|---|---|
 | agent-api | `test/installer/acp_adapter_release_test.dart` | `acpBinaryTargetKey` 六种 (os,arch) + 别名归一；`selectBinaryTarget` 命中 / 缺失 target → null；arm64 target key 与文件名不一致；uvx 解析为 null |
-| app | `test/services/acp/acp_registry_release_source_test.dart` | 200 解析；缓存命中不发请求；过期刷新；404 / 坏 JSON / schema 不匹配 → 旧缓存；无缓存 → null；并发只发一次；失败退避窗口内不重试；退避到期重试；坏缓存文件被忽略 |
+| app | `test/services/acp/acp_registry_release_source_test.dart` | 200 解析；缓存命中不发请求；过期刷新；404 / 坏 JSON / schema 不匹配 → 旧缓存；无缓存 → null；并发只发一次；失败退避窗口内不重试；退避到期重试；坏缓存文件被忽略；过期缓存立即返回且后台刷新 |
 | agent 包 | `test/services/cli/antigravity/antigravity_acp_adapter_test.dart` | `latestVersion` 走 source / 回退常量；install 用 registry 的 URL+sha；sha 缺失 fail closed；`installedVersion` 多版本取最大；`resolveInstalledPath` 取最高版本 |
 | agent 包 | claude / codex adapter 测试 | `latestVersion` 走 source；无 source → null |
 | app | `test/services/acp/package_acp_session_runtime_test.dart` | `session/new` 带 `additionalDirectories` |
