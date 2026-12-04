@@ -22,7 +22,7 @@ extension AcpSeatChannelSubagentRfd on AcpSeatChannel {
       private = _rfdChildStateUpdate(sessionId as String, decoded);
     }
     if (private != null) {
-      if (_suppressBootstrapUpdates && _historyBuffer == null) return;
+      if (_replaySuppressing && _historyBuffer == null) return;
       if (_discardContentAfterCancel) return;
       _publishDecoded([
         SeatContentEvent(

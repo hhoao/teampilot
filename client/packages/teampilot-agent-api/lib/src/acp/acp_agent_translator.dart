@@ -98,6 +98,15 @@ abstract class AcpAgentTranslator {
   /// `{sessionId, update}`).
   StopReason? translateOutOfTurnRunEnd(Map<String, Object?> update) => null;
 
+  /// Classifies an agent's private history-replay marker from a
+  /// `session/update` `_meta`, or null when [updateMeta] is not a marker.
+  ///
+  /// `true` marks the start of a `session/load` replay, `false` its end.
+  /// Agents that emit these let the seat suppress exactly the replayed window
+  /// instead of blindly dropping every frame until the first prompt — the
+  /// latter also swallows out-of-turn output that lands before the user types.
+  bool? decodeHistoryReplayMarker(Map<String, Object?> updateMeta) => null;
+
   /// Returns an agent-private session update payload, or null when unrecognized.
   Map<String, Object?>? translatePrivateSessionUpdate(
     Map<String, Object?> update,

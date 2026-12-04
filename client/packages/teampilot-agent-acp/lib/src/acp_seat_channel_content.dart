@@ -19,6 +19,17 @@ bool _isMetadataUpdate(acpd.SessionUpdate update) =>
     update is acpd.CurrentModeSessionUpdate ||
     update is acpd.SessionInfoSessionUpdate;
 
+extension AcpSeatChannelReplayWindow on AcpSeatChannel {
+  /// True while frames must be dropped as load/resume replay.
+  ///
+  /// Once a replay carries start/end markers, only the bracketed window is
+  /// dropped, so live out-of-turn output after the end marker reaches the
+  /// transcript. A replay with no markers keeps the blind suppression until
+  /// the first prompt.
+  bool get _replaySuppressing =>
+      _suppressBootstrapUpdates && _replayMarkerWindow != false;
+}
+
 void _flushPending<T>(List<T> pending, StreamController<T> controller) {
   final events = List<T>.of(pending);
   pending.clear();

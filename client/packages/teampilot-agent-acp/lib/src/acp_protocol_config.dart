@@ -40,6 +40,7 @@ final class AcpProtocolConfig extends Equatable {
     this.translateStopError,
     this.isAuthRequiredStop,
     this.translateOutOfTurnRunEnd,
+    this.decodeHistoryReplayMarker,
     this.translatePrivateSessionUpdate,
     this.routeSessionUpdate,
     this.encodeClientRequestCancelled,
@@ -93,6 +94,14 @@ final class AcpProtocolConfig extends Equatable {
   translateStopError;
   final bool Function(String message)? isAuthRequiredStop;
   final String? Function(Map<String, Object?> update)? translateOutOfTurnRunEnd;
+
+  /// Reads an agent's private history-replay start/end marker from a
+  /// `session/update` `_meta`; null when the update is not a marker.
+  ///
+  /// When a replay carries markers, the seat suppresses only the marked window
+  /// instead of every frame until the first prompt.
+  final bool? Function(Map<String, Object?> updateMeta)?
+  decodeHistoryReplayMarker;
   final Map<String, Object?>? Function(Map<String, Object?> update)?
   translatePrivateSessionUpdate;
 
@@ -153,6 +162,7 @@ final class AcpProtocolConfig extends Equatable {
     translateStopError,
     isAuthRequiredStop,
     translateOutOfTurnRunEnd,
+    decodeHistoryReplayMarker,
     translatePrivateSessionUpdate,
     routeSessionUpdate,
     encodeClientRequestCancelled,

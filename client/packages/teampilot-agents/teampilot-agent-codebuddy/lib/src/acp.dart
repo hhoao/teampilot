@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:acpd/acpd.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+import 'acp_background_transcript.dart';
 
 /// CodeBuddy ACP quirks.
 ///
@@ -18,6 +21,11 @@ final class CodebuddyAcpTranslator extends AcpAgentTranslator {
   const CodebuddyAcpTranslator();
 
   static const _subagentMetaKey = 'codebuddy.ai/subagent';
+
+  /// Brackets a `session/load` replay on `session_info_update._meta`. The CLI
+  /// replays the whole transcript before the load response resolves, so these
+  /// markers tell the seat exactly which frames are replay.
+  static const _historyReplayMetaKey = 'codebuddy.ai/historyReplay';
 
   /// Child output is forwarded onto the parent session tagged with the
   /// spawning tool call id, not the `subagent` ref above.
@@ -140,6 +148,20 @@ final class CodebuddyAcpTranslator extends AcpAgentTranslator {
   @override
   bool get reportsOutOfTurnRunEnd => true;
 
+  /// `session_info_update` frames carry
+  /// `_meta["codebuddy.ai/historyReplay"]: "start" | "end"` around the
+  /// `session/load` replay. Reading them lets the seat suppress only the
+  /// replayed window, so a resumed run that lands before the first prompt is
+  /// not dropped.
+  @override
+  bool? decodeHistoryReplayMarker(Map<String, Object?> updateMeta) {
+    return switch (_text(updateMeta[_historyReplayMetaKey])) {
+      'start' => true,
+      'end' => false,
+      _ => null,
+    };
+  }
+
   @override
   StopReason? translateOutOfTurnRunEnd(Map<String, Object?> update) {
     if (update['sessionUpdate'] != 'session_end') return null;
@@ -180,7 +202,10 @@ final class CodebuddyAcpTranslator extends AcpAgentTranslator {
 /// (`forwardSessionNewMcpServers = false`), matching the CLI's own config
 /// precedence.
 final class CodebuddyAcpCapability
-    implements AcpCapability, PackageAcpExecutionCapability {
+    implements
+        AcpCapability,
+        PackageAcpExecutionCapability,
+        AcpBackgroundTranscriptCapability {
   const CodebuddyAcpCapability();
 
   static const configDirEnvKey = 'CODEBUDDY_CONFIG_DIR';
@@ -230,4 +255,18 @@ final class CodebuddyAcpCapability
     env[configDirEnvKey] = sessionToolDir;
     return env;
   }
+
+  /// The CLI keeps its ACP session transcript under
+  /// `$CODEBUDDY_CONFIG_DIR/projects/<bucket>/<agent session id>.jsonl`, so the
+  /// out-of-turn watch can tail it instead of replaying the session over ACP.
+  @override
+  AcpBackgroundTranscriptSource? createBackgroundTranscriptSource({
+    required AgentFileSystem fs,
+    required String sessionToolDir,
+    required String sessionId,
+  }) => CodebuddyAcpBackgroundTranscriptSource(
+    fs: fs,
+    sessionToolDir: sessionToolDir,
+    sessionId: sessionId,
+  );
 }

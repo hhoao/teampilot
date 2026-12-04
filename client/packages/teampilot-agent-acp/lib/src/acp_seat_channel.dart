@@ -77,6 +77,8 @@ final class AcpSeatChannel implements SeatChannel {
   String? _activeDeliveryId;
   bool _discardContentAfterCancel = false;
   bool _suppressBootstrapUpdates = false;
+  /// Replay markers: null before any, true inside the window, false after end.
+  bool? _replayMarkerWindow;
   bool _loadHistorySupported = false;
 
   /// Latest configuration options exactly as mapped by the event decoder.
@@ -137,6 +139,7 @@ final class AcpSeatChannel implements SeatChannel {
   }) {
     _sessionId = sessionId;
     _suppressBootstrapUpdates = suppressBootstrapUpdates;
+    _replayMarkerWindow = null;
   }
 
   @internal
@@ -261,7 +264,11 @@ final class AcpSeatChannel implements SeatChannel {
     }
     final collecting = _historyBuffer != null;
     final metadata = _isMetadataUpdate(notification.update);
-    if (_suppressBootstrapUpdates && !collecting && !metadata) return;
+    final marker = _config.decodeHistoryReplayMarker?.call(
+      notification.update.meta,
+    );
+    if (!collecting && marker != null) _replayMarkerWindow = marker;
+    if (_replaySuppressing && !collecting && !metadata) return;
     if (!collecting && _discardContentAfterCancel) return;
     if (collecting && notification.update is acpd.ConfigOptionSessionUpdate) {
       _applyConfigOptions(
@@ -287,7 +294,7 @@ final class AcpSeatChannel implements SeatChannel {
     Map<String, Object?> update,
   ) {
     if (_closed || params['sessionId'] != _sessionId) return;
-    if (_suppressBootstrapUpdates && _historyBuffer == null) return;
+    if (_replaySuppressing && _historyBuffer == null) return;
     if (_discardContentAfterCancel) return;
     _publishDecoded([
       SeatContentEvent(
@@ -396,6 +403,7 @@ final class AcpSeatChannel implements SeatChannel {
     _activeDeliveryId = submission.deliveryId;
     _discardContentAfterCancel = false;
     _suppressBootstrapUpdates = false;
+    _replayMarkerWindow = null;
     // Acknowledgment and turn start are driven by the first real
     // session/update for this delivery (or by terminal completion below).
     // submit only reports that the request was handed to the transport.

@@ -52,6 +52,7 @@ extension AcpSeatChannelSwitch on AcpSeatChannel {
     // agent streams `session/update` notifications ahead of the response.
     _sessionId = sessionId;
     _suppressBootstrapUpdates = false;
+    _replayMarkerWindow = null;
     _discardContentAfterCancel = false;
     _activeDeliveryId = null;
     _bootstrapUpdates.clear();

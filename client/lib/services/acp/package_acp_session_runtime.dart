@@ -267,6 +267,8 @@ final class PackageAcpSessionRuntime
                   .translateOutOfTurnRunEnd(update)
                   ?.toJson()
             : null,
+        decodeHistoryReplayMarker:
+            capability.translator.decodeHistoryReplayMarker,
         translatePrivateSessionUpdate:
             capability.translator.translatePrivateSessionUpdate,
         routeSessionUpdate: capability.translator.routeSessionUpdate,

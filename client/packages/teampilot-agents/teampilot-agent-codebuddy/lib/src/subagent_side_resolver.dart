@@ -216,87 +216,110 @@ List<AiMessage> parseCodebuddySubagentTranscript(String content) {
       continue;
     }
     if (decoded is! Map) continue;
-    final event = Map<String, Object?>.from(decoded);
+    final event = Map<String, dynamic>.from(decoded);
     seq++;
-    final id = _text(event['id']) ?? 'codebuddy-$seq';
-    final createdAt = _createdAt(event['timestamp']);
-    switch (_text(event['type'])) {
-      case 'message':
-        final text = _blocksText(event['content']);
-        if (text == null) continue;
-        final role = _text(event['role']) == 'user'
-            ? AiRole.user
-            : AiRole.assistant;
-        messages.add(
-          AiMessage(
-            id: id,
-            role: role,
-            parts: [AiTextPart(text: text)],
-            createdAt: createdAt,
-          ),
-        );
-      case 'reasoning':
-        final text =
-            _blocksText(event['rawContent']) ??
-            _blocksText(event['content']);
-        if (text == null) continue;
-        messages.add(
-          AiMessage(
-            id: id,
-            role: AiRole.assistant,
-            parts: [AiReasoningPart(text: text)],
-            createdAt: createdAt,
-          ),
-        );
-      case 'function_call':
-        final callId = _text(event['callId']);
-        final name = _text(event['name']);
-        if (callId == null || name == null) continue;
-        final rawArgs = event['arguments'];
-        Map<String, Object?>? args;
-        String? argsText;
-        if (rawArgs is String) {
-          argsText = rawArgs;
-          args = _decodeObject(rawArgs);
-        } else if (rawArgs is Map) {
-          args = Map<String, Object?>.from(rawArgs);
-          argsText = jsonEncode(rawArgs);
-        }
-        messages.add(
-          AiMessage(
-            id: id,
-            role: AiRole.assistant,
-            parts: [
-              AiToolCallPart(
-                toolCallId: callId,
-                toolName: name,
-                args: args,
-                argsText: argsText,
-                status: AiToolCallStatus.running,
-              ),
-            ],
-            createdAt: createdAt,
-          ),
-        );
-      case 'function_call_result':
-        final callId = _text(event['callId']);
-        if (callId == null) continue;
-        final status = _text(event['status']);
-        final failure = status == 'failed' || status == 'error';
-        applyAiToolResult(
-          messages,
-          toolUseId: callId,
-          result: _outputText(event['output']),
-          isError: failure,
-          status: status == 'cancelled'
-              ? AiToolCallStatus.cancelled
-              : status == 'completed'
-              ? AiToolCallStatus.complete
-              : AiToolCallStatus.incomplete,
-        );
-    }
+    final fallback = 'codebuddy-$seq';
+    appendCodebuddyJsonlEvent(
+      messages,
+      event,
+      fallbackId: () => fallback,
+    );
   }
   return finalizeAiMessagesForHistory(messages);
+}
+
+/// Appends one decoded CodeBuddy JSONL event into [messages].
+///
+/// Shared by the full parser above and the incremental out-of-turn tailer, so
+/// both produce the same message ids. Returns false for records that carry no
+/// display content (session metadata, snapshots, usage) so the tailer does not
+/// advance its anchor over them.
+bool appendCodebuddyJsonlEvent(
+  List<AiMessage> messages,
+  Map<String, dynamic> event, {
+  required String Function() fallbackId,
+}) {
+  final id = _text(event['id']) ?? fallbackId();
+  final createdAt = _createdAt(event['timestamp']);
+  switch (_text(event['type'])) {
+    case 'message':
+      final text = _blocksText(event['content']);
+      if (text == null) return false;
+      final role = _text(event['role']) == 'user'
+          ? AiRole.user
+          : AiRole.assistant;
+      messages.add(
+        AiMessage(
+          id: id,
+          role: role,
+          parts: [AiTextPart(text: text)],
+          createdAt: createdAt,
+        ),
+      );
+      return true;
+    case 'reasoning':
+      final text =
+          _blocksText(event['rawContent']) ?? _blocksText(event['content']);
+      if (text == null) return false;
+      messages.add(
+        AiMessage(
+          id: id,
+          role: AiRole.assistant,
+          parts: [AiReasoningPart(text: text)],
+          createdAt: createdAt,
+        ),
+      );
+      return true;
+    case 'function_call':
+      final callId = _text(event['callId']);
+      final name = _text(event['name']);
+      if (callId == null || name == null) return false;
+      final rawArgs = event['arguments'];
+      Map<String, Object?>? args;
+      String? argsText;
+      if (rawArgs is String) {
+        argsText = rawArgs;
+        args = _decodeObject(rawArgs);
+      } else if (rawArgs is Map) {
+        args = Map<String, Object?>.from(rawArgs);
+        argsText = jsonEncode(rawArgs);
+      }
+      messages.add(
+        AiMessage(
+          id: id,
+          role: AiRole.assistant,
+          parts: [
+            AiToolCallPart(
+              toolCallId: callId,
+              toolName: name,
+              args: args,
+              argsText: argsText,
+              status: AiToolCallStatus.running,
+            ),
+          ],
+          createdAt: createdAt,
+        ),
+      );
+      return true;
+    case 'function_call_result':
+      final callId = _text(event['callId']);
+      if (callId == null) return false;
+      final status = _text(event['status']);
+      final failure = status == 'failed' || status == 'error';
+      return applyAiToolResult(
+        messages,
+        toolUseId: callId,
+        result: _outputText(event['output']),
+        isError: failure,
+        status: status == 'cancelled'
+            ? AiToolCallStatus.cancelled
+            : status == 'completed'
+            ? AiToolCallStatus.complete
+            : AiToolCallStatus.incomplete,
+      );
+    default:
+      return false;
+  }
 }
 
 String? _blocksText(Object? blocks) {

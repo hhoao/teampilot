@@ -118,6 +118,61 @@ void main() {
   );
 
   test(
+    'replay markers bound suppression instead of the first prompt',
+    () async {
+      final agent = MockAgent();
+      _initialize(agent, loadSession: true);
+      agent.connection.onRequest('session/load', (params) async {
+        final context = acpd.AgentContext(agent.connection);
+        context.sessionUpdate(
+          sessionId: 'acp-1',
+          update: _replayMarkerUpdate('start'),
+        );
+        context.sessionUpdate(
+          sessionId: 'acp-1',
+          update: _message('bootstrap'),
+        );
+        context.sessionUpdate(
+          sessionId: 'acp-1',
+          update: _replayMarkerUpdate('end'),
+        );
+        // A resumed run that finished before the user typed anything is live,
+        // not replay: the marker ends suppression, so this must be published.
+        context.sessionUpdate(
+          sessionId: 'acp-1',
+          update: _message('live-before-prompt'),
+        );
+        await Future<void>.delayed(Duration.zero);
+        return {'configOptions': _config('sonnet')};
+      });
+
+      final seat = await _attach(
+        agent,
+        nativeSession: const NativeSessionHandle('acp-1'),
+        config: const AcpProtocolConfig(
+          sessionCwd: '/work',
+          decodeHistoryReplayMarker: _replayMarker,
+        ),
+      );
+      final events = <SeatContentEvent>[];
+      final subscription = seat.events.listen(events.add);
+      await _waitFor(() => events.any((event) => event.payload is TextDelta));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final texts = [
+        for (final event in events)
+          if (event.payload case final TextDelta delta) delta.text,
+      ];
+      expect(
+        texts,
+        ['live-before-prompt'],
+        reason: 'the bracketed replay frame must not surface',
+      );
+      await subscription.cancel();
+    },
+  );
+
+  test(
     'resume fallback binds the native id and suppresses replay until prompt',
     () async {
       final agent = MockAgent();
@@ -380,6 +435,17 @@ acpd.AvailableCommandsSessionUpdate _commandsUpdate() =>
 acpd.AgentMessageChunk _message(String text) => acpd.AgentMessageChunk(
   chunk: acpd.ContentChunk(content: acpd.TextContentBlock(text: text)),
 );
+
+bool? _replayMarker(Map<String, Object?> meta) {
+  return switch (meta['test/replay']) {
+    'start' => true,
+    'end' => false,
+    _ => null,
+  };
+}
+
+acpd.SessionInfoSessionUpdate _replayMarkerUpdate(String kind) =>
+    acpd.SessionInfoSessionUpdate(meta: {'test/replay': kind});
 
 Future<AcpSeatChannel> _attach(
   MockAgent agent, {

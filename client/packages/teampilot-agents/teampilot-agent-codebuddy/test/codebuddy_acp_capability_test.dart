@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
 
+import 'support/in_memory_filesystem.dart';
+
 void main() {
   test('launchArgCandidates is `codebuddy --acp`', () {
     const cap = CodebuddyAcpCapability();
@@ -119,5 +121,38 @@ void main() {
       }),
       'plain refusal text',
     );
+  });
+
+  test('reads the history-replay start/end markers from update meta', () {
+    const translator = CodebuddyAcpTranslator();
+    expect(
+      translator.decodeHistoryReplayMarker(const {
+        'codebuddy.ai/historyReplay': 'start',
+      }),
+      isTrue,
+    );
+    expect(
+      translator.decodeHistoryReplayMarker(const {
+        'codebuddy.ai/historyReplay': 'end',
+      }),
+      isFalse,
+    );
+    expect(translator.decodeHistoryReplayMarker(const {}), isNull);
+    expect(
+      translator.decodeHistoryReplayMarker(const {
+        'codebuddy.ai/historyReplay': 'unknown',
+      }),
+      isNull,
+    );
+  });
+
+  test('offers a background transcript source for the CLI transcript', () {
+    const cap = CodebuddyAcpCapability();
+    final source = cap.createBackgroundTranscriptSource(
+      fs: InMemoryFilesystem(),
+      sessionToolDir: '/runtime/codebuddy',
+      sessionId: 'session-1',
+    );
+    expect(source, isA<CodebuddyAcpBackgroundTranscriptSource>());
   });
 }

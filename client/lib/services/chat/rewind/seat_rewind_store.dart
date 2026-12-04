@@ -613,9 +613,18 @@ printf 'TP-TREE %s\nTP-PARENT %s\nTP-COMMIT %s\n' "$tree" "$parent" "$commit"
   }
 
   /// Drops index entries for this seat that are no longer a regular work-tree
-  /// file. Leaves other seats, excluded paths, and never-added symlinks alone.
+  /// file. Leaves other seats and never-added symlinks alone.
+  ///
+  /// Also migrates paths an exclude list gained after they were tracked: a
+  /// directory such as `logs` that used to be checkpointed must leave the
+  /// index, or `write-tree` keeps carrying its bytes even though the walk no
+  /// longer visits it. This runs on every turn but finds work only once.
+  ///
+  /// Remote commits batch `git add`, which covers deletions, so they skip the
+  /// per-file stat below (and this migration; remote rewind repos are per
+  /// session and rebuilt from the current exclude list).
   Future<void> _dropStaleSeatIndexEntries() async {
-    if (isRemote) return; // remote: avoid N round-trips; git add covers deletions
+    if (isRemote) return;
     final listed = await _runGit([
       ..._repoArgs,
       'ls-files',
@@ -624,7 +633,9 @@ printf 'TP-TREE %s\nTP-PARENT %s\nTP-COMMIT %s\n' "$tree" "$parent" "$commit"
     final stale = <String>[];
     for (final relative in listed.split('\x00')) {
       if (relative.isEmpty) continue;
-      if (!target.includes(relative) || target.isExcluded(relative)) {
+      if (!target.includes(relative)) continue;
+      if (target.isExcluded(relative)) {
+        stale.add(relative);
         continue;
       }
       final kind = (await fs.lstat(paths.join(workTree, relative))).kind;

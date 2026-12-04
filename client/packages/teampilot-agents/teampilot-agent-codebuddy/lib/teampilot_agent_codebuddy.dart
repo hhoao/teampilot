@@ -6,6 +6,7 @@ export 'src/acp.dart';
 export 'src/hook_writer.dart';
 export 'src/hook_support.dart';
 export 'src/ai_history_capability.dart';
+export 'src/acp_background_transcript.dart';
 export 'src/subagent_side_resolver.dart';
 export 'src/acp_tool_call_mapper.dart';
 export 'src/prompt.dart';
