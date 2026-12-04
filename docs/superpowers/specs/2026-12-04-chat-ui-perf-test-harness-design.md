@@ -232,8 +232,12 @@ boundaries, so `chars` grows predictably.
 Fields designed for machine reading:
 
 - `growth` (last / first): one number answering "does cost grow with size".
+  When `firstUs` is zero, emit `growth: null` rather than dividing by zero.
 - `compiles`: whether the frame actually recompiled the document.
 - `builds`: deterministic rebuild count.
+
+`env.gitSha` comes from `git rev-parse --short HEAD`; if the process fails,
+write `"unknown"`. `generatedAt` is UTC ISO-8601.
 
 Cold render emits `samples` instead of `frames`:
 
@@ -263,11 +267,12 @@ wrote build/chat_ui_bench.json
 ```dart
 // content_compiler.dart
 @visibleForTesting
-int messageContentCompiles = 0;   // incremented in compileMarkdown
+int messageContentCompiles = 0;   // +1 only on a real compile (cache miss)
 ```
 
-This matches the existing `messageContentCacheHits` observability and has no
-runtime effect.
+Increment it where a new `MarkdownDocument` is produced, not on a cache hit, so
+the number answers "did this frame re-parse the document". This matches the
+existing `messageContentCacheHits` observability and has no runtime effect.
 
 ## Scale knobs
 
@@ -280,12 +285,23 @@ All scenario scale comes from environment variables, read in
 | `BENCH_CHARS` | 200 | assistant markdown length |
 | `BENCH_TOOLS` | 3 | tool calls in the chain |
 | `BENCH_PREFIXES` | 5 | streaming steps / chain appends |
-| `BENCH_REPEATS` | 1 | runs per scenario |
+| `BENCH_REPEATS` | 3 | runs per scenario |
 | `BENCH_STEP_MS` | 16 | pump step for streaming |
 | `BENCH_OUT` | `build/chat_ui_bench.json` | output path |
 
 Defaults are deliberately tiny so a full suite run stays under a second.
 A real diagnostic run sets them explicitly.
+
+### Running
+
+```bash
+cd client
+BENCH_TURNS=200 BENCH_CHARS=5000 BENCH_TOOLS=50 BENCH_PREFIXES=100 \
+  dart run tool/run_tests.dart test/performance/chat_ui_bench_test.dart
+```
+
+Never invoke `flutter test` directly (shared build cache). `run_tests.dart`
+inherits the environment, so the knobs reach the test unchanged.
 
 ## Error handling
 
