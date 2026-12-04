@@ -914,4 +914,40 @@ void main() {
     );
     expect(buildAcpChatTranscriptDelta(previous: [a, b], next: [b, a]), isNull);
   });
+
+  test('tool edit hunks survive a transcript round-trip', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final writer = AcpChatTranscriptWriter(fs: fs, path: path);
+    const hunk = AiEditHunk(
+      path: '/w/a.txt',
+      lines: [
+        AiEditLine(kind: AiEditLineKind.context, text: 'one', lineNumber: 1),
+        AiEditLine(kind: AiEditLineKind.remove, text: 'two', lineNumber: 2),
+        AiEditLine(kind: AiEditLineKind.add, text: 'TWO', lineNumber: 2),
+      ],
+      addedCount: 1,
+      removedCount: 1,
+      startLine: 1,
+    );
+
+    await writer.saveMessages([
+      const AiMessage(
+        id: 'acp-a-1',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(toolCallId: 't1', toolName: 'edit', editHunk: hunk),
+        ],
+      ),
+    ]);
+
+    final loaded = await writer.loadMessages();
+    final part = loaded.single.parts.single as AiToolCallPart;
+
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(part.editHunk?.addedCount, 1);
+    expect(part.editHunk?.removedCount, 1);
+    expect(part.editHunk?.startLine, 1);
+    expect(part.editHunk?.lines.map((line) => line.text), ['one', 'two', 'TWO']);
+  });
 }

@@ -634,9 +634,25 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
           'category': part.category.name,
         if (part.subagentSessionId != null)
           'subagentSessionId': part.subagentSessionId,
+        if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
       };
   }
 }
+
+Map<String, Object?> _encodeHunk(AiEditHunk hunk) => {
+  'path': hunk.path,
+  'added': hunk.addedCount,
+  'removed': hunk.removedCount,
+  if (hunk.startLine != null) 'startLine': hunk.startLine,
+  'lines': [
+    for (final line in hunk.lines)
+      {
+        'kind': line.kind.name,
+        'text': line.text,
+        if (line.lineNumber != null) 'line': line.lineNumber,
+      },
+  ],
+};
 
 AiMessage? _decodeMessage(Map<String, Object?> entry) {
   if (entry['v'] != 1) return null;
@@ -715,11 +731,47 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         result: _normalizeJson(entry['result']),
         category: _category(entry['category']),
         subagentSessionId: _string(entry['subagentSessionId']),
+        editHunk: _decodeHunk(entry['editHunk']),
       );
     default:
       return null;
   }
 }
+
+AiEditHunk? _decodeHunk(Object? raw) {
+  if (raw is! Map) return null;
+  final path = raw['path'];
+  if (path is! String || path.isEmpty) return null;
+  final rawLines = raw['lines'];
+  if (rawLines is! List) return null;
+  final lines = <AiEditLine>[];
+  for (final item in rawLines) {
+    if (item is! Map) continue;
+    final text = item['text'];
+    if (text is! String) continue;
+    lines.add(
+      AiEditLine(
+        kind: _editLineKind(item['kind']),
+        text: text,
+        lineNumber: item['line'] is int ? item['line'] as int : null,
+      ),
+    );
+  }
+  if (lines.isEmpty) return null;
+  return AiEditHunk(
+    path: path,
+    lines: lines,
+    addedCount: raw['added'] is int ? raw['added'] as int : 0,
+    removedCount: raw['removed'] is int ? raw['removed'] as int : 0,
+    startLine: raw['startLine'] is int ? raw['startLine'] as int : null,
+  );
+}
+
+AiEditLineKind _editLineKind(Object? raw) => switch (raw) {
+  'add' => AiEditLineKind.add,
+  'remove' => AiEditLineKind.remove,
+  _ => AiEditLineKind.context,
+};
 
 Map<String, Object?>? _jsonSafeMap(Map<String, Object?>? args) {
   if (args == null) return null;
