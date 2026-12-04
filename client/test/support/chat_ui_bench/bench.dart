@@ -94,14 +94,6 @@ class ChatBench {
     }
 
     await _mount(transcript, SessionHistoryLiveChrome.running, '');
-    for (var i = 1; i <= warmupSteps; i++) {
-      final chars = (full.length * i / (warmupSteps + 1)).floor();
-      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
-    }
-
-    clearMessageContentCache();
-    await _setTipAndPump(transcript, '', stepMs);
-
     final params = <String, Object?>{
       'baseTurns': transcript.messages.length - 1,
       'prefixes': prefixes,
@@ -110,23 +102,15 @@ class ChatBench {
     };
     final frames = <BenchFrame>[];
     try {
-      for (var i = 0; i < prefixes; i++) {
-        final chars = ((i + 1) * full.length / prefixes).floor();
-        final beforeBuilds = _builds;
-        final beforeCompiles = messageContentCompiles;
-        final stopwatch = Stopwatch()..start();
-        await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
-        stopwatch.stop();
-        frames.add(
-          BenchFrame(
-            index: i,
-            chars: chars,
-            us: stopwatch.elapsedMicroseconds,
-            builds: _builds - beforeBuilds,
-            compiles: messageContentCompiles - beforeCompiles,
-          ),
-        );
-      }
+      await _appendFrames(
+        transcript,
+        frames,
+        full: full,
+        prefixes: prefixes,
+        stepMs: stepMs,
+        warmupSteps: warmupSteps,
+        resetToEmpty: true,
+      );
     } on Object catch (error) {
       _results.add(
         BenchScenarioResult.frames(
@@ -165,12 +149,6 @@ class ChatBench {
         : SessionHistoryLiveChrome.none;
 
     await _mount(transcript, liveChrome, full);
-    for (var i = 1; i <= warmupSteps; i++) {
-      final chars = (full.length * i / (warmupSteps + 1)).floor();
-      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
-    }
-
-    clearMessageContentCache();
     final id = expanded ? 'tool_chain_expanded' : 'tool_chain_collapsed';
     final params = <String, Object?>{
       'tools': transcript.messages.last.parts
@@ -181,23 +159,14 @@ class ChatBench {
     };
     final frames = <BenchFrame>[];
     try {
-      for (var i = 0; i < prefixes; i++) {
-        final chars = ((i + 1) * full.length / prefixes).floor();
-        final beforeBuilds = _builds;
-        final beforeCompiles = messageContentCompiles;
-        final stopwatch = Stopwatch()..start();
-        await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
-        stopwatch.stop();
-        frames.add(
-          BenchFrame(
-            index: i,
-            chars: chars,
-            us: stopwatch.elapsedMicroseconds,
-            builds: _builds - beforeBuilds,
-            compiles: messageContentCompiles - beforeCompiles,
-          ),
-        );
-      }
+      await _appendFrames(
+        transcript,
+        frames,
+        full: full,
+        prefixes: prefixes,
+        stepMs: stepMs,
+        warmupSteps: warmupSteps,
+      );
     } on Object catch (error) {
       _results.add(
         BenchScenarioResult.frames(
@@ -213,6 +182,49 @@ class ChatBench {
     _results.add(
       BenchScenarioResult.frames(id: id, params: params, frames: frames),
     );
+  }
+
+  /// Warms the stream tip, resets the content cache, then times [prefixes]
+  /// append frames into [frames].
+  ///
+  /// [frames] is filled in place so a caller that records partial results on
+  /// error still sees the frames completed before the failure.
+  Future<void> _appendFrames(
+    ChatBenchTranscript transcript,
+    List<BenchFrame> frames, {
+    required String full,
+    required int prefixes,
+    required int stepMs,
+    required int warmupSteps,
+    bool resetToEmpty = false,
+  }) async {
+    for (var i = 1; i <= warmupSteps; i++) {
+      final chars = (full.length * i / (warmupSteps + 1)).floor();
+      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+    }
+
+    clearMessageContentCache();
+    if (resetToEmpty) {
+      await _setTipAndPump(transcript, '', stepMs);
+    }
+
+    for (var i = 0; i < prefixes; i++) {
+      final chars = ((i + 1) * full.length / prefixes).floor();
+      final beforeBuilds = _builds;
+      final beforeCompiles = messageContentCompiles;
+      final stopwatch = Stopwatch()..start();
+      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+      stopwatch.stop();
+      frames.add(
+        BenchFrame(
+          index: i,
+          chars: chars,
+          us: stopwatch.elapsedMicroseconds,
+          builds: _builds - beforeBuilds,
+          compiles: messageContentCompiles - beforeCompiles,
+        ),
+      );
+    }
   }
 
   Future<void> _mount(
