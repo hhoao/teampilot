@@ -60,11 +60,15 @@ class AiTaskUpdateTarget extends AiTaskToolTarget {
     required super.toolLabel,
     required this.status,
     this.taskId = '',
+    this.subject = '',
     this.argsText = '',
     this.resultText,
   });
 
   final String taskId;
+
+  /// Task subject from the task board; empty when the id is unknown.
+  final String subject;
   final AiTaskStatus status;
   final String argsText;
   final String? resultText;

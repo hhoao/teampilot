@@ -66,9 +66,11 @@ class TranscriptAiTaskToolResolver implements AiTaskToolResolver {
   AiTaskUpdateTarget _update(AiToolCallPart part) {
     final args = toolCallArgsMap(part) ?? const <String, Object?>{};
     final result = part.result;
+    final taskId = _stringify(args['taskId']).trim();
     return AiTaskUpdateTarget(
       toolLabel: part.toolName,
-      taskId: _stringify(args['taskId']).trim(),
+      taskId: taskId,
+      subject: contentById[taskId] ?? '',
       status: aiTaskStatusFromString(_stringify(args['status'])),
       argsText: _stringify(part.args ?? args),
       resultText: result == null ? null : _stringify(result),
