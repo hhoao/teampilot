@@ -1,0 +1,1028 @@
+# ACP × Zed 对齐（Phase 1）实施计划
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 让 ACP 工具调用的文件改动以结构化 diff 卡片呈现，并让不支持的 ACP 协议版本以可读错误失败，而不是抛 `FormatException`。
+
+**Architecture:** ACP 的 `ToolCallContent::Diff` 目前被 `_toolContentText` 压平成纯文本。计划把 `path/oldText/newText` 沿 contracts → decoder → runtime → cubit 逐层带上来，在应用层用现有 Myers 引擎（`client/lib/services/diff/diff_engine.dart`）转成 `AiEditHunk`，复用现有 `EditToolCard` 渲染，最后持久化到 transcript。协议版本检查放在 `initialize` 的 `mapResult` 里，抛一个带版本号的类型化异常。
+
+**Tech Stack:** Dart 3 / Flutter、`acpd`（ACP schema，git submodule）、`teampilot-agent-contracts`、`teampilot-agent-acp`、`teampilot-agent-runtime`、`teampilot-common`、`ai_message_core`、`ai_message_ui`。
+
+## Global Constraints
+
+- 禁止直接 `flutter test`；一律 `cd client && dart run tool/run_tests.dart <paths|--package …>`。
+- 内环用 `flutter analyze`；每个任务只跑覆盖改动的测试，交付前才跑全量。
+- `client/packages/teampilot-agent-acp/test/acp_purity_test.dart` 限制 ACP 包测试文件 ≤ 600 行；新测试优先放新文件。
+- 用户可见文案走 l10n（`client/lib/i18n/*.i18n.json` + `dart run tool/generate_l10n.dart`）；诊断日志用 `AppLogger`，禁止 `print`。
+- `client/packages/acpd` 是 git submodule：本计划不改它；若改动，先在子模块内提交，再更新父仓库指针。
+- 所有改动保持向后兼容：`ToolCallSnapshot` / `AiToolCallPart` 的新字段一律可选且有默认值，旧 transcript 必须仍能解码。
+
+## Scope
+
+Phase 1 只做 P0 里可独立交付的两项：
+
+1. 工具 diff 结构化渲染（Task 1–4）。
+2. ACP 协议版本不匹配的可读失败（Task 5）。
+
+图片/音频 prompt、通用 config options、mode 切换、elicitation、terminal、terminal auth、notices 不在本计划内，见文末“后续计划”。
+
+## File Structure
+
+| 文件 | 责任 |
+|------|------|
+| `client/packages/teampilot-agent-contracts/lib/src/events/agent_event.dart` | 新增 `ToolDiffSnapshot`；`ToolCallSnapshot.diffs` |
+| `client/packages/teampilot-agent-acp/lib/src/acp_event_decoder.dart` | 把 `acpd.ToolCallDiff` 转成 `ToolDiffSnapshot`，并在 patch 合并时保留 |
+| `client/packages/teampilot-agent-runtime/lib/src/projection/runtime_projection.dart` | 完成帧重建快照时保留 `diffs` / `subagentSessionId` |
+| `client/packages/teampilot-agent-acp/lib/src/acp_protocol_version.dart` | 新增 `AcpUnsupportedProtocolVersion` |
+| `client/packages/teampilot-agent-acp/lib/src/acp_protocol_driver.dart` | 握手时校验版本 |
+| `client/lib/services/acp/acp_session.dart` | `AcpToolDiff` + `AcpToolCallUpdate.diffs` |
+| `client/lib/services/acp/package_acp_session_runtime.dart` | 事件 → `AcpToolCallUpdate.diffs` |
+| `client/lib/services/acp/acp_edit_hunk.dart` | 新增：`ToolDiffSnapshot` → `AiEditHunk` |
+| `client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart` | 把 hunk 写到 `AiToolCallPart.editHunk` |
+| `client/lib/services/acp/acp_chat_transcript_replay.dart` | 持久化 `editHunk` |
+| `client/packages/ai_message_core/lib/src/message.dart` | `AiToolCallPart.editHunk` |
+| `client/packages/ai_message_core/lib/src/message_content_identity.dart` | 内容指纹与 cheap-equal 纳入 `editHunk` |
+| `client/packages/teampilot-common/lib/src/ai_history/tool_call_resolvers.dart` | resolver 优先返回 `part.editHunk` |
+
+---
+
+### Task 1: contracts 与 decoder 携带工具 diff
+
+**Files:**
+- Modify: `client/packages/teampilot-agent-contracts/lib/src/events/agent_event.dart:13-46`
+- Modify: `client/packages/teampilot-agent-acp/lib/src/acp_event_decoder.dart:246-330`
+- Modify: `client/packages/teampilot-agent-runtime/lib/src/projection/runtime_projection.dart:205-225`
+- Test: `client/packages/teampilot-agent-acp/test/acp_event_decoder_test.dart`（`group('tools')` 内）
+
+**Interfaces:**
+- Produces: `final class ToolDiffSnapshot`，字段 `String path`、`String newText`、`String? oldText`，`with Equatable`。
+- Produces: `ToolCallSnapshot.diffs`，类型 `List<ToolDiffSnapshot>`，默认 `const []`。
+
+- [ ] **Step 1: 写失败测试（diff 内容被带到 snapshot）**
+
+在 `client/packages/teampilot-agent-acp/test/acp_event_decoder_test.dart` 的 `group('tools')` 内追加：
+
+```dart
+test('diff content is carried beside the display text', () {
+  final event = decodeAcpSessionUpdate(
+    _notification(
+      acpd.ToolCallUpdateSession(
+        toolCall: const acpd.ToolCall(
+          toolCallId: 'edit-1',
+          title: 'Edit a.txt',
+          kind: acpd.ToolKind.edit,
+          status: acpd.ToolCallStatus.completed,
+          content: [
+            acpd.ToolCallDiff(
+              path: '/w/a.txt',
+              oldText: 'one\ntwo',
+              newText: 'one\nTWO',
+            ),
+          ],
+        ),
+      ),
+    ),
+  ).single;
+
+  final tool = (event.payload as ToolStarted).tool;
+  expect(tool.diffs, const [
+    ToolDiffSnapshot(
+      path: '/w/a.txt',
+      oldText: 'one\ntwo',
+      newText: 'one\nTWO',
+    ),
+  ]);
+});
+```
+
+再追加一个合并测试：
+
+```dart
+test('a status-only patch keeps the previous diffs', () {
+  const previous = ToolCallSnapshot(
+    id: 'edit-1',
+    name: 'edit',
+    status: ToolCallStatus.running,
+    diffs: [ToolDiffSnapshot(path: '/w/a.txt', newText: 'x')],
+  );
+
+  final merged = mergeAcpToolCallUpdate(
+    const acpd.ToolCallUpdate(
+      toolCallId: 'edit-1',
+      status: acpd.ToolCallStatus.completed,
+    ),
+    previous: previous,
+  );
+
+  expect(merged.diffs, previous.diffs);
+});
+```
+
+- [ ] **Step 2: 运行测试确认失败**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp test/acp_event_decoder_test.dart`
+Expected: 编译失败，`ToolDiffSnapshot` 未定义。
+
+- [ ] **Step 3: 在 contracts 增加模型与字段**
+
+在 `agent_event.dart` 的 `ToolCallSnapshot` 之前插入：
+
+```dart
+/// One file replacement reported by a tool call (`ToolCallContent::Diff`).
+///
+/// ACP sends the pre-image ([oldText], absent when the tool created the file)
+/// and the post-image ([newText]) rather than a unified patch.
+final class ToolDiffSnapshot with Equatable {
+  const ToolDiffSnapshot({
+    required this.path,
+    required this.newText,
+    this.oldText,
+  });
+
+  final String path;
+  final String newText;
+  final String? oldText;
+
+  @override
+  List<Object?> get props => [path, oldText, newText];
+}
+```
+
+在 `ToolCallSnapshot` 构造函数参数中加 `this.diffs = const [],`，在 `subagentSessionId` 字段后加：
+
+```dart
+  /// File replacements reported in the same tool call, in wire order.
+  final List<ToolDiffSnapshot> diffs;
+```
+
+并把 `diffs` 加进 `props` 列表末尾。
+
+- [ ] **Step 4: decoder 产出 diffs**
+
+在 `acp_event_decoder.dart` 的 `_startedTool` 返回值中加：
+
+```dart
+      diffs: _toolDiffs(call.content),
+```
+
+在 `mergeAcpToolCallUpdate` 的返回值中加：
+
+```dart
+    diffs: update.content != null
+        ? _toolDiffs(update.content!)
+        : previous?.diffs ?? const [],
+```
+
+在 `_updatedTool` 的 `identityChanged` 条件里追加：
+
+```dart
+        !_sameDiffs(previous.diffs, tool.diffs);
+```
+
+在文件末尾（`_toolContentText` 附近）加两个私有函数：
+
+```dart
+List<ToolDiffSnapshot> _toolDiffs(List<acpd.ToolCallContent> content) => [
+  for (final item in content)
+    if (item is acpd.ToolCallDiff)
+      ToolDiffSnapshot(
+        path: item.path,
+        oldText: item.oldText,
+        newText: item.newText,
+      ),
+];
+
+bool _sameDiffs(List<ToolDiffSnapshot> a, List<ToolDiffSnapshot> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+```
+
+- [ ] **Step 5: 完成帧不丢 diffs（runtime projection）**
+
+`_completeTool` 在 `snapshot == null` 时会重建 `ToolCallSnapshot`，当前只复制 name/title/input/output。在 `client/packages/teampilot-agent-runtime/lib/src/projection/runtime_projection.dart` 的重建里补上：
+
+```dart
+        subagentSessionId: previous.subagentSessionId,
+        diffs: previous.diffs,
+```
+
+（`subagentSessionId` 的遗漏是同一处既有缺陷：完成帧会把子代理绑定清掉。两行都属于“重建时必须保留的字段”。）
+
+- [ ] **Step 6: 运行测试确认通过**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp test/acp_event_decoder_test.dart`
+Expected: PASS（含新增两个用例）。
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-runtime`
+Expected: PASS（确认完成帧重建的字段拷贝没有破坏现有投影测试）。
+
+- [ ] **Step 7: 提交**
+
+```bash
+git add client/packages/teampilot-agent-contracts/lib/src/events/agent_event.dart \
+  client/packages/teampilot-agent-acp/lib/src/acp_event_decoder.dart \
+  client/packages/teampilot-agent-acp/test/acp_event_decoder_test.dart \
+  client/packages/teampilot-agent-runtime/lib/src/projection/runtime_projection.dart
+git commit -m "feat(acp): carry tool-call file diffs on the snapshot"
+```
+
+---
+
+### Task 2: 应用层 hunk 构造与 cubit 接线
+
+**Files:**
+- Create: `client/lib/services/acp/acp_edit_hunk.dart`
+- Modify: `client/packages/ai_message_core/lib/src/message.dart:31-92`
+- Modify: `client/packages/ai_message_core/lib/src/message_content_identity.dart:65-114`
+- Modify: `client/lib/services/acp/acp_session.dart:135-203`
+- Modify: `client/lib/services/acp/package_acp_session_runtime.dart:576-591,737-752`
+- Modify: `client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart:1382-1440`
+- Test: `client/test/services/acp/acp_edit_hunk_test.dart`（新建）
+- Test: `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart`（追加一个用例）
+
+**Interfaces:**
+- Consumes: `ToolDiffSnapshot`（Task 1）。
+- Produces: `AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs)`。
+- Produces: `AiToolCallPart.editHunk`，类型 `AiEditHunk?`，默认 `null`。
+- Produces: `AcpToolDiff`（`path`、`newText`、`oldText`）与 `AcpToolCallUpdate.diffs`。
+
+- [ ] **Step 1: 写 hunk 构造的失败测试**
+
+新建 `client/test/services/acp/acp_edit_hunk_test.dart`：
+
+```dart
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/acp/acp_edit_hunk.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+
+void main() {
+  test('a single changed line becomes context + remove + add', () {
+    final hunk = acpEditHunkFromDiffs(const [
+      ToolDiffSnapshot(
+        path: '/w/a.txt',
+        oldText: 'one\ntwo\nthree',
+        newText: 'one\nTWO\nthree',
+      ),
+    ]);
+
+    expect(hunk, isNotNull);
+    expect(hunk!.path, '/w/a.txt');
+    expect(hunk.addedCount, 1);
+    expect(hunk.removedCount, 1);
+    expect(
+      hunk.lines.map((line) => (line.kind, line.text)),
+      [
+        (AiEditLineKind.context, 'one'),
+        (AiEditLineKind.remove, 'two'),
+        (AiEditLineKind.add, 'TWO'),
+        (AiEditLineKind.context, 'three'),
+      ],
+    );
+  });
+
+  test('a created file renders every line as an addition', () {
+    final hunk = acpEditHunkFromDiffs(const [
+      ToolDiffSnapshot(path: '/w/new.txt', newText: 'alpha\nbeta'),
+    ]);
+
+    expect(hunk!.addedCount, 2);
+    expect(hunk.removedCount, 0);
+    expect(hunk.lines.every((line) => line.kind == AiEditLineKind.add), isTrue);
+  });
+
+  test('identical content produces no edit card', () {
+    final hunk = acpEditHunkFromDiffs(const [
+      ToolDiffSnapshot(path: '/w/a.txt', oldText: 'same', newText: 'same'),
+    ]);
+
+    expect(hunk, isNull);
+  });
+
+  test('a change deep in a large file keeps a window around it', () {
+    final oldLines = [for (var i = 0; i < 1200; i++) 'line $i'];
+    final newLines = [...oldLines]..[1000] = 'changed';
+
+    final hunk = acpEditHunkFromDiffs([
+      ToolDiffSnapshot(
+        path: '/w/big.txt',
+        oldText: oldLines.join('\n'),
+        newText: newLines.join('\n'),
+      ),
+    ]);
+
+    expect(hunk!.lines.length, lessThanOrEqualTo(500));
+    expect(hunk.lines.any((line) => line.text == 'changed'), isTrue);
+    expect(hunk.lines.first.text, isNot('line 0'));
+  });
+}
+```
+
+- [ ] **Step 2: 运行确认失败**
+
+Run: `cd client && dart run tool/run_tests.dart test/services/acp/acp_edit_hunk_test.dart`
+Expected: 编译失败，`acp_edit_hunk.dart` 不存在。
+
+- [ ] **Step 3: 新建 `acp_edit_hunk.dart`**
+
+```dart
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+import '../diff/diff_engine.dart';
+import '../diff/diff_model.dart';
+
+/// Context lines kept on each side of the first change.
+const _acpDiffContextLines = 3;
+
+/// Turns the first ACP `ToolCallContent::Diff` into the edit card's hunk.
+///
+/// ACP sends the pre-image (`oldText`, absent for a new file) and the
+/// post-image (`newText`), so the app's Myers engine computes the alignment.
+/// Encoded lines start a few rows before the first change and stop at
+/// [kAiEditHunkMaxEncodedLines]; the badges still count the whole file.
+AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
+  if (diffs.isEmpty) return null;
+  final diff = diffs.first;
+  final path = diff.path.trim();
+  if (path.isEmpty) return null;
+
+  final oldText = diff.oldText;
+  if (oldText == null) {
+    final total = countSplitLines(diff.newText);
+    final kept = takeSplitLines(diff.newText, kAiEditHunkMaxEncodedLines);
+    if (kept.isEmpty) return null;
+    return AiEditHunk(
+      path: path,
+      lines: [
+        for (var i = 0; i < kept.length; i++)
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: kept[i],
+            lineNumber: i + 1,
+          ),
+      ],
+      addedCount: total,
+      removedCount: 0,
+      startLine: 1,
+    );
+  }
+
+  final rows = computeLineDiff(oldText, diff.newText).rows;
+  final firstChange = rows.indexWhere((row) => row.kind != DiffRowKind.equal);
+  if (firstChange < 0) return null;
+
+  var start = firstChange - _acpDiffContextLines;
+  if (start < 0) start = 0;
+  var end = start + kAiEditHunkMaxEncodedLines;
+  if (end > rows.length) end = rows.length;
+
+  var added = 0;
+  var removed = 0;
+  for (final row in rows) {
+    switch (row.kind) {
+      case DiffRowKind.equal:
+        break;
+      case DiffRowKind.insert:
+        added++;
+      case DiffRowKind.delete:
+        removed++;
+      case DiffRowKind.modify:
+        added++;
+        removed++;
+    }
+  }
+
+  final lines = <AiEditLine>[];
+  for (final row in rows.sublist(start, end)) {
+    switch (row.kind) {
+      case DiffRowKind.equal:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.context,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+      case DiffRowKind.insert:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: row.rightText ?? '',
+            lineNumber: row.rightLineNo,
+          ),
+        );
+      case DiffRowKind.delete:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.remove,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+      case DiffRowKind.modify:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.remove,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: row.rightText ?? '',
+            lineNumber: row.rightLineNo,
+          ),
+        );
+    }
+  }
+
+  return AiEditHunk(
+    path: path,
+    lines: lines,
+    addedCount: added,
+    removedCount: removed,
+    startLine: rows[start].leftLineNo ?? rows[start].rightLineNo,
+  );
+}
+```
+
+- [ ] **Step 4: 运行测试确认通过**
+
+Run: `cd client && dart run tool/run_tests.dart test/services/acp/acp_edit_hunk_test.dart`
+Expected: PASS（4 个用例）。
+
+- [ ] **Step 5: 给 `AiToolCallPart` 加 `editHunk`**
+
+在 `client/packages/ai_message_core/lib/src/message.dart` 中：
+
+构造函数加 `this.editHunk,`；字段区加：
+
+```dart
+  /// Edit card derived from an ACP `ToolCallContent::Diff`.
+  ///
+  /// Null for tools that do not report a file replacement; the UI then falls
+  /// back to the flattened result text.
+  final AiEditHunk? editHunk;
+```
+
+`copyWith` 参数加 `AiEditHunk? editHunk,`，构造调用加 `editHunk: editHunk ?? this.editHunk,`。
+
+- [ ] **Step 6: 内容指纹与 cheap-equal 纳入 `editHunk`**
+
+在 `message_content_identity.dart` 的 `AiToolCallPart(...)` 模式里加 `:final editHunk,`，并把整个 digest 表达式替换为：
+
+```dart
+    AiToolCallPart(
+      :final toolCallId,
+      :final toolName,
+      :final args,
+      :final argsText,
+      :final status,
+      :final isError,
+      :final result,
+      :final editHunk,
+    ) =>
+      'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
+          '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
+          '${editHunk?.path}:${editHunk?.addedCount}:'
+          '${editHunk?.removedCount}:${editHunk?.startLine}',
+```
+
+在 `_toolCallsCheapEqual` 的提前返回条件之后加：
+
+```dart
+  final aHunk = a.editHunk;
+  final bHunk = b.editHunk;
+  if ((aHunk == null) != (bHunk == null)) return false;
+  if (aHunk != null &&
+      bHunk != null &&
+      (aHunk.path != bHunk.path ||
+          aHunk.addedCount != bHunk.addedCount ||
+          aHunk.removedCount != bHunk.removedCount ||
+          aHunk.startLine != bHunk.startLine)) {
+    return false;
+  }
+```
+
+- [ ] **Step 7: 给 `AcpToolCallUpdate` 加 `diffs`**
+
+在 `client/lib/services/acp/acp_session.dart` 的 `AcpToolCallUpdate` 之前加：
+
+```dart
+/// One file replacement reported by an ACP tool call.
+final class AcpToolDiff {
+  const AcpToolDiff({
+    required this.path,
+    required this.newText,
+    this.oldText,
+  });
+
+  final String path;
+  final String newText;
+  final String? oldText;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpToolDiff &&
+          path == other.path &&
+          newText == other.newText &&
+          oldText == other.oldText;
+
+  @override
+  int get hashCode => Object.hash(path, newText, oldText);
+}
+```
+
+`AcpToolCallUpdate` 构造函数加 `this.diffs = const [],`，字段区加：
+
+```dart
+  /// File replacements in wire order; empty on status-only patches.
+  final List<AcpToolDiff> diffs;
+```
+
+`==` 追加 `&& _sameDiffs(diffs, other.diffs)`，`hashCode` 追加 `Object.hashAll(diffs)`，并在类内加：
+
+```dart
+  static bool _sameDiffs(List<AcpToolDiff> a, List<AcpToolDiff> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+```
+
+- [ ] **Step 8: runtime 映射 diffs**
+
+在 `package_acp_session_runtime.dart` 的 `_toolUpdate` 返回值中加：
+
+```dart
+    diffs: [
+      for (final diff in tool.diffs)
+        AcpToolDiff(
+          path: diff.path,
+          newText: diff.newText,
+          oldText: diff.oldText,
+        ),
+    ],
+```
+
+在 `ToolCompleted` 分支的 `AcpToolCallUpdate(...)` 中加：
+
+```dart
+        diffs: [
+          for (final diff in snapshot?.diffs ?? const <ToolDiffSnapshot>[])
+            AcpToolDiff(
+              path: diff.path,
+              newText: diff.newText,
+              oldText: diff.oldText,
+            ),
+        ],
+```
+
+- [ ] **Step 9: cubit 写入 editHunk**
+
+在 `acp_chat_runtime_cubit.dart` 顶部加 `import '../../../services/acp/acp_edit_hunk.dart';`（与同目录的 `acp_model_ref.dart` 等导入放在一起）。
+
+`_applyToolCall` 的已匹配分支 `part.copyWith(...)` 中加：
+
+```dart
+            editHunk: update.diffs.isEmpty
+                ? null
+                : acpEditHunkFromDiffs(update.diffs),
+```
+
+两个新建 `AiToolCallPart(...)` 的分支中加：
+
+```dart
+        editHunk: acpEditHunkFromDiffs(update.diffs),
+```
+
+- [ ] **Step 10: 追加 cubit 测试**
+
+在 `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` 中，仿照 `cancelTurn marks running tool calls as cancelled` 的骨架追加：
+
+```dart
+test('ACP tool diffs become an edit hunk on the tool part', () async {
+  final cubit = bootCubit();
+  await cubit.start(
+    executable: 'gemini',
+    sessionToolDir: '/tmp/tool',
+    workingDirectory: '/w',
+  );
+  expect(cubit.sendPrompt('hello'), isTrue);
+  runtime.emit(
+    const AcpToolCallUpdate(
+      toolCallId: 't1',
+      title: 'Edit a.txt',
+      status: AcpToolCallStatus.completed,
+      result: 'done',
+      diffs: [
+        AcpToolDiff(
+          path: '/w/a.txt',
+          oldText: 'one\ntwo',
+          newText: 'one\nTWO',
+        ),
+      ],
+    ),
+  );
+  await pumpEventQueue();
+
+  final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+  expect(part.editHunk?.path, '/w/a.txt');
+  expect(
+    part.editHunk?.lines
+        .where((line) => line.kind == AiEditLineKind.add)
+        .single
+        .text,
+    'TWO',
+  );
+  await cubit.close();
+});
+```
+
+- [ ] **Step 11: 运行两个测试文件**
+
+Run: `cd client && dart run tool/run_tests.dart test/services/acp/acp_edit_hunk_test.dart test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart`
+Expected: 全部 PASS。
+
+- [ ] **Step 12: 提交**
+
+```bash
+git add client/lib/services/acp/acp_edit_hunk.dart \
+  client/lib/services/acp/acp_session.dart \
+  client/lib/services/acp/package_acp_session_runtime.dart \
+  client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart \
+  client/packages/ai_message_core/lib/src/message.dart \
+  client/packages/ai_message_core/lib/src/message_content_identity.dart \
+  client/test/services/acp/acp_edit_hunk_test.dart \
+  client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart
+git commit -m "feat(acp): turn tool-call diffs into an edit hunk on the tool part"
+```
+
+---
+
+### Task 3: resolver 优先使用 part 上的 hunk
+
+**Files:**
+- Modify: `client/packages/teampilot-common/lib/src/ai_history/tool_call_resolvers.dart:21-35`
+- Test: `client/packages/teampilot-common/test/tool_call_resolvers_test.dart`（新建）
+
+**Interfaces:**
+- Consumes: `AiToolCallPart.editHunk`（Task 2）。
+- Produces: 无新公开 API；行为变化：`ConfigurableAiEditToolTargetResolver.resolve` 对带 `editHunk` 的 part 直接返回目标。
+
+- [ ] **Step 1: 写失败测试**
+
+新建 `client/packages/teampilot-common/test/tool_call_resolvers_test.dart`：
+
+```dart
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('a part-carried edit hunk wins over tool-arg codecs', () {
+    const hunk = AiEditHunk(
+      path: '/w/a.txt',
+      lines: [
+        AiEditLine(kind: AiEditLineKind.add, text: 'x', lineNumber: 1),
+      ],
+      addedCount: 1,
+      removedCount: 0,
+      startLine: 1,
+    );
+    const resolver = ConfigurableAiEditToolTargetResolver(codecs: []);
+
+    final target = resolver.resolve(
+      const AiToolCallPart(
+        toolCallId: 't1',
+        toolName: 'edit',
+        editHunk: hunk,
+      ),
+    );
+
+    expect(target?.hunk, same(hunk));
+  });
+}
+```
+
+- [ ] **Step 2: 运行确认失败**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-common test/tool_call_resolvers_test.dart`
+Expected: 断言失败（resolver 返回 null）。
+
+- [ ] **Step 3: resolver 读取 `editHunk`**
+
+在 `ConfigurableAiEditToolTargetResolver.resolve` 的最前面加：
+
+```dart
+    final direct = part.editHunk;
+    if (direct != null) return AiEditToolTarget(hunk: direct);
+```
+
+- [ ] **Step 4: 运行确认通过**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-common test/tool_call_resolvers_test.dart`
+Expected: PASS。
+
+- [ ] **Step 5: 提交**
+
+```bash
+git add client/packages/teampilot-common/lib/src/ai_history/tool_call_resolvers.dart \
+  client/packages/teampilot-common/test/tool_call_resolvers_test.dart
+git commit -m "feat(chat): prefer an ACP-provided edit hunk in the edit resolver"
+```
+
+---
+
+### Task 4: transcript 持久化 editHunk
+
+**Files:**
+- Modify: `client/lib/services/acp/acp_chat_transcript_replay.dart:604-624,706-720`
+- Test: `client/test/services/acp/acp_chat_transcript_replay_test.dart`（追加）
+
+**Interfaces:**
+- Consumes: `AiToolCallPart.editHunk`（Task 2）。
+- Produces: transcript JSON 的 tool part 新增可选键 `editHunk`：
+  `{path, added, removed, startLine?, lines: [{kind, text, line?}]}`。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `acp_chat_transcript_replay_test.dart` 中追加一个 round-trip 测试：
+
+```dart
+test('tool edit hunks survive a transcript round-trip', () async {
+  final fs = InMemoryFilesystem();
+  const path = '/tp/acp-transcript.jsonl';
+  final writer = AcpChatTranscriptWriter(fs: fs, path: path);
+  const hunk = AiEditHunk(
+    path: '/w/a.txt',
+    lines: [
+      AiEditLine(kind: AiEditLineKind.context, text: 'one', lineNumber: 1),
+      AiEditLine(kind: AiEditLineKind.remove, text: 'two', lineNumber: 2),
+      AiEditLine(kind: AiEditLineKind.add, text: 'TWO', lineNumber: 2),
+    ],
+    addedCount: 1,
+    removedCount: 1,
+    startLine: 1,
+  );
+
+  await writer.saveMessages([
+    const AiMessage(
+      id: 'acp-a-1',
+      role: AiRole.assistant,
+      parts: [
+        AiToolCallPart(toolCallId: 't1', toolName: 'edit', editHunk: hunk),
+      ],
+    ),
+  ]);
+
+  final loaded = await writer.loadMessages();
+  final part = loaded.single.parts.single as AiToolCallPart;
+
+  expect(part.editHunk?.path, '/w/a.txt');
+  expect(part.editHunk?.addedCount, 1);
+  expect(part.editHunk?.removedCount, 1);
+  expect(part.editHunk?.startLine, 1);
+  expect(part.editHunk?.lines.map((line) => line.text), ['one', 'two', 'TWO']);
+});
+```
+
+> `AiMessage` 的 `createdAt` 有默认值（现有测试直接 `AiMessage(id: …, role: …, parts: …)`），所以上面的 `const` 构造成立。
+
+- [ ] **Step 2: 运行确认失败**
+
+Run: `cd client && dart run tool/run_tests.dart test/services/acp/acp_chat_transcript_replay_test.dart`
+Expected: FAIL，`editHunk` 为 null。
+
+- [ ] **Step 3: 编码 hunk**
+
+在 `_encodePart` 的 `case AiToolCallPart():` 返回 map 中加：
+
+```dart
+        if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
+```
+
+并在 `_encodePart` 之后加：
+
+```dart
+Map<String, Object?> _encodeHunk(AiEditHunk hunk) => {
+  'path': hunk.path,
+  'added': hunk.addedCount,
+  'removed': hunk.removedCount,
+  if (hunk.startLine != null) 'startLine': hunk.startLine,
+  'lines': [
+    for (final line in hunk.lines)
+      {
+        'kind': line.kind.name,
+        'text': line.text,
+        if (line.lineNumber != null) 'line': line.lineNumber,
+      },
+  ],
+};
+```
+
+- [ ] **Step 4: 解码 hunk**
+
+在 `_decodePart` 的 `case 'tool':` 返回 `AiToolCallPart(...)` 中加：
+
+```dart
+        editHunk: _decodeHunk(entry['editHunk']),
+```
+
+并在 `_decodePart` 之后加：
+
+```dart
+AiEditHunk? _decodeHunk(Object? raw) {
+  if (raw is! Map) return null;
+  final path = raw['path'];
+  if (path is! String || path.isEmpty) return null;
+  final rawLines = raw['lines'];
+  if (rawLines is! List) return null;
+  final lines = <AiEditLine>[];
+  for (final item in rawLines) {
+    if (item is! Map) continue;
+    final text = item['text'];
+    if (text is! String) continue;
+    lines.add(
+      AiEditLine(
+        kind: _editLineKind(item['kind']),
+        text: text,
+        lineNumber: item['line'] is int ? item['line'] as int : null,
+      ),
+    );
+  }
+  if (lines.isEmpty) return null;
+  return AiEditHunk(
+    path: path,
+    lines: lines,
+    addedCount: raw['added'] is int ? raw['added'] as int : 0,
+    removedCount: raw['removed'] is int ? raw['removed'] as int : 0,
+    startLine: raw['startLine'] is int ? raw['startLine'] as int : null,
+  );
+}
+
+AiEditLineKind _editLineKind(Object? raw) => switch (raw) {
+  'add' => AiEditLineKind.add,
+  'remove' => AiEditLineKind.remove,
+  _ => AiEditLineKind.context,
+};
+```
+
+- [ ] **Step 5: 运行确认通过**
+
+Run: `cd client && dart run tool/run_tests.dart test/services/acp/acp_chat_transcript_replay_test.dart`
+Expected: PASS。
+
+- [ ] **Step 6: 提交**
+
+```bash
+git add client/lib/services/acp/acp_chat_transcript_replay.dart \
+  client/test/services/acp/acp_chat_transcript_replay_test.dart
+git commit -m "feat(acp): persist tool edit hunks in the chat transcript"
+```
+
+---
+
+### Task 5: 不支持的 ACP 版本以可读错误失败
+
+**Files:**
+- Create: `client/packages/teampilot-agent-acp/lib/src/acp_protocol_version.dart`
+- Modify: `client/packages/teampilot-agent-acp/lib/teampilot_agent_acp.dart:1-6`
+- Modify: `client/packages/teampilot-agent-acp/lib/src/acp_protocol_driver.dart:124-135`
+- Test: `client/packages/teampilot-agent-acp/test/acp_protocol_driver_handshake_test.dart`（追加）
+
+**Interfaces:**
+- Produces: `final class AcpUnsupportedProtocolVersion implements Exception`，字段 `Object? version`，`toString()` 为
+  `ACP protocol version <version> is not supported (client speaks 1)`。
+
+- [ ] **Step 1: 写失败测试**
+
+在 `acp_protocol_driver_handshake_test.dart` 末尾追加：
+
+```dart
+test('a v2 initialize response fails with a readable version error', () async {
+  final agent = MockAgent();
+  agent.connection.onRequest(
+    'initialize',
+    (params) async => {'protocolVersion': 2},
+  );
+  final channel = PairByteChannel(agent.clientTransport);
+
+  await expectLater(
+    AcpProtocolDriver(
+      const AcpProtocolConfig(sessionCwd: '/work'),
+    ).attach(channel, _context()),
+    throwsA(
+      isA<AcpUnsupportedProtocolVersion>().having(
+        (error) => error.version,
+        'version',
+        2,
+      ),
+    ),
+  );
+
+  await agent.close();
+});
+```
+
+- [ ] **Step 2: 运行确认失败**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp test/acp_protocol_driver_handshake_test.dart`
+Expected: 编译失败，`AcpUnsupportedProtocolVersion` 未定义。
+
+- [ ] **Step 3: 新建异常类型**
+
+`client/packages/teampilot-agent-acp/lib/src/acp_protocol_version.dart`：
+
+```dart
+/// The agent answered `initialize` with an ACP version this client cannot speak.
+///
+/// ACP requires the client to close the connection when the agent selects an
+/// unsupported version. Carrying the raw value keeps the failure diagnosable
+/// instead of surfacing a schema `FormatException`.
+final class AcpUnsupportedProtocolVersion implements Exception {
+  const AcpUnsupportedProtocolVersion(this.version);
+
+  final Object? version;
+
+  @override
+  String toString() =>
+      'ACP protocol version $version is not supported (client speaks 1)';
+}
+```
+
+在 `teampilot_agent_acp.dart` 加：
+
+```dart
+export 'src/acp_protocol_version.dart';
+```
+
+- [ ] **Step 4: 握手时校验版本**
+
+在 `acp_protocol_driver.dart` 顶部加 `import 'acp_protocol_version.dart';`，然后把 `InitializeRequest` 的 `mapResult` 改为：
+
+```dart
+          mapResult: (result) {
+            final json = acpd.asJsonObject(result);
+            final version = json['protocolVersion'];
+            if (version != 1) {
+              throw AcpUnsupportedProtocolVersion(version);
+            }
+            return acpd.InitializeResponse.fromJson(json);
+          },
+```
+
+- [ ] **Step 5: 运行确认通过**
+
+Run: `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp test/acp_protocol_driver_handshake_test.dart`
+Expected: PASS。
+
+- [ ] **Step 6: 提交**
+
+```bash
+git add client/packages/teampilot-agent-acp/lib/src/acp_protocol_version.dart \
+  client/packages/teampilot-agent-acp/lib/teampilot_agent_acp.dart \
+  client/packages/teampilot-agent-acp/lib/src/acp_protocol_driver.dart \
+  client/packages/teampilot-agent-acp/test/acp_protocol_driver_handshake_test.dart
+git commit -m "fix(acp): fail initialize with a readable unsupported-version error"
+```
+
+---
+
+## 交付前验证
+
+- [ ] `cd client && flutter analyze`：无 error / warning（仓库既有的 deprecation info 不算）。
+- [ ] `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-acp`
+- [ ] `cd client && dart run tool/run_tests.dart --package packages/teampilot-agent-contracts`
+- [ ] `cd client && dart run tool/run_tests.dart --package packages/teampilot-common`
+- [ ] `cd client && dart run tool/run_tests.dart --package packages/ai_message_core`
+- [ ] `cd client && dart run tool/run_tests.dart test/services/acp/ test/cubits/chat/acp/`
+- [ ] `cd client && dart run tool/run_tests.dart`（全量，后台；跨层改动交付前跑一次）
+- [ ] 手工回归：让一个会发 `ToolCallContent::Diff` 的适配器（如 claude-agent-acp）编辑一个文件，确认聊天里出现可展开的 diff 卡片而不是整份文件正文；重启会话后卡片仍在。
+
+## Self-Review
+
+- **Spec coverage:** P0-1（结构化 diff）由 Task 1–4 覆盖；P0-3（v2 握手）由 Task 5 覆盖。P0-2（图片 prompt）与 P1/P2 明确列在“后续计划”，不在本计划内。
+- **Placeholder scan:** 每个代码步骤都给了可粘贴的实现；transcript round-trip 测试直接使用现有的 `AcpChatTranscriptWriter(fs:, path:)` 与 `saveMessages/loadMessages`，不引入新辅助。
+- **Type consistency:** `ToolDiffSnapshot`（contracts）→ `AcpToolDiff`（app）→ `AiEditHunk`（ai_message_core）三处命名一致；`acpEditHunkFromDiffs` 在 Task 2 定义、Task 2 Step 9 使用；`editHunk` 字段在 Task 2 定义、Task 3/4 消费。
+
+## 后续计划（不在本计划内）
+
+按优先级另开计划，每份独立可交付：
+
+1. **Prompt 图片附件**：`SeatSubmission` 增加附件内容（或新增 `content` 字段），`AcpSeatChannel.submit` 按 `agentCapabilities.promptCapabilities.image` 发 `ImageContent`（base64）；compose 的图片 token 在提交时解析成字节。涉及 kernel 请求类型，需先确认 `PromptRequest` 的传递链。
+2. **通用 config options + mode 切换**：把 `ConfigOptionSnapshot`（select/boolean）接到 composer 的能力栏，新增 `session/set_config_option` 与 `session/set_mode` 调用；消费现有 `CurrentModeUpdated`。
+3. **Elicitation**：acpd 增加 `elicitation/create`（form schema + URL），seat 走现有 interaction 通道，UI 复用 ask-user 卡片。
+4. **Terminal 能力**：`terminal: true` + `terminal/create|output|wait_for_exit|kill|release`，映射到 TeamPilot 终端面板（SSH 下映射远端终端）。
+5. **Terminal auth / notices / `$/cancel_request`**：认证方式选择、`session/notice` 渲染、按请求取消。
+6. **ACP v2**：状态快照式会话同步；先做版本协商与能力探测，再决定是否迁移。
