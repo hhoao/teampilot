@@ -3,6 +3,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
 import 'acp_byte_channel_transport.dart';
 import 'acp_protocol_config.dart';
+import 'acp_protocol_version.dart';
 import 'acp_seat_channel.dart';
 
 final class AcpProtocolException implements Exception {
@@ -122,8 +123,14 @@ final class AcpProtocolDriver implements ProtocolDriver {
         connection.connection.sendRequest(
           acpd.InitializeRequest.methodName,
           params: initializeJson,
-          mapResult: (result) =>
-              acpd.InitializeResponse.fromJson(acpd.asJsonObject(result)),
+          mapResult: (result) {
+            final json = acpd.asJsonObject(result);
+            final version = json['protocolVersion'];
+            if (version != 1) {
+              throw AcpUnsupportedProtocolVersion(version);
+            }
+            return acpd.InitializeResponse.fromJson(json);
+          },
           timeout: _config.requestTimeout,
         ),
         channel,
