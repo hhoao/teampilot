@@ -280,7 +280,48 @@ void main() {
       expect(resolve().refreshable, isTrue);
 
       gate.complete();
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
+      expect(resolve().catalogLoading, isFalse);
+    });
+
+    test('overlapping refreshes keep loading until the last one settles',
+        () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('doubao'), [
+          _LoadingCatalogCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final first = Completer<void>();
+      final second = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', first.future),
+      );
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', second.future),
+      );
+      ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('doubao'): [
+            const AppProviderConfig(
+              id: 'doubao',
+              cli: AgentId('doubao'),
+              name: 'Doubao',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('doubao')],
+        catalogLoads: tracker,
+      ).single.providers.single;
+
+      expect(resolve().catalogLoading, isTrue);
+
+      first.complete();
+      await pumpEventQueue();
+      expect(resolve().catalogLoading, isTrue);
+
+      second.complete();
+      await pumpEventQueue();
       expect(resolve().catalogLoading, isFalse);
     });
 
@@ -398,6 +439,7 @@ void main() {
               supportsCustomModelEntry: false,
               models: ['m1'],
               config: config,
+              refreshable: true,
               effortByModel: {
                 'm1': ['low'],
               },
@@ -836,13 +878,69 @@ void main() {
       expect(loadingRow.trailing, isA<ComposeCascadeRefreshChip>());
 
       gate.complete();
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
       final idleRow = specsFor(providerWith(refreshable: true))
           .firstWhere((s) => s.label == 'P')
           .children!
           .firstWhere((s) => s.value is CascadeModelRefreshRequest);
       expect(idleRow.label, 'Refresh models');
       expect(idleRow.enabled, isTrue);
+    });
+
+    test('submenu open tracks loading only for refreshable providers', () {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      var opened = 0;
+      Future<void> onOpened(
+        AgentId cli,
+        String providerId,
+        AppProviderConfig config,
+      ) {
+        opened++;
+        return Completer<void>().future;
+      }
+
+      ComposeCascadeProvider providerWith({required bool refreshable}) =>
+          ComposeCascadeProvider(
+            id: 'p1',
+            name: 'P',
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider('p1'),
+            effortByModel: const {'m1': []},
+            refreshable: refreshable,
+          );
+      TpActionMenuSpec specFor(ComposeCascadeProvider p) =>
+          buildComposeModelCascadeMenuSpecs(
+            presets: const [],
+            selectedPresetId: null,
+            emptyHintLabel: 'x',
+            emptyProvidersLabel: 'y',
+            presetsLabel: 'Presets',
+            defaultEffortLabel: 'Default',
+            customModelIdLabel: 'Custom',
+            noModelsLabel: 'No models',
+            refreshModelsLabel: 'Refresh models',
+            savePresetLabel: 'Save',
+            managePresetsLabel: 'Manage',
+            cliGroups: [
+              ComposeCascadeCliGroup(
+                cli: const AgentId('claude'),
+                providers: [p],
+              ),
+            ],
+            groupByCli: false,
+            catalogLoads: tracker,
+            onModelsOpened: onOpened,
+          ).firstWhere((s) => s.label == 'P');
+
+      specFor(providerWith(refreshable: false)).onOpen!();
+      expect(opened, 0);
+      expect(tracker.isLoading(const AgentId('claude'), 'p1'), isFalse);
+
+      specFor(providerWith(refreshable: true)).onOpen!();
+      expect(opened, 1);
+      expect(tracker.isLoading(const AgentId('claude'), 'p1'), isTrue);
     });
   });
 

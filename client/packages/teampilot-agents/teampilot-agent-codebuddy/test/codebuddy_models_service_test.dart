@@ -1,9 +1,9 @@
-import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
 import 'support/in_memory_filesystem.dart';
 
@@ -259,7 +259,7 @@ void main() {
           }) => gate.future,
     );
     final refresh = second.ensureLoaded(providerId: 'work');
-    await Future<void>.delayed(Duration.zero);
+    await pumpEventQueue();
     expect(second.modelIdsFor(providerId: 'work'), ['cached-model']);
 
     gate.complete(

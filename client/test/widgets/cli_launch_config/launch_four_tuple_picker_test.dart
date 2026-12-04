@@ -236,6 +236,7 @@ void main() {
     await tester.tap(find.text('DeepSeek'));
     await tester.pumpAndSettle();
     expect(capability.refreshCalls, 1);
+    expect(capability.lastForceRefresh, isFalse);
 
     capability.refreshGate = Completer<void>();
     await tester.tap(find.text('Refresh models'));

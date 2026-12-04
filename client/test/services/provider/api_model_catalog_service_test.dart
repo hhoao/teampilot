@@ -349,6 +349,7 @@ void main() {
       fs: fs,
       basePath: '/data/tp',
       cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('', 500)),
     );
     await writer.writeCacheForTest(
       providerId: 'openai-test',
@@ -378,7 +379,7 @@ void main() {
         apiKey: 'secret',
       ),
     );
-    await Future<void>.delayed(Duration.zero);
+    await pumpEventQueue();
     expect(reader.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
 
     gate.complete(http.Response('{"data":[{"id":"live-model"}]}', 200));
@@ -395,6 +396,7 @@ void main() {
       fs: fs,
       basePath: '/data/tp',
       cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('', 500)),
     );
     await writer.writeCacheForTest(
       providerId: 'openai-test',

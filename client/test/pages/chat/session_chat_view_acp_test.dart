@@ -1634,6 +1634,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(capability.refreshCalls, 1);
       expect(capability.lastProviderId, 'deepseek-id');
+      expect(capability.lastForceRefresh, isFalse);
 
       // Gate the forced refresh so the loading chip is observable.
       capability.refreshGate = Completer<void>();
