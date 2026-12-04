@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
@@ -52,6 +53,14 @@ final class AcpRegistryReleaseSource implements AcpAdapterReleaseSource {
   DateTime? _fetchedAt;
   DateTime? _retryAfter;
   Future<void>? _inFlight;
+
+  /// The background refresh currently in flight, including its cache write.
+  ///
+  /// Tests that assert the durable cache wait on this rather than polling the
+  /// file: on Windows a reader that reopens the destination during the atomic
+  /// replace makes the rename fail with a sharing violation.
+  @visibleForTesting
+  Future<void>? get pendingRefresh => _inFlight;
 
   @override
   Future<AcpAdapterRelease?> releaseFor(String registryId) async {

@@ -262,6 +262,11 @@ void main() {
       // this await returns at all proves the stale answer did not wait for it.
       final stale = await source.releaseFor('antigravity-acp');
       expect(stale!.version, '1.5.2');
+      // Capture the in-flight refresh before it settles; awaiting it after the
+      // response lands waits for the cache write without reopening the file
+      // while Windows is replacing it.
+      final refreshWrite = source.pendingRefresh;
+      expect(refreshWrite, isNotNull, reason: 'the stale read starts a refresh');
 
       await pumpEventQueue();
       expect(calls, 1, reason: 'a stale cache must kick off a refresh');
@@ -272,17 +277,12 @@ void main() {
       final fresh = await source.releaseFor('antigravity-acp');
       expect(fresh!.version, '1.6.0');
 
-      // The refresh writes the cache behind the caller. Wait for that write to
-      // land, or tearDown can delete the directory while the write recreates a
-      // file inside it (ENOTEMPTY).
-      final cache = File('${root.path}/acp/registry-cache/registry.json');
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      var written = '';
-      while (DateTime.now().isBefore(deadline)) {
-        written = await cache.exists() ? await cache.readAsString() : '';
-        if (written.contains('1.6.0')) break;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      // The refresh writes the cache behind the caller; wait for that write to
+      // land rather than polling the file mid-replace.
+      await refreshWrite;
+      final written = await File(
+        '${root.path}/acp/registry-cache/registry.json',
+      ).readAsString();
       expect(written, contains('1.6.0'));
     },
   );
