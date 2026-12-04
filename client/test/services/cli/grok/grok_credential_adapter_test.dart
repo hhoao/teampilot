@@ -527,6 +527,9 @@ void main() {
         authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+        // The fixture exercises the POSIX shim; Windows refusal is opt-in via
+        // [build], so a Windows control host must not gate this local seat.
+        isWindows: false,
       );
       final service = serviceOn(fs);
 

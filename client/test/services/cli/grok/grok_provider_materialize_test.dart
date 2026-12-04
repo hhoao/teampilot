@@ -592,6 +592,9 @@ void main() {
           authority: AgentOAuthAuthorityAdapter(authority),
           sessionProviderId: (_) => 'xai',
           now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+          // This seat runs the POSIX shim; a Windows control host must not
+          // apply the local-launch Windows gate.
+          isWindows: false,
         ),
       );
 
