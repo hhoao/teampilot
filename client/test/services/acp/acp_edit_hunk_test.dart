@@ -62,4 +62,26 @@ void main() {
     expect(hunk.lines.any((line) => line.text == 'changed'), isTrue);
     expect(hunk.lines.first.text, isNot('line 0'));
   });
+
+  test('a modify-heavy hunk never exceeds the encoded-line cap', () {
+    final oldLines = [for (var i = 0; i < 600; i++) 'old $i'];
+    final newLines = [
+      for (var i = 0; i < 600; i++) i < 400 ? 'new $i' : 'old $i',
+    ];
+
+    final hunk = acpEditHunkFromDiffs([
+      ToolDiffSnapshot(
+        path: '/w/big.txt',
+        oldText: oldLines.join('\n'),
+        newText: newLines.join('\n'),
+      ),
+    ]);
+
+    // 400 modify rows would emit 800 lines; the cap must hold at 500.
+    expect(hunk!.lines.length, lessThanOrEqualTo(500));
+    expect(hunk.lines.length, greaterThan(400));
+    // Counts still describe the whole file, not the capped window.
+    expect(hunk.addedCount, 400);
+    expect(hunk.removedCount, 400);
+  });
 }

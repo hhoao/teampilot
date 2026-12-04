@@ -5,15 +5,16 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../diff/diff_engine.dart';
 import '../diff/diff_model.dart';
 
-/// Context lines kept on each side of the first change.
+/// Context lines kept before the first change.
 const _acpDiffContextLines = 3;
 
 /// Turns the first ACP `ToolCallContent::Diff` into the edit card's hunk.
 ///
 /// ACP sends the pre-image (`oldText`, absent for a new file) and the
 /// post-image (`newText`), so the app's Myers engine computes the alignment.
-/// Encoded lines start a few rows before the first change and stop at
-/// [kAiEditHunkMaxEncodedLines]; the badges still count the whole file.
+/// Encoded lines start a few rows before the first change and stop once
+/// [kAiEditHunkMaxEncodedLines] lines are emitted; the badges still count the
+/// whole file.
 AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
   if (diffs.isEmpty) return null;
   final diff = diffs.first;
@@ -49,8 +50,6 @@ AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
 
   var start = firstChange - _acpDiffContextLines;
   if (start < 0) start = 0;
-  var end = start + kAiEditHunkMaxEncodedLines;
-  if (end > rows.length) end = rows.length;
 
   var added = 0;
   var removed = 0;
@@ -69,7 +68,12 @@ AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
   }
 
   final lines = <AiEditLine>[];
-  for (final row in rows.sublist(start, end)) {
+  for (var r = start; r < rows.length; r++) {
+    final row = rows[r];
+    // A modify row emits a remove + an add. Take it only when both fit, so the
+    // hunk never exceeds the cap and a removed/added pair is never split.
+    final width = row.kind == DiffRowKind.modify ? 2 : 1;
+    if (lines.length + width > kAiEditHunkMaxEncodedLines) break;
     switch (row.kind) {
       case DiffRowKind.equal:
         lines.add(
