@@ -252,7 +252,7 @@ ToolCallSnapshot _startedTool(acpd.ToolCall call, Object? notificationMeta) =>
           ? _text(call.rawOutput)
           : call.content.isEmpty
           ? null
-          : _toolContentText(call.content),
+          : _toolTextOnly(call.content),
       subagentSessionId:
           _subagentSessionId(call.meta) ?? _subagentSessionId(notificationMeta),
       diffs: _toolDiffs(call.content),
@@ -313,7 +313,7 @@ ToolCallSnapshot mergeAcpToolCallUpdate(
     outputText: update.rawOutput != null
         ? _text(update.rawOutput)
         : update.content != null
-        ? _toolContentText(update.content!)
+        ? _toolTextOnly(update.content!)
         : previous?.outputText,
     subagentSessionId:
         _subagentSessionId(update.meta) ?? previous?.subagentSessionId,
@@ -340,15 +340,20 @@ String? _contentText(acpd.ContentBlock content) {
   return null;
 }
 
-String? _toolContentText(List<acpd.ToolCallContent> content) {
+/// Joins the textual [acpd.ToolCallContentBlock]s in [content].
+///
+/// `ToolCallDiff` new-text is intentionally excluded: the diff is carried in
+/// `diffs` and rendered as the edit card, so copying its full text into
+/// `outputText` would store every edit twice (journal, transcript, memory).
+/// A content list that is only diffs therefore yields null; an empty list
+/// yields '' to match the "explicit empty content clears the output" contract.
+String? _toolTextOnly(List<acpd.ToolCallContent> content) {
   if (content.isEmpty) return '';
   final text = <String>[];
   for (final item in content) {
     if (item is acpd.ToolCallContentBlock) {
       final value = _contentText(item.content);
       if (value != null) text.add(value);
-    } else if (item is acpd.ToolCallDiff) {
-      text.add(item.newText);
     }
   }
   return text.isEmpty ? null : text.join('\n');

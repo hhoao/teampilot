@@ -90,6 +90,62 @@ void main() {
         ),
       ]);
     });
+
+    test('diff-only content does not duplicate the new text in outputText', () {
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'edit-1',
+              title: 'Edit a.txt',
+              kind: acpd.ToolKind.edit,
+              status: acpd.ToolCallStatus.inProgress,
+              content: [
+                acpd.ToolCallDiff(
+                  path: '/w/a.txt',
+                  oldText: 'one\ntwo',
+                  newText: 'one\nTWO',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ).single;
+
+      final tool = (event.payload as ToolStarted).tool;
+      expect(tool.diffs, hasLength(1));
+      // The diff carries the text; outputText must not store it again.
+      expect(tool.outputText, isNull);
+    });
+
+    test('a text block beside a diff keeps only the text', () {
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'edit-1',
+              title: 'Edit a.txt',
+              kind: acpd.ToolKind.edit,
+              status: acpd.ToolCallStatus.completed,
+              content: [
+                acpd.ToolCallContentBlock(
+                  content: acpd.TextContentBlock(text: 'applied'),
+                ),
+                acpd.ToolCallDiff(
+                  path: '/w/a.txt',
+                  oldText: 'one\ntwo',
+                  newText: 'one\nTWO',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ).single;
+
+      final tool = (event.payload as ToolStarted).tool;
+      expect(tool.outputText, 'applied');
+      expect(tool.diffs, hasLength(1));
+    });
   });
 }
 
