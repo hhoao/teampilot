@@ -189,6 +189,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           cli: providerState.providersFor(cli).toList(growable: false),
       },
       cliItems: widget.cliItems,
+      catalogLoads: _catalog,
     );
     final emptyLabel = widget.emptyLabel ?? l10n.workspace.chatLandingUsePreset;
     final label = simpleLaunchChipLabel(
@@ -217,10 +218,12 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       customModelIdLabel: l10n.compose.cascadeCustomModelId,
       noModelsLabel: l10n.compose.cascadeNoModels,
       modelsLoadingLabel: l10n.compose.cascadeModelsLoading,
+      refreshModelsLabel: l10n.compose.cascadeRefreshModels,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
       cliGroups: groups,
       groupByCli: widget.cliItems.length > 1,
+      catalogLoads: _catalog,
       modelLabel: (cli, providerId, modelId) => providerModelLabel(
         registry.capability<ProviderCapability>(cli),
         providerId: providerId,
@@ -243,12 +246,19 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       contextWindowDefaultLabel: l10n.modelContextWindowDefault,
       showSavePreset: widget.showSavePreset,
       showManagePresets: widget.showManagePresets,
-      onModelsOpened: (cli, providerId, provider) =>
+      onModelsOpened: (cli, providerId, provider) => refreshComposeCascadeCatalog(
+        context,
+        cli: cli,
+        providerId: providerId,
+        provider: provider,
+      ),
+      onRefreshModels: (cli, providerId, provider) =>
           refreshComposeCascadeCatalog(
             context,
             cli: cli,
             providerId: providerId,
             provider: provider,
+            forceRefresh: true,
           ),
     );
     final cs = Theme.of(context).colorScheme;

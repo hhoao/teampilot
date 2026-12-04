@@ -66,6 +66,10 @@ class _ComposeMenuChipState extends State<ComposeMenuChip> {
             controller.close();
             return;
           }
+          // The refresh row is an action, not a selection: its work already
+          // ran through `onAction`, and it must keep the menu open so the
+          // spinner/refresh state stays visible.
+          if (value is CascadeModelRefreshRequest) return;
           controller.close();
           widget.onSelected(value);
         },

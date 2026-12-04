@@ -492,7 +492,7 @@ class SessionChatComposeSection extends StatelessWidget {
                     registry: registry,
                     cli: lockedCli,
                     enabled: session.isSimple,
-                    builder: (context) {
+                    builder: (context, catalogLoads) {
                       final cascadeGroups = session.isSimple
                           ? resolveComposeCascadeCliGroups(
                               registry: registry,
@@ -503,6 +503,7 @@ class SessionChatComposeSection extends StatelessWidget {
                               liveModelsByNamespace: acpModelState == null
                                   ? const {}
                                   : acpLiveModelsByNamespace(acpModelState),
+                              catalogLoads: catalogLoads,
                             )
                           : const <ComposeCascadeCliGroup>[];
                       final launchSpecs = session.isSimple
@@ -521,6 +522,8 @@ class SessionChatComposeSection extends StatelessWidget {
                               noModelsLabel: l10n.compose.cascadeNoModels,
                               modelsLoadingLabel:
                                   l10n.compose.cascadeModelsLoading,
+                              refreshModelsLabel:
+                                  l10n.compose.cascadeRefreshModels,
                               savePresetLabel: l10n.compose.cascadeSavePreset,
                               managePresetsLabel:
                                   l10n.workspace.cliAddPresetTitle,
@@ -528,6 +531,7 @@ class SessionChatComposeSection extends StatelessWidget {
                                   l10n.workspace.cliProviderConfig,
                               cliGroups: cascadeGroups,
                               groupByCli: false,
+                              catalogLoads: catalogLoads,
                               modelLabel: (cli, providerId, modelId) =>
                                   providerModelLabel(
                                     registry.capability<ProviderCapability>(
@@ -560,6 +564,14 @@ class SessionChatComposeSection extends StatelessWidget {
                                     cli: cli,
                                     providerId: pid,
                                     provider: config,
+                                  ),
+                              onRefreshModels: (cli, pid, config) =>
+                                  refreshComposeCascadeCatalog(
+                                    context,
+                                    cli: cli,
+                                    providerId: pid,
+                                    provider: config,
+                                    forceRefresh: true,
                                   ),
                             )
                           : teamPresetMenuSpecs(
@@ -1536,7 +1548,11 @@ class _CascadeCatalogLive extends StatefulWidget {
   final AgentCapabilityCatalog registry;
   final AgentId cli;
   final bool enabled;
-  final WidgetBuilder builder;
+  final Widget Function(
+    BuildContext context,
+    CascadeCatalogListenable? catalog,
+  )
+  builder;
 
   @override
   State<_CascadeCatalogLive> createState() => _CascadeCatalogLiveState();
@@ -1580,10 +1596,10 @@ class _CascadeCatalogLiveState extends State<_CascadeCatalogLive> {
   @override
   Widget build(BuildContext context) {
     final listenable = _listenable;
-    if (listenable == null) return widget.builder(context);
+    if (listenable == null) return widget.builder(context, null);
     return ListenableBuilder(
       listenable: listenable,
-      builder: (context, _) => widget.builder(context),
+      builder: (context, _) => widget.builder(context, listenable),
     );
   }
 }
