@@ -6,7 +6,10 @@ import 'package:teampilot_agent_doubao/teampilot_agent_doubao.dart';
 void main() {
   test('embedded adapter script matches adapter/doubao-acp.mjs', () {
     final file = _adapterSource();
-    expect(doubaoAcpScript, file.readAsStringSync());
+    // The embedded constant is the LF source. A Windows checkout may convert
+    // the file to CRLF (git autocrlf), which is a checkout artifact, not drift.
+    final source = file.readAsStringSync().replaceAll('\r\n', '\n');
+    expect(doubaoAcpScript, source);
     expect(doubaoAcpScript, contains('createSessionController'));
     expect(doubaoAcpScript, isNot(contains("'''")));
   });
