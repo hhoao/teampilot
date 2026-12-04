@@ -1026,3 +1026,15 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 4. **Terminal 能力**：`terminal: true` + `terminal/create|output|wait_for_exit|kill|release`，映射到 TeamPilot 终端面板（SSH 下映射远端终端）。
 5. **Terminal auth / notices / `$/cancel_request`**：认证方式选择、`session/notice` 渲染、按请求取消。
 6. **ACP v2**：状态快照式会话同步；先做版本协商与能力探测，再决定是否迁移。
+
+## 本计划完成后的复审遗留（phase 2）
+
+全分支复审（`b672d2134..0bc575681`，修复波 `7423f8746`）判定可合并；以下为判定为「可接受、phase 2 处理」的项，按影响排序：
+
+1. **性能（首要）**：`acpEditHunkFromDiffs` 在 UI isolate 同步跑整文件 Myers diff，且 cubit 在每个 `ToolUpdated` 都会重算 hunk（状态补丁会重复携带同一 diff）。后续应按 diffs 实例去重/缓存 hunk，或把 diff 移出 UI isolate；`computeLineDiff` 还会计算 hunk 丢弃的行内字符 diff，可加只算行的路径。
+2. **事件日志重复存文本**：`_startedTool` 的 `outputText` 与新增 `diffs.newText` 各存一份整段新文本，大编辑时日志约翻倍。有结构化 diff 时可省略/截断 `outputText`。
+3. **多文件 diff**：仅渲染 `diffs.first`，同一工具调用里的其余文件在卡片中不可见；需要按文件聚合或切换。
+4. **hunk 窗口**：`acp_edit_hunk.dart` 以「行数」而非「输出行数」封顶（`modify` 行产出两行，最多约 1000 行 vs 常量 500），且窗口不对称（前 3 行、后约 497 行）。修文档注释并改为按输出行封顶、居中窗口。
+5. **版本错误仅入日志**：`AcpUnsupportedProtocolVersion` 不是 `RpcError`，`AcpChatRuntimeCubit.start` 的通用 catch 只记日志，用户看到的是通用 `launchFailed`。若要用户可见，需加 `AcpChatErrorKind` + l10n 文案。
+6. **小项**：Task 3 测试未真正覆盖「竞争 codec」；Task 4 round-trip 未断言 `kind`/`lineNumber`，也无畸形 `editHunk` 降级测试；Task 5 守卫硬编码 `1` 而非 `_config.protocolVersion`。
+
