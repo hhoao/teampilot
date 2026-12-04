@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text column inset: row padding + leading slot + gap (matches session tiles).
 const double kWorkspaceSidebarGroupTextInset = 8 + 24 + 8;

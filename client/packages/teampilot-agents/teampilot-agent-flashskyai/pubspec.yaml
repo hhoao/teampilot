@@ -19,6 +19,7 @@ dependencies:
     path: ../../teampilot-common
   shared_ui:
     path: ../../shared_ui
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:

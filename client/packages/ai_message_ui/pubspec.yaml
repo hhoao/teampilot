@@ -19,6 +19,7 @@ dependencies:
     path: ../shared_ui
   tp_markdown:
     path: ../tp_markdown
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:

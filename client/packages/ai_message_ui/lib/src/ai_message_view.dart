@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'ai_message_interaction_scope.dart';

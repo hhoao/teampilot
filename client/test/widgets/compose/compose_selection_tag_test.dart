@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
 import 'package:teampilot/widgets/compose/compose_selection_tag.dart';

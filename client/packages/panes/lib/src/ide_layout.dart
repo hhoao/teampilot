@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:panes/src/multi_pane.dart';
 import 'package:panes/src/pane_controller.dart';
 import 'package:panes/src/pane_entry.dart';

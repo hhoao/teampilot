@@ -1,5 +1,5 @@
 // client/lib/widgets/compose/compose_paste_clip_bar.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';

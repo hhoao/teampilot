@@ -1,6 +1,6 @@
 // VirtualMarkdownView must thread highlight context into its mounted units:
 // merged paragraph runs resolve per-paragraph container highlights.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tp_markdown/tp_markdown.dart';
 

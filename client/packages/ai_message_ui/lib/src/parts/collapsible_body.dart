@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Duration shared by every folding block (tool cards, reasoning, outlines).
 const Duration kAiCollapseDuration = Duration(milliseconds: 200);

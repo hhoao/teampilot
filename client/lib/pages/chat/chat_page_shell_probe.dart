@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Key for the structural workbench body rebuild probe (widget tests).
 const chatPageStructuralBodyProbeKey = Key('chat-page-structural-body-probe');

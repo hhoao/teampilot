@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:panes/src/pane_theme.dart';
 
 /// Builder function for creating the content of a tab.

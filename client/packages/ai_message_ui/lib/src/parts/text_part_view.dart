@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tp_markdown/tp_markdown.dart';
 
 import '../history_render_scope.dart';

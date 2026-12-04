@@ -3,7 +3,7 @@ import 'package:ai_message_core/ai_message_core.dart'
     show AiMessage, AiRole, AiTextPart, ExternalStoreAiThreadRuntime;
 import 'dart:async';
 import 'package:extended_text_field/extended_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/storage/home_storage.dart';

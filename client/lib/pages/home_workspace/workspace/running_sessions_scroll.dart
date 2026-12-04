@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Scroll viewport for the open-sessions rows of the workspace sidebar.
 ///

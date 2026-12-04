@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_common/agent_id.dart';

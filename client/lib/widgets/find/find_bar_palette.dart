@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// VS Code-style colors for the compact find/replace bars (chat + editor).
 ///

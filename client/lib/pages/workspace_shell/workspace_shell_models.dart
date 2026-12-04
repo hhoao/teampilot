@@ -1,5 +1,5 @@
 import 'package:teampilot_common/agent_id.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/workbench/workbench_tab.dart';
 

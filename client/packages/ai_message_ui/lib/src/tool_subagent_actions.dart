@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Host-injected open handler for Agent/Task tool-call rows.
 @immutable

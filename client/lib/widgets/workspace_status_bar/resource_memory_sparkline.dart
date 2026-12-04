@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact oldest-first memory history sparkline (Orca-style polyline).
 class ResourceMemorySparkline extends StatelessWidget {

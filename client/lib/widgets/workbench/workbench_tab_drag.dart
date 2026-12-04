@@ -15,7 +15,7 @@
 // own render box. The painted indicator stays purely visual ([IgnorePointer])
 // and never participates in hit-testing.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';

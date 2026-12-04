@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets a bounded sidebar child pass its unconsumed drag or wheel delta to the
 /// scrollable that contains it. This keeps expanded session lists independently

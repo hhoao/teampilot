@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/workspace_surface_layers.dart';
 import 'home_workspace_content_header.dart';

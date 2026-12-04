@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Presents the left / right IDE regions as drawer-like overlays on top of
 /// [child] (the docked [WorkspaceIdeShell] pane tree) for narrow layouts.

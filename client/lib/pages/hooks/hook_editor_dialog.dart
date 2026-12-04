@@ -1,5 +1,5 @@
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/hook_cubit.dart';

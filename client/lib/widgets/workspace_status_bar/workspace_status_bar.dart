@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One segment in the workspace workbench status bar.
 abstract class WorkspaceStatusBarItem {

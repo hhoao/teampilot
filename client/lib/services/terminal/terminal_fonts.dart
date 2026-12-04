@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_typography_scale.dart';
