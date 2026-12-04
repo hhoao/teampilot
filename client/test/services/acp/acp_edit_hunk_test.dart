@@ -63,6 +63,24 @@ void main() {
     expect(hunk.lines.first.text, isNot('line 0'));
   });
 
+  test('trailing context stops a few lines after the last change', () {
+    final oldLines = [for (var i = 0; i < 300; i++) 'line $i'];
+    final newLines = [...oldLines]..[1] = 'changed';
+
+    final hunk = acpEditHunkFromDiffs([
+      ToolDiffSnapshot(
+        path: '/w/head.txt',
+        oldText: oldLines.join('\n'),
+        newText: newLines.join('\n'),
+      ),
+    ]);
+
+    // One context before, the change, then three context after — not the tail.
+    expect(hunk!.lines.length, 6);
+    expect(hunk.lines.first.text, 'line 0');
+    expect(hunk.lines.last.text, 'line 4');
+  });
+
   test('a modify-heavy hunk never exceeds the encoded-line cap', () {
     final oldLines = [for (var i = 0; i < 600; i++) 'old $i'];
     final newLines = [
