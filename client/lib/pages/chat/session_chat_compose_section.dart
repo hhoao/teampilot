@@ -554,14 +554,13 @@ class SessionChatComposeSection extends StatelessWidget {
                                   ),
                               contextWindowLabel: contextWindowLabel,
                               showEffortLevels: false,
-                              onModelsOpened: (cli, pid, config) => unawaited(
-                                refreshComposeCascadeCatalog(
-                                  context,
-                                  cli: cli,
-                                  providerId: pid,
-                                  provider: config,
-                                ),
-                              ),
+                              onModelsOpened: (cli, pid, config) =>
+                                  refreshComposeCascadeCatalog(
+                                    context,
+                                    cli: cli,
+                                    providerId: pid,
+                                    provider: config,
+                                  ),
                             )
                           : teamPresetMenuSpecs(
                               context: context,

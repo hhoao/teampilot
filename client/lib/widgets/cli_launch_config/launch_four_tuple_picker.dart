@@ -243,14 +243,13 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       contextWindowDefaultLabel: l10n.modelContextWindowDefault,
       showSavePreset: widget.showSavePreset,
       showManagePresets: widget.showManagePresets,
-      onModelsOpened: (cli, providerId, provider) => unawaited(
-        refreshComposeCascadeCatalog(
-          context,
-          cli: cli,
-          providerId: providerId,
-          provider: provider,
-        ),
-      ),
+      onModelsOpened: (cli, providerId, provider) =>
+          refreshComposeCascadeCatalog(
+            context,
+            cli: cli,
+            providerId: providerId,
+            provider: provider,
+          ),
     );
     final cs = Theme.of(context).colorScheme;
 

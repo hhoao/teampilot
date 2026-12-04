@@ -66,6 +66,14 @@ final class CascadeCustomModelRequest extends CascadeSelection {
   });
 }
 
+/// Asks the menu to force-refresh one provider's model catalog in place.
+final class CascadeModelRefreshRequest extends CascadeSelection {
+  const CascadeModelRefreshRequest({
+    required super.cli,
+    required super.providerId,
+  });
+}
+
 /// Requests the per-model context-window editor for one catalog model.
 final class CascadeContextWindowEditRequest extends CascadeSelection {
   const CascadeContextWindowEditRequest({
@@ -563,13 +571,25 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String customModelIdLabel,
   required String noModelsLabel,
   String modelsLoadingLabel = 'Loading models…',
+  String refreshModelsLabel = 'Refresh models',
   required String savePresetLabel,
   required String managePresetsLabel,
   String? providerConfigLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
-  void Function(AgentId cli, String providerId, AppProviderConfig config)?
+  CascadeCatalogListenable? catalogLoads,
+  Future<void> Function(
+    AgentId cli,
+    String providerId,
+    AppProviderConfig config,
+  )?
   onModelsOpened,
+  Future<void> Function(
+    AgentId cli,
+    String providerId,
+    AppProviderConfig config,
+  )?
+  onRefreshModels,
 
   /// Optional friendly label for a model id; ids stay the persisted value.
   String Function(AgentId cli, String providerId, String modelId)? modelLabel,
@@ -776,6 +796,34 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       ],
       if (!grouped) ...contextWindowEditRows(group, p, p.models, ''),
     ];
+    if (p.refreshable) {
+      final loading =
+          p.catalogLoading ||
+          (catalogLoads?.isLoading(group.cli, p.id) ?? false);
+      rows.addAll([
+        const TpActionMenuSpec.divider(),
+        TpActionMenuSpec.item(
+          value: CascadeModelRefreshRequest(
+            cli: group.cli,
+            providerId: p.id,
+          ),
+          label: loading ? modelsLoadingLabel : refreshModelsLabel,
+          closeOnTap: false,
+          enabled: !loading,
+          trailing: ComposeCascadeRefreshChip(loading: loading),
+          onAction: () {
+            final future = onRefreshModels?.call(
+              group.cli,
+              p.id,
+              p.config,
+            );
+            if (future != null) {
+              catalogLoads?.trackLoading(group.cli, p.id, future);
+            }
+          },
+        ),
+      ]);
+    }
     return rows;
   }
 
@@ -787,7 +835,10 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       value: p.id,
       label: p.name,
       searchable: true,
-      onOpen: () => onModelsOpened?.call(group.cli, p.id, p.config),
+      onOpen: () {
+        final future = onModelsOpened?.call(group.cli, p.id, p.config);
+        if (future != null) catalogLoads?.trackLoading(group.cli, p.id, future);
+      },
       children: providerChildren(group, p),
     );
   }
@@ -899,6 +950,34 @@ class _PresetCliMenuIcon extends StatelessWidget {
       size: TpActionMenuMetrics.iconSize(context),
       borderRadius: 4,
       showBorder: false,
+    );
+  }
+}
+
+/// Trailing status chip for the "refresh models" row.
+class ComposeCascadeRefreshChip extends StatelessWidget {
+  const ComposeCascadeRefreshChip({super.key, required this.loading});
+
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: 24,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: loading
+          ? const SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(Icons.refresh, size: 13, color: cs.onSurfaceVariant),
     );
   }
 }

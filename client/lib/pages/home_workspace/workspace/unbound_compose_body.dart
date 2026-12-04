@@ -1659,14 +1659,13 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       contextWindowLabel: (tokens) =>
           l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
       showEffortLevels: false,
-      onModelsOpened: (cli, providerId, config) => unawaited(
-        refreshComposeCascadeCatalog(
-          context,
-          cli: cli,
-          providerId: providerId,
-          provider: config,
-        ),
-      ),
+      onModelsOpened: (cli, providerId, config) =>
+          refreshComposeCascadeCatalog(
+            context,
+            cli: cli,
+            providerId: providerId,
+            provider: config,
+          ),
     );
   }
 

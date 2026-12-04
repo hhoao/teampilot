@@ -418,7 +418,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: groups,
         groupByCli: false,
-        onModelsOpened: (cli, providerId, cfg) {
+        onModelsOpened: (cli, providerId, cfg) async {
           captured = (cli, providerId, cfg);
         },
       );
@@ -776,6 +776,73 @@ void main() {
         providerSpec.children!.any((s) => s.value is CascadeCustomModelRequest),
         isTrue,
       );
+    });
+
+    test('refresh row appears and reflects loading', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      ComposeCascadeProvider providerWith({required bool refreshable}) =>
+          ComposeCascadeProvider(
+            id: 'p1',
+            name: 'P',
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider('p1'),
+            effortByModel: const {'m1': []},
+            refreshable: refreshable,
+          );
+      List<TpActionMenuSpec> specsFor(ComposeCascadeProvider p) =>
+          buildComposeModelCascadeMenuSpecs(
+            presets: const [],
+            selectedPresetId: null,
+            emptyHintLabel: 'x',
+            emptyProvidersLabel: 'y',
+            presetsLabel: 'Presets',
+            defaultEffortLabel: 'Default',
+            customModelIdLabel: 'Custom',
+            noModelsLabel: 'No models',
+            refreshModelsLabel: 'Refresh models',
+            savePresetLabel: 'Save',
+            managePresetsLabel: 'Manage',
+            cliGroups: [
+              ComposeCascadeCliGroup(
+                cli: const AgentId('claude'),
+                providers: [p],
+              ),
+            ],
+            groupByCli: false,
+            catalogLoads: tracker,
+          );
+
+      final staticRow = specsFor(providerWith(refreshable: false))
+          .firstWhere((s) => s.label == 'P')
+          .children!;
+      expect(
+        staticRow.any((s) => s.value is CascadeModelRefreshRequest),
+        isFalse,
+      );
+
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('claude'), 'p1', gate.future),
+      );
+      final loadingRow = specsFor(providerWith(refreshable: true))
+          .firstWhere((s) => s.label == 'P')
+          .children!
+          .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+      expect(loadingRow.label, 'Loading models…');
+      expect(loadingRow.closeOnTap, isFalse);
+      expect(loadingRow.enabled, isFalse);
+      expect(loadingRow.trailing, isA<ComposeCascadeRefreshChip>());
+
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      final idleRow = specsFor(providerWith(refreshable: true))
+          .firstWhere((s) => s.label == 'P')
+          .children!
+          .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+      expect(idleRow.label, 'Refresh models');
+      expect(idleRow.enabled, isTrue);
     });
   });
 
