@@ -85,7 +85,10 @@ void main() {
     expect(runtime.prompts, ['turn one']);
 
     runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
-    await _settle();
+    // The drainer is event-driven with no timer, but its async chain has more
+    // hops than a fixed number of pumps covers under load. Wait for the
+    // observable delivery instead of guessing a pump count.
+    await _waitUntil(() => runtime.prompts.length >= 2);
 
     // Draining goes through `AcpChatRuntimeCubit.sendPrompt`, not the
     // operator PTY/mailbox delivery.
@@ -164,6 +167,24 @@ void main() {
 /// async loops run to completion.
 Future<void> _settle() async {
   for (var i = 0; i < 6; i++) {
+    await pumpEventQueue();
+  }
+}
+
+/// Pumps the event queue until [condition] holds, or fails after [timeout].
+///
+/// The drainer's delivery chain is event-loop driven (no timers), but its hop
+/// count is not fixed, so tests assert on the observable result rather than a
+/// guessed number of pumps.
+Future<void> _waitUntil(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('condition not met within $timeout');
+    }
     await pumpEventQueue();
   }
 }

@@ -208,6 +208,8 @@ jobs:
         run: git diff --exit-code -- packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart
 
       - name: Agent package tests
+        # The glob loop is bash; Windows would otherwise run this under pwsh.
+        shell: bash
         run: |
           dart run tool/run_tests.dart --package packages/teampilot-common
           dart run tool/run_tests.dart --package packages/teampilot-agent-kernel
