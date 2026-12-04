@@ -54,6 +54,42 @@ void main() {
 
       expect(merged.diffs, previous.diffs);
     });
+
+    test('a completion frame that first supplies a diff surfaces it', () {
+      const previous = ToolCallSnapshot(
+        id: 'edit-1',
+        name: 'edit',
+        status: ToolCallStatus.running,
+      );
+
+      final event = decodeAcpSessionUpdate(
+        _notification(
+          acpd.ToolCallStatusUpdate(
+            update: const acpd.ToolCallUpdate(
+              toolCallId: 'edit-1',
+              status: acpd.ToolCallStatus.completed,
+              content: [
+                acpd.ToolCallDiff(
+                  path: '/w/a.txt',
+                  oldText: 'one\ntwo',
+                  newText: 'one\nTWO',
+                ),
+              ],
+            ),
+          ),
+        ),
+        previousTool: previous,
+      ).single;
+
+      expect(event.payload, isA<ToolCompleted>());
+      expect((event.payload as ToolCompleted).snapshot?.diffs, const [
+        ToolDiffSnapshot(
+          path: '/w/a.txt',
+          oldText: 'one\ntwo',
+          newText: 'one\nTWO',
+        ),
+      ]);
+    });
   });
 }
 
