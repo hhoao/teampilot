@@ -1841,6 +1841,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_isolate:
+    dependency: "direct main"
+    description:
+      path: "packages/teampilot_isolate"
+      relative: true
+    source: path
+    version: "0.1.0"
   teampilot_search:
     dependency: "direct main"
     description:

@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 /// Disk read + JSON decode for derived index snapshots off the UI isolate.
 ///
-/// Top-level parsers only — no model imports so [Isolate.run] stays valid.
+/// Top-level parsers only — no model imports so [runCompute] stays valid.
 ///
-/// Optional [Isolate.run] readers exist for large snapshots, but boot and
+/// Optional [runCompute] readers exist for large snapshots, but boot and
 /// mutation paths must read on the calling isolate — cold-start `Isolate.run`
 /// can hang on debug and leave the boot splash stuck.
 abstract final class IndexSnapshotIsolate {
@@ -17,12 +17,12 @@ abstract final class IndexSnapshotIsolate {
   static const workspacesIndexVersion = 1;
   static const launchProfilesIndexVersion = 1;
 
-  /// Test seam: when set, [readWorkspacesMaps] uses this instead of [Isolate.run].
+  /// Test seam: when set, [readWorkspacesMaps] uses this instead of [runCompute].
   @visibleForTesting
   static Future<List<Map<String, Object?>>?> Function(String indexPath)?
   debugWorkspacesReaderOverride;
 
-  /// Test seam: when set, [readLaunchProfileMaps] uses this instead of [Isolate.run].
+  /// Test seam: when set, [readLaunchProfileMaps] uses this instead of [runCompute].
   @visibleForTesting
   static Future<List<Map<String, Object?>>?> Function(String indexPath)?
   debugLaunchProfilesReaderOverride;
@@ -32,7 +32,7 @@ abstract final class IndexSnapshotIsolate {
   ) {
     final override = debugWorkspacesReaderOverride;
     if (override != null) return override(indexPath);
-    return Isolate.run(
+    return runCompute(
       () => _readWorkspacesMaps(indexPath),
       debugName: 'index-workspaces-reader',
     );
@@ -43,7 +43,7 @@ abstract final class IndexSnapshotIsolate {
   ) {
     final override = debugLaunchProfilesReaderOverride;
     if (override != null) return override(indexPath);
-    return Isolate.run(
+    return runCompute(
       () => _readLaunchProfileMaps(indexPath),
       debugName: 'index-launch-profiles-reader',
     );

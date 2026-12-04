@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 import '../io/filesystem.dart';
 import 'usage_store.dart';
 
@@ -49,7 +49,7 @@ class JsonUsageStore implements UsageStore {
     _needsLeadingNewline = raw != null && raw.isNotEmpty && !raw.endsWith('\n');
     final parsed = raw == null
         ? (index: <String, _UsageRecord>{}, lineCount: 0)
-        : await Isolate.run(
+        : await runCompute(
             () => _parseUsageIndex(raw),
             debugName: 'usage-store-parse',
           );

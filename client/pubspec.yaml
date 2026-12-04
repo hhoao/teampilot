@@ -67,6 +67,8 @@ dependencies:
     path: packages/teampilot_tree_sitter
   teampilot_search:
     path: packages/teampilot_search
+  teampilot_isolate:
+    path: packages/teampilot_isolate
   flutter_bloc: ^9.1.2
   bloc_concurrency: ^0.3.1
   equatable: ^2.0.5
