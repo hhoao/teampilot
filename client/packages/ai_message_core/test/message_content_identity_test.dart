@@ -200,4 +200,43 @@ void main() {
     final m2 = AiMessage(id: 'm', role: AiRole.assistant, parts: [other]);
     expect(messagesCheapEqual(m1, m2), isTrue);
   });
+
+  test('edit hunk line content is part of the identity', () {
+    AiMessage messageWith(String text) => AiMessage(
+      id: 'm',
+      role: AiRole.assistant,
+      parts: [
+        AiToolCallPart(
+          toolCallId: 't1',
+          toolName: 'Edit',
+          status: AiToolCallStatus.complete,
+          result: 'done',
+          editHunk: AiEditHunk(
+            path: '/w/a.txt',
+            addedCount: 1,
+            removedCount: 1,
+            startLine: 2,
+            lines: [
+              const AiEditLine(kind: AiEditLineKind.context, text: 'one'),
+              const AiEditLine(kind: AiEditLineKind.remove, text: 'two'),
+              AiEditLine(kind: AiEditLineKind.add, text: text),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    // Same path/counts/startLine, different line body: the changed edit card
+    // must not be treated as unchanged.
+    final a = messageWith('TWO');
+    final b = messageWith('THREE');
+    expect(messagesCheapEqual(a, b), isFalse);
+    expect(messageContentIdentity(a), isNot(equals(messageContentIdentity(b))));
+
+    // Identical line content still compares equal (caching must not introduce
+    // false negatives).
+    final c = messageWith('TWO');
+    expect(messagesCheapEqual(a, c), isTrue);
+    expect(messageContentIdentity(a), equals(messageContentIdentity(c)));
+  });
 }

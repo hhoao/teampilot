@@ -588,6 +588,14 @@ final class PackageAcpSessionRuntime
         result: _decodeResult(result),
         background: _isBackground(snapshot?.inputText, snapshot?.outputText),
         subagentSessionId: snapshot?.subagentSessionId,
+        diffs: [
+          for (final diff in snapshot?.diffs ?? const <ToolDiffSnapshot>[])
+            AcpToolDiff(
+              path: diff.path,
+              newText: diff.newText,
+              oldText: diff.oldText,
+            ),
+        ],
       ),
     ],
     PlanUpdated(:final entries) => [
@@ -749,6 +757,14 @@ final class PackageAcpSessionRuntime
     result: _decodeResult(tool.outputText),
     background: _isBackground(tool.inputText, tool.outputText),
     subagentSessionId: tool.subagentSessionId,
+    diffs: [
+      for (final diff in tool.diffs)
+        AcpToolDiff(
+          path: diff.path,
+          newText: diff.newText,
+          oldText: diff.oldText,
+        ),
+    ],
   );
 
   Map<String, Object?>? _decodeObject(String? text) {

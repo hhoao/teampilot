@@ -216,6 +216,30 @@ void main() {
       await agent.close();
     },
   );
+
+  test('a v2 initialize response fails with a readable version error', () async {
+    final agent = MockAgent();
+    agent.connection.onRequest(
+      'initialize',
+      (params) async => {'protocolVersion': 2},
+    );
+    final channel = PairByteChannel(agent.clientTransport);
+
+    await expectLater(
+      AcpProtocolDriver(
+        const AcpProtocolConfig(sessionCwd: '/work'),
+      ).attach(channel, _context()),
+      throwsA(
+        isA<AcpUnsupportedProtocolVersion>().having(
+          (error) => error.version,
+          'version',
+          2,
+        ),
+      ),
+    );
+
+    await agent.close();
+  });
 }
 
 ProtocolSessionContext _context({NativeSessionHandle? nativeSession}) =>

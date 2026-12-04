@@ -255,6 +255,7 @@ ToolCallSnapshot _startedTool(acpd.ToolCall call, Object? notificationMeta) =>
           : _toolContentText(call.content),
       subagentSessionId:
           _subagentSessionId(call.meta) ?? _subagentSessionId(notificationMeta),
+      diffs: _toolDiffs(call.content),
     );
 
 /// Subagents-RFD binding: the child session id lives in the tool call `_meta`
@@ -280,7 +281,8 @@ AgentEvent _updatedTool(
         previous == null ||
         previous.name != tool.name ||
         previous.title != tool.title ||
-        previous.inputText != tool.inputText;
+        previous.inputText != tool.inputText ||
+        !_sameDiffs(previous.diffs, tool.diffs);
     return ToolCompleted(
       toolCallId: tool.id,
       result: tool.outputText,
@@ -315,6 +317,9 @@ ToolCallSnapshot mergeAcpToolCallUpdate(
         : previous?.outputText,
     subagentSessionId:
         _subagentSessionId(update.meta) ?? previous?.subagentSessionId,
+    diffs: update.content != null
+        ? _toolDiffs(update.content!)
+        : previous?.diffs ?? const [],
   );
 }
 
@@ -347,6 +352,24 @@ String? _toolContentText(List<acpd.ToolCallContent> content) {
     }
   }
   return text.isEmpty ? null : text.join('\n');
+}
+
+List<ToolDiffSnapshot> _toolDiffs(List<acpd.ToolCallContent> content) => [
+  for (final item in content)
+    if (item is acpd.ToolCallDiff)
+      ToolDiffSnapshot(
+        path: item.path,
+        oldText: item.oldText,
+        newText: item.newText,
+      ),
+];
+
+bool _sameDiffs(List<ToolDiffSnapshot> a, List<ToolDiffSnapshot> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 String? _text(Object? value) => switch (value) {

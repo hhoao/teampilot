@@ -6,6 +6,25 @@ import '../seat_signal.dart';
 /// Lifecycle of one native tool call.
 enum ToolCallStatus { pending, running, completed, failed, cancelled }
 
+/// One file replacement reported by a tool call (`ToolCallContent::Diff`).
+///
+/// ACP sends the pre-image ([oldText], absent when the tool created the file)
+/// and the post-image ([newText]) rather than a unified patch.
+final class ToolDiffSnapshot with Equatable {
+  const ToolDiffSnapshot({
+    required this.path,
+    required this.newText,
+    this.oldText,
+  });
+
+  final String path;
+  final String newText;
+  final String? oldText;
+
+  @override
+  List<Object?> get props => [path, oldText, newText];
+}
+
 /// A complete tool-call value, not a nullable patch.
 ///
 /// Decoders must merge native patches before constructing this snapshot so an
@@ -19,6 +38,7 @@ final class ToolCallSnapshot with Equatable {
     this.inputText,
     this.outputText,
     this.subagentSessionId,
+    this.diffs = const [],
   }) : assert(id.length > 0),
        assert(name.length > 0);
 
@@ -33,6 +53,9 @@ final class ToolCallSnapshot with Equatable {
   /// `_meta.subagent_session_info`. Null for ordinary tool calls.
   final String? subagentSessionId;
 
+  /// File replacements reported in the same tool call, in wire order.
+  final List<ToolDiffSnapshot> diffs;
+
   @override
   List<Object?> get props => [
     id,
@@ -42,6 +65,7 @@ final class ToolCallSnapshot with Equatable {
     inputText,
     outputText,
     subagentSessionId,
+    diffs,
   ];
 }
 

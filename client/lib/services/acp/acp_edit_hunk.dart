@@ -1,0 +1,121 @@
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+import '../diff/diff_engine.dart';
+import '../diff/diff_model.dart';
+
+/// Context lines kept on each side of the first change.
+const _acpDiffContextLines = 3;
+
+/// Turns the first ACP `ToolCallContent::Diff` into the edit card's hunk.
+///
+/// ACP sends the pre-image (`oldText`, absent for a new file) and the
+/// post-image (`newText`), so the app's Myers engine computes the alignment.
+/// Encoded lines start a few rows before the first change and stop at
+/// [kAiEditHunkMaxEncodedLines]; the badges still count the whole file.
+AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
+  if (diffs.isEmpty) return null;
+  final diff = diffs.first;
+  final path = diff.path.trim();
+  if (path.isEmpty) return null;
+
+  final oldText = diff.oldText;
+  if (oldText == null) {
+    final total = countSplitLines(diff.newText);
+    final kept = takeSplitLines(diff.newText, kAiEditHunkMaxEncodedLines);
+    if (kept.isEmpty) return null;
+    return AiEditHunk(
+      path: path,
+      lines: [
+        for (var i = 0; i < kept.length; i++)
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: kept[i],
+            lineNumber: i + 1,
+          ),
+      ],
+      addedCount: total,
+      removedCount: 0,
+      startLine: 1,
+    );
+  }
+
+  final rows = computeLineDiff(oldText, diff.newText).rows;
+  final firstChange = rows.indexWhere((row) => row.kind != DiffRowKind.equal);
+  if (firstChange < 0) return null;
+
+  var start = firstChange - _acpDiffContextLines;
+  if (start < 0) start = 0;
+  var end = start + kAiEditHunkMaxEncodedLines;
+  if (end > rows.length) end = rows.length;
+
+  var added = 0;
+  var removed = 0;
+  for (final row in rows) {
+    switch (row.kind) {
+      case DiffRowKind.equal:
+        break;
+      case DiffRowKind.insert:
+        added++;
+      case DiffRowKind.delete:
+        removed++;
+      case DiffRowKind.modify:
+        added++;
+        removed++;
+    }
+  }
+
+  final lines = <AiEditLine>[];
+  for (final row in rows.sublist(start, end)) {
+    switch (row.kind) {
+      case DiffRowKind.equal:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.context,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+      case DiffRowKind.insert:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: row.rightText ?? '',
+            lineNumber: row.rightLineNo,
+          ),
+        );
+      case DiffRowKind.delete:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.remove,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+      case DiffRowKind.modify:
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.remove,
+            text: row.leftText ?? '',
+            lineNumber: row.leftLineNo,
+          ),
+        );
+        lines.add(
+          AiEditLine(
+            kind: AiEditLineKind.add,
+            text: row.rightText ?? '',
+            lineNumber: row.rightLineNo,
+          ),
+        );
+    }
+  }
+
+  return AiEditHunk(
+    path: path,
+    lines: lines,
+    addedCount: added,
+    removedCount: removed,
+    startLine: rows[start].leftLineNo ?? rows[start].rightLineNo,
+  );
+}

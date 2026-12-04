@@ -1,3 +1,5 @@
+import 'tool_edit_hunk.dart';
+
 enum AiRole { user, assistant, system }
 
 /// Coarse cross-CLI tool call category. Computed once at parse/annotation time
@@ -39,6 +41,7 @@ class AiToolCallPart implements AiMessagePart {
     this.isError = false,
     this.category = AiToolCallCategory.other,
     this.subagentSessionId,
+    this.editHunk,
   });
 
   final String toolCallId;
@@ -61,6 +64,12 @@ class AiToolCallPart implements AiMessagePart {
   /// Agent-native child session id when the parent tool call is bound to one.
   final String? subagentSessionId;
 
+  /// Edit card derived from an ACP `ToolCallContent::Diff`.
+  ///
+  /// Null for tools that do not report a file replacement; the UI then falls
+  /// back to the flattened result text.
+  final AiEditHunk? editHunk;
+
   bool get isCancelled => status == AiToolCallStatus.cancelled;
 
   bool get isRunning => status == AiToolCallStatus.running;
@@ -76,6 +85,7 @@ class AiToolCallPart implements AiMessagePart {
     bool? isError,
     AiToolCallCategory? category,
     String? subagentSessionId,
+    AiEditHunk? editHunk,
   }) {
     return AiToolCallPart(
       toolCallId: toolCallId ?? this.toolCallId,
@@ -87,6 +97,7 @@ class AiToolCallPart implements AiMessagePart {
       isError: isError ?? this.isError,
       category: category ?? this.category,
       subagentSessionId: subagentSessionId ?? this.subagentSessionId,
+      editHunk: editHunk ?? this.editHunk,
     );
   }
 }

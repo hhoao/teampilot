@@ -1060,6 +1060,43 @@ void main() {
     await cubit.close();
   });
 
+  test('ACP tool diffs become an edit hunk on the tool part', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit a.txt',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(
+      part.editHunk?.lines
+          .where((line) => line.kind == AiEditLineKind.add)
+          .single
+          .text,
+      'TWO',
+    );
+    await cubit.close();
+  });
+
   test('cancel watchdog does not kill the next turn', () async {
     final cubit = bootCubit();
     await cubit.start(

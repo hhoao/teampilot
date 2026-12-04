@@ -219,6 +219,8 @@ abstract interface class RuntimeProjection {
         status: ToolCallStatus.completed,
         inputText: previous.inputText,
         outputText: event.result,
+        subagentSessionId: previous.subagentSessionId,
+        diffs: previous.diffs,
       );
     return state.copyWith(tools: tools);
   }
