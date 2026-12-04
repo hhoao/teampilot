@@ -589,7 +589,9 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
 
     setUp(() async {
       base = await Directory.systemTemp.createTemp('antigravity_probe_');
-      homeFs = InMemoryFilesystem();
+      // The probe joins the app-data root with the filesystem's context; keep
+      // the in-memory plane native so both sides spell the same path.
+      homeFs = InMemoryFilesystem(pathContext: p.context);
       storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: base.path);
     });
 

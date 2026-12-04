@@ -46,8 +46,18 @@ void main() {
     });
 
     test('configuredOrDefault returns the stored shell when it exists', () {
-      final shell = HostInteractiveShell.configuredOrDefault('/bin/bash');
-      expect(shell.kind, HostInteractiveShellKind.bash);
+      // A stored shell is host-specific: `/bin/bash` does not exist on a
+      // Windows host, where the native shell is cmd/pwsh.
+      final stored = Platform.isWindows
+          ? (Platform.environment['COMSPEC'] ?? r'C:\Windows\System32\cmd.exe')
+          : '/bin/bash';
+      final shell = HostInteractiveShell.configuredOrDefault(stored);
+      expect(
+        shell.kind,
+        Platform.isWindows
+            ? HostInteractiveShellKind.cmd
+            : HostInteractiveShellKind.bash,
+      );
     });
 
     test('configuredOrDefault falls back for a missing shell', () {

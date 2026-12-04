@@ -12,7 +12,7 @@ void main() {
   test('rules path lives under the fake HOME', () {
     expect(
       AntigravityPromptPaths.rulesPath('/runtime/sessions/s1/antigravity'),
-      p.join(
+      p.posix.join(
         '/runtime/sessions/s1/antigravity',
         'home',
         '.gemini',
@@ -86,7 +86,10 @@ void main() {
     );
 
     expect(result.written, isTrue);
-    final path = AntigravityPromptPaths.rulesPath(toolDir);
+    final path = AntigravityPromptPaths.rulesPath(
+      toolDir,
+      pathContext: fs.pathContext,
+    );
     expect(await fs.stat(path), isNotNull);
     expect(await fs.readString(path), 'Always reply in English.\n');
   });
@@ -113,7 +116,10 @@ void main() {
       AntigravityPromptCapability.toolId,
       memberId: scope.memberId,
     );
-    final path = AntigravityPromptPaths.rulesPath(toolDir);
+    final path = AntigravityPromptPaths.rulesPath(
+      toolDir,
+      pathContext: fs.pathContext,
+    );
     await fs.atomicWrite(path, 'stale instructions\n');
 
     final result = await materializePrompt(

@@ -1098,10 +1098,11 @@ void main() {
       String? capturedWorkingDirectory;
       List<String>? capturedArguments;
       final handle = _FakeTransport();
+      const executable =
+          r'\\wsl.localhost\Ubuntu\home\hhoa\flashskyai\dist\flashskyai';
       final session = TerminalSession(
         executionCapabilities: AgentCatalog.instance.executionCapabilities,
-        executable:
-            r'\\wsl.localhost\Ubuntu\home\hhoa\flashskyai\dist\flashskyai',
+        executable: executable,
         fs: InMemoryFilesystem(),
         transportStarter:
             (
@@ -1123,8 +1124,20 @@ void main() {
         await handle.outputController.close();
       });
 
+      const team = TeamProfile(
+        id: 'team',
+        name: 'default-team-0',
+        cli: AgentId('flashskyai'),
+      );
+      const member = TeamMemberConfig(id: 'member', name: 'team-lead');
       session.connect(
         workingDirectory: r'\\wsl.localhost\Ubuntu\home\hhoa\workspace',
+        launchCommand: testTuiLaunchCommand(
+          team: team,
+          member: member,
+          workingDirectory: r'\\wsl.localhost\Ubuntu\home\hhoa\workspace',
+          executable: executable,
+        ),
       );
       session.onViewportResize(80, 24);
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -1145,10 +1158,11 @@ void main() {
     String? capturedExecutable;
     List<String>? capturedArguments;
     final handle = _FakeTransport();
+    const executable =
+        r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai';
     final session = TerminalSession(
       executionCapabilities: AgentCatalog.instance.executionCapabilities,
-      executable:
-          r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
+      executable: executable,
       fs: InMemoryFilesystem(),
       transportStarter:
           (
@@ -1169,7 +1183,22 @@ void main() {
       await handle.outputController.close();
     });
 
-    session.connect(workingDirectory: r'C:\Users\haung\git\teampilot\client');
+    const team = TeamProfile(
+      id: 'team',
+      name: 'default-team-0',
+      cli: AgentId('flashskyai'),
+    );
+    const member = TeamMemberConfig(id: 'member', name: 'team-lead');
+    const workspace = r'C:\Users\haung\git\teampilot\client';
+    session.connect(
+      workingDirectory: workspace,
+      launchCommand: testTuiLaunchCommand(
+        team: team,
+        member: member,
+        workingDirectory: workspace,
+        executable: executable,
+      ),
+    );
     session.onViewportResize(80, 24);
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
@@ -1226,6 +1255,8 @@ void main() {
         team: team,
         member: member,
         workingDirectory: r'C:\Users\haung\git\teampilot\client',
+        executable:
+            r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       ),
     );
     session.onViewportResize(80, 24);

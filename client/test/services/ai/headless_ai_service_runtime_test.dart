@@ -35,11 +35,21 @@ Future<void> main() async {
   }));
 }
 ''');
-    launcher = File(p.join(root.path, 'fake_headless.sh'));
-    await launcher.writeAsString(
-      '#!/bin/sh\nexec dart "${script.path}" "\$@"\n',
-    );
-    await Process.run('chmod', ['+x', launcher.path]);
+    // The service spawns the launcher directly; Windows cannot execute a
+    // `#!` script, so use the native batch wrapper there.
+    if (Platform.isWindows) {
+      launcher = File(p.join(root.path, 'fake_headless.bat'));
+      await launcher.writeAsString(
+        '@echo off\r\n'
+        'dart "%~dp0fake_headless.dart" %*\r\n',
+      );
+    } else {
+      launcher = File(p.join(root.path, 'fake_headless.sh'));
+      await launcher.writeAsString(
+        '#!/bin/sh\nexec dart "${script.path}" "\$@"\n',
+      );
+      await Process.run('chmod', ['+x', launcher.path]);
+    }
   });
 
   tearDown(() async {

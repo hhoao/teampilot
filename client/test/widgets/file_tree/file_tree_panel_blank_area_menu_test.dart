@@ -33,7 +33,8 @@ class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   final Set<String> _files = {};
 
   @override
-  final p.Context pathContext = p.Context();
+  // The fixture maps are POSIX-keyed; keep the fake plane POSIX on every host.
+  final p.Context pathContext = p.Context(style: p.Style.posix);
 
   @override
   Future<FsStat> stat(String path) async {

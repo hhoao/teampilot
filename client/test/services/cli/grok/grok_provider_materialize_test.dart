@@ -16,10 +16,7 @@ import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
-Map<String, Object?> _providerRow({
-  String id = 'xai',
-  String? apiKey,
-}) => {
+Map<String, Object?> _providerRow({String id = 'xai', String? apiKey}) => {
   'id': id,
   'cli': 'grok',
   'name': 'xAI',
@@ -621,6 +618,9 @@ void main() {
           paths: service,
           catalog: service,
           agentStatus: _agentStatus,
+          // The grok lease shim is POSIX sh; this seat runs on a POSIX work
+          // plane even when the control host is Windows.
+          workPlaneOs: RemoteOs.posix,
         ),
         const AgentId('grok'),
       );

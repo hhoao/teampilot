@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+/// Repo-relative, POSIX-spelled path for the scanner comparisons below.
+String _relativePath(File file) => p.relative(file.path).replaceAll(r'\', '/');
 
 const _builtInAgentIds = {
   'antigravity',
@@ -49,7 +53,7 @@ void main() {
             .listSync(recursive: true)
             .whereType<File>()
             .where((file) => file.path.endsWith('.dart'))) {
-      final path = file.path.replaceFirst('${Directory.current.path}/', '');
+      final path = _relativePath(file);
       if (path.endsWith('.g.dart')) continue;
       final source = file.readAsStringSync();
       for (final match in identityLiteral.allMatches(source)) {
@@ -118,7 +122,7 @@ void main() {
             .listSync(recursive: true)
             .whereType<File>()
             .where((file) => file.path.endsWith('.dart'))) {
-      final path = file.path.replaceFirst('${Directory.current.path}/', '');
+      final path = _relativePath(file);
       if (path.endsWith('.g.dart') || _allowsConcreteAgentDependencies(path)) {
         continue;
       }
@@ -151,7 +155,7 @@ void main() {
             .listSync(recursive: true)
             .whereType<File>()
             .where((file) => file.path.endsWith('.dart'))) {
-      final path = file.path.replaceFirst('${Directory.current.path}/', '');
+      final path = _relativePath(file);
       if (path.endsWith('.g.dart') || _ownsCatalogSingleton(path)) continue;
       final source = file.readAsStringSync();
       if (source.contains('AgentCatalog.instance') ||
@@ -187,7 +191,7 @@ void main() {
             .whereType<File>()
             .where((file) => file.path.endsWith('.dart'))) {
       if (file.path.endsWith('.g.dart')) continue;
-      final path = file.path.replaceFirst('${Directory.current.path}/', '');
+      final path = _relativePath(file);
       final source = file.readAsStringSync();
       for (final pattern in [namespacePattern, qualifiedKeyPattern]) {
         for (final match in pattern.allMatches(source)) {
@@ -236,7 +240,7 @@ void main() {
     final manifests = Directory('packages/teampilot-agents')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((file) => file.path.endsWith('/templates.json'));
+        .where((file) => p.basename(file.path) == 'templates.json');
     expect(
       manifests,
       isEmpty,

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 import 'package:http/testing.dart';
 import 'package:teampilot/models/mcp_server.dart';
 import 'package:teampilot/services/host/claude_code_mcp_oauth_policy.dart';
@@ -51,7 +52,7 @@ void main() {
     );
     expect(
       policy.credentialConfigDir(testHomeStorage),
-      '${testHomeStorage.rootPath}/cli-defaults/claude',
+      p.join(testHomeStorage.rootPath, 'cli-defaults', 'claude'),
     );
   });
 

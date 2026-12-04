@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -11,6 +14,25 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  // Windows validates that a configured path is spawnable (a native extension
+  // and an existing file), so the precedence tests use real temp executables
+  // instead of POSIX-looking strings.
+  late Directory spawnDir;
+  setUp(() {
+    spawnDir = Directory.systemTemp.createTempSync('tp_session_prefs_');
+  });
+  tearDown(() {
+    if (spawnDir.existsSync()) spawnDir.deleteSync(recursive: true);
+  });
+
+  String executableNamed(String name) {
+    final file = File(
+      p.join(spawnDir.path, Platform.isWindows ? '$name.cmd' : name),
+    );
+    file.writeAsStringSync('');
+    return file.path;
+  }
 
   Future<SessionPreferencesCubit> makeCubit({
     Map<AgentId, String> locatedExecutables = const {},
@@ -41,37 +63,27 @@ void main() {
   });
 
   test('resolveExecutable prefers user path over located path', () async {
+    final located = executableNamed('flashskyai-located');
+    final user = executableNamed('flashskyai-user');
     final cubit = await makeCubit(
-      locatedExecutables: {
-        const AgentId('flashskyai'): '/usr/local/bin/flashskyai',
-      },
+      locatedExecutables: {const AgentId('flashskyai'): located},
     );
     await cubit.load();
-    await cubit.setCliExecutablePathFor(
-      const AgentId('flashskyai'),
-      '/opt/custom/flashskyai',
-    );
+    await cubit.setCliExecutablePathFor(const AgentId('flashskyai'), user);
 
-    expect(
-      cubit.resolveExecutable(const AgentId('flashskyai')),
-      '/opt/custom/flashskyai',
-    );
+    expect(cubit.resolveExecutable(const AgentId('flashskyai')), user);
   });
 
   test(
     'resolveExecutable falls back to located path when user path empty',
     () async {
+      final located = executableNamed('flashskyai');
       final cubit = await makeCubit(
-        locatedExecutables: {
-          const AgentId('flashskyai'): '/usr/local/bin/flashskyai',
-        },
+        locatedExecutables: {const AgentId('flashskyai'): located},
       );
       await cubit.load();
 
-      expect(
-        cubit.resolveExecutable(const AgentId('flashskyai')),
-        '/usr/local/bin/flashskyai',
-      );
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), located);
     },
   );
 
@@ -316,75 +328,69 @@ void main() {
   test(
     'setCliExecutablePathFor flashskyai trims whitespace and treats blank as cleared',
     () async {
+      final located = executableNamed('flashskyai');
       final cubit = await makeCubit(
-        locatedExecutables: {const AgentId('flashskyai'): '/located'},
+        locatedExecutables: {const AgentId('flashskyai'): located},
       );
       await cubit.load();
       await cubit.setCliExecutablePathFor(const AgentId('flashskyai'), '   ');
 
       expect(cubit.state.preferences.cliExecutablePathFor('flashskyai'), '');
-      expect(cubit.resolveExecutable(const AgentId('flashskyai')), '/located');
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), located);
     },
   );
 
   test(
     'resolveExecutable resolves non-flashskyai tools independently',
     () async {
+      final flashskyai = executableNamed('flashskyai');
+      final claude = executableNamed('claude');
       final cubit = await makeCubit(
         locatedExecutables: {
-          const AgentId('flashskyai'): '/usr/local/bin/flashskyai',
-          const AgentId('claude'): '/usr/local/bin/claude',
+          const AgentId('flashskyai'): flashskyai,
+          const AgentId('claude'): claude,
         },
       );
       await cubit.load();
 
-      expect(
-        cubit.resolveExecutable(const AgentId('flashskyai')),
-        '/usr/local/bin/flashskyai',
-      );
-      expect(
-        cubit.resolveExecutable(const AgentId('claude')),
-        '/usr/local/bin/claude',
-      );
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), flashskyai);
+      expect(cubit.resolveExecutable(const AgentId('claude')), claude);
       expect(cubit.resolveExecutable(const AgentId('codex')), 'codex');
     },
   );
 
   test('setCliExecutablePathFor persists tool-specific paths', () async {
+    final user = executableNamed('claude');
     final cubit = await makeCubit(
-      locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
+      locatedExecutables: {
+        const AgentId('claude'): executableNamed('claude-located'),
+      },
+    );
+    await cubit.load();
+    await cubit.setCliExecutablePathFor(const AgentId('claude'), ' $user ');
+
+    expect(cubit.state.preferences.cliExecutablePaths, {'claude': user});
+    expect(cubit.resolveExecutable(const AgentId('claude')), user);
+
+    final cubit2 = await makeCubit();
+    await cubit2.load();
+    expect(cubit2.state.preferences.cliExecutablePaths, {'claude': user});
+  });
+
+  test('setCliExecutablePathFor clears blank non-flashskyai paths', () async {
+    final located = executableNamed('claude-located');
+    final cubit = await makeCubit(
+      locatedExecutables: {const AgentId('claude'): located},
     );
     await cubit.load();
     await cubit.setCliExecutablePathFor(
       const AgentId('claude'),
-      ' /opt/claude ',
+      executableNamed('claude-user'),
     );
-
-    expect(cubit.state.preferences.cliExecutablePaths, {
-      'claude': '/opt/claude',
-    });
-    expect(cubit.resolveExecutable(const AgentId('claude')), '/opt/claude');
-
-    final cubit2 = await makeCubit();
-    await cubit2.load();
-    expect(cubit2.state.preferences.cliExecutablePaths, {
-      'claude': '/opt/claude',
-    });
-  });
-
-  test('setCliExecutablePathFor clears blank non-flashskyai paths', () async {
-    final cubit = await makeCubit(
-      locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
-    );
-    await cubit.load();
-    await cubit.setCliExecutablePathFor(const AgentId('claude'), '/opt/claude');
     await cubit.setCliExecutablePathFor(const AgentId('claude'), '   ');
 
     expect(cubit.state.preferences.cliExecutablePaths, isEmpty);
-    expect(
-      cubit.resolveExecutable(const AgentId('claude')),
-      '/usr/local/bin/claude',
-    );
+    expect(cubit.resolveExecutable(const AgentId('claude')), located);
   });
 
   test('mergeLocatedExecutables bumps revision when paths change', () async {

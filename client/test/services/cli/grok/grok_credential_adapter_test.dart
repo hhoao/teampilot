@@ -531,7 +531,9 @@ void main() {
       final service = serviceOn(fs);
 
       final contribution = await adapter.materialize(
-        context(service),
+        // The shim is POSIX sh; state the plane explicitly so the test means
+        // the same thing on a Windows control host.
+        context(service, workPlaneOs: RemoteOs.posix),
         providerId: 'acme',
       );
       expect(
