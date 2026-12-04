@@ -180,7 +180,11 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 
   final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
-  final Set<String> _loading = {};
+
+  /// In-flight refresh count per `(cli, providerId)`. A count (not a set) so
+  /// overlapping refreshes for the same provider keep the row loading until the
+  /// last one settles.
+  final Map<String, int> _loading = <String, int>{};
   bool _disposed = false;
 
   void _notify() {
@@ -189,7 +193,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   }
 
   bool isLoading(AgentId cli, String providerId) =>
-      _loading.contains(_loadKey(cli, providerId));
+      _loading.containsKey(_loadKey(cli, providerId));
 
   Future<void> trackLoading(
     AgentId cli,
@@ -197,11 +201,19 @@ final class CascadeCatalogListenable extends ChangeNotifier {
     Future<void> future,
   ) async {
     final key = _loadKey(cli, providerId);
-    if (_loading.add(key)) _notify();
+    final depth = _loading[key] ?? 0;
+    _loading[key] = depth + 1;
+    if (depth == 0) _notify();
     try {
       await future;
     } finally {
-      if (_loading.remove(key)) _notify();
+      final remaining = (_loading[key] ?? 1) - 1;
+      if (remaining > 0) {
+        _loading[key] = remaining;
+      } else {
+        _loading.remove(key);
+        _notify();
+      }
     }
   }
 
@@ -836,6 +848,9 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       label: p.name,
       searchable: true,
       onOpen: () {
+        // Only refreshable providers have a catalog to reload; tracking the
+        // others would flash the loading row for a provider that stays static.
+        if (!p.refreshable) return;
         final future = onModelsOpened?.call(group.cli, p.id, p.config);
         if (future != null) catalogLoads?.trackLoading(group.cli, p.id, future);
       },
@@ -973,8 +988,8 @@ class ComposeCascadeRefreshChip extends StatelessWidget {
       ),
       child: loading
           ? const SizedBox(
-              width: 12,
-              height: 12,
+              width: 14,
+              height: 14,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(Icons.refresh, size: 13, color: cs.onSurfaceVariant),

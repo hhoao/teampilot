@@ -158,10 +158,6 @@ class OpencodeModelsService {
       _syncMemoryForBasePath(basePathOverride);
       return _ResolvedStorage(fs: fsOverride, basePath: basePathOverride);
     }
-    final snap = RuntimeLayout(
-      teampilotRoot: storage.rootPath,
-      fs: storage.fs,
-    );
     _syncMemoryForBasePath(storage.rootPath);
     return _ResolvedStorage(fs: storage.fs, basePath: storage.rootPath);
   }

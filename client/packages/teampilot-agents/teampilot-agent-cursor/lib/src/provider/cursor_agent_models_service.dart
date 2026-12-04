@@ -171,7 +171,12 @@ class CursorAgentModelsService {
     );
     if (fetched != null) {
       _memory[cacheKey] = fetched;
-      await _writeDiskCache(roots, cacheKey, fetched);
+      try {
+        await _writeDiskCache(roots, cacheKey, fetched);
+      } on Object {
+        // Memory is already populated; a disk failure must not hide the live
+        // result from the open menu.
+      }
       _catalogUpdates.bump();
     }
   }

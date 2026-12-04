@@ -96,6 +96,10 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     Object? value,
     List<CliPreset> availablePresets,
   ) async {
+    // The refresh row acts through the menu builder's onAction, not a
+    // selection; ignore its sentinel explicitly instead of relying on it
+    // decoding to null.
+    if (value is CascadeModelRefreshRequest) return;
     final tuple = tupleFromCascadeSelection(
       value: value,
       presets: availablePresets,
