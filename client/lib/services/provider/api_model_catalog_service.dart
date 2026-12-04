@@ -125,12 +125,15 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
     String accessToken = '',
   }) async {
     final roots = await _resolveStorage();
-    final disk = await _readDiskCache(roots, providerId);
-    if (!forceRefresh && _isFresh(disk)) {
-      _memory[providerId] = disk!;
-      _catalogUpdates.bump();
-      return;
+    var entry = _memory[providerId];
+    if (entry == null) {
+      entry = await _readDiskCache(roots, providerId);
+      if (entry != null) {
+        _memory[providerId] = entry;
+        _catalogUpdates.bump();
+      }
     }
+    if (!forceRefresh && _isFresh(entry)) return;
 
     final fetched = await _fetchLive(provider, accessToken: accessToken);
     if (fetched != null) {
@@ -140,12 +143,6 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
       } on Object {
         // Keep a successful live response in memory when disk is unavailable.
       }
-      _catalogUpdates.bump();
-      return;
-    }
-
-    if (disk != null && _memory[providerId] == null) {
-      _memory[providerId] = disk;
       _catalogUpdates.bump();
     }
   }
