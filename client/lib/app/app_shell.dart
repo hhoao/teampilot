@@ -1475,6 +1475,7 @@ Future<AppShell> buildAppShell({
             );
       return AcpChatStrings(
         launchFailedVersion: l10n.acp.launchFailedVersion,
+        unsupportedProtocolVersion: l10n.acp.unsupportedProtocolVersion,
         launchFailedAdapter: adapter,
         launchFailed: l10n.acp.chatLaunchFailed(cliName: cliName),
         workingDirectoryMissing: (path) =>

@@ -443,6 +443,7 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	@override String launchFailedAdapter({required String cliName, required String adapterName}) => '无法启动 ${cliName} ACP 适配器（${adapterName}）。请安装后重试。';
 	@override String get launchFailedGenericAdapter => '无法启动 ACP 适配器。请安装后重试。';
 	@override String get launchFailedVersion => '当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。';
+	@override String get unsupportedProtocolVersion => '该 Agent 使用的 ACP 协议版本高于 TeamPilot 当前支持的版本，请更新 TeamPilot 后重试。';
 	@override String get modelSectionAgent => 'Agent 模型';
 	@override String get modelSectionLaunch => '启动配置';
 	@override String get modelSwitchFailed => '无法切换 ACP 模型，请重试。';
@@ -4361,6 +4362,7 @@ extension on AppLocalizationsZh {
 			'acp.launchFailedAdapter' => ({required String cliName, required String adapterName}) => '无法启动 ${cliName} ACP 适配器（${adapterName}）。请安装后重试。',
 			'acp.launchFailedGenericAdapter' => '无法启动 ACP 适配器。请安装后重试。',
 			'acp.launchFailedVersion' => '当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。',
+			'acp.unsupportedProtocolVersion' => '该 Agent 使用的 ACP 协议版本高于 TeamPilot 当前支持的版本，请更新 TeamPilot 后重试。',
 			'acp.modelSectionAgent' => 'Agent 模型',
 			'acp.modelSectionLaunch' => '启动配置',
 			'acp.modelSwitchFailed' => '无法切换 ACP 模型，请重试。',
@@ -4569,9 +4571,9 @@ extension on AppLocalizationsZh {
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => '管理全部定时任务',
 			'automations.manageSessionContextMenu' => '管理定时消息',
-			'automations.maxRunCount' => '运行次数上限',
 			_ => null,
 		} ?? switch (path) {
+			'automations.maxRunCount' => '运行次数上限',
 			'automations.maxRunCountHint' => '留空表示无限制',
 			'automations.message' => '消息',
 			'automations.name' => '名称',
@@ -5083,9 +5085,9 @@ extension on AppLocalizationsZh {
 			'fileTree.fileCreated' => '已创建文件',
 			'fileTree.folderCreated' => '已创建文件夹',
 			'fileTree.hideFilter' => '隐藏筛选',
-			'fileTree.importApplyRemaining' => '应用于剩余冲突',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.importApplyRemaining' => '应用于剩余冲突',
 			'fileTree.importCancelAll' => '全部取消',
 			'fileTree.importConflictBody' => ({required String name}) => '目标位置已存在「${name}」。',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '之后还有 ${count} 个冲突。', ), 
@@ -5597,9 +5599,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.decimals' => '小数位',
 			'managedProviders.delete' => '删除',
 			'managedProviders.deleteContent' => ({required Object name}) => '删除“${name}”及其缓存用量？',
-			'managedProviders.deleteFailed' => '无法删除管理 Provider。',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.deleteFailed' => '无法删除管理 Provider。',
 			'managedProviders.deleteTitle' => '删除管理 Provider？',
 			'managedProviders.disable' => '禁用',
 			'managedProviders.disabled' => '已禁用',
@@ -6111,9 +6113,9 @@ extension on AppLocalizationsZh {
 			'resource.managerTitle' => '资源管理器',
 			'resource.managerTooltip' => ({required int count}) => '资源管理器 - ${count} 个运行中会话',
 			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
-			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
 			_ => null,
 		} ?? switch (path) {
+			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
 			'rtk.settingsDescription' => '在命令输出进入模型前压缩 Agent Bash 结果（需本机 PATH 中有 rtk 与 jq）。',
 			'rtk.settingsEnableTitle' => '启用 RTK',
 			'rtk.settingsInstallLink' => '安装说明',
@@ -6625,9 +6627,9 @@ extension on AppLocalizationsZh {
 			'ssh.serversEmpty' => '此主机上还没有保存的 SSH 服务器。',
 			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
 			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
-			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			'ssh.serversNotConnected' => '未连接远程主机。',
 			'ssh.serversTitle' => 'SSH 服务器',
 			'ssh.vaultBadge' => '保险库',
@@ -7139,9 +7141,9 @@ extension on AppLocalizationsZh {
 			'workspace.searchReplaceAllTitle' => '全部替换？',
 			'workspace.searchReplaceHint' => '替换为',
 			'workspace.searchReplacedCount' => ({required int count}) => '已替换 ${count} 处',
-			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} 个结果 · ${files} 个文件',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} 个结果 · ${files} 个文件',
 			'workspace.searchSearching' => '正在搜索文件…',
 			'workspace.searchShowMore' => '查看更多结果',
 			'workspace.searchSliceError' => ({required String directory}) => '「${directory}」目录搜索失败',

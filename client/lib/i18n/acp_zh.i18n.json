@@ -9,6 +9,7 @@
   "launchFailedAdapter": "无法启动 {cliName: String} ACP 适配器（{adapterName: String}）。请安装后重试。",
   "launchFailedGenericAdapter": "无法启动 ACP 适配器。请安装后重试。",
   "launchFailedVersion": "当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。",
+  "unsupportedProtocolVersion": "该 Agent 使用的 ACP 协议版本高于 TeamPilot 当前支持的版本，请更新 TeamPilot 后重试。",
   "modelSectionAgent": "Agent 模型",
   "modelSectionLaunch": "启动配置",
   "modelSwitchFailed": "无法切换 ACP 模型，请重试。",

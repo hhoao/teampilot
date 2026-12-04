@@ -22,6 +22,12 @@ import 'acp_session.dart';
 import 'acp_session_runtime.dart';
 import 'acp_tool_bubble.dart';
 
+/// The ACP driver can reject an `initialize` reply whose protocol version this
+/// client cannot speak. Re-export it so callers of this runtime can catch the
+/// failure without importing the ACP package directly.
+export 'package:teampilot_agent_acp/teampilot_agent_acp.dart'
+    show AcpUnsupportedProtocolVersion;
+
 final class PackageAcpSessionRuntime
     implements
         AcpSessionRuntimeApi,

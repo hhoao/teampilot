@@ -1055,6 +1055,9 @@ class AppLocalizations$acp$en {
 	/// en: 'This CLI version does not support ACP chat mode. Update the CLI and try again.'
 	String get launchFailedVersion => 'This CLI version does not support ACP chat mode. Update the CLI and try again.';
 
+	/// en: 'This agent uses a newer ACP protocol version than TeamPilot supports. Update TeamPilot and try again.'
+	String get unsupportedProtocolVersion => 'This agent uses a newer ACP protocol version than TeamPilot supports. Update TeamPilot and try again.';
+
 	/// en: 'Agent model'
 	String get modelSectionAgent => 'Agent model';
 
@@ -10633,6 +10636,7 @@ extension on AppLocalizations {
 			'acp.launchFailedAdapter' => ({required String cliName, required String adapterName}) => 'Could not start the ${cliName} ACP adapter (${adapterName}). Install it and try again.',
 			'acp.launchFailedGenericAdapter' => 'Could not start the ACP adapter. Install it and try again.',
 			'acp.launchFailedVersion' => 'This CLI version does not support ACP chat mode. Update the CLI and try again.',
+			'acp.unsupportedProtocolVersion' => 'This agent uses a newer ACP protocol version than TeamPilot supports. Update TeamPilot and try again.',
 			'acp.modelSectionAgent' => 'Agent model',
 			'acp.modelSectionLaunch' => 'Launch config',
 			'acp.modelSwitchFailed' => 'Couldn\'t switch the ACP model. Try again.',
@@ -10841,9 +10845,9 @@ extension on AppLocalizations {
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => 'Manage all scheduled tasks',
 			'automations.manageSessionContextMenu' => 'Manage scheduled messages',
-			'automations.maxRunCount' => 'Run limit',
 			_ => null,
 		} ?? switch (path) {
+			'automations.maxRunCount' => 'Run limit',
 			'automations.maxRunCountHint' => 'Leave empty for unlimited',
 			'automations.message' => 'Message',
 			'automations.name' => 'Name',
@@ -11355,9 +11359,9 @@ extension on AppLocalizations {
 			'fileTree.fileCreated' => 'File created',
 			'fileTree.folderCreated' => 'Folder created',
 			'fileTree.hideFilter' => 'Hide file filter',
-			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
 			'fileTree.importCancelAll' => 'Cancel all',
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 more conflict after this.', other: '${count} more conflicts after this.', ), 
@@ -11869,9 +11873,9 @@ extension on AppLocalizations {
 			'managedProviders.decimals' => 'Decimals',
 			'managedProviders.delete' => 'Delete',
 			'managedProviders.deleteContent' => ({required Object name}) => 'Delete “${name}” and its cached usage?',
-			'managedProviders.deleteFailed' => 'Unable to delete managed provider.',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.deleteFailed' => 'Unable to delete managed provider.',
 			'managedProviders.deleteTitle' => 'Delete managed provider?',
 			'managedProviders.disable' => 'Disable',
 			'managedProviders.disabled' => 'Disabled',
@@ -12383,9 +12387,9 @@ extension on AppLocalizations {
 			'resource.managerTitle' => 'Resource Manager',
 			'resource.managerTooltip' => ({required int count}) => 'Resource Manager - ${count} running sessions',
 			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
-			'rtk.bashOnlyHint' => 'Only applies to Agent Bash tool calls. Built-in Read, Grep, and Glob are not rewritten.',
 			_ => null,
 		} ?? switch (path) {
+			'rtk.bashOnlyHint' => 'Only applies to Agent Bash tool calls. Built-in Read, Grep, and Glob are not rewritten.',
 			'rtk.settingsDescription' => 'Compress Agent Bash command output before it reaches the model (requires rtk and jq on PATH).',
 			'rtk.settingsEnableTitle' => 'Enable RTK',
 			'rtk.settingsInstallLink' => 'Install guide',
@@ -12897,9 +12901,9 @@ extension on AppLocalizations {
 			'ssh.saveToVault' => 'Save to vault',
 			'ssh.serversEmpty' => 'No SSH servers saved on this host yet.',
 			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
-			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
 			'ssh.serversLoadError' => 'Could not load the SSH servers. Check the connection and try again.',
 			'ssh.serversNotConnected' => 'Not connected to a remote host.',
 			'ssh.serversTitle' => 'SSH servers',
@@ -13411,9 +13415,9 @@ extension on AppLocalizations {
 			'workspace.searchReplaceAllTitle' => 'Replace all?',
 			'workspace.searchReplaceHint' => 'Replace with',
 			'workspace.searchReplacedCount' => ({required int count}) => 'Replaced ${count}',
-			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} results in ${files} files',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} results in ${files} files',
 			'workspace.searchSearching' => 'Searching files…',
 			'workspace.searchShowMore' => 'Show more results',
 			'workspace.searchSliceError' => ({required String directory}) => 'Search failed in "${directory}"',

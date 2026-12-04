@@ -9,6 +9,7 @@
   "launchFailedAdapter": "Could not start the {cliName: String} ACP adapter ({adapterName: String}). Install it and try again.",
   "launchFailedGenericAdapter": "Could not start the ACP adapter. Install it and try again.",
   "launchFailedVersion": "This CLI version does not support ACP chat mode. Update the CLI and try again.",
+  "unsupportedProtocolVersion": "This agent uses a newer ACP protocol version than TeamPilot supports. Update TeamPilot and try again.",
   "modelSectionAgent": "Agent model",
   "modelSectionLaunch": "Launch config",
   "modelSwitchFailed": "Couldn't switch the ACP model. Try again.",

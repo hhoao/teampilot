@@ -55,6 +55,11 @@ enum AcpChatErrorKind {
   /// Every ACP flag candidate failed (old CLI version).
   launchFailedVersion,
 
+  /// The agent answered `initialize` with an ACP version this client cannot
+  /// speak (e.g. a v2 agent). Distinct from [launchFailedVersion]: the CLI is
+  /// current, the *agent* is newer than TeamPilot.
+  unsupportedProtocolVersion,
+
   /// The separate ACP adapter binary is not installed.
   launchFailedAdapter,
 
@@ -704,6 +709,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         AcpChatErrorKind.launchFailedAdapter,
         _strings?.launchFailedAdapter ??
             defaultAcpChatStrings.launchFailedAdapter,
+      );
+      return;
+    } on AcpUnsupportedProtocolVersion catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _endWith(
+        AcpChatErrorKind.unsupportedProtocolVersion,
+        _strings?.unsupportedProtocolVersion ??
+            defaultAcpChatStrings.unsupportedProtocolVersion,
       );
       return;
     } on Object catch (error, stackTrace) {

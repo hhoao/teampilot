@@ -35,6 +35,9 @@ class AcpChatStrings {
     required this.turnFailed,
     required this.processExited,
     required this.notLoggedIn,
+    this.unsupportedProtocolVersion =
+        'This agent uses a newer ACP protocol version than TeamPilot supports. '
+        'Update TeamPilot and try again.',
     this.sessionOpenFailed = 'Failed to open the agent session',
     this.workingDirectoryMissing = _defaultWorkingDirectoryMissing,
   });
@@ -42,6 +45,10 @@ class AcpChatStrings {
   /// [acpLaunchFailedVersion] copy: no ACP flag candidate produced a usable
   /// agent (old CLI version).
   final String launchFailedVersion;
+
+  /// The agent answered `initialize` with an ACP version this client cannot
+  /// speak (e.g. a v2 agent), so the session never opened.
+  final String unsupportedProtocolVersion;
 
   /// [acpLaunchFailedAdapter] copy: the separate ACP adapter binary is not
   /// installed.

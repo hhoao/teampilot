@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_acp/teampilot_agent_acp.dart'
+    show AcpUnsupportedProtocolVersion;
 import 'package:teampilot/services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
@@ -455,6 +457,25 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('start surfaces an unsupported ACP protocol version', () async {
+    runtime.startError = const AcpUnsupportedProtocolVersion(2);
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/t',
+      workingDirectory: '/repo',
+    );
+
+    expect(runtime.started, isFalse);
+    expect(cubit.state.phase, AcpChatPhase.ended);
+    expect(
+      cubit.state.error?.kind,
+      AcpChatErrorKind.unsupportedProtocolVersion,
+    );
+    expect(cubit.state.error?.message, contains('ACP protocol version'));
+    await cubit.close();
+  });
 
   test('start uses the launch cwd for a legacy sidecar without cwd', () async {
     final fs = InMemoryFilesystem();
