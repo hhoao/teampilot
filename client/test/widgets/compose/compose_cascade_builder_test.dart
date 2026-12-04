@@ -283,6 +283,20 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(resolve().catalogLoading, isFalse);
     });
+
+    test('refresh completing after dispose does not notify', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      final future = tracker.trackLoading(
+        const AgentId('doubao'),
+        'doubao',
+        gate.future,
+      );
+      tracker.dispose();
+      gate.complete();
+      await future;
+    });
   });
 
   group('buildComposeModelCascadeMenuSpecs', () {

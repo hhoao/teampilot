@@ -173,6 +173,12 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
   final Set<String> _loading = {};
+  bool _disposed = false;
+
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
 
   bool isLoading(AgentId cli, String providerId) =>
       _loading.contains(_loadKey(cli, providerId));
@@ -183,11 +189,11 @@ final class CascadeCatalogListenable extends ChangeNotifier {
     Future<void> future,
   ) async {
     final key = _loadKey(cli, providerId);
-    if (_loading.add(key)) notifyListeners();
+    if (_loading.add(key)) _notify();
     try {
       await future;
     } finally {
-      if (_loading.remove(key)) notifyListeners();
+      if (_loading.remove(key)) _notify();
     }
   }
 
@@ -212,6 +218,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     detach();
     super.dispose();
   }
