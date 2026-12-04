@@ -121,6 +121,10 @@ class ComposeCascadeProvider {
   /// True while the CLI model command is running and [models] may still be
   /// empty. The menu shows a spinner instead of the empty-catalog row.
   final bool catalogLoading;
+
+  /// True when the provider's CLI can refresh its live model catalog, so the
+  /// menu may offer a manual refresh.
+  final bool refreshable;
   const ComposeCascadeProvider({
     required this.id,
     required this.name,
@@ -130,6 +134,7 @@ class ComposeCascadeProvider {
     required this.effortByModel,
     this.groups = const [],
     this.catalogLoading = false,
+    this.refreshable = false,
   });
 }
 
@@ -167,6 +172,27 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 
   final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
+  final Set<String> _loading = {};
+
+  bool isLoading(AgentId cli, String providerId) =>
+      _loading.contains(_loadKey(cli, providerId));
+
+  Future<void> trackLoading(
+    AgentId cli,
+    String providerId,
+    Future<void> future,
+  ) async {
+    final key = _loadKey(cli, providerId);
+    if (_loading.add(key)) notifyListeners();
+    try {
+      await future;
+    } finally {
+      if (_loading.remove(key)) notifyListeners();
+    }
+  }
+
+  static String _loadKey(AgentId cli, String providerId) =>
+      '${cli.value}\u0000${providerId.trim()}';
 
   void attach(Iterable<AgentId> clis) {
     detach();
@@ -202,6 +228,7 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
   required Map<AgentId, List<AppProviderConfig>> providersByCli,
   required List<AgentId> cliItems,
   Map<String, List<String>> liveModelsByNamespace = const {},
+  CascadeCatalogListenable? catalogLoads,
 }) {
   final groups = <ComposeCascadeCliGroup>[];
   for (final cli in cliItems) {
@@ -257,10 +284,13 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
                   : const <String>[],
           },
           groups: groups_,
-          catalogLoading: capability is ModelCatalogLoadingCapability
-              ? (capability as ModelCatalogLoadingCapability)
-                    .isModelCatalogLoading(p.id)
-              : false,
+          refreshable: capability is RefreshableProviderModelCapability,
+          catalogLoading:
+              (catalogLoads?.isLoading(cli, p.id) ?? false) ||
+              (capability is ModelCatalogLoadingCapability
+                  ? (capability as ModelCatalogLoadingCapability)
+                        .isModelCatalogLoading(p.id)
+                  : false),
         ),
       );
     }
@@ -314,6 +344,7 @@ Future<void> refreshComposeCascadeCatalog(
   required AgentId cli,
   required String providerId,
   required AppProviderConfig? provider,
+  bool forceRefresh = false,
 }) async {
   final registry = AgentCatalogScope.of(context);
   final capability = registry.capability<ProviderCapability>(cli);
@@ -329,6 +360,7 @@ Future<void> refreshComposeCascadeCatalog(
       providerId: providerId,
       provider: provider,
       executable: prefs?.resolveExecutable(cli),
+      forceRefresh: forceRefresh,
     );
   } on Object catch (error) {
     AppLogger.instance.d(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -248,6 +250,39 @@ void main() {
         );
       },
     );
+
+    test('catalogLoads tracks an in-flight provider refresh', () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('doubao'), [
+          _LoadingCatalogCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', gate.future),
+      );
+      ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('doubao'): [
+            const AppProviderConfig(
+              id: 'doubao',
+              cli: AgentId('doubao'),
+              name: 'Doubao',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('doubao')],
+        catalogLoads: tracker,
+      ).single.providers.single;
+
+      expect(resolve().catalogLoading, isTrue);
+      expect(resolve().refreshable, isTrue);
+
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(resolve().catalogLoading, isFalse);
+    });
   });
 
   group('buildComposeModelCascadeMenuSpecs', () {
