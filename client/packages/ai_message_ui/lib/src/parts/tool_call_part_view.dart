@@ -110,7 +110,7 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
         ? null
         : fileActions.fileResolver.resolve(part);
 
-    return Padding(
+    final card = Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,38 +190,66 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
                 shellTarget == null &&
                 editTarget == null &&
                 grepTarget == null,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_hasArgs(part))
-                    _MutedPre(
-                      text: capToolPanelText(_argsText(part)),
-                      color: aiTheme.resolveToolPanel(scheme),
-                      radius: aiTheme.panelRadius,
-                      foreground: scheme.onSurface.withValues(alpha: 0.9),
-                    ),
-                  if (part.result != null) ...[
-                    if (_hasArgs(part)) const SizedBox(height: 8),
-                    Text(
-                      '${strings.result}:',
-                      style: markdown.toolTrigger(triggerColor),
-                    ),
-                    const SizedBox(height: 4),
-                    _MutedPre(
-                      text: capToolPanelText(_stringify(part.result)),
-                      color: aiTheme.resolveToolPanel(scheme),
-                      radius: aiTheme.panelRadius,
-                      foreground: part.isError
-                          ? scheme.error
-                          : scheme.onSurface.withValues(alpha: 0.9),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+            // Extracted so the args/result strings are only built while the
+            // card is open (AiCollapsibleBody does not mount a closed child).
+            child: _ToolCallBody(part: part),
           ),
+        ],
+      ),
+    );
+    // Isolate each tool card's paint so a growing streaming turn (or a sibling
+    // card) does not repaint every other card in the message.
+    return RepaintBoundary(child: card);
+  }
+}
+
+/// Expandable args/result body of a generic tool card.
+///
+/// Kept as its own widget so [AiCollapsibleBody] only builds it while the card
+/// is open. `_argsText` / `_stringify` / `capToolPanelText` walk (and for large
+/// payloads JSON-encode) the whole argument/result text; computing them eagerly
+/// in the parent meant a collapsed card paid for them on every rebuild even
+/// though the body was never mounted. Output is identical once opened.
+class _ToolCallBody extends StatelessWidget {
+  const _ToolCallBody({required this.part});
+
+  final AiToolCallPart part;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final aiTheme = AiMessageTheme.of(context);
+    final markdown = aiTheme.markdown;
+    final strings = AiMessageStrings.of(context);
+    final triggerColor = aiTheme.resolveToolTrigger(scheme);
+    final panelColor = aiTheme.resolveToolPanel(scheme);
+    final foreground = scheme.onSurface.withValues(alpha: 0.9);
+    return Padding(
+      padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_hasArgs(part))
+            _MutedPre(
+              text: capToolPanelText(_argsText(part)),
+              color: panelColor,
+              radius: aiTheme.panelRadius,
+              foreground: foreground,
+            ),
+          if (part.result != null) ...[
+            if (_hasArgs(part)) const SizedBox(height: 8),
+            Text(
+              '${strings.result}:',
+              style: markdown.toolTrigger(triggerColor),
+            ),
+            const SizedBox(height: 4),
+            _MutedPre(
+              text: capToolPanelText(_stringify(part.result)),
+              color: panelColor,
+              radius: aiTheme.panelRadius,
+              foreground: part.isError ? scheme.error : foreground,
+            ),
+          ],
         ],
       ),
     );

@@ -27,6 +27,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
+import '../../services/chat/conversation/history/session_history_pagination.dart';
 import '../../services/chat/send/send_state.dart';
 import '../../services/chat/send/send_status_resolver.dart';
 import '../../services/chat/send/send_transaction.dart';
@@ -680,7 +681,7 @@ class _ChatOutlineLayerState extends State<_ChatOutlineLayer> {
   }
 
   void _refresh() {
-    if (!mounted || _refreshScheduled) return;
+    if (!mounted || _refreshScheduled || _hiddenByLayout) return;
     _refreshScheduled = true;
     // The runtime change stream and the seat state stream both fire for one
     // streamed chunk; coalesce them into a single outline pass per frame.
@@ -700,15 +701,23 @@ class _ChatOutlineLayerState extends State<_ChatOutlineLayer> {
     SchedulerBinding.instance.ensureVisualUpdate();
   }
 
+  /// True when the outline cannot paint: a subagent preview covers the thread,
+  /// or the pane is too narrow for the rail. The whole-transcript outline pass
+  /// is skipped then — nothing would render — and re-runs once it can show.
+  bool get _hiddenByLayout =>
+      widget.subagentPreviewOpen ||
+      widget.paneWidth <= kSessionHistoryColumnMinWidth;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final next = buildChatOutline(
-      widget.historySeat.loadedMessages,
-      emptyPreview: l10n.chat.userMessageRailEmptyPreview,
-      previous: _outline,
-    );
-    _outline = next;
+    if (!_hiddenByLayout) {
+      _outline = buildChatOutline(
+        widget.historySeat.loadedMessages,
+        emptyPreview: l10n.chat.userMessageRailEmptyPreview,
+        previous: _outline,
+      );
+    }
     return ChatOutlineHost(
       show: shouldShowChatOutline(
         threadVisible: true,
