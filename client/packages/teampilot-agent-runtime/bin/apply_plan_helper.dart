@@ -248,11 +248,15 @@ final class IoFileSystem
 
   @override
   Future<String?> resolveSymlink(String path) async {
-    if (await FileSystemEntity.type(path, followLinks: false) !=
-        FileSystemEntityType.link) {
+    // Canonical absolute path with *all* symlinks resolved, per the port
+    // contract. Resolving only when the leaf is a link leaves a symlinked
+    // ancestor unresolved (macOS `/var` -> `/private/var`), which then trips
+    // the canonical-write guard below.
+    try {
+      return await File(path).resolveSymbolicLinks();
+    } on FileSystemException {
       return null;
     }
-    return File(path).resolveSymbolicLinks();
   }
 
   Future<String> canonicalPath(String path) async {
