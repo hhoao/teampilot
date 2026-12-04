@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:io' show Platform, Process;
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_alacritty/flutter_alacritty.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../provider/acp_login_controller.dart';
 
 /// Runs `agy models` in the login environment; true when it exits 0.
 typedef AntigravityModelsProbe =
@@ -31,18 +32,19 @@ Future<bool> runAgyModelsProbe({
   return result.exitCode == 0;
 }
 
-/// Embedded interactive `agy` terminal used to sign in with a Google account.
-///
-/// The CLI runs with an isolated `HOME` and `GEMINI_HOME` per provider row so
-/// its settings never touch the user's global Antigravity config. The OAuth
-/// token itself lands in the OS keyring, which every Antigravity session and
-/// official provider row shares. "Done" runs `agy models` to verify the
-/// sign-in before closing, so it stays available after the CLI exits.
+/// Copy shown by the Antigravity sign-in dialog (local and remote).
 class AntigravityLoginLabels {
   const AntigravityLoginLabels({
     required this.title,
     required this.intro,
+    required this.acpIntro,
     required this.starting,
+    required this.waiting,
+    required this.browserPrompt,
+    required this.openBrowser,
+    required this.copyLink,
+    required this.linkCopied,
+    required this.adapterMissing,
     required this.failed,
     required this.exited,
     required this.verifyFailed,
@@ -53,7 +55,14 @@ class AntigravityLoginLabels {
 
   final String title;
   final String intro;
+  final String acpIntro;
   final String starting;
+  final String waiting;
+  final String browserPrompt;
+  final String openBrowser;
+  final String copyLink;
+  final String linkCopied;
+  final String adapterMissing;
   final String Function(String error) failed;
   final String exited;
   final String verifyFailed;
@@ -62,50 +71,82 @@ class AntigravityLoginLabels {
   final String retry;
 }
 
+/// Opens [uri] in the platform browser. Best effort: the dialog always shows
+/// the URL so a failed launcher (snap/sandbox) is not a dead end.
+typedef AntigravityBrowserOpener = Future<void> Function(Uri uri);
+
+/// Starts the ACP server process for sign-in (test seam).
+typedef AntigravityLoginChannelStarter =
+    Future<AcpLoginChannel> Function({
+      required String executable,
+      required Map<String, String> environment,
+      required String workingDirectory,
+    });
+
+/// Google sign-in for Antigravity's ACP server.
+///
+/// The ACP server keeps its own OAuth token (`acp_token.json`), separate from
+/// the `agy` CLI's keyring entry. It opens a browser flow on `authenticate` and
+/// waits for the loopback redirect; this dialog shows the URL (with copy/open
+/// actions) and closes once the adapter confirms the sign-in.
 class AntigravityLoginDialog extends StatefulWidget {
   const AntigravityLoginDialog({
     required this.provider,
-    required this.executable,
     required this.storage,
-    required this.starter,
+    required this.adapterInstaller,
     required this.labels,
-    this.verifyModels = runAgyModelsProbe,
+    this.channelStarter = startAntigravityLoginChannel,
+    this.openBrowser = openAntigravityLoginUrl,
     super.key,
   });
 
   final AppProviderConfig provider;
-  final String executable;
   final AgentHomeStorage storage;
-  final AntigravityModelsProbe verifyModels;
-  final AgentTransportStarter starter;
+  final AcpAdapterInstaller adapterInstaller;
   final AntigravityLoginLabels labels;
+  final AntigravityLoginChannelStarter channelStarter;
+  final AntigravityBrowserOpener openBrowser;
 
   @override
   State<AntigravityLoginDialog> createState() => _AntigravityLoginDialogState();
 }
 
 class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
-  late final TerminalEngine _engine;
-  AgentTerminalTransport? _transport;
-  StreamSubscription<Uint8List>? _outputSub;
-  StreamSubscription<Uint8List>? _engineSub;
-  String? _home;
-  String? _workspace;
+  AntigravityAcpLoginController? _controller;
+  StreamSubscription<Uri>? _urlSub;
+  Uri? _url;
   String? _error;
   var _starting = true;
-  var _exited = false;
-  var _verifying = false;
-  var _verifyFailed = false;
+  var _signingIn = false;
+  var _copied = false;
 
   @override
   void initState() {
     super.initState();
-    _engine = TerminalEngine(config: TerminalConfig.defaults());
     unawaited(_start());
   }
 
   Future<void> _start() async {
+    final previous = _controller;
+    _controller = null;
+    if (previous != null) await previous.close();
+    await _urlSub?.cancel();
+    _urlSub = null;
+    if (!mounted) return;
+    setState(() {
+      _starting = true;
+      _signingIn = false;
+      _url = null;
+      _error = null;
+      _copied = false;
+    });
+
     try {
+      final adapter =
+          (await widget.adapterInstaller.resolveInstalledPath())?.trim() ?? '';
+      if (adapter.isEmpty) {
+        throw AntigravityAcpLoginException(widget.labels.adapterMissing);
+      }
       final fs = widget.storage.fs;
       final pc = fs.pathContext;
       final root = pc.join(
@@ -118,173 +159,132 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
       final workspace = pc.join(root, 'workspace');
       await fs.ensureDir(home);
       await fs.ensureDir(workspace);
-      _home = home;
-      _workspace = workspace;
 
-      final transport = await widget.starter(
-        widget.executable,
-        arguments: const [],
+      final channel = await widget.channelStarter(
+        executable: adapter,
+        environment: {
+          ...Platform.environment,
+          'HOME': home,
+          'USERPROFILE': home,
+          'GEMINI_HOME': pc.join(home, '.gemini'),
+        },
         workingDirectory: workspace,
-        columns: 100,
-        rows: 30,
-        environment: _environment(home),
       );
+      final controller = AntigravityAcpLoginController(channel: channel);
+      _controller = controller;
+      _urlSub = controller.authUrls.listen((uri) {
+        if (!mounted) return;
+        setState(() {
+          _url = uri;
+          _starting = false;
+          _copied = false;
+        });
+      });
       if (!mounted) {
-        transport.close();
+        await controller.close();
         return;
       }
-      _transport = transport;
-      _outputSub = transport.output.listen(_engine.feed);
-      _engineSub = _engine.output.listen(transport.write);
-      _engine.onPtyResize = (columns, rows) => transport.resize(rows, columns);
-      unawaited(
-        transport.done.then((_) {
-          if (mounted) setState(() => _exited = true);
-        }),
+      setState(() {
+        _starting = false;
+        _signingIn = true;
+      });
+
+      await controller.signIn();
+      await controller.close();
+      final tokenPath = pc.join(
+        home,
+        '.gemini',
+        'antigravity-acp',
+        'acp_token.json',
       );
-      setState(() => _starting = false);
+      final token = await fs.stat(tokenPath);
+      if (!token.isFile) {
+        throw AntigravityAcpLoginException(widget.labels.verifyFailed);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _starting = false;
+        _signingIn = false;
         _error = '$error';
       });
     }
   }
 
-  Map<String, String> _environment(String home) {
-    final pc = widget.storage.fs.pathContext;
-    return {
-      ...Platform.environment,
-      'HOME': home,
-      if (Platform.isWindows) 'USERPROFILE': home,
-      'GEMINI_HOME': pc.join(home, '.gemini'),
-      'TERM': 'xterm-256color',
-      'COLORTERM': 'truecolor',
-    };
-  }
-
-  Future<void> _done() async {
-    final home = _home;
-    final workspace = _workspace;
-    if (home == null || workspace == null || _verifying) return;
-    setState(() {
-      _verifying = true;
-      _verifyFailed = false;
-    });
-    final ok = await _verifySafely(home, workspace);
+  Future<void> _copy(Uri uri) async {
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (!mounted) return;
-    if (ok) {
-      Navigator.of(context).pop(true);
-      return;
-    }
-    setState(() {
-      _verifying = false;
-      _verifyFailed = true;
-    });
-  }
-
-  Future<bool> _verifySafely(String home, String workspace) async {
-    try {
-      return await widget.verifyModels(
-        executable: widget.executable,
-        environment: _environment(home),
-        workingDirectory: workspace,
-      );
-    } on Object {
-      return false;
-    }
+    setState(() => _copied = true);
   }
 
   @override
   void dispose() {
-    _outputSub?.cancel();
-    _engineSub?.cancel();
-    _engine.onPtyResize = null;
-    _transport?.close();
-    _engine.dispose();
+    unawaited(_urlSub?.cancel());
+    unawaited(_controller?.close());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = widget.labels;
-    final terminalHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
-      260.0,
-      520.0,
-    );
-    final canDone = !_verifying && !_starting && _error == null;
+    final url = _url;
     return TpDialog(
-      maxWidth: 960,
+      maxWidth: 720,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TpDialogHeader(title: l10n.title),
           const SizedBox(height: 12),
-          Text(
-            l10n.intro,
-            style: TpTextStyles.of(context).mutedSm,
-          ),
-          const SizedBox(height: 12),
-          Container(
-            height: terminalHeight,
-            decoration: BoxDecoration(
-              color: const Color(0xFF101014),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0x33FFFFFF)),
+          Text(l10n.acpIntro, style: TpTextStyles.of(context).mutedSm),
+          const SizedBox(height: 16),
+          if (_starting) ...[
+            const Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 12),
+            Center(child: Text(l10n.starting)),
+          ],
+          if (_signingIn && url == null) ...[
+            const Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 12),
+            Center(child: Text(l10n.waiting)),
+          ],
+          if (url != null) ...[
+            Text(l10n.browserPrompt),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                url.toString(),
+                style: TpTextStyles.of(context).sm,
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
               children: [
-                Positioned.fill(
-                  child: TerminalView(
-                    _engine,
-                    theme: TerminalTheme.defaults,
-                    textStyle: TerminalStyle.defaults(),
-                    preferGpuSurface: false,
-                    autofocus: true,
-                    padding: const EdgeInsets.all(8),
-                    onPtyResize: (columns, rows) {
-                      if (columns < kMinTerminalColumns ||
-                          rows < kMinTerminalRows) {
-                        return;
-                      }
-                      _transport?.resize(rows, columns);
-                    },
-                  ),
+                TpButton(
+                  variant: TpButtonVariant.outline,
+                  onPressed: () => unawaited(widget.openBrowser(url)),
+                  child: Text(l10n.openBrowser),
                 ),
-                if (_starting)
-                  Center(
-                    child: Text(
-                      l10n.starting,
-                      style: const TextStyle(color: Color(0xFFDDDDDD)),
-                    ),
-                  ),
-                if (_error != null)
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 12,
-                    child: Text(
-                      l10n.failed(_error!),
-                      style: const TextStyle(color: Color(0xFFFF7B72)),
-                    ),
-                  ),
+                TpButton(
+                  variant: TpButtonVariant.outline,
+                  onPressed: () => unawaited(_copy(url)),
+                  child: Text(_copied ? l10n.linkCopied : l10n.copyLink),
+                ),
               ],
             ),
-          ),
-          if (_exited) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.exited,
-              style: TpTextStyles.of(context).mutedSm,
-            ),
           ],
-          if (_verifyFailed) ...[
-            const SizedBox(height: 8),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
             Text(
-              l10n.verifyFailed,
+              l10n.failed(_error!),
               style: const TextStyle(color: Color(0xFFFF7B72)),
             ),
           ],
@@ -296,20 +296,9 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(l10n.cancel),
               ),
-              TpButton(
-                onPressed: canDone ? () => unawaited(_done()) : null,
-                child: Text(l10n.done),
-              ),
               if (_error != null)
                 TpButton(
-                  variant: TpButtonVariant.outline,
-                  onPressed: () {
-                    setState(() {
-                      _error = null;
-                      _starting = true;
-                    });
-                    unawaited(_start());
-                  },
+                  onPressed: () => unawaited(_start()),
                   child: Text(l10n.retry),
                 ),
             ],
@@ -317,6 +306,30 @@ class _AntigravityLoginDialogState extends State<AntigravityLoginDialog> {
         ],
       ),
     );
+  }
+}
+
+Future<AcpLoginChannel> startAntigravityLoginChannel({
+  required String executable,
+  required Map<String, String> environment,
+  required String workingDirectory,
+}) => ProcessAcpLoginChannel.start(
+  executable: executable,
+  environment: environment,
+  workingDirectory: workingDirectory,
+);
+
+Future<void> openAntigravityLoginUrl(Uri uri) async {
+  try {
+    if (Platform.isMacOS) {
+      await Process.run('open', [uri.toString()]);
+    } else if (Platform.isWindows) {
+      await Process.run('cmd', ['/c', 'start', '', uri.toString()]);
+    } else {
+      await Process.run('xdg-open', [uri.toString()]);
+    }
+  } on Object {
+    // The URL stays visible for manual copy.
   }
 }
 

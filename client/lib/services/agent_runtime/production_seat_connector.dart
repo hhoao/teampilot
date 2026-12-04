@@ -9,6 +9,8 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_tui/teampilot_agent_tui.dart';
 
 import '../../app/bootstrap/agent_runtime_composition.dart';
+import '../acp/acp_frame_logger.dart';
+import 'acp_frame_logging_byte_transport.dart';
 
 abstract interface class PackageAcpRuntimeOwner {
   Future<ComposedAgentRuntime> currentRuntime();
@@ -79,11 +81,16 @@ final class AcpConnectionOptions {
   const AcpConnectionOptions({
     required this.config,
     this.transport,
+    this.frameLogger,
     this.onAcpChannel,
   });
 
   final AcpProtocolConfig config;
   final ByteTransport? transport;
+
+  /// Taps protocol frames and agent stderr into this logger. Optional so
+  /// contract-only tests can omit it; production ACP sessions always pass one.
+  final AcpFrameLogger? frameLogger;
   final void Function(AcpSeatChannel channel)? onAcpChannel;
 }
 
@@ -220,6 +227,11 @@ final class ProductionSeatConnector implements SeatConnector {
         throw StateError('ACP connection options are not configured');
       }
       final options = resolver(binding);
+      final baseTransport = options.transport ?? _transport;
+      final frameLogger = options.frameLogger;
+      final acpTransport = frameLogger == null
+          ? baseTransport
+          : AcpFrameLoggingByteTransport(baseTransport, frameLogger);
       final original = _launchPlanResolver.resolve(binding);
       // `launchArgCandidates` is full argv; the plan stores argv[0] separately.
       final originalArgv = [
@@ -267,7 +279,7 @@ final class ProductionSeatConnector implements SeatConnector {
               );
         try {
           final channel = await CompositeSeatConnector(
-            transport: options.transport ?? _transport,
+            transport: acpTransport,
             driver: AcpProtocolDriver(options.config),
             launchPlanResolver: _SingleLaunchPlanResolver(plan),
             planApplier: _planApplier,

@@ -260,11 +260,18 @@ WHERE app_type = ?
       apiKey: apiKey,
       apiKeyField: 'OPENAI_API_KEY',
       baseUrl: parsed.baseUrl,
-      defaultModel: parsed.model,
       icon: icon,
       iconColor: iconColor,
       config: {
         'auth': auth,
+        if (parsed.model.trim().isNotEmpty)
+          'models': {
+            parsed.model.trim(): {
+              'name': parsed.model.trim(),
+              'model': parsed.model.trim(),
+              'enabled': true,
+            },
+          },
         if (effectiveToml.trim().isNotEmpty) 'configToml': effectiveToml,
         if (upstreamToml.trim().isNotEmpty) 'upstreamConfigToml': upstreamToml,
         if (meta.isNotEmpty) 'meta': meta,

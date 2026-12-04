@@ -219,8 +219,14 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     TeamProfile? team,
     String? workingDirectory,
   }) {
+    // Compare against the last *bind*, not the emitted state: an externally
+    // adopted seat never publishes `state.sessionId` (its messages are adopted
+    // with an empty id), so a state-based check reported "changed" on every
+    // ACP stream tick and wiped materialized subagent previews — the chat
+    // snapped back to the parent right after a preview was opened.
     final seatChanged =
-        state.sessionId != session.sessionId || state.memberId != memberId;
+        _lastSession?.sessionId != session.sessionId ||
+        _lastMemberId != memberId;
     _lastSession = session;
     _lastMemberId = memberId;
     _lastTeam = team;
@@ -406,16 +412,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       _lastCli = result.cli;
       _pageCursor = result.cursor;
       _sourceHasOlder = result.hasOlder;
-      if (result.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(result.subagentAttachments);
-      } else if (result.subagentSideIndexDirty &&
-          _subagentAttachments.isNotEmpty) {
-        await _refreshMaterializedSubagentAttachments();
-      } else if (!isRefresh) {
-        // Cold load already cleared seat attachments; apply the empty map.
-        _setSubagentAttachments(result.subagentAttachments);
-      }
-      // Refresh + empty + !dirty → preserve seat-owned lazy materializations.
+      await _mergeSubagentAttachments(result);
       final merged = await _mergeWithMailbox(
         result.messages,
         session.sessionId,
@@ -559,6 +556,8 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
           identical(messages, _cliMessages) || _isHydratedIndexSuffix(messages);
       final attachmentsUnchanged = result.subagentSideIndexDirty
           ? false
+          : result.subagentRemovedToolCallIds.isNotEmpty
+          ? false
           : result.subagentAttachments.isEmpty ||
                 identical(result.subagentAttachments, _subagentAttachments) ||
                 _sameSubagentAttachments(
@@ -581,14 +580,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         _cliMessages = messages;
       }
       _lastMailboxRecords = mailboxRecords;
-      if (result.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(result.subagentAttachments);
-      } else if (result.subagentSideIndexDirty &&
-          _subagentAttachments.isNotEmpty) {
-        await _refreshMaterializedSubagentAttachments();
-      } else if (!cliUnchanged && _subagentAttachments.isNotEmpty) {
-        _clearSubagentAttachments();
-      }
+      await _mergeSubagentAttachments(result);
       final cached = buildConversationTimelineIncremental(
         previous: _cachedTimeline,
         cliMessages: _cliMessages,
@@ -1093,7 +1085,13 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       );
       _lastCli = full.cli;
       if (full.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(full.subagentAttachments);
+        // Merge, never replace: the full index only knows the attachments it
+        // inflated itself and must not evict previews materialized on this
+        // seat.
+        _setSubagentAttachments(<String, AiSubagentAttachment>{
+          ..._subagentAttachments,
+          ...full.subagentAttachments,
+        });
       }
       final merged = await _mergeWithMailbox(_cliMessages, sessionId, memberId);
       if (gen != _loadGeneration || isClosed) return;
@@ -1634,9 +1632,48 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     _subagentAttachmentEpoch++;
   }
 
-  Future<void> _refreshMaterializedSubagentAttachments() async {
-    final ids = List<String>.from(_subagentAttachments.keys);
-    for (final id in ids) {
+  /// Applies a loader result's attachment index without dropping previews
+  /// this seat already materialized.
+  ///
+  /// A live refresh can legitimately come back with fewer (or no) attachments:
+  /// the sub-agent's side transcript grew (`_attachments` cache cleared), the
+  /// task call's result landed (signature prune), or a page-first load only
+  /// covered a window. Replacing the seat map in those cases tears down an
+  /// open preview and snaps the chat back to the parent. Merge instead, evict
+  /// only the calls the loader reports as gone, and re-resolve retained
+  /// entries in place when the side / signature index is dirty.
+  Future<void> _mergeSubagentAttachments(AiHistoryLoadResult result) async {
+    final removed = result.subagentRemovedToolCallIds;
+    final fresh = result.subagentAttachments;
+    if (fresh.isNotEmpty || removed.isNotEmpty) {
+      final merged = <String, AiSubagentAttachment>{
+        ..._subagentAttachments,
+        ...fresh,
+      };
+      merged.removeWhere((id, _) => removed.contains(id));
+      _setSubagentAttachments(merged);
+    }
+    final changed = result.subagentChangedToolCallIds;
+    if (changed.isNotEmpty) {
+      await _refreshMaterializedSubagentAttachments(ids: changed);
+    } else if (result.subagentSideIndexDirty &&
+        _subagentAttachments.isNotEmpty) {
+      await _refreshMaterializedSubagentAttachments();
+    }
+  }
+
+  /// Re-resolves open previews in place. With [ids] only the children whose
+  /// side transcript moved are re-read; otherwise every materialized child.
+  Future<void> _refreshMaterializedSubagentAttachments({
+    Set<String>? ids,
+  }) async {
+    final targets = ids == null
+        ? List<String>.from(_subagentAttachments.keys)
+        : <String>[
+            for (final id in ids)
+              if (_subagentAttachments.containsKey(id)) id,
+          ];
+    for (final id in targets) {
       await loadSubagentAttachment(id, force: true);
     }
   }

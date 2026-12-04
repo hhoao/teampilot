@@ -19,13 +19,11 @@ import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 Map<String, Object?> _providerRow({
   String id = 'xai',
   String? apiKey,
-  String defaultModel = 'grok-4.6',
 }) => {
   'id': id,
   'cli': 'grok',
   'name': 'xAI',
   'isOfficial': true,
-  'defaultModel': defaultModel,
   if (apiKey != null) 'apiKey': apiKey,
 };
 
@@ -511,7 +509,6 @@ void main() {
         apiKey: '',
         apiKeyField: 'api_key',
         baseUrl: '',
-        defaultModel: 'grok-4.7',
         createdAt: 0,
         updatedAt: 0,
       ),

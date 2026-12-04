@@ -32,6 +32,11 @@ final class ClaudeCatalogSource implements ModelCatalogSource {
         ? _modelsService?.modelIdsFor(providerId: provider.id) ?? const []
         : const <String>[];
     if (live.isNotEmpty) return live;
+    // Official rows are account-bound: `/models` plus its cache is the only
+    // source, so an empty fetch stays empty instead of showing retired ids.
+    if (provider != null && isOfficialClaudeProvider(provider)) {
+      return const [];
+    }
     return ClaudeModelCatalog.knownModelsForProviderId(
       providerId,
       provider: provider,

@@ -265,7 +265,7 @@ final class QoderProviderHost
     if (fromMember.isNotEmpty) return fromMember;
     // No model chosen anywhere → leave settings.model untouched so the CLI's
     // own account default applies.
-    return provider?.defaultModel.trim() ?? '';
+    return '';
   }
 }
 

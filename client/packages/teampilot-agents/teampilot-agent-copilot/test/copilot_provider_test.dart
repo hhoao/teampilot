@@ -48,7 +48,11 @@ void main() {
       name: 'OpenAI-compatible',
       apiKey: 'secret',
       baseUrl: 'https://api.openai.com/v1',
-      defaultModel: 'gpt-4.1',
+      config: {
+        'models': {
+          'gpt-4.1': {'model': 'gpt-4.1'},
+        },
+      },
     );
     expect(copilotByokDocument(custom), {
       'providers': [
@@ -72,7 +76,11 @@ void main() {
       name: 'OpenAI-compatible',
       apiKey: 'secret',
       baseUrl: 'https://api.openai.com/v1',
-      defaultModel: 'gpt-4.1',
+      config: {
+        'models': {
+          'gpt-4.1': {'model': 'gpt-4.1'},
+        },
+      },
     );
     expect(
       copilotLaunchModel(model: 'gpt-4.1', provider: custom),
@@ -95,7 +103,6 @@ void main() {
     ]);
     final github = CopilotProviderPresets.byId('github')!;
     expect(github.template.isOfficial, isTrue);
-    expect(github.template.defaultModel, 'gpt-5.3-codex');
     expect(github.template.cli, const AgentId('copilot'));
     expect(github.template.apiKey, isEmpty);
     final custom = CopilotProviderPresets.byId('openai-compatible')!;
@@ -122,7 +129,7 @@ void main() {
     );
     expect(
       cap.catalogSources.single.modelsFor(provider: null, providerId: 'github'),
-      ['gpt-5.3-codex', 'gpt-6-astra', 'claude-haiku-4.5', 'auto'],
+      isEmpty,
     );
     final row = cap.rowTemplate(
       managedProviderId: 'row-1',
@@ -165,7 +172,11 @@ void main() {
               name: 'OpenAI-compatible',
               apiKey: 'secret',
               baseUrl: 'https://api.openai.com/v1',
-              defaultModel: 'gpt-4.1',
+              config: {
+                'models': {
+                  'gpt-4.1': {'model': 'gpt-4.1'},
+                },
+              },
             ),
           )!,
           tool: 'copilot',

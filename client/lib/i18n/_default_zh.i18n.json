@@ -84,7 +84,6 @@
   "credentialPushOptInSubtitle": "供远程成员认证使用。",
   "credentialPushOptInTitle": "把凭证推送到此机器",
   "dangerZone": "危险操作",
-  "defaultModel": "默认模型",
   "defaultNewChatSessionTitle": "新对话",
   "discoveryAutoRefreshSubtitle": "开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。",
   "discoveryAutoRefreshTitle": "自动刷新发现内容",

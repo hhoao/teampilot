@@ -64,7 +64,6 @@ void main() {
     final preset = provider.presets.single;
     expect(preset.id, 'xai');
     expect(preset.template.isOfficial, isTrue);
-    expect(preset.template.defaultModel, 'grok-4.7');
     expect(provider.defaultApiKeyField(), 'api_key');
   });
 

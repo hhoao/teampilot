@@ -43,7 +43,7 @@ class CliEffortPickerField extends StatelessWidget {
 
     final resolvedModel = model.trim().isNotEmpty
         ? model.trim()
-        : member?.model.trim() ?? provider?.defaultModel.trim() ?? '';
+        : member?.model.trim() ?? '';
     if (!capability.isApplicable(model: resolvedModel)) {
       return const SizedBox.shrink();
     }

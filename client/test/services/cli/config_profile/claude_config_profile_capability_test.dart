@@ -354,7 +354,6 @@ void main() {
         name: 'tiered',
         category: AppProviderCategory.thirdParty,
         baseUrl: 'https://api.example.com/anthropic',
-        defaultModel: 'provider-main',
         config: {
           'env': {'ANTHROPIC_BASE_URL': 'https://api.example.com/anthropic'},
           'models': {

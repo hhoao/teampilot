@@ -48,16 +48,6 @@ class ToolConfigGenerator {
         );
       }
     }
-    if (models.isEmpty && provider.defaultModel.trim().isNotEmpty) {
-      final modelId = '${provider.id}-default';
-      models[modelId] = LlmModelConfig(
-        id: modelId,
-        name: provider.defaultModel,
-        provider: provider.id,
-        model: provider.defaultModel,
-        enabled: true,
-      );
-    }
 
     return LlmConfig(providers: {provider.id: providerEntry}, models: models);
   }
@@ -93,9 +83,7 @@ class ToolConfigGenerator {
       provider,
       existingConfigToml: existingConfigToml,
     );
-    final model = provider.defaultModel.trim().isNotEmpty
-        ? provider.defaultModel.trim()
-        : (config['model']?.toString() ?? 'gpt-5.4');
+    final model = config['model']?.toString().trim() ?? '';
     final baseUrl = provider.baseUrl.trim().isNotEmpty
         ? provider.baseUrl.trim()
         : (config['base_url']?.toString() ?? '');
@@ -107,11 +95,11 @@ class ToolConfigGenerator {
 
     final effort =
         provider.config['model_reasoning_effort']?.toString().trim() ?? 'high';
+    final modelLine = model.isEmpty ? '' : 'model = "$model"\n';
 
     return '''
 model_provider = "$modelProvider"
-model = "$model"
-model_reasoning_effort = "$effort"
+${modelLine}model_reasoning_effort = "$effort"
 disable_response_storage = true
 
 [model_providers.$modelProvider]
@@ -124,12 +112,12 @@ requires_openai_auth = true
   }
 
   /// Materializes Claude's `settings.json` purely from the provider's canonical
-  /// fields. It emits only `env`: endpoint/credential/model are derived
-  /// authoritatively from [AppProviderConfig.baseUrl] / `apiKey` /
-  /// `defaultModel`, never read back from a frozen `config`. Policy concerns
-  /// (permissions, hooks, enabled plugins, teammateMode, effort) are owned by
-  /// the team / workspace / plugin scopes and merged in by the config-profile
-  /// layer — this never copies them off the provider record.
+  /// fields. It emits only `env`: endpoint and credential are derived
+  /// authoritatively from [AppProviderConfig.baseUrl] / `apiKey`, never read
+  /// back from a frozen `config`. Policy concerns (permissions, hooks, enabled
+  /// plugins, teammateMode, effort) are owned by the team / workspace / plugin
+  /// scopes and merged in by the config-profile layer — this never copies them
+  /// off the provider record.
   Map<String, Object?> buildClaudeSettings(AppProviderConfig provider) {
     final env = <String, String>{};
     // Custom, non-derived env keys a user added (e.g. DISABLE_AUTOUPDATER) are
@@ -146,18 +134,11 @@ requires_openai_auth = true
     if (provider.baseUrl.isNotEmpty) {
       env['ANTHROPIC_BASE_URL'] = provider.baseUrl;
     }
-    final model = provider.defaultModel.trim();
-    if (model.isNotEmpty) {
-      env['ANTHROPIC_MODEL'] = model;
-      env['ANTHROPIC_DEFAULT_SONNET_MODEL'] = model;
-      env['ANTHROPIC_DEFAULT_OPUS_MODEL'] = model;
-      // A model flagged as the background tier drives the cheap/fast (haiku)
-      // tier; else it collapses to [model] so a single-model third-party
-      // endpoint never targets a missing model.
-      final background = backgroundModelFromProvider(provider);
-      env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] = background.isNotEmpty
-          ? background
-          : (env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] ?? model);
+    // A model flagged as the background tier drives the cheap/fast (haiku)
+    // tier even when the launch model is chosen elsewhere.
+    final background = backgroundModelFromProvider(provider);
+    if (background.isNotEmpty) {
+      env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] = background;
     }
     env.putIfAbsent('CCGUI_CLI_LOGIN_AUTHORIZED', () => '1');
     env.putIfAbsent('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', () => '1');
@@ -174,6 +155,7 @@ requires_openai_auth = true
     'upstream_config_toml',
     'disable_response_storage',
     'model',
+    'models',
     'model_provider',
     'model_reasoning_effort',
     'name',

@@ -61,7 +61,7 @@ void main() {
         providerId: 'unconfigured',
         modelId: 'smodel',
       ),
-      'Reasoning · Vision · New',
+      isNull,
     );
     expect(
       providerModelCreditMultiplier(
@@ -69,28 +69,25 @@ void main() {
         providerId: 'unconfigured',
         modelId: 'smodel',
       ),
-      '8.00x Credit',
+      isNull,
     );
   });
 
-  test('catalog falls back to the full static list without a probe', () {
+  test('catalog has no static list without a probe', () {
     const capability = QoderProviderCapability();
     final models = capability.catalogSources.single.modelsFor(
       provider: null,
       providerId: 'unconfigured',
     );
 
-    expect(models, contains('auto'));
-    expect(models, contains('smodel'));
-    expect(models, contains('cmodel'));
-    expect(models, contains('mmodel'));
+    expect(models, isEmpty);
     expect(
       providerModelLabel(
         capability,
         providerId: 'unconfigured',
         modelId: 'smodel',
       ),
-      'Sonus',
+      'smodel',
     );
   });
 

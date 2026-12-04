@@ -18,10 +18,7 @@ bool workspaceCliShowsEffortPicker({
           EffortPickerPlacement.hidden) {
     return false;
   }
-  final resolvedModel = model.trim().isNotEmpty
-      ? model.trim()
-      : provider.defaultModel.trim();
-  return capability.isApplicable(model: resolvedModel);
+  return capability.isApplicable(model: model.trim());
 }
 
 List<String> workspaceCliEffortCandidates({

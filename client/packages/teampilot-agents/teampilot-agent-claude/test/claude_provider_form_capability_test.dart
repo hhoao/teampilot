@@ -4,7 +4,7 @@ import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  test('Claude OAuth provider uses aliases and static ids', () {
+  test('Claude OAuth provider offers CLI aliases only', () {
     const provider = AppProviderConfig(
       id: 'claude-official',
       cli: AgentId('claude'),
@@ -21,8 +21,8 @@ void main() {
     );
 
     expect(models, contains('sonnet'));
-    expect(models, contains('claude-sonnet-5'));
-    expect(models, contains('claude-opus-4-8'));
+    expect(models, contains('opus'));
+    expect(models, isNot(contains('claude-sonnet-5')));
   });
 
   test('Claude capability is refreshable', () {

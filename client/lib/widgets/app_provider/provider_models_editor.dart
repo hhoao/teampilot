@@ -72,16 +72,11 @@ class ProviderModelEntry {
 }
 
 /// CLI-agnostic editor for a provider's model list (`config['models']`).
-///
-/// Selecting a row as default writes its [ProviderModelEntry.model] back as the
-/// provider's `defaultModel`; the launch-time materializer consumes that field,
-/// so no per-CLI wiring is needed here.
 class ProviderModelsEditor extends StatelessWidget {
   const ProviderModelsEditor({
     required this.cli,
     required this.draftProvider,
     required this.models,
-    required this.defaultModel,
     required this.onChanged,
     super.key,
   });
@@ -89,9 +84,7 @@ class ProviderModelsEditor extends StatelessWidget {
   final AgentId cli;
   final AppProviderConfig Function() draftProvider;
   final Map<String, Object?>? models;
-  final String defaultModel;
-  final void Function(Map<String, Object?> models, String defaultModel)
-  onChanged;
+  final void Function(Map<String, Object?> models) onChanged;
 
   static List<ProviderModelEntry> parse(Map<String, Object?>? models) {
     if (models == null) return const [];
@@ -152,8 +145,8 @@ class ProviderModelsEditor extends StatelessWidget {
         false;
   }
 
-  void _commit(List<ProviderModelEntry> entries, {String? nextDefault}) {
-    onChanged(_serialize(entries), nextDefault ?? defaultModel);
+  void _commit(List<ProviderModelEntry> entries) {
+    onChanged(_serialize(entries));
   }
 
   Future<void> _addOrEdit(
@@ -185,8 +178,7 @@ class ProviderModelsEditor extends StatelessWidget {
     } else {
       next.add(result);
     }
-    final defaultEmpty = defaultModel.trim().isEmpty;
-    _commit(next, nextDefault: defaultEmpty ? result.model : defaultModel);
+    _commit(next);
   }
 
   @override
@@ -221,11 +213,7 @@ class ProviderModelsEditor extends StatelessWidget {
           for (final entry in entries)
             _ModelRow(
               entry: entry,
-              isDefault:
-                  entry.model.trim() == defaultModel.trim() &&
-                  defaultModel.trim().isNotEmpty,
               showTierToggle: supportsTiers,
-              onSetDefault: () => _commit(entries, nextDefault: entry.model),
               onToggleEnabled: (value) {
                 final next = entries
                     .map(
@@ -254,8 +242,7 @@ class ProviderModelsEditor extends StatelessWidget {
               onEdit: () => _addOrEdit(context, existing: entry),
               onDelete: () {
                 final next = entries.where((e) => e.id != entry.id).toList();
-                final clearsDefault = entry.model.trim() == defaultModel.trim();
-                _commit(next, nextDefault: clearsDefault ? '' : defaultModel);
+                _commit(next);
               },
             ),
       ],
@@ -266,9 +253,7 @@ class ProviderModelsEditor extends StatelessWidget {
 class _ModelRow extends StatelessWidget {
   const _ModelRow({
     required this.entry,
-    required this.isDefault,
     required this.showTierToggle,
-    required this.onSetDefault,
     required this.onToggleEnabled,
     required this.onToggleBackground,
     required this.onEdit,
@@ -276,9 +261,7 @@ class _ModelRow extends StatelessWidget {
   });
 
   final ProviderModelEntry entry;
-  final bool isDefault;
   final bool showTierToggle;
-  final VoidCallback onSetDefault;
   final ValueChanged<bool> onToggleEnabled;
   final VoidCallback onToggleBackground;
   final VoidCallback onEdit;
@@ -295,17 +278,6 @@ class _ModelRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: l10n.defaultModel,
-            isSelected: isDefault,
-            onPressed: onSetDefault,
-            icon: Icon(
-              isDefault ? Icons.star : Icons.star_border,
-              size: 18,
-              color: isDefault ? theme.colorScheme.primary : muted,
-            ),
-          ),
           if (showTierToggle)
             IconButton(
               visualDensity: VisualDensity.compact,

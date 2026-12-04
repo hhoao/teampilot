@@ -107,7 +107,6 @@ void main() {
           cli: AgentId('grok'),
           name: 'xAI',
           isOfficial: true,
-          defaultModel: 'grok-4.6',
         );
         await fs.ensureDir(_configDir);
         await fs.atomicWrite(
@@ -165,7 +164,6 @@ void main() {
         cli: AgentId('grok'),
         name: 'xAI',
         isOfficial: true,
-        defaultModel: 'grok-4.6',
         apiKey: 'xai-key',
       );
 
@@ -174,7 +172,7 @@ void main() {
       expect(result.status, HeadlessProvisionStatus.ready);
       expect(result.extraEnvironment, {'XAI_API_KEY': 'xai-key'});
       expect((await fs.stat('$_configDir/auth.json')).exists, isFalse);
-      expect((await readConfig())['models'], {'default': 'grok-4.6'});
+      expect((await readConfig()).containsKey('models'), isFalse);
     });
 
     test(

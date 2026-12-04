@@ -2,7 +2,8 @@ import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
@@ -36,16 +37,6 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       );
     });
 
-    test('falls back to the collapsed documented catalog', () {
-      expect(AntigravityModelCatalog.fallback, [
-        'gemini-4-argon',
-        'gemini-3.8-flash',
-        'gemini-3.7-flash',
-        'gemini-3.6-flash',
-        'gemini-3.1-pro',
-      ]);
-    });
-
     test('collapse strips a trailing CLI effort suffix', () {
       expect(
         AntigravityModelCatalog.collapse('gemini-3.8-flash-medium'),
@@ -58,16 +49,6 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       expect(
         AntigravityModelCatalog.collapse('gemini-3.8-flash'),
         'gemini-3.8-flash',
-      );
-    });
-
-    test('modelsFor returns the fallback catalog', () {
-      expect(
-        AntigravityModelCatalog.modelsFor(
-          provider: null,
-          providerId: 'antigravity',
-        ),
-        AntigravityModelCatalog.fallback,
       );
     });
 
@@ -86,7 +67,7 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
           provider: null,
           providerId: 'antigravity',
         ),
-        AntigravityModelCatalog.fallback,
+        isEmpty,
       );
     });
 
@@ -157,13 +138,6 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       );
       expect(official.template.isOfficial, isTrue);
       expect(official.template.category, AppProviderCategory.official);
-      expect(official.template.defaultModel, 'gemini-3.8-flash');
-      expect(
-        AntigravityProviderPresets.all
-            .map((preset) => preset.template.defaultModel)
-            .toSet(),
-        {'gemini-3.8-flash'},
-      );
       expect(
         official.template.notes.toLowerCase(),
         contains('all antigravity sessions'),
@@ -437,7 +411,6 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
           'name': 'Gemini API key',
           'apiKey': 'sk-secret',
           'baseUrl': 'https://generativelanguage.example.test',
-          'defaultModel': 'gemini-3.8-flash-medium',
           'category': 'custom',
           'config': {'authMode': 'gemini-api-key'},
         },
@@ -454,12 +427,11 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       expect(contribution.environment, {
         'GEMINI_API_KEY': 'sk-secret',
         'GOOGLE_GEMINI_BASE_URL': 'https://generativelanguage.example.test',
-        'AGY_ACP_DEFAULT_MODEL': 'gemini-3.8-flash',
       });
       final cliText = (await catalogFs.readString(cliSettingsPath()))!;
       expect(cliText, isNot(contains('sk-secret')));
       final cli = jsonDecode(cliText) as Map<String, Object?>;
-      expect(cli['model'], 'gemini-3.8-flash');
+      expect(cli.containsKey('model'), isFalse);
       expect(cli['modelProvider'], 'gemini');
       final acp = await readJson(acpSettingsPath());
       expect(acp['auth'], {'type': 'gemini-api-key'});
@@ -601,6 +573,70 @@ gemini-3.8-flash-medium  Gemini 3.8 Flash (Medium)
       expect((await readJson(acpSettingsPath()))['auth'], {
         'type': 'oauth-personal',
       });
+    });
+  });
+
+  group('credential probe', () {
+    late Directory base;
+    late InMemoryFilesystem homeFs;
+    late HomeStorage storage;
+
+    final provider = AppProviderConfig(
+      id: 'antigravity',
+      cli: const AgentId('antigravity'),
+      name: 'Google account',
+    );
+
+    setUp(() async {
+      base = await Directory.systemTemp.createTemp('antigravity_probe_');
+      homeFs = InMemoryFilesystem();
+      storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: base.path);
+    });
+
+    tearDown(() async {
+      if (await base.exists()) await base.delete(recursive: true);
+    });
+
+    Future<void> writeToken(String path) async {
+      await homeFs.ensureDir(p.dirname(path));
+      await homeFs.writeBytes(path, utf8.encode('{}'));
+    }
+
+    test('reports missing when neither token exists', () async {
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.missing);
+      expect(probe.credentialPath, isEmpty);
+    });
+
+    test('reports ready for the persistent sign-in token', () async {
+      final token = p.join(
+        base.path,
+        'cli-login',
+        'antigravity',
+        'antigravity',
+        'home',
+        '.gemini',
+        'antigravity-acp',
+        'acp_token.json',
+      );
+      await writeToken(token);
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.ready);
+      expect(probe.credentialPath, token);
+    });
+
+    test('falls back to the bare host ~/.gemini token', () async {
+      await writeToken(
+        p.join(storage.home, '.gemini', 'antigravity-acp', 'acp_token.json'),
+      );
+      final probe = await AntigravityProviderHost(
+        storage: storage,
+      ).probeCredential(provider);
+      expect(probe.status, CredentialStatus.ready);
     });
   });
 }

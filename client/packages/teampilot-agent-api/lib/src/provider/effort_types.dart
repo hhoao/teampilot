@@ -23,5 +23,5 @@ String resolveContextModel(EffortResolveContext context) {
   if (explicit.isNotEmpty) return explicit;
   final memberModel = context.member?.model.trim() ?? '';
   if (memberModel.isNotEmpty) return memberModel;
-  return context.provider?.defaultModel.trim() ?? '';
+  return '';
 }

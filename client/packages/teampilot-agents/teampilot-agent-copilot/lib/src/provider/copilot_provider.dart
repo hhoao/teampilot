@@ -6,19 +6,8 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../provider_presets.dart';
 import 'copilot_settings.dart';
 
-/// Static fallback catalog. Copilot's live list comes from `/model` on an
-/// authenticated CLI; the picker also accepts a custom id.
-abstract final class CopilotModelCatalog {
-  const CopilotModelCatalog._();
-
-  static const knownModels = <String>[
-    'gpt-5.3-codex',
-    'gpt-6-astra',
-    'claude-haiku-4.5',
-    'auto',
-  ];
-}
-
+/// Copilot's model list comes from `/model` on an authenticated CLI; the
+/// picker also accepts a custom id.
 final class _CopilotCatalogSource implements ModelCatalogSource {
   const _CopilotCatalogSource();
 
@@ -26,7 +15,7 @@ final class _CopilotCatalogSource implements ModelCatalogSource {
   List<String> modelsFor({
     required AppProviderConfig? provider,
     required String providerId,
-  }) => CopilotModelCatalog.knownModels;
+  }) => const [];
 }
 
 /// Official GitHub login plus an OpenAI-compatible BYOK row.
@@ -209,7 +198,7 @@ final class CopilotProviderCapability extends CatalogModelCapability
     final provider = await _resolveProvider(ctx);
     final requested = ctx.member?.model.trim().isNotEmpty == true
         ? ctx.member!.model.trim()
-        : (provider?.defaultModel.trim() ?? '');
+        : ('');
     final model = copilotLaunchModel(model: requested, provider: provider);
     final effort = copilotEffort(
       ctx.member?.effort.trim().isNotEmpty == true

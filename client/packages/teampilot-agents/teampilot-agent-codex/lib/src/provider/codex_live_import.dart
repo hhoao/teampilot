@@ -133,11 +133,18 @@ abstract final class CodexLiveImport {
       apiKey: apiKey,
       apiKeyField: 'OPENAI_API_KEY',
       baseUrl: parsed.baseUrl,
-      defaultModel: parsed.model,
       icon: icon,
       iconColor: iconColor,
       config: {
         'auth': auth,
+        if (parsed.model.trim().isNotEmpty)
+          'models': {
+            parsed.model.trim(): {
+              'name': parsed.model.trim(),
+              'model': parsed.model.trim(),
+              'enabled': true,
+            },
+          },
         if (toml.trim().isNotEmpty) 'configToml': toml,
         if (meta != null && meta.isNotEmpty) 'meta': meta,
       },

@@ -32,7 +32,6 @@ void main() {
           name: 'deepseek',
           apiKey: 'sk-export',
           baseUrl: 'https://api.example.com',
-          defaultModel: 'm1',
         ),
       ]);
 

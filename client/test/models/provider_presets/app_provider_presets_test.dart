@@ -17,7 +17,6 @@ void main() {
     expect(deepseek.config['type'], 'api');
     expect(deepseek.config['provider_type'], 'openai');
     expect(deepseek.baseUrl, 'https://api.deepseek.com');
-    expect(deepseek.defaultModel, 'deepseek-chat');
 
     final claude = FlashskyaiProviderPresets.byId('Claude')!.template;
     expect(claude.config['type'], 'account');
@@ -60,11 +59,6 @@ void main() {
     final deepseek = OpencodeProviderPresets.byId('deepseek')!.template;
     expect(deepseek.baseUrl, 'https://api.deepseek.com');
     expect(deepseek.config.containsKey('npm'), isFalse);
-  });
-
-  test('opencode zen preset ships a default model', () {
-    final zen = OpencodeProviderPresets.byId('opencode')!.template;
-    expect(zen.defaultModel, 'deepseek-v4.1-flash-free');
   });
 
   test('codex preset TOML is valid', () {

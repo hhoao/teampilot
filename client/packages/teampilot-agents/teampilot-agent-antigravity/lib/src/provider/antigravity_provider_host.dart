@@ -1,14 +1,13 @@
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../widgets/antigravity_login_dialog.dart';
 import '../widgets/antigravity_remote_login_dialog.dart';
+import 'acp_token_seed.dart';
 import 'antigravity_auth_mode.dart';
 import 'antigravity_model_catalog.dart';
-import 'antigravity_provider.dart';
 import 'antigravity_provider_settings_resolver.dart';
 
 /// Host side of the Antigravity provider: per-session settings files under the
@@ -19,7 +18,7 @@ final class AntigravityProviderHost
     this.storage,
     this.catalog,
     this.labels,
-    this.starter,
+    this.adapterInstaller,
     this.environment = const AgentHostEnvironment.standard(),
   });
 
@@ -35,8 +34,8 @@ final class AntigravityProviderHost
   /// App-supplied login copy.
   final AntigravityLoginLabels Function(BuildContext context)? labels;
 
-  /// App-supplied local login transport.
-  final AgentTransportStarter? starter;
+  /// Resolves the installed ACP adapter used for the in-app sign-in.
+  final AcpAdapterInstaller? adapterInstaller;
 
   static const _modelProviderApiKey = 'gemini';
 
@@ -90,19 +89,69 @@ final class AntigravityProviderHost
     }
 
     final home = storage;
-    final transport = starter;
-    if (home == null || transport == null) {
+    final installer = adapterInstaller;
+    if (home == null || installer == null) {
       throw StateError(
-        'AntigravityProviderHost requires storage/starter for the local login '
-        'dialog',
+        'AntigravityProviderHost requires storage/adapterInstaller for the '
+        'local login dialog',
       );
     }
     return AntigravityLoginDialog(
       provider: provider,
-      executable: executable,
       storage: home,
-      starter: transport,
+      adapterInstaller: installer,
       labels: copy,
+    );
+  }
+
+  // ---- ProviderCredentialCapability probe support ----
+  /// Reports whether a usable ACP token exists for [provider].
+  ///
+  /// Checks TeamPilot's persistent sign-in directory first, then a token the
+  /// user created by running the adapter directly against `~/.gemini`.
+  Future<CredentialProbe> probeCredential(AppProviderConfig provider) async {
+    final home = storage;
+    if (home == null) {
+      return CredentialProbe(
+        providerId: provider.id,
+        status: CredentialStatus.missing,
+        credentialPath: '',
+      );
+    }
+    final pc = home.fs.pathContext;
+    final candidates = <String>[
+      pc.join(
+        home.rootPath,
+        'cli-login',
+        'antigravity',
+        _safeSegment(provider.id),
+        'home',
+        '.gemini',
+        'antigravity-acp',
+        antigravityAcpTokenFileName,
+      ),
+      if (home.home.trim().isNotEmpty)
+        pc.join(
+          home.home.trim(),
+          '.gemini',
+          'antigravity-acp',
+          antigravityAcpTokenFileName,
+        ),
+    ];
+    for (final path in candidates) {
+      final stat = await home.fs.stat(path);
+      if (stat.isFile) {
+        return CredentialProbe(
+          providerId: provider.id,
+          status: CredentialStatus.ready,
+          credentialPath: path,
+        );
+      }
+    }
+    return CredentialProbe(
+      providerId: provider.id,
+      status: CredentialStatus.missing,
+      credentialPath: '',
     );
   }
 
@@ -146,6 +195,50 @@ final class AntigravityProviderHost
       'auth': {'type': authMode.authType},
     });
 
+    final warnings = <SessionHomeWarning>[];
+    if (authMode == AntigravityAuthMode.official && !ctx.crossMachine) {
+      // The adapter's OAuth store is file-only outside macOS, and sessions run
+      // with an isolated GEMINI_HOME. Seed the TeamPilot sign-in token first,
+      // then fall back to a token the user created with the adapter directly.
+      final catalogPc = ctx.catalog.pathContext;
+      final loginHome = catalogPc.join(
+        ctx.catalog.basePath,
+        'cli-login',
+        'antigravity',
+        _safeSegment(provider?.id ?? 'antigravity'),
+        'home',
+      );
+      final sources = <String>[
+        catalogPc.join(
+          loginHome,
+          '.gemini',
+          'antigravity-acp',
+          antigravityAcpTokenFileName,
+        ),
+        if (ctx.catalog.home.trim().isNotEmpty)
+          catalogPc.join(
+            ctx.catalog.home.trim(),
+            '.gemini',
+            'antigravity-acp',
+            antigravityAcpTokenFileName,
+          ),
+      ];
+      final seeded = await copyAntigravityAcpToken(
+        sourceFs: ctx.catalog.fs,
+        sources: sources,
+        workFs: fs,
+        workPathContext: pc,
+        sessionHome: home,
+      );
+      if (!seeded) {
+        warnings.add(
+          const SessionHomeWarning.credentialsMissing(
+            diagnosticCode: 'antigravity_acp_token_missing',
+          ),
+        );
+      }
+    }
+
     // The lifecycle derives `memberConfigDir` from `HOME` first. Member-scoped
     // settings live under the member tool dir, so hand the same path back when
     // the launch is member-scoped; without it a member ACP runtime would fall
@@ -160,7 +253,10 @@ final class AntigravityProviderHost
       if (ctx.memberId != null && ctx.memberId!.trim().isNotEmpty)
         'HOME': toolDir,
     };
-    return SessionHomeContribution(environment: environment);
+    return SessionHomeContribution(
+      environment: environment,
+      warnings: warnings,
+    );
   }
 
   /// Google-account rows need nothing; API keys travel in the process env and
@@ -225,9 +321,7 @@ final class AntigravityProviderHost
     }
     // No model chosen anywhere → leave settings.model untouched so the CLI's
     // own default applies.
-    return AntigravityModelCatalog.collapse(
-      provider?.defaultModel.trim() ?? '',
-    );
+    return AntigravityModelCatalog.collapse('');
   }
 }
 
@@ -291,3 +385,7 @@ final class _EmptyAppProviderCatalog implements AppProviderCatalog {
     List<AppProviderConfig> providers,
   ) async {}
 }
+
+/// Mirrors the login dialog's provider-directory sanitizer.
+String _safeSegment(String id) =>
+    id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');

@@ -11,7 +11,6 @@ AppProviderConfig _goRow() => AppProviderConfig(
   name: 'OpenCode Go',
   apiKey: 'oc_sk_paid',
   baseUrl: 'https://opencode.ai/zen/go/v1',
-  defaultModel: 'deepseek-v4-flash',
   config: const {'npm': '@ai-sdk/openai-compatible'},
 );
 
@@ -19,7 +18,6 @@ AppProviderConfig _zenRow() => const AppProviderConfig(
   id: 'opencode',
   cli: AgentId('opencode'),
   name: 'OpenCode',
-  defaultModel: 'deepseek-v4.1-flash-free',
 );
 
 Future<List<AppProviderConfig>> _reconcile(
@@ -50,7 +48,6 @@ void main() {
     expect(merged.apiKey, 'oc_sk_paid');
     expect(merged.config['opencodeSubscription'], 'opencode-go');
     expect(merged.baseUrl, 'https://opencode.ai/zen/go/v1');
-    expect(merged.defaultModel, 'deepseek-v4-flash');
     expect(saved, hasLength(1));
   });
 
@@ -62,7 +59,6 @@ void main() {
     final merged = result.single;
     expect(merged.id, 'opencode');
     expect(merged.apiKey, 'oc_sk_paid');
-    expect(merged.defaultModel, 'deepseek-v4.1-flash-free');
     expect(merged.config['opencodeSubscription'], 'opencode-go');
   });
 

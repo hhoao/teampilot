@@ -99,7 +99,7 @@ class OnboardingDefaultPresetStepState
     if (preferredModel.isNotEmpty && provider != null) {
       _modelId = preferredModel;
     } else {
-      _modelId = provider?.defaultModel.trim() ?? '';
+      _modelId = '';
     }
   }
 
@@ -312,7 +312,7 @@ class OnboardingDefaultPresetStepState
                 ),
                 if (!hideModelPicker)
                   TpPreferenceRow(
-                    title: l10n.defaultModel,
+                    title: l10n.models,
                     trailing: selectedProvider == null
                         ? Text(
                             l10n.selectModel,

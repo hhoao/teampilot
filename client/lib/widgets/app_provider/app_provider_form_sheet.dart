@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
-import '../cli/agent_catalog_scope.dart';
 import '../app_toast/app_toast.dart';
 import '../tp_password_input.dart';
 import '../../cubits/app_provider_cubit.dart';
@@ -24,7 +23,6 @@ import 'brand_dropdown_rows.dart';
 import '../../pages/vault/vault_secret_reveal.dart';
 import 'provider_credential_action_bar.dart';
 import 'provider_credential_messages.dart';
-import 'provider_model_picker_field.dart';
 import 'provider_models_editor.dart';
 
 enum _ProviderAuthMethod { login, apiKey }
@@ -57,7 +55,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   late final TextEditingController _websiteCtl;
   late final TextEditingController _apiKeyCtl;
   late final TextEditingController _baseUrlCtl;
-  late final TextEditingController _defaultModelCtl;
   late final TextEditingController _jsonCtl;
 
   late String _presetId;
@@ -103,7 +100,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _websiteCtl = TextEditingController(text: e?.websiteUrl ?? '');
     _apiKeyCtl = TextEditingController(text: _isEditing ? '' : e?.apiKey ?? '');
     _baseUrlCtl = TextEditingController(text: e?.baseUrl ?? '');
-    _defaultModelCtl = TextEditingController(text: e?.defaultModel ?? '');
     _presetId = _initialPresetId(formCap, e);
     _category = e?.category ?? AppProviderCategory.custom;
     _credentialLink = e?.credentialLink ?? '';
@@ -170,7 +166,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _websiteCtl.dispose();
     _apiKeyCtl.dispose();
     _baseUrlCtl.dispose();
-    _defaultModelCtl.dispose();
     _jsonCtl.dispose();
     super.dispose();
   }
@@ -216,7 +211,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _nameCtl.text = t.name;
     _websiteCtl.text = t.websiteUrl;
     _baseUrlCtl.text = t.baseUrl;
-    _defaultModelCtl.text = t.defaultModel;
   }
 
   /// Resets the form to a blank custom draft. Used when the user picks Custom
@@ -242,7 +236,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _nameCtl.clear();
     _websiteCtl.clear();
     _baseUrlCtl.clear();
-    _defaultModelCtl.clear();
     _apiKeyCtl.clear();
     _jsonCtl.text = '{}';
   }
@@ -250,7 +243,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   ProviderFormInput _formInput() {
     return ProviderFormInput(
       baseUrl: _baseUrlCtl.text,
-      defaultModel: _defaultModelCtl.text,
       apiKeyField: _apiKeyField,
       config: _config,
       extra: _extra,
@@ -305,7 +297,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       apiKey: _apiKeyCtl.text.trim(),
       apiKeyField: _apiKeyField,
       baseUrl: _baseUrlCtl.text.trim(),
-      defaultModel: _defaultModelCtl.text.trim(),
       icon: _icon,
       iconColor: _iconColor,
       isOfficial: _isOfficial,
@@ -668,25 +659,12 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                       config: _config,
                       apiKeyField: _apiKeyField,
                       baseUrl: _baseUrlCtl.text,
-                      defaultModel: _defaultModelCtl.text,
                       extra: _extra,
                       onExtraChanged: (next) => setState(() => _extra = next),
                       onApiKeyFieldChanged: (value) =>
                           setState(() => _apiKeyField = value),
                     ),
                   ),
-                  if (_showsDefaultModelField(context)) ...[
-                    const SizedBox(height: 12),
-                    ..._labeledControl(
-                      label: l10n.defaultModel,
-                      field: _DefaultModelField(
-                        cli: widget.cli,
-                        draftProvider: _buildNormalDraft,
-                        controller: _defaultModelCtl,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ),
-                  ],
                   if (_showsModelCatalog(context)) ...[
                     const SizedBox(height: 12),
                     ProviderModelsEditor(
@@ -695,16 +673,12 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                       models: _config['models'] is Map
                           ? Map<String, Object?>.from(_config['models'] as Map)
                           : null,
-                      defaultModel: _defaultModelCtl.text,
-                      onChanged: (models, defaultModel) => setState(() {
+                      onChanged: (models) => setState(() {
                         if (models.isEmpty) {
                           _config = Map<String, Object?>.from(_config)
                             ..remove('models');
                         } else {
                           _config = {..._config, 'models': models};
-                        }
-                        if (defaultModel != _defaultModelCtl.text) {
-                          _defaultModelCtl.text = defaultModel;
                         }
                       }),
                     ),
@@ -837,18 +811,6 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   bool _showsBaseUrlField(BuildContext context) {
     if (_hidesApiKeyFields(context)) return false;
     return !_isOfficialAccountPreset();
-  }
-
-  /// Login accounts keep the preset model and pick another one at launch.
-  /// Gateways that collect an endpoint still name the one model id they call.
-  bool _showsDefaultModelField(BuildContext context) {
-    if (!_showsBaseUrlField(context)) return false;
-    final capability = widget.registry.capability<ProviderCapability>(
-      widget.cli,
-    );
-    if (capability == null) return false;
-    return capability.pickerMode(_buildNormalDraft()) !=
-        ProviderModelPickerMode.hidden;
   }
 
   /// The inline model list is the Claude tier editor for a custom endpoint.
@@ -1022,42 +984,6 @@ class _FieldLabel extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Text(text, style: TpTextStyles.of(context).mdSnug),
     );
-  }
-}
-
-class _DefaultModelField extends StatelessWidget {
-  const _DefaultModelField({
-    required this.cli,
-    required this.draftProvider,
-    required this.controller,
-    required this.onChanged,
-  });
-
-  final AgentId cli;
-  final AppProviderConfig Function() draftProvider;
-  final TextEditingController controller;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final draft = draftProvider();
-    final registry = AgentCatalogScope.of(context);
-    final capability = registry.capability<ProviderCapability>(cli);
-    if (capability != null &&
-        capability.pickerMode(draft) != ProviderModelPickerMode.hidden) {
-      return ProviderModelPickerField(
-        cli: cli,
-        providerId: draft.id,
-        provider: draft,
-        value: controller.text,
-        onChanged: (value) {
-          controller.text = value;
-          onChanged();
-        },
-      );
-    }
-
-    return TpInput(controller: controller, onChanged: (_) => onChanged());
   }
 }
 

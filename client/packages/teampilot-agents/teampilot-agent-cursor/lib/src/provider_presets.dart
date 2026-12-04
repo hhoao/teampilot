@@ -17,7 +17,6 @@ class CursorProviderPresets {
       category: AppProviderCategory.official,
       apiKeyField: 'api_key',
       baseUrl: '',
-      defaultModel: '',
       icon: 'cursor',
       iconColor: '',
       isOfficial: true,

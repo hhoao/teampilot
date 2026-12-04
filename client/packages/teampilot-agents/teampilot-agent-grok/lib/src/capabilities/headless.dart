@@ -195,9 +195,7 @@ final class GrokHeadlessCapability
         await GrokProviderSettingsResolver(
           catalog: repository,
         ).findById(ctx.providerId);
-    final model = ctx.model.trim().isNotEmpty
-        ? ctx.model.trim()
-        : provider?.defaultModel.trim() ?? '';
+    final model = ctx.model.trim().isNotEmpty ? ctx.model.trim() : '';
     final configPath = fs.pathContext.join(
       ctx.configDir,
       GrokConstants.configFileName,

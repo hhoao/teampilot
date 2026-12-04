@@ -167,7 +167,6 @@ void main() {
             cli: AgentId('claude'),
             name: 'Test Provider',
             baseUrl: 'https://api.test',
-            defaultModel: 'main-model',
           ),
           onCancel: () {},
           onSaved: (provider) => saved = provider,
@@ -191,7 +190,6 @@ void main() {
 
     // Endpoint/model stay on the canonical top-level fields ...
     expect(saved!.baseUrl, 'https://api.test');
-    expect(saved!.defaultModel, 'main-model');
     expect(saved!.apiKeyField, 'ANTHROPIC_AUTH_TOKEN');
     // ... and the record is slim: no frozen derived env, apiFormat, or the
     // duplicate api_key_field. The launch materializer derives env from above.
@@ -208,7 +206,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byType(ProviderModelsEditor), findsOneWidget);
-    expect(find.byType(ProviderModelPickerField), findsOneWidget);
+    expect(find.byType(ProviderModelPickerField), findsNothing);
   });
 
   testWidgets('official account provider form omits model setup', (
@@ -234,11 +232,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pump();
 
-    expect(saved!.defaultModel, 'hy3');
     expect(saved!.isOfficial, isTrue);
   });
 
-  testWidgets('custom gateway form keeps one model id and hides the list', (
+  testWidgets('custom gateway form leaves model selection to launch', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -263,7 +260,7 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -2400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ProviderModelPickerField), findsOneWidget);
+    expect(find.byType(ProviderModelPickerField), findsNothing);
     expect(find.byType(ProviderModelsEditor), findsNothing);
     expect(find.text('No models configured'), findsNothing);
   });
@@ -337,7 +334,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pump();
     expect(saved!.isOfficial, isTrue);
-    expect(saved!.defaultModel, 'grok-4.7');
     expect(saved!.baseUrl, isEmpty);
   });
 
@@ -449,7 +445,6 @@ void main() {
             apiKey: 'xai-secret',
             credentialLink: 'vault:grok-key',
             isOfficial: true,
-            defaultModel: 'grok-4.7',
           ),
           onCancel: () {},
           onSaved: (provider) => saved = provider,
@@ -469,7 +464,6 @@ void main() {
     expect(saved!.apiKey, isEmpty);
     expect(saved!.credentialLink, isEmpty);
     expect(saved!.replaceApiKey, isTrue);
-    expect(saved!.defaultModel, 'grok-4.7');
   });
 }
 

@@ -1,6 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import 'codex_model_catalog.dart';
 import 'codex_models_service.dart';
 import 'codex_official_provider.dart';
 
@@ -32,9 +31,11 @@ final class CodexCatalogSource implements ModelCatalogSource {
           _cliModelsService?.modelIdsFor(providerId: providerId) ?? const [];
       if (fromCli.isNotEmpty) return fromCli;
     }
-    return CodexModelCatalog.knownModelsForProviderId(
-      providerId,
-      provider: provider,
-    );
+    // Official OAuth rows use `codex debug models` + its disk cache only; the
+    // bundled table ages out as OpenAI ships new slugs.
+    if (provider != null && isOfficialCodexOAuthProvider(provider)) {
+      return const [];
+    }
+    return const [];
   }
 }

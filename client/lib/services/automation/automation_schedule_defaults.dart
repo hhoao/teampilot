@@ -32,11 +32,11 @@ String resolveDeviceTimezoneIdentifier() {
 
 bool _resolvesWithOffset(String name, Duration offset) {
   final location = resolveAutomationLocation(name);
-  return location.currentTimeZone.offset == offset.inMilliseconds;
+  return location.currentTimeZone.offset == offset;
 }
 
 String? _nearestZoneWithOffset(Duration offset) {
-  final target = offset.inMilliseconds;
+  final target = offset;
   // Kept as a plain loop over the pre-sorted key list; determinism matters
   // more than a fancy selection here.
   String? best;
@@ -113,6 +113,10 @@ const _offsetCandidateZoneNames = [
 ];
 
 Iterable<String> _candidateZoneNames() sync* {
+  // Reading `tz.timeZoneDatabase` before the first lookup sees an empty
+  // database, which silently filters every candidate and degrades non-UTC
+  // devices to UTC. Initialise before inspecting the location set.
+  ensureAutomationTimezoneInitialized();
   final database = tz.timeZoneDatabase;
   for (final name in _offsetCandidateZoneNames) {
     if (database.locations.containsKey(name)) yield name;

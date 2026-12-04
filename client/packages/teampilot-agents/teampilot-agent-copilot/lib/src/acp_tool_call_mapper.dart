@@ -13,6 +13,10 @@ import 'package:teampilot_common/teampilot_common.dart';
 final class CopilotAcpToolCallMapper implements AcpToolCallMapper {
   const CopilotAcpToolCallMapper();
 
+  /// Splits a title into its first token. Compiled once: this runs per tool
+  /// part on every transcript refine.
+  static final _firstToken = RegExp(r'[\s`]');
+
   static const _known = {
     'bash',
     'local_shell',
@@ -172,7 +176,7 @@ final class CopilotAcpToolCallMapper implements AcpToolCallMapper {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
     if (_known.contains(text)) return text;
-    final first = text.split(RegExp(r'[\s`]')).first;
+    final first = text.split(_firstToken).first;
     for (final known in _known) {
       if (first == known) return known;
     }

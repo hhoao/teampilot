@@ -309,7 +309,7 @@ final class GrokProviderHost extends GrokProviderCapability
   String _resolveModel(SessionHomeContext ctx, AppProviderConfig? provider) {
     final fromMember = ctx.member?.model.trim() ?? '';
     if (fromMember.isNotEmpty) return fromMember;
-    return provider?.defaultModel.trim() ?? '';
+    return '';
   }
 }
 

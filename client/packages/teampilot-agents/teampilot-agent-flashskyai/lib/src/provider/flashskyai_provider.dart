@@ -129,7 +129,7 @@ base class FlashskyaiProviderCapability extends CatalogModelCapability
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) {
-    if (provider.isOfficial && provider.defaultModel.trim().isEmpty) {
+    if (provider.isOfficial && ''.isEmpty) {
       return ProviderModelPickerMode.hidden;
     }
     return ProviderModelPickerMode.catalogWithCustomEntry;

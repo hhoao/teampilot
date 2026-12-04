@@ -207,6 +207,6 @@ final class QoderHeadlessCapability
     if (fromCtx.isNotEmpty) return fromCtx;
     // No model chosen anywhere → leave settings.model untouched so the CLI's
     // own account default applies.
-    return provider?.defaultModel.trim() ?? '';
+    return '';
   }
 }

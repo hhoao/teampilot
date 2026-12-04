@@ -97,7 +97,7 @@ void _qualifyFile(
 ) {
   var src = file.readAsStringSync();
   var siteCount = 0;
-  for (final (key, pattern, target) in patterns) {
+  for (final (_, pattern, target) in patterns) {
     src = src.replaceAllMapped(pattern, (m) {
       siteCount++;
       return target;

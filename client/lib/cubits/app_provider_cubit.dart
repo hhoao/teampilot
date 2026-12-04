@@ -530,6 +530,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     String? pickedPath,
     bool replace = false,
     String? homeDirectory,
+    bool persistProvider = true,
   }) async {
     final legacyCli = provider.cli;
     final capability = _cliToolRegistry.capability<ProviderCapability>(
@@ -539,7 +540,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       return CredentialActionResult.unsupported();
     }
 
-    await upsertProvider(provider);
+    if (persistProvider) {
+      await upsertProvider(provider);
+    }
     final isLogin = kind == ProviderCredentialActionKind.login;
     if (isLogin) {
       beginCredentialLogin(provider.id);
@@ -555,6 +558,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
           homeDirectory: homeDirectory ?? _storage.home,
         ),
       );
+      // A transient row has no catalog entry to refresh; the owning editor
+      // creates it (and probes it) when the managed-provider entry is saved.
+      if (!persistProvider) return result;
       if (!result.ok) {
         await _refreshCredentialStatus(provider.cli, provider.id);
         return result;
@@ -575,6 +581,12 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       if (isLogin) clearCredentialLoginProgress();
     }
   }
+
+  /// Probes and persists one row's credential status.
+  Future<bool> refreshProviderCredentialStatus(
+    AgentId cli,
+    String providerId,
+  ) => _refreshCredentialStatus(cli, providerId);
 
   Future<bool> setProviderCredentialBinding(
     AppProviderConfig provider,

@@ -46,7 +46,6 @@ final class OpencodeProviderPersistence extends ProviderPersistenceStrategy {
           previous.name != next.name ||
           previous.apiKey != next.apiKey ||
           previous.baseUrl != next.baseUrl ||
-          previous.defaultModel != next.defaultModel ||
           previous.config.toString() != next.config.toString() ||
           previous.credentialStatus != next.credentialStatus ||
           previous.credentialUpdatedAt != next.credentialUpdatedAt) {
@@ -87,9 +86,6 @@ final class OpencodeProviderPersistence extends ProviderPersistenceStrategy {
       name: 'OpenCode',
       apiKey: base.apiKey.trim().isNotEmpty ? base.apiKey : goRow.apiKey,
       baseUrl: OpencodeGoLayer.baseUrl,
-      defaultModel: base.defaultModel.trim().isNotEmpty
-          ? base.defaultModel
-          : goRow.defaultModel,
       config: {
         ...goRow.config,
         ...base.config,

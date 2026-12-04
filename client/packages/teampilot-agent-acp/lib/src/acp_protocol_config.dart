@@ -2,6 +2,15 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:equatable/equatable.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 
+/// Pre-decode routing for one raw `session/update` inner payload.
+///
+/// [drop] discards agent-private child-agent traffic; [privateFrame] replaces
+/// the frame with an agent-private one the runtime decodes itself.
+typedef AcpSessionUpdateRoute = ({
+  bool drop,
+  Map<String, Object?>? privateFrame,
+});
+
 /// Protocol-only ACP configuration consumed by `AcpProtocolDriver`.
 ///
 /// [sessionCwd] is the directory sent as `session/new.cwd` (and to
@@ -24,6 +33,7 @@ final class AcpProtocolConfig extends Equatable {
     this.permissionTimeout = const Duration(hours: 24),
     this.cancelStopGrace = const Duration(milliseconds: 1500),
     this.clientCapabilitiesMeta = const {},
+    this.clientCapabilitiesExtensions = const {},
     this.blockingClientMethods = const [],
     this.notificationClientMethods = const [],
     this.translateStopMeta,
@@ -31,6 +41,7 @@ final class AcpProtocolConfig extends Equatable {
     this.isAuthRequiredStop,
     this.translateOutOfTurnRunEnd,
     this.translatePrivateSessionUpdate,
+    this.routeSessionUpdate,
     this.encodeClientRequestCancelled,
     this.decodeClientRequest,
     this.encodeClientRequestResponse,
@@ -64,7 +75,16 @@ final class AcpProtocolConfig extends Equatable {
   final Duration permissionTimeout;
 
   final Duration cancelStopGrace;
+
+  /// Extra `_meta` under `clientCapabilities`.
   final Map<String, Object?> clientCapabilitiesMeta;
+
+  /// Extra top-level fields of `clientCapabilities`.
+  ///
+  /// The subagents RFD places `subagents` beside `fs`/`terminal`, not under
+  /// `_meta`; adapters that implement it (`claude-agent-acp`, `codex-acp`)
+  /// read it there.
+  final Map<String, Object?> clientCapabilitiesExtensions;
   final List<String> blockingClientMethods;
   final List<String> notificationClientMethods;
   final String? Function(String stopReason, Map<String, Object?> meta)?
@@ -75,6 +95,13 @@ final class AcpProtocolConfig extends Equatable {
   final String? Function(Map<String, Object?> update)? translateOutOfTurnRunEnd;
   final Map<String, Object?>? Function(Map<String, Object?> update)?
   translatePrivateSessionUpdate;
+
+  /// Classifies a raw `session/update` inner payload before ACP decoding.
+  ///
+  /// Runs on the original wire map, so the agent can inspect `_meta` keys that
+  /// the schema types would otherwise drop. Null keeps standard decoding.
+  final AcpSessionUpdateRoute Function(Map<String, Object?> update)?
+  routeSessionUpdate;
   final Map<String, Object?> Function()? encodeClientRequestCancelled;
   final SeatInteraction? Function(String method, Map<String, Object?> params)?
   decodeClientRequest;
@@ -119,6 +146,7 @@ final class AcpProtocolConfig extends Equatable {
     permissionTimeout,
     cancelStopGrace,
     clientCapabilitiesMeta,
+    clientCapabilitiesExtensions,
     blockingClientMethods,
     notificationClientMethods,
     translateStopMeta,
@@ -126,6 +154,7 @@ final class AcpProtocolConfig extends Equatable {
     isAuthRequiredStop,
     translateOutOfTurnRunEnd,
     translatePrivateSessionUpdate,
+    routeSessionUpdate,
     encodeClientRequestCancelled,
     decodeClientRequest,
     encodeClientRequestResponse,

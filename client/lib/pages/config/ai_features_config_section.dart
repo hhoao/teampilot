@@ -347,35 +347,18 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       nextProviders,
       appProviders,
     );
-    final nextProvider = nextProviders
-        .where((p) => p.id == nextProviderId)
-        .firstOrNull;
-    final modelCap = registry.capability<ProviderCapability>(nextCli);
-    final nextModel =
-        modelCap?.defaultModel(
-          provider: nextProvider,
-          providerId: nextProviderId,
-        ) ??
-        '';
     setState(() {
       _cli = nextCli;
       _providerId = nextProviderId;
-      _modelId = nextModel;
+      _modelId = '';
       _effortId = '';
     });
   }
 
   void _applyProvider(String value) {
-    final registry = AgentCatalogScope.of(context);
-    final appProviders = context.read<AppProviderCubit>().state;
-    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
-    final nextProvider = providers.where((p) => p.id == value).firstOrNull;
-    final modelCap = registry.capability<ProviderCapability>(_cli);
-    final nextModel =
-        modelCap?.defaultModel(provider: nextProvider, providerId: value) ?? '';
     setState(() {
       _providerId = value;
-      _modelId = nextModel;
+      _modelId = '';
       _effortId = '';
     });
   }

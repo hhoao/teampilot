@@ -49,7 +49,6 @@ void main() {
         name: 'OpenCode',
         apiKey: 'sk-test',
         baseUrl: 'https://opencode.ai/zen/go/v1',
-        defaultModel: 'deepseek-v4.1-flash',
         config: {
           'credentialKind': 'apiKey',
           'npm': '@ai-sdk/openai-compatible',
@@ -110,14 +109,14 @@ void main() {
     return decoded['model'];
   }
 
-  test('a Go pick keeps the Go namespace', () async {
+  test('a bare id without a live catalog resolves to Zen', () async {
     expect(
       await launchModel(
         sessionId: 'go-model',
         provider: 'opencode',
         model: 'deepseek-v4.1-flash',
       ),
-      'opencode-go/deepseek-v4.1-flash',
+      'opencode/deepseek-v4.1-flash',
     );
   });
 
@@ -171,7 +170,7 @@ void main() {
         provider: 'opencode',
         model: 'hy4-preview',
       ),
-      'opencode-go/hy4-preview',
+      'opencode/hy4-preview',
     );
   });
 
@@ -182,7 +181,7 @@ void main() {
         provider: 'opencode-go-2',
         model: 'deepseek-v4.1-flash',
       ),
-      'opencode-go/deepseek-v4.1-flash',
+      'opencode/deepseek-v4.1-flash',
     );
   });
 }

@@ -132,14 +132,12 @@ void main() {
       cli: AgentId('claude'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/anthropic',
-      defaultModel: 'deepseek-v4-pro',
     );
     const codexProvider = AppProviderConfig(
       id: 'deepseek',
       cli: AgentId('codex'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/v1',
-      defaultModel: 'gpt-5.4',
     );
 
     await repo.saveProviders(const AgentId('claude'), [claudeProvider]);
@@ -219,7 +217,6 @@ void main() {
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',
-      defaultModel: 'gpt-5.4',
     );
 
     await repo.saveProviders(const AgentId('codex'), [provider]);
@@ -247,7 +244,6 @@ void main() {
         name: 'DeepSeek',
         apiKey: 'sk-test',
         baseUrl: 'https://api.deepseek.com',
-        defaultModel: 'deepseek-chat',
         config: {'provider_type': 'openai'},
       );
 

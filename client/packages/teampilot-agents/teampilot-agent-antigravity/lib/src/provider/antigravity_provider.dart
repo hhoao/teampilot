@@ -20,10 +20,10 @@ final class _AntigravityCatalogSource implements ModelCatalogSource {
     final live =
         _modelsService?.modelIdsFor(providerId: providerId) ?? const [];
     if (live.isNotEmpty) return live;
-    return AntigravityModelCatalog.modelsFor(
-      provider: provider,
-      providerId: providerId,
-    );
+    // Official rows rely on `agy models` + its cache; the bundled fallback is
+    // only for pre-configure callers that pass no provider row.
+    if (provider != null && provider.isOfficial) return const [];
+    return const [];
   }
 }
 
@@ -48,6 +48,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
     this.sessionHomeHost,
     this.loginHost,
     this.modelsService,
+    this.credentialProbe,
   });
 
   final ProviderSessionHomeHost? sessionHomeHost;
@@ -55,6 +56,10 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 
   /// Live `agy models` catalog; absent in the pre-configure registry.
   final AntigravityModelsService? modelsService;
+
+  /// Reads the ACP token files on the host. Null in bare bootstraps.
+  final Future<CredentialProbe> Function(AppProviderConfig provider)?
+  credentialProbe;
 
   // ---- ProviderCatalogCapability ----
   @override
@@ -141,9 +146,6 @@ final class AntigravityProviderCapability extends CatalogModelCapability
     ];
   }
 
-  /// The OAuth token lives in the OS keyring, which TeamPilot cannot read
-  /// without running the CLI, so readiness is reported as missing and the
-  /// login action stays available.
   @override
   ProviderCredentialSuccessStyle get credentialSuccessStyle =>
       ProviderCredentialSuccessStyle.signedIn;
@@ -152,13 +154,18 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   ProviderCredentialFailureStyle get credentialFailureStyle =>
       ProviderCredentialFailureStyle.signInFailed;
 
+  /// The ACP server keeps its own token file, so readiness can be read
+  /// directly instead of guessing from the CLI's keyring entry.
   @override
-  Future<CredentialProbe> probe(AppProviderConfig provider) async =>
-      CredentialProbe(
-        providerId: provider.id,
-        status: CredentialStatus.missing,
-        credentialPath: '',
-      );
+  Future<CredentialProbe> probe(AppProviderConfig provider) async {
+    final reader = credentialProbe;
+    if (reader != null) return reader(provider);
+    return CredentialProbe(
+      providerId: provider.id,
+      status: CredentialStatus.missing,
+      credentialPath: '',
+    );
+  }
 
   /// The login dialog verifies the sign-in with `agy models` before returning,
   /// so a completed login is recorded as success here.

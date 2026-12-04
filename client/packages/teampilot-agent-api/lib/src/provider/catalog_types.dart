@@ -58,10 +58,10 @@ class ProviderModelGroup {
 
 /// One composable source of built-in candidate model ids for a provider.
 ///
-/// The provider record itself (`defaultModel` + `config['models']`) is always
-/// merged on top of these by [CatalogModelCapability], so a source only
-/// contributes the CLI's *built-in* knowledge (a fixed catalog, a brand list,
-/// or a live `cursor-agent models` fetch). Adding a CLI = declaring its
+/// The provider record's `config['models']` is always merged on top of these
+/// by [CatalogModelCapability], so a source only contributes the CLI's
+/// *built-in* knowledge (a fixed catalog, a brand list, or a live
+/// `cursor-agent models` fetch). Adding a CLI = declaring its
 /// [CatalogModelCapability.catalogSources].
 abstract interface class ModelCatalogSource {
   List<String> modelsFor({

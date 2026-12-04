@@ -87,7 +87,22 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
           catalog: registry,
           'credentialsLoginIntro',
         ),
+        acpIntro: l10n.agentText(
+          antigravityId,
+          catalog: registry,
+          'credentialsLoginAcpIntro',
+        ),
         starting: l10n.credentialLogin.starting(cliName: cliName),
+        waiting: l10n.credentialLogin.waiting,
+        browserPrompt: l10n.credentialLogin.browserPrompt,
+        openBrowser: l10n.credentialLogin.openBrowser,
+        copyLink: l10n.credentialLogin.copyLink,
+        linkCopied: l10n.credentialLogin.linkCopied,
+        adapterMissing: l10n.agentText(
+          antigravityId,
+          catalog: registry,
+          'credentialsLoginAdapterMissing',
+        ),
         failed: (error) => l10n.credentialLogin.failed(error: error),
         exited: l10n.credentialLogin.exited(cliName: cliName),
         verifyFailed: l10n.agentText(
@@ -100,7 +115,9 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         retry: l10n.credentialLogin.retry,
       );
     },
-    starter: defaultTransportStarter,
+    adapterInstaller: bootstrap
+        ?.entry<AntigravityBootstrapEntry>(antigravityId)
+        ?.acpInstaller,
   );
   final qoderModelsService = storage == null
       ? null
@@ -399,6 +416,7 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
         sessionHomeHost: antigravityProviderHost,
         loginHost: antigravityProviderHost,
         modelsService: antigravityModelsService,
+        credentialProbe: antigravityProviderHost.probeCredential,
       ),
       AntigravityAcpSettings(
         installer: bootstrap

@@ -105,9 +105,9 @@ base class ClaudeProviderCapability extends CatalogModelCapability
 
   @override
   Map<String, Object?> buildConfig(ProviderFormInput input) {
-    // Endpoint, credential field, and model live on the canonical top-level
-    // fields (baseUrl / apiKeyField / defaultModel) and are materialized at
-    // launch — the form never freezes derived env into the record here.
+    // Endpoint and credential field live on the canonical top-level fields
+    // (baseUrl / apiKeyField) and are materialized at launch — the form never
+    // freezes derived env into the record here.
     return Map<String, Object?>.from(input.config);
   }
 
@@ -135,23 +135,6 @@ base class ClaudeProviderCapability extends CatalogModelCapability
       return ProviderModelPickerMode.hidden;
     }
     return ProviderModelPickerMode.catalogWithCustomEntry;
-  }
-
-  @override
-  String defaultModel({
-    required AppProviderConfig? provider,
-    required String providerId,
-  }) {
-    if (provider != null && isOfficialClaudeProvider(provider)) {
-      final fromProvider = provider.defaultModel.trim();
-      if (fromProvider.isNotEmpty) return fromProvider;
-      return ClaudeModelCatalog.defaultOfficialAlias;
-    }
-    return resolveDefaultProviderModel(
-      this,
-      provider: provider,
-      providerId: providerId,
-    );
   }
 
   @override

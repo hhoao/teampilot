@@ -119,7 +119,6 @@ void main() {
         id: 'q1',
         cli: const AgentId('qoder'),
         name: 'Qoder',
-        defaultModel: 'm1',
       ),
     );
 
@@ -191,7 +190,6 @@ void main() {
         id: 'q1',
         cli: const AgentId('qoder'),
         name: 'Qoder',
-        defaultModel: 'm1',
       ),
     );
 

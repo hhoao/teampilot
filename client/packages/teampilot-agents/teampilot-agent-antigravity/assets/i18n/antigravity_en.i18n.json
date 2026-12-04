@@ -1,5 +1,7 @@
 {
   "displayName": "Antigravity",
+  "credentialsLoginAcpIntro": "Open the link below in your browser and finish the Google sign-in. The sign-in is stored on this device and shared by all Antigravity sessions.",
+  "credentialsLoginAdapterMissing": "Install the Antigravity ACP adapter first, then sign in again.",
   "credentialsLoginIntro": "Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.",
-  "credentialsLoginVerifyFailed": "Antigravity did not confirm the sign-in (agy models failed). Finish the sign-in, then press Done again."
+  "credentialsLoginVerifyFailed": "Antigravity did not save the sign-in token. Try signing in again."
 }

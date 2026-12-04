@@ -46,7 +46,18 @@ Map<String, Object?>? copilotByokDocument(AppProviderConfig provider) {
   final apiKey = provider.apiKey.trim();
   final baseUrl = provider.baseUrl.trim();
   if (apiKey.isEmpty || baseUrl.isEmpty) return null;
-  final model = provider.defaultModel.trim();
+  final models = <String>[];
+  final rawModels = provider.config['models'];
+  if (rawModels is Map) {
+    for (final entry in rawModels.entries) {
+      final value = entry.value;
+      final id = value is Map
+          ? (value['model']?.toString() ?? entry.key.toString())
+          : entry.key.toString();
+      final trimmed = id.trim();
+      if (trimmed.isNotEmpty) models.add(trimmed);
+    }
+  }
   return {
     'providers': [
       {
@@ -56,9 +67,9 @@ Map<String, Object?>? copilotByokDocument(AppProviderConfig provider) {
         'apiKey': apiKey,
       },
     ],
-    if (model.isNotEmpty)
+    if (models.isNotEmpty)
       'models': [
-        {'id': model, 'provider': 'teampilot'},
+        for (final id in models) {'id': id, 'provider': 'teampilot'},
       ],
   };
 }

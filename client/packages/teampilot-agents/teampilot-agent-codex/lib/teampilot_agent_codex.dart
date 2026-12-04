@@ -23,7 +23,6 @@ export 'src/provider/codex_effort_toml.dart';
 export 'src/provider/codex_session_config_dir.dart';
 export 'src/provider/codex_toml_parser.dart';
 export 'src/provider/codex_official_provider.dart';
-export 'src/provider/codex_model_catalog.dart';
 export 'src/provider/codex_cc_switch_import.dart';
 export 'src/provider/codex_effort_catalog.dart';
 export 'src/provider/codex_auth_artifacts.dart';

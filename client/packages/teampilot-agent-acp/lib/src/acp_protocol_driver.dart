@@ -51,6 +51,21 @@ final class AcpProtocolDriver implements ProtocolDriver {
         (params, _) => seat.handleAuthNotification(params),
       )
       ..handleNotification('session/update', (params, _) {
+        final raw = Map<String, Object?>.from(params);
+        final frame = raw['update'];
+        if (frame is Map) {
+          final route = _config.routeSessionUpdate?.call(
+            Map<String, Object?>.from(frame),
+          );
+          if (route != null) {
+            if (route.drop) return;
+            final private = route.privateFrame;
+            if (private != null) {
+              seat.handlePrivateSessionUpdate(raw, private);
+              return;
+            }
+          }
+        }
         try {
           seat.handleSessionUpdate(
             acpd.SessionUpdateNotification.fromJson(params),
@@ -79,25 +94,33 @@ final class AcpProtocolDriver implements ProtocolDriver {
     seat.attachConnection(connection);
 
     try {
-      final init = await _raceProcessExit(
-        connection.client.initialize(
-          acpd.InitializeRequest(
-            protocolVersion: acpd.ProtocolVersion.fromJson(
-              _config.protocolVersion,
-            ),
-            clientCapabilities: acpd.ClientCapabilities(
-              fs: const acpd.FileSystemCapabilities(
-                readTextFile: false,
-                writeTextFile: false,
-              ),
-              terminal: false,
-              meta: _config.clientCapabilitiesMeta,
-            ),
-            clientInfo: acpd.Implementation(
-              name: _config.clientName,
-              version: _config.clientVersion,
-            ),
+      final initializeJson = acpd.InitializeRequest(
+        protocolVersion: acpd.ProtocolVersion.fromJson(_config.protocolVersion),
+        clientCapabilities: acpd.ClientCapabilities(
+          fs: const acpd.FileSystemCapabilities(
+            readTextFile: false,
+            writeTextFile: false,
           ),
+          terminal: false,
+          meta: _config.clientCapabilitiesMeta,
+        ),
+        clientInfo: acpd.Implementation(
+          name: _config.clientName,
+          version: _config.clientVersion,
+        ),
+      ).toJson();
+      final extensions = _config.clientCapabilitiesExtensions;
+      if (extensions.isNotEmpty) {
+        final capabilities =
+            initializeJson['clientCapabilities'] as Map<String, Object?>;
+        capabilities.addAll(extensions);
+      }
+      final init = await _raceProcessExit(
+        connection.connection.sendRequest(
+          acpd.InitializeRequest.methodName,
+          params: initializeJson,
+          mapResult: (result) =>
+              acpd.InitializeResponse.fromJson(acpd.asJsonObject(result)),
           timeout: _config.requestTimeout,
         ),
         channel,

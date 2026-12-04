@@ -18,6 +18,7 @@ final class ToolCallSnapshot with Equatable {
     this.title,
     this.inputText,
     this.outputText,
+    this.subagentSessionId,
   }) : assert(id.length > 0),
        assert(name.length > 0);
 
@@ -28,8 +29,20 @@ final class ToolCallSnapshot with Equatable {
   final String? inputText;
   final String? outputText;
 
+  /// Child ACP session announced by the subagents RFD through the tool call's
+  /// `_meta.subagent_session_info`. Null for ordinary tool calls.
+  final String? subagentSessionId;
+
   @override
-  List<Object?> get props => [id, name, title, status, inputText, outputText];
+  List<Object?> get props => [
+    id,
+    name,
+    title,
+    status,
+    inputText,
+    outputText,
+    subagentSessionId,
+  ];
 }
 
 /// Native usage values. Null means unknown; it never means zero.

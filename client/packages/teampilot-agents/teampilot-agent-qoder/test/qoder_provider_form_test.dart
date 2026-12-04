@@ -9,7 +9,6 @@ void main() {
     final config = capability.buildConfig(
       const ProviderFormInput(
         baseUrl: '',
-        defaultModel: '',
         apiKeyField: 'api_key',
         config: {'keep': true},
         extra: {'reasoningEffort': 'xhigh'},
@@ -24,7 +23,6 @@ void main() {
     final config = capability.buildConfig(
       const ProviderFormInput(
         baseUrl: '',
-        defaultModel: '',
         apiKeyField: 'api_key',
         config: {'contextWindow': 300000},
         extra: {},

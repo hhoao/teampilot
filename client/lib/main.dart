@@ -429,6 +429,9 @@ class _AppUpdateAutoCheckState extends State<_AppUpdateAutoCheck> {
 const kDefaultDesktopWindowSize = Size(1380, 960);
 
 void main() async {
+  // Must run before the first plural string so `zh` stops logging slang's
+  // missing-resolver warning (see ensureSlangPluralResolvers).
+  ensureSlangPluralResolvers();
   final binding = WidgetsFlutterBinding.ensureInitialized();
   unawaited(LivePerfDriver.ensureStarted());
   preserveBootSplash(binding);

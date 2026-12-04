@@ -124,7 +124,6 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get credentialPushOptInSubtitle => '供远程成员认证使用。';
 	@override String get credentialPushOptInTitle => '把凭证推送到此机器';
 	@override String get dangerZone => '危险操作';
-	@override String get defaultModel => '默认模型';
 	@override String get defaultNewChatSessionTitle => '新对话';
 	@override String get discoveryAutoRefreshSubtitle => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。';
 	@override String get discoveryAutoRefreshTitle => '自动刷新发现内容';
@@ -556,8 +555,10 @@ class _AppLocalizations$antigravity$zh extends AppLocalizations$antigravity$en {
 
 	// Translations
 	@override String get displayName => 'Antigravity';
+	@override String get credentialsLoginAcpIntro => '在浏览器中打开下面的链接并完成 Google 登录。登录信息保存在本机，所有 Antigravity 会话共享。';
+	@override String get credentialsLoginAdapterMissing => '请先安装 Antigravity ACP 适配器，然后重新登录。';
 	@override String get credentialsLoginIntro => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。';
-	@override String get credentialsLoginVerifyFailed => 'Antigravity 未确认登录成功（agy models 执行失败）。请完成登录后再次点击“完成”。';
+	@override String get credentialsLoginVerifyFailed => 'Antigravity 没有保存登录凭据，请重新登录。';
 }
 
 // Path: app
@@ -1129,16 +1130,21 @@ class _AppLocalizations$credentialLogin$zh extends AppLocalizations$credentialLo
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get browserPrompt => '在浏览器中打开以下链接完成登录：';
 	@override String get cancel => '取消';
+	@override String get copyLink => '复制链接';
 	@override String get done => '完成';
 	@override String exited({required String cliName}) => '${cliName} 已退出。请关闭此对话框后重新登录。';
-	@override String failed({required String error}) => '无法启动登录终端：${error}';
+	@override String failed({required String error}) => '登录失败：${error}';
+	@override String get linkCopied => '已复制';
+	@override String get openBrowser => '打开浏览器';
 	@override String get relaunch => '重新启动';
 	@override String get retry => '重试';
 	@override String signedIn({required String cliName}) => '已登录 ${cliName}。';
 	@override String get signedInSimple => '已登录';
 	@override String starting({required String cliName}) => '正在启动 ${cliName}…';
 	@override String title({required String cliName}) => '登录 ${cliName}';
+	@override String get waiting => '等待浏览器确认登录…';
 }
 
 // Path: cursor
@@ -4132,7 +4138,6 @@ extension on AppLocalizationsZh {
 			'credentialPushOptInSubtitle' => '供远程成员认证使用。',
 			'credentialPushOptInTitle' => '把凭证推送到此机器',
 			'dangerZone' => '危险操作',
-			'defaultModel' => '默认模型',
 			'defaultNewChatSessionTitle' => '新对话',
 			'discoveryAutoRefreshSubtitle' => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。',
 			'discoveryAutoRefreshTitle' => '自动刷新发现内容',
@@ -4428,8 +4433,10 @@ extension on AppLocalizationsZh {
 			'ai.messageWritingFile' => '正在写入文件',
 			'ai.toolFileNotFound' => ({required String path}) => '找不到文件：${path}',
 			'antigravity.displayName' => 'Antigravity',
+			'antigravity.credentialsLoginAcpIntro' => '在浏览器中打开下面的链接并完成 Google 登录。登录信息保存在本机，所有 Antigravity 会话共享。',
+			'antigravity.credentialsLoginAdapterMissing' => '请先安装 Antigravity ACP 适配器，然后重新登录。',
 			'antigravity.credentialsLoginIntro' => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。',
-			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 未确认登录成功（agy models 执行失败）。请完成登录后再次点击“完成”。',
+			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 没有保存登录凭据，请重新登录。',
 			'app.dropdownSearchHint' => '搜索…',
 			'app.dropdownSearchNoResults' => '未找到结果',
 			'app.rail' => '应用导航栏',
@@ -4558,9 +4565,9 @@ extension on AppLocalizationsZh {
 			'automations.name' => '名称',
 			'automations.kNew' => '新建自动化',
 			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
-			'automations.nextRunNone' => '暂无计划运行',
 			_ => null,
 		} ?? switch (path) {
+			'automations.nextRunNone' => '暂无计划运行',
 			'automations.presetCliMismatch' => '所选预设与绑定会话的 CLI 不一致。',
 			'automations.presetEmptyForCli' => '该 CLI 暂无可用预设。',
 			'automations.presetScopeHint' => '已绑定会话，仅显示该会话 CLI 的预设。',
@@ -4846,16 +4853,21 @@ extension on AppLocalizationsZh {
 			'connect.systemSshdDownLinux' => '22 端口没有 SSH 服务在听。请启动 OpenSSH 的 sshd，然后重试。',
 			'connect.systemSshdDownMacos' => '22 端口没有 SSH 服务在听。请在「共享」中打开远程登录，然后重试。',
 			'copilot.displayName' => 'GitHub Copilot',
+			'credentialLogin.browserPrompt' => '在浏览器中打开以下链接完成登录：',
 			'credentialLogin.cancel' => '取消',
+			'credentialLogin.copyLink' => '复制链接',
 			'credentialLogin.done' => '完成',
 			'credentialLogin.exited' => ({required String cliName}) => '${cliName} 已退出。请关闭此对话框后重新登录。',
-			'credentialLogin.failed' => ({required String error}) => '无法启动登录终端：${error}',
+			'credentialLogin.failed' => ({required String error}) => '登录失败：${error}',
+			'credentialLogin.linkCopied' => '已复制',
+			'credentialLogin.openBrowser' => '打开浏览器',
 			'credentialLogin.relaunch' => '重新启动',
 			'credentialLogin.retry' => '重试',
 			'credentialLogin.signedIn' => ({required String cliName}) => '已登录 ${cliName}。',
 			'credentialLogin.signedInSimple' => '已登录',
 			'credentialLogin.starting' => ({required String cliName}) => '正在启动 ${cliName}…',
 			'credentialLogin.title' => ({required String cliName}) => '登录 ${cliName}',
+			'credentialLogin.waiting' => '等待浏览器确认登录…',
 			'cursor.displayName' => 'Cursor',
 			'delete.delete' => '删除',
 			'delete.conversation' => '删除对话',
@@ -5067,14 +5079,14 @@ extension on AppLocalizationsZh {
 			'fileTree.importConflictRemaining' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '之后还有 ${count} 个冲突。', ), 
 			'fileTree.importConflictRemainingZero' => '没有更多冲突。',
 			'fileTree.importConflictTitle' => '项目已存在',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.importConflictTypeMismatch' => '文件和文件夹不能互相替换。',
 			'fileTree.importDropCopy' => '复制',
 			'fileTree.importDropMove' => '移动',
 			'fileTree.importOverwrite' => '覆盖',
 			'fileTree.importProgressCancel' => '取消',
 			'fileTree.importProgressCurrent' => ({required String name}) => '${name}',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.importProgressItems' => ({required int completed, required int total}) => '${completed} / ${total}',
 			'fileTree.importProgressTitle' => '正在导入…',
 			'fileTree.importRejectSelf' => '无法将项目移动到自身或其子目录中。',
@@ -5581,14 +5593,14 @@ extension on AppLocalizationsZh {
 			'managedProviders.disabled' => '已禁用',
 			'managedProviders.display' => '显示配置',
 			'managedProviders.displaySectionSubtitle' => '余额与额度的显示格式。',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.displaySectionTitle' => '余额与额度显示',
 			'managedProviders.dynamicCurrencyHelper' => '货币从响应映射读取。',
 			'managedProviders.edit' => '编辑',
 			'managedProviders.editTitle' => '编辑管理 Provider',
 			'managedProviders.emptyHint' => '添加 Provider 以独立跟踪余额和配额。',
 			'managedProviders.emptyTitle' => '暂无管理 Provider',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.enable' => '启用',
 			'managedProviders.enabled' => '已启用',
 			'managedProviders.enabledSubtitle' => '关闭后隐藏并停止查询。',
@@ -6095,14 +6107,14 @@ extension on AppLocalizationsZh {
 			'rtk.settingsInstallLink' => '安装说明',
 			'rtk.settingsStatusTitle' => '本机状态',
 			'rtk.settingsTitle' => 'RTK 省 token',
+			_ => null,
+		} ?? switch (path) {
 			'rtk.statusInstalled' => ({required String version}) => 'rtk ${version} 已就绪',
 			'rtk.statusInstalledGeneric' => 'rtk 已就绪',
 			'rtk.statusJqMissing' => 'PATH 中未找到 jq',
 			'rtk.statusNotFound' => 'PATH 中未找到 rtk',
 			'rtk.statusVersionTooOld' => ({required String version}) => 'rtk ${version} 版本过低（需要 >= 0.23.0）',
 			'run.acceptRecommendation' => '将建议配置添加到 launch.json',
-			_ => null,
-		} ?? switch (path) {
 			'run.action' => '运行',
 			'run.addConfiguration' => '添加配置',
 			'run.alreadyRunningMessage' => '重新运行当前会话，还是再启动一个新实例？',
@@ -6619,6 +6631,8 @@ extension on AppLocalizationsZh {
 		} ?? switch (path) {
 			'sshProfile.formAuthChangeTitle' => '切换认证方式？',
 			'sshProfile.formAuthPrivateKey' => '私钥',
+			_ => null,
+		} ?? switch (path) {
 			'sshProfile.formAuthType' => '认证方式',
 			'sshProfile.formCredentialRequired' => '请提供私钥或密码。',
 			'sshProfile.formCredentialSaveFailed' => '目标已保存，但无法写入凭据。请解锁系统钥匙环后编辑该目标并重新填写。',
@@ -7133,6 +7147,8 @@ extension on AppLocalizationsZh {
 		} ?? switch (path) {
 			'workspace.skillsManage' => '管理 Skills',
 			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.targetTitle' => '工作区所在机器',
 			'workspace.terminal' => '终端',
 			'workspace.terminalClose' => '关闭终端面板',

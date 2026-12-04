@@ -20,7 +20,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.cnOfficial,
         apiKeyField: 'api_key',
         baseUrl: 'https://api.deepseek.com',
-        defaultModel: 'deepseek-chat',
         icon: 'deepseek',
         config: {
           'type': 'api',
@@ -53,7 +52,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.custom,
         apiKeyField: 'api_key',
         baseUrl: 'https://127.0.0.1:11434/',
-        defaultModel: 'qwen3-next-80b-a3b-nothink-q4:latest',
         config: {
           'type': 'api',
           'proxy': false,
@@ -80,7 +78,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.cnOfficial,
         apiKeyField: 'api_key',
         baseUrl: 'https://api.minimaxi.com/anthropic',
-        defaultModel: 'MiniMax-M2.7',
         icon: 'minimax',
         config: {
           'type': 'api',
@@ -108,7 +105,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.cloudProvider,
         apiKeyField: 'api_key',
         baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/',
-        defaultModel: 'qwen-plus',
         icon: 'alibaba',
         config: {
           'type': 'api',
@@ -136,7 +132,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.cloudProvider,
         apiKeyField: 'api_key',
         baseUrl: 'https://integrate.api.nvidia.com/v1/',
-        defaultModel: 'z-ai/glm5',
         icon: 'nvidia',
         config: {
           'type': 'api',
@@ -178,7 +173,6 @@ class FlashskyaiProviderPresets {
         category: AppProviderCategory.cnOfficial,
         apiKeyField: 'api_key',
         baseUrl: 'https://api.siliconflow.cn/v1',
-        defaultModel: '',
         icon: 'siliconflow',
         config: {'type': 'api', 'proxy': false, 'provider_type': 'siliconflow'},
       ),
@@ -193,7 +187,6 @@ class FlashskyaiProviderPresets {
         websiteUrl: 'https://chatgpt.com/codex',
         category: AppProviderCategory.official,
         apiKeyField: 'api_key',
-        defaultModel: 'gpt-5.5',
         icon: 'openai',
         iconColor: '#00A67E',
         isOfficial: true,
@@ -222,7 +215,6 @@ class FlashskyaiProviderPresets {
         websiteUrl: 'https://www.anthropic.com/claude-code',
         category: AppProviderCategory.official,
         apiKeyField: 'api_key',
-        defaultModel: 'Sonnet',
         icon: 'anthropic',
         iconColor: '#D4915D',
         isOfficial: true,
@@ -263,7 +255,6 @@ class FlashskyaiProviderPresets {
         websiteUrl: 'https://ai.google.dev',
         category: AppProviderCategory.official,
         apiKeyField: 'api_key',
-        defaultModel: 'gemini-3.1-pro-preview',
         icon: 'gemini',
         config: {
           'type': 'account',

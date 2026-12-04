@@ -10,6 +10,15 @@ const String acpStopCancelled = '__acp_stop_cancelled__';
 /// Cubit surfaces the generic not-logged-in copy instead of the raw RPC error.
 const String acpStopAuthRequired = '__acp_stop_auth_required__';
 
+/// Pre-decode routing for one raw `session/update` inner payload.
+///
+/// Mirrors the ACP protocol driver's structural record type, so a translator
+/// function can be wired into `AcpProtocolConfig.routeSessionUpdate` directly.
+typedef AcpSessionUpdateRoute = ({
+  bool drop,
+  Map<String, Object?>? privateFrame,
+});
+
 /// Per-agent absorption of protocol quirks. One implementation per ACP CLI,
 /// declared by its AcpCapability — never an if (cli == …) at call sites.
 abstract class AcpAgentTranslator {
@@ -30,6 +39,20 @@ abstract class AcpAgentTranslator {
   /// a background child finishes — if the client negotiated this. Without it
   /// the parent turn ends as soon as the child is launched.
   bool get advertisesBackgroundSubagents => false;
+
+  /// Extra `_meta` for the `initialize` client capabilities.
+  ///
+  /// Cursor reads its background-subagent opt-in here as a boolean.
+  Map<String, Object?> get clientCapabilitiesMeta =>
+      advertisesBackgroundSubagents ? const {'subagents': true} : const {};
+
+  /// Extra top-level fields of `clientCapabilities` in `initialize`.
+  ///
+  /// The subagents RFD places `subagents` beside `fs`/`terminal`. Adapters that
+  /// implement it (`claude-agent-acp`, `codex-acp`) only split a native child
+  /// agent into its own ACP session when they see an object here; without it
+  /// they flatten every child frame onto the parent session.
+  Map<String, Object?> get clientCapabilitiesExtensions => const {};
 
   /// Map a prompt-phase error to a display string, or a sentinel
   /// ([acpStopCancelled] / [acpStopAuthRequired]).
@@ -79,6 +102,15 @@ abstract class AcpAgentTranslator {
   Map<String, Object?>? translatePrivateSessionUpdate(
     Map<String, Object?> update,
   ) => null;
+
+  /// Classifies a raw `session/update` inner payload before ACP decoding.
+  ///
+  /// Agents that multiplex child-agent frames onto the parent session use this
+  /// to drop the child's content and surface its lifecycle instead. The
+  /// payload is the original wire map, including `_meta` keys the schema types
+  /// would not round-trip. Defaults to standard decoding.
+  AcpSessionUpdateRoute routeSessionUpdate(Map<String, Object?> update) =>
+      (drop: false, privateFrame: null);
 
   /// Wire JSON for `session/request_permission`.
   ///

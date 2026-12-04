@@ -100,10 +100,6 @@ void main() {
       provider.modelDisplayName(providerId: config.id, modelId: 'seed-b'),
       'Seed B',
     );
-    expect(
-      provider.defaultModel(provider: config, providerId: config.id),
-      'seed-b',
-    );
   });
 
   test('effort is always available at the seven CLI levels', () {

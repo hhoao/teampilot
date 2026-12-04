@@ -4,7 +4,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_claude/teampilot_agent_claude.dart';
 
 void main() {
-  test('official catalog includes aliases and frontier model ids', () {
+  test('official catalog exposes CLI aliases only', () {
     const official = AppProviderConfig(
       id: 'claude-official',
       cli: AgentId('claude'),
@@ -17,11 +17,6 @@ void main() {
     final models = ClaudeModelCatalog.knownModelsForProvider(official);
     expect(models, contains('sonnet'));
     expect(models, contains('opus'));
-    expect(models, contains('claude-sonnet-4-6'));
-    expect(models, contains('claude-opus-4-7'));
-    expect(models, contains('claude-fable-5'));
-    expect(models, contains('claude-opus-4-8'));
-    expect(models, contains('claude-sonnet-5'));
   });
 
   test('proxy provider has no built-in catalog', () {
@@ -29,9 +24,29 @@ void main() {
       id: 'custom-proxy',
       cli: AgentId('claude'),
       name: 'Proxy',
-      defaultModel: 'deepseek-chat',
     );
 
     expect(ClaudeModelCatalog.knownModelsForProvider(proxy), isEmpty);
+  });
+
+  test('official row does not fall back to the stale static catalog', () {
+    const official = AppProviderConfig(
+      id: 'claude-official',
+      cli: AgentId('claude'),
+      name: 'Claude Official',
+      category: AppProviderCategory.official,
+      isOfficial: true,
+      config: {'env': {}},
+    );
+    final capability = ClaudeProviderHost();
+
+    expect(
+      capability.modelCandidates(
+        provider: official,
+        providerId: official.id,
+        currentModel: '',
+      ),
+      isEmpty,
+    );
   });
 }

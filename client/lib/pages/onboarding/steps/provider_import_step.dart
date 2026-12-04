@@ -142,13 +142,7 @@ class _OnboardingProviderImportStepState
                       ),
                       title: Text(_providers[i].name),
                       subtitle: Text(
-                        [
-                          _providers[i].cli.value,
-                          if (_providers[i].defaultModel.isNotEmpty)
-                            _providers[i].defaultModel
-                          else
-                            _providers[i].id,
-                        ].join(' · '),
+                        [_providers[i].cli.value, _providers[i].id].join(' · '),
                       ),
                       trailing: Icon(Icons.check, size: context.tpIconSizes.md),
                     ),

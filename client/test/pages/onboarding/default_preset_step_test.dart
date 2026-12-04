@@ -106,7 +106,6 @@ void main() {
                 cli: AgentId('codex'),
                 name: 'OpenAI',
                 baseUrl: 'https://api.openai.com',
-                defaultModel: 'gpt-5',
               ),
             ],
           },
@@ -139,14 +138,13 @@ void main() {
                 cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
-                defaultModel: 'claude-sonnet-4-6',
               ),
             ],
           },
         ),
       );
 
-      expect(find.text('Default model'), findsOneWidget);
+      expect(find.text('Models'), findsOneWidget);
       expect(find.byType(ProviderModelPickerField), findsOneWidget);
       expect(find.text('Reasoning effort'), findsOneWidget);
       expect(find.byType(CliEffortPickerField), findsOneWidget);
@@ -166,7 +164,6 @@ void main() {
               cli: AgentId('claude'),
               name: 'Packy',
               baseUrl: 'https://api.example.com',
-              defaultModel: 'claude-sonnet-4-6',
             ),
           ],
           AgentId('codex'): [
@@ -175,7 +172,6 @@ void main() {
               cli: AgentId('codex'),
               name: 'OpenAI',
               baseUrl: 'https://api.openai.com',
-              defaultModel: 'gpt-5',
             ),
           ],
         },
@@ -187,7 +183,7 @@ void main() {
     await tester.tap(find.text('Codex').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Default model'), findsOneWidget);
+    expect(find.text('Models'), findsOneWidget);
     expect(find.byType(ProviderModelPickerField), findsOneWidget);
     expect(find.text('Reasoning effort'), findsOneWidget);
     expect(find.byType(CliEffortPickerField), findsOneWidget);
@@ -205,7 +201,6 @@ void main() {
                 cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
-                defaultModel: 'claude-sonnet-4-6',
               ),
             ],
           },
@@ -269,7 +264,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Default model'), findsOneWidget);
+      expect(find.text('Models'), findsOneWidget);
       expect(find.byType(ProviderModelPickerField), findsOneWidget);
       expect(find.text('Reasoning effort'), findsOneWidget);
     },

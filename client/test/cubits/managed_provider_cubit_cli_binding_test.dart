@@ -76,6 +76,75 @@ void main() {
     await appCubit.close();
   });
 
+  test('upsert renames the dedicated row when the entry is renamed', () async {
+    final appCubit = appCubit0();
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: repo,
+      appProviderCubit: appCubit,
+    );
+    const cursor = AgentId('cursor');
+    const rowId = 'cursor-mp-managed-6';
+
+    await cubit.upsert(entry(id: 'managed-6'));
+    final initial = appCubit.state
+        .providersFor(cursor)
+        .firstWhere((row) => row.id == rowId);
+    expect(initial.name, 'Cursor Account (Cursor Usage)');
+
+    await cubit.upsert(entry(id: 'managed-6').copyWith(name: 'Renamed Cursor'));
+    final renamed = appCubit.state
+        .providersFor(cursor)
+        .firstWhere((row) => row.id == rowId);
+    expect(renamed.name, 'Cursor Account (Renamed Cursor)');
+    // Renaming the row must not drop its credential state.
+    expect(renamed.credentialStatus, initial.credentialStatus);
+    expect(renamed.credentialUpdatedAt, initial.credentialUpdatedAt);
+
+    await cubit.close();
+    await appCubit.close();
+  });
+
+  test('credential action on a transient dedicated row adds no row', () async {
+    final appCubit = appCubit0();
+    final binding = ManagedProviderCliBinding(registry: AgentCatalog.instance);
+    const codebuddy = AgentId('codebuddy');
+    final template = binding.rowTemplateFor(
+      codebuddy,
+      'managed-8',
+      'CodeBuddy Usage',
+    );
+    expect(template, isNotNull);
+    final capability = AgentCatalog.instance.capability<ProviderCapability>(
+      codebuddy,
+    );
+    expect(capability, isNotNull);
+    // The action must reach the persist branch, not bail out early.
+    expect(capability!.appliesTo(template!), isTrue);
+    expect(appCubit.state.providersFor(codebuddy), isEmpty);
+
+    // Login/import on an unsaved entry runs against the transient row and
+    // must not create a provider config as a side effect.
+    await appCubit.runProviderCredentialAction(
+      provider: template,
+      kind: ProviderCredentialActionKind.importGlobal,
+      persistProvider: false,
+    );
+    expect(appCubit.state.providersFor(codebuddy), isEmpty);
+
+    // Control: the same call persists the row when persistence is requested.
+    await appCubit.runProviderCredentialAction(
+      provider: template,
+      kind: ProviderCredentialActionKind.importGlobal,
+    );
+    expect(
+      appCubit.state.providersFor(codebuddy).map((row) => row.id),
+      contains(template.id),
+    );
+
+    await appCubit.close();
+  });
+
   test('upsert leaves already per-entry sources unchanged', () async {
     await repo.save([
       entry(id: 'managed-2', source: 'cli:cursor-mp-managed-2'),

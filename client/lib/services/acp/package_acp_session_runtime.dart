@@ -242,10 +242,9 @@ final class PackageAcpSessionRuntime
         requestTimeout: capability.startupTimeout,
         suppressBootstrapUpdates: true,
         supportsInPlaceSessionLoad: capability.supportsInPlaceSessionLoad,
-        clientCapabilitiesMeta:
-            capability.translator.advertisesBackgroundSubagents
-            ? const {'subagents': true}
-            : const {},
+        clientCapabilitiesMeta: capability.translator.clientCapabilitiesMeta,
+        clientCapabilitiesExtensions:
+            capability.translator.clientCapabilitiesExtensions,
         blockingClientMethods: capability.translator.blockingClientMethods,
         notificationClientMethods:
             capability.translator.notificationClientMethods,
@@ -262,6 +261,7 @@ final class PackageAcpSessionRuntime
             : null,
         translatePrivateSessionUpdate:
             capability.translator.translatePrivateSessionUpdate,
+        routeSessionUpdate: capability.translator.routeSessionUpdate,
         encodeClientRequestCancelled: () => const {
           'outcome': {'outcome': 'cancelled'},
         },
@@ -284,6 +284,7 @@ final class PackageAcpSessionRuntime
         AcpConnectionOptions(
           config: config,
           transport: transportOverride,
+          frameLogger: logger,
           onAcpChannel: (value) => _bindChannel(value, generation),
         ),
       );
@@ -567,6 +568,7 @@ final class PackageAcpSessionRuntime
               ),
         result: _decodeResult(result),
         background: _isBackground(snapshot?.inputText, snapshot?.outputText),
+        subagentSessionId: snapshot?.subagentSessionId,
       ),
     ],
     PlanUpdated(:final entries) => [
@@ -718,6 +720,7 @@ final class PackageAcpSessionRuntime
     args: acpToolArgsFromInput(name: tool.name, inputText: tool.inputText),
     result: _decodeResult(tool.outputText),
     background: _isBackground(tool.inputText, tool.outputText),
+    subagentSessionId: tool.subagentSessionId,
   );
 
   Map<String, Object?>? _decodeObject(String? text) {

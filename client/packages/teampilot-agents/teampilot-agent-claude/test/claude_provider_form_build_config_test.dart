@@ -12,7 +12,6 @@ void main() {
         final config = capability.buildConfig(
           const ProviderFormInput(
             baseUrl: 'https://api.example.com',
-            defaultModel: 'claude-sonnet',
             apiKeyField: 'ANTHROPIC_API_KEY',
             config: {'env': <String, Object?>{}},
             extra: {},
@@ -36,7 +35,6 @@ void main() {
       final config = capability.buildConfig(
         ProviderFormInput(
           baseUrl: 'https://api.example.com',
-          defaultModel: 'claude-sonnet',
           apiKeyField: 'ANTHROPIC_AUTH_TOKEN',
           config: {
             'env': {'DISABLE_AUTOUPDATER': '1'},

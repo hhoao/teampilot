@@ -40,5 +40,4 @@ abstract final class GrokConstants {
   static const oauthMethodId = 'grok.com';
 
   static const defaultProviderId = 'xai';
-  static const defaultModel = 'grok-4.7';
 }

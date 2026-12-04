@@ -20,7 +20,6 @@ abstract final class CopilotProviderPresets {
         websiteUrl: 'https://github.com/features/copilot',
         category: AppProviderCategory.official,
         isOfficial: true,
-        defaultModel: 'gpt-5.3-codex',
         icon: 'copilot',
         notes:
             'Uses the Copilot CLI login on this machine. Sign in with '

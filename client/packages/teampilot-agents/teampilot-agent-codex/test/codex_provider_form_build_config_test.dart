@@ -10,7 +10,6 @@ void main() {
       final config = capability.buildConfig(
         const ProviderFormInput(
           baseUrl: '',
-          defaultModel: '',
           apiKeyField: 'OPENAI_API_KEY',
           config: {'auth': <String, Object?>{}},
           extra: {CodexFormExtraKeys.effort: 'high'},
@@ -24,7 +23,6 @@ void main() {
       final config = capability.buildConfig(
         ProviderFormInput(
           baseUrl: '',
-          defaultModel: '',
           apiKeyField: 'OPENAI_API_KEY',
           config: {
             'auth': <String, Object?>{},

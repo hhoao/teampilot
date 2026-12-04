@@ -279,7 +279,6 @@ final class CliMessageMatrixHarness {
           name: 'Mock Simple (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: simpleScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixSimpleProviderId),
           config: providerConfig(kMatrixSimpleProviderId),
         ),
       );
@@ -291,7 +290,6 @@ final class CliMessageMatrixHarness {
           name: 'Mock Leader (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: leadScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixLeaderProviderId),
           config: providerConfig(kMatrixLeaderProviderId),
         ),
         AppProviderConfig(
@@ -301,7 +299,6 @@ final class CliMessageMatrixHarness {
           // Wire-aware base (openai needs …/v1) — do not use raw remoteWorkerUrl.
           baseUrl: workerHints['baseUrl'] ?? remoteWorkerUrl,
           apiKey: workerScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixWorkerProviderId),
           config: providerConfig(kMatrixWorkerProviderId),
         ),
       ]);

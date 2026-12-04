@@ -67,13 +67,9 @@ List<String> mergeProviderModelCandidates({
   return names.toList()..sort();
 }
 
-/// Reads `defaultModel` and `config.models` from a saved provider row.
+/// Reads `config.models` from a saved provider row.
 List<String> modelsDeclaredOnProvider(AppProviderConfig provider) {
   final names = <String>{};
-  final defaultModel = provider.defaultModel.trim();
-  if (defaultModel.isNotEmpty) {
-    names.add(defaultModel);
-  }
   final rawModels = provider.config['models'];
   if (rawModels is Map) {
     for (final entry in rawModels.entries) {
@@ -99,5 +95,5 @@ List<String> modelsDeclaredOnProvider(AppProviderConfig provider) {
 int providerModelCount(AppProviderConfig provider) {
   final rawModels = provider.config['models'];
   if (rawModels is Map) return rawModels.length;
-  return provider.defaultModel.trim().isEmpty ? 0 : 1;
+  return 0;
 }
