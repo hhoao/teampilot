@@ -41,6 +41,10 @@ Future<void> main(List<String> arguments) async {
         code: 'root_mismatch',
       );
     }
+    // Bound every write to the provisioned root. Resolved once, because the
+    // root may sit under a symlinked ancestor and each target is checked in
+    // its resolved form.
+    fileSystem.writeRoot = await fileSystem.canonicalPath(options.root);
     final result = await LocalPlanApplier(
       fileSystem: fileSystem,
       codec: const DartConfigFormatCodec(),
@@ -137,6 +141,13 @@ final class IoFileSystem
   /// Explicit context so the helper can be exercised with a foreign-plane
   /// layout in tests; production runs against the context of [addressing].
   final p.Context pathContext;
+
+  /// Canonical form of the work root this process was launched for. When set,
+  /// every write must resolve inside it. A write target can still be spelled
+  /// through a symlinked ancestor (macOS `/var` → `/private/var`), so the check
+  /// resolves the target instead of demanding the raw path be canonical.
+  /// Unset for in-process callers, which are protected by the plan sandbox.
+  String? writeRoot;
 
   @override
   PathAddressing get addressing =>
@@ -305,8 +316,9 @@ final class IoFileSystem
           FileSystemEntityType.link) {
         throw FileSystemException('Refusing to replace a symlink', path);
       }
-      if (canonical != p.normalize(p.absolute(path))) {
-        throw FileSystemException('Write target is not canonical', path);
+      final root = writeRoot;
+      if (root != null && canonical != root && !p.isWithin(root, canonical)) {
+        throw FileSystemException('Write target escapes work root', path);
       }
       await temporary.rename(path);
     } finally {

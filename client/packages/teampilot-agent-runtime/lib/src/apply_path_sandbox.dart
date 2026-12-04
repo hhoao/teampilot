@@ -20,9 +20,19 @@ final class ApplyPathSandbox {
         : p.Style.posix,
   );
 
-  /// Canonical form of [ApplyPlan.workRoot], in the plane the filesystem
-  /// addresses. The type already guarantees the root is absolute.
+  /// [ApplyPlan.workRoot] in the spelling the plan declares. Paths returned by
+  /// [resolve]/[parent] are built from this root so a plan applied through a
+  /// staging filesystem keeps recording the same names the capability wrote.
   RootedPath? _root;
+
+  /// Canonical form of the work root, used only for containment checks.
+  ///
+  /// An ancestor of the root can itself be a symlink (macOS `/var` →
+  /// `/private/var`). Candidates are resolved before the check, so comparing
+  /// them against the raw root would reject every path; comparing against the
+  /// canonical root keeps the check meaningful without rewriting what the
+  /// caller writes.
+  RootedPath? _canonicalRoot;
 
   Future<void> initialize() async {
     if (_root != null) return;
@@ -38,15 +48,16 @@ final class ApplyPathSandbox {
         code: 'plane_mismatch',
       );
     }
-    final root = await fileSystem.canonicalPath(plan.workRoot.canonical);
-    final stat = await fileSystem.stat(root);
+    final canonical = await fileSystem.canonicalPath(plan.workRoot.canonical);
+    final stat = await fileSystem.stat(canonical);
     if (!stat.exists || !stat.isDirectory) {
       throw PlanApplyException(
         'workRoot must be an existing directory: ${plan.workRoot.canonical}',
         code: 'invalid_work_root',
       );
     }
-    _root = RootedPath.inPlane(root, addressing: _addressing);
+    _canonicalRoot = RootedPath.inPlane(canonical, addressing: _addressing);
+    _root = plan.workRoot;
   }
 
   Future<void> validatePlan() async {
@@ -152,10 +163,9 @@ final class ApplyPathSandbox {
   /// requested path, never through an existing link.
   Future<RootedPath> resolve(RelativePath path) async {
     await initialize();
-    final root = _root!;
-    final candidate = root.child(path);
+    final candidate = _root!.child(path);
     final canonical = await fileSystem.canonicalPath(candidate.canonical);
-    if (!root.contains(_inPlane(canonical))) {
+    if (!_canonicalRoot!.contains(_inPlane(canonical))) {
       throw const PlanApplyException(
         'Path escapes workRoot',
         code: 'path_escape',
@@ -190,20 +200,18 @@ final class ApplyPathSandbox {
 
   Future<RootedPath> parent(RelativePath path) async {
     await initialize();
-    final root = _root!;
     final relativeParent = path.parent;
     final candidate = relativeParent == null
-        ? root
-        : root.child(relativeParent);
+        ? _root!
+        : _root!.child(relativeParent);
     final canonical = await fileSystem.canonicalPath(candidate.canonical);
-    final parentPath = _inPlane(canonical);
-    if (!root.contains(parentPath)) {
+    if (!_canonicalRoot!.contains(_inPlane(canonical))) {
       throw const PlanApplyException(
         'Parent path escapes workRoot',
         code: 'path_escape',
       );
     }
-    return parentPath;
+    return candidate;
   }
 
   RootedPath _inPlane(String spelled) =>
