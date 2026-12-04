@@ -11,13 +11,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/failed_message_record.dart';
 import '../models/session_activity.dart';
 import '../models/session_list_entry.dart';
 import '../models/workspace.dart';
 import '../models/workspace_folder.dart';
 import '../models/workspace_launch_context.dart';
-import '../models/worktree_launch_status.dart';
 import '../models/app_session.dart';
 import '../models/member_presence.dart';
 import '../models/member_instance.dart';
@@ -47,7 +45,6 @@ import '../services/chat/rewind/seat_runtime_resolver.dart';
 import '../services/git/git_command_runner.dart';
 import '../services/cli/git_on_path.dart';
 import '../services/chat/runtime/session_activity_reduce.dart';
-import '../services/chat/conversation/history/failed_message_store.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/chat/launch/session/session_member_cli_locks.dart';
 import '../services/remote/remote_cli_readiness.dart';
@@ -78,6 +75,14 @@ import '../services/chat/conversation/approvals/ask_user_question_answer_service
 import '../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import '../services/chat/session/session_member_cli_resolver.dart';
+import '../services/chat/send/send_channels.dart';
+import '../services/chat/send/send_intent.dart';
+import '../services/chat/send/send_journal.dart';
+import '../services/chat/send/send_pipeline.dart';
+import '../services/chat/send/send_ports.dart';
+import '../services/chat/send/send_transaction.dart';
+import '../services/chat/send/send_transaction_store.dart';
+import '../services/chat/send/send_transcript_probe.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -85,7 +90,6 @@ import '../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue_drainer.dart';
 import '../pages/chat/history_continue_delivery.dart';
-import '../pages/chat/operator_history_send.dart';
 import '../pages/chat/session_chat_continue_seat.dart';
 import '../pages/chat/session_history_review_submit.dart';
 import '../utils/session/workspace_sessions.dart';
@@ -116,6 +120,7 @@ import '../services/chat/session/session_open_status.dart';
 import '../services/chat/session/session_workbench_view.dart';
 import '../services/chat/session/session_continue_overrides_controller.dart';
 import 'session/history_store.dart';
+import 'session/session_phase.dart';
 import 'session/session_pod.dart';
 
 export 'chat_state.dart';
@@ -360,10 +365,6 @@ class ChatCubit extends Cubit<ChatState>
   /// Clears the optimistic bubble once the runtime publishes the new prompt.
   void clearSeatEdit(String sessionId) => _seatEdits[sessionId]?.markLanded();
 
-  final _operatorMailboxQueued =
-      StreamController<OperatorMailboxQueuedEvent>.broadcast();
-  Stream<OperatorMailboxQueuedEvent> get operatorMailboxQueued =>
-      _operatorMailboxQueued.stream;
 
   /// Fired when a session tab is torn down so History can dispose its seats.
   void Function(String sessionId)? onHistorySeatsDispose;
@@ -830,15 +831,39 @@ class ChatCubit extends Cubit<ChatState>
   /// Seeds an idle runtime pod for [sessionId] if absent and returns it.
   /// The pod is a [ChangeNotifier] — consumers listen directly; no global emit.
   @override
-  SessionPod ensurePodRuntime(String sessionId) {
+  SessionPod ensurePodRuntime(String sessionId, {String? workspaceId}) {
     final sid = sessionId.trim();
-    final existing = _pods[sid];
-    if (existing != null) return existing;
     final tab = _tabStore.getOpenTabBySessionId(sid);
+    // A blank id roots the pod at the empty workspace, so its journal never
+    // matches the session's real one. Fall back to the tab binding, then the
+    // session index (a reopened view can hold a list-row stub with no id).
+    var resolvedWorkspaceId = workspaceId?.trim() ?? '';
+    if (resolvedWorkspaceId.isEmpty) {
+      resolvedWorkspaceId = tab?.workspaceId.trim() ?? '';
+    }
+    if (resolvedWorkspaceId.isEmpty) {
+      for (final session in state.sessions) {
+        if (session.sessionId == sid) {
+          resolvedWorkspaceId = session.workspaceId.trim();
+          break;
+        }
+      }
+    }
+    // A pod seeded before its workspace was known (sidebar tile for a closed
+    // tab) roots its journal at the empty workspace and reads nothing. Repair
+    // it once a real id is available, as long as no send state would be lost.
+    final existing = _pods[sid];
+    if (existing != null) {
+      if (existing.workspaceId.isNotEmpty || resolvedWorkspaceId.isEmpty) {
+        return existing;
+      }
+      if (existing.state.sends.transactions.isNotEmpty) return existing;
+      _pods.remove(sid);
+    }
     final loader = historyLoader;
     final pod = SessionPod(
       sessionId: sid,
-      workspaceId: tab?.workspaceId ?? '',
+      workspaceId: resolvedWorkspaceId,
       history: loader == null
           ? null
           : HistoryStore(
@@ -849,8 +874,18 @@ class ChatCubit extends Cubit<ChatState>
                 return bus.memberMailRecords(m);
               },
             ),
+      journal: SendJournal(
+        fs: _storage.fs,
+        rootPath: _storage.appDataRoot,
+        locks: _storage.locks.pool('send-journal'),
+      ),
     );
     _pods[sid] = pod;
+    // A reopened session has no in-memory send state; hydrate the rows the
+    // transcript must show (a created worktree) straight from the journal
+    // instead of waiting for the surface's recovery pass.
+    final store = pod.sendStore;
+    if (store != null) unawaited(store.hydrateResolvedRows());
     _podRegistry.bump();
     return pod;
   }
@@ -865,6 +900,209 @@ class ChatCubit extends Cubit<ChatState>
     return _pods[id]?.state;
   }
 
+  // ===== Send pipeline =====
+
+  /// Owned by the cubit (spec §发送管线): entries call [beginSend] and never
+  /// construct a pipeline themselves.
+  final SendPipeline _sendPipeline = SendPipeline();
+
+  /// Ports captured at send time, keyed by transaction id.
+  ///
+  /// A retry reuses the original send's ports (a landing retry keeps its
+  /// idempotent create/open port instead of the history fallback). The entry
+  /// is dropped as soon as the row leaves the store.
+  final Map<String, SendPorts> _sendPorts = <String, SendPorts>{};
+
+  /// Records the intent and starts the pipeline without awaiting it, so the
+  /// caller can return to its synchronous stack (e.g. staging a tab) with the
+  /// transaction already in the pod store.
+  SendTransaction beginSend(
+    SendIntent intent,
+    SendPorts ports, {
+    String? id,
+  }) {
+    final sessionId = intent.sessionId.trim();
+    final pod = ensurePodRuntime(sessionId, workspaceId: intent.workspaceId);
+    final store = pod.sendStore;
+    if (store == null) {
+      throw StateError('SendJournal is not wired for session $sessionId');
+    }
+    final existing = id == null ? null : store.state.byId(id.trim());
+    final tx = store.begin(intent, id: id);
+    _sendPorts[tx.id] = ports;
+    // A caller-supplied id may name a row restored from the journal; those
+    // resume through retrySend instead of starting a second pipeline.
+    if (existing == null) {
+      _runSend(pod, store, tx, ports);
+    }
+    return tx;
+  }
+
+  /// Marks the pod as launching, runs the pipeline, and reflects a failed
+  /// outcome on the pod once the pipeline settles.
+  void _runSend(
+    SessionPod pod,
+    SendTransactionStore store,
+    SendTransaction tx,
+    SendPorts ports,
+  ) {
+    // Only a landing send launches the session; a history/automation send on
+    // an open seat must not flip the pod back to provisioning/error.
+    final launching =
+        tx.intent.origin == SendOrigin.landing ||
+        tx.intent.origin == SendOrigin.selection;
+    if (launching) {
+      pod.update((p) {
+        p.setPhase(SessionPhase.provisioning);
+        p.setLaunchError(null);
+      });
+    }
+    unawaited(
+      _sendPipeline.run(tx, store, ports).then((_) {
+        final row = store.state.byId(tx.id);
+        // Landed rows stay in the journal when they carry a created
+        // worktree; their pipeline is over, so drop the ports. Keeping them
+        // would make liveSendIds report a finished send forever and block
+        // journal recovery.
+        if (row == null ||
+            row.phase == SendPhase.landed ||
+            row.phase == SendPhase.cancelled) {
+          _sendPorts.remove(tx.id);
+        }
+        if (row != null && row.phase == SendPhase.failed) {
+          appLogger.w(
+            '[send] pipeline failed id=${tx.id} session=${tx.intent.sessionId} '
+            'origin=${tx.intent.origin.name} '
+            'code=${row.failure?.code.name ?? 'unknown'} '
+            'raw=${row.failure?.raw ?? ''}',
+          );
+        }
+        if (!launching || row == null || row.phase != SendPhase.failed) return;
+        pod.update((p) {
+          p.setPhase(SessionPhase.error);
+          p.setLaunchError(row.failure?.raw ?? row.failure?.code.name);
+        });
+      }),
+    );
+  }
+
+  void cancelSend(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod != null && store != null) {
+      _sendPipeline.cancel(id, store);
+      _sendPorts.remove(id);
+    }
+    if (pod != null &&
+        pod.state.sends.isEmpty &&
+        pod.state.phase == SessionPhase.provisioning) {
+      pod.update((p) => p.setPhase(SessionPhase.idle));
+    }
+  }
+
+  /// Re-arms a failed transaction and re-runs it with its original ports.
+  ///
+  /// [ports] is the restart fallback: a row recovered from the journal has no
+  /// recorded ports, so the caller supplies freshly built ones. A row without
+  /// either cannot be retried.
+  void retrySend(String sessionId, String id, {SendPorts? ports}) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) return;
+    final current = store.state.byId(id);
+    if (current == null || current.phase != SendPhase.failed) return;
+    final resolved = _sendPorts[id] ?? ports;
+    if (resolved == null) return;
+    _sendPorts[id] = resolved;
+    store.retry(id);
+    final tx = store.state.byId(id);
+    if (tx == null) return;
+    _runSend(pod, store, tx, resolved);
+  }
+
+  void dismissSend(String sessionId, String id) {
+    _sendPorts.remove(id);
+    podRuntime(sessionId)?.sendStore?.remove(id);
+  }
+
+  /// Transaction ids for [sessionId] whose pipeline is still owned by this
+  /// process (they have registered ports). Journal-restored rows have none.
+  Set<String> liveSendIds(String sessionId) {
+    final store = podRuntime(sessionId)?.sendStore;
+    if (store == null) return const {};
+    return {
+      for (final tx in store.state.transactions)
+        if (_sendPorts.containsKey(tx.id)) tx.id,
+    };
+  }
+
+  /// Completes once the transaction leaves `submitted`/`launching`/
+  /// `delivering`: `accepted`, `failed`, `landed`, or `cancelled`.
+  ///
+  /// Entries use this to report delivery outcome without waiting for the
+  /// transcript to prove the turn landed.
+  Future<SendPhase> awaitSendAccepted(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) {
+          // A removed row is a landed send unless the pipeline cancelled it.
+          completer.complete(
+            _sendPipeline.isCancelled(id)
+                ? SendPhase.cancelled
+                : SendPhase.landed,
+          );
+        }
+        return;
+      }
+      if ((row.phase == SendPhase.accepted ||
+              row.phase == SendPhase.failed ||
+              row.phase == SendPhase.landed ||
+              row.phase == SendPhase.cancelled) &&
+          !completer.isCompleted) {
+        completer.complete(row.phase);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
+  }
+
+  Future<SendPhase> awaitSendSettled(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final current = store.state.byId(id);
+    if (current == null) return Future.value(SendPhase.landed);
+    if (current.phase == SendPhase.failed) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) completer.complete(SendPhase.landed);
+        return;
+      }
+      if (row.phase == SendPhase.failed && !completer.isCompleted) {
+        completer.complete(SendPhase.failed);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
+  }
+
   // ===== History seed routing (pod store first, global cubit fallback) =====
 
   /// Fallback sinks wired to AiHistoryCubit post-bootstrap, used only when a
@@ -872,71 +1110,6 @@ class ChatCubit extends Cubit<ChatState>
   void Function(String sessionId, String memberId, String text)?
   onSeedHistoryPending;
   void Function(String sessionId, String text)? onCancelSeedHistoryPending;
-
-  /// Publishes the landing first prompt so Chat can paint the user bubble
-  /// before the seat exists (connect / first delivery window).
-  ///
-  /// UI-only: nothing is persisted or seeded into the history store. The
-  /// bubble disappears once [clearPendingLandingPrompt] runs (the real turn
-  /// lives in the seat runtime by then) or as soon as the runtime owns a user
-  /// turn with the same text.
-  void beginPendingLandingPrompt({
-    required String sessionId,
-    required String text,
-  }) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    final trimmed = text.trim();
-    if (id.isEmpty || trimmed.isEmpty) return;
-    if (state.pendingLandingPrompts[id] == trimmed) return;
-    emit(
-      state.copyWith(
-        pendingLandingPrompts: {...state.pendingLandingPrompts, id: trimmed},
-      ),
-    );
-  }
-
-  /// Drops the transient landing bubble (success, failure, or cancel).
-  void clearPendingLandingPrompt(String sessionId) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    if (id.isEmpty || !state.pendingLandingPrompts.containsKey(id)) return;
-    final next = {...state.pendingLandingPrompts}..remove(id);
-    emit(state.copyWith(pendingLandingPrompts: next));
-  }
-
-  /// Marks [sessionId]'s auto worktree launch as in progress with an empty log.
-  void beginWorktreeLaunch(String sessionId) {
-    _emitWorktreeLaunch(
-      sessionId,
-      const WorktreeLaunchStatus(phase: WorktreeLaunchPhase.creating),
-    );
-  }
-
-  /// Marks [sessionId]'s auto worktree launch as created and stores [log].
-  void completeWorktreeLaunch(String sessionId, {required String log}) {
-    _emitWorktreeLaunch(
-      sessionId,
-      WorktreeLaunchStatus(phase: WorktreeLaunchPhase.created, log: log),
-    );
-  }
-
-  /// Marks [sessionId]'s auto worktree launch as failed and stores [log].
-  void failWorktreeLaunch(String sessionId, {required String log}) {
-    _emitWorktreeLaunch(
-      sessionId,
-      WorktreeLaunchStatus(phase: WorktreeLaunchPhase.failed, log: log),
-    );
-  }
-
-  void _emitWorktreeLaunch(String sessionId, WorktreeLaunchStatus status) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    if (id.isEmpty) return;
-    emit(
-      state.copyWith(worktreeLaunches: {...state.worktreeLaunches, id: status}),
-    );
-  }
 
   /// Seeds an optimistic user bubble on the pod's HistoryStore (or the global
   /// cubit as fallback) so Chat shows the user turn before connect/deliver.
@@ -970,78 +1143,18 @@ class ChatCubit extends Cubit<ChatState>
     onCancelSeedHistoryPending?.call(sessionId, text);
   }
 
-  FailedMessageStore get _failedMessageStore => FailedMessageStore(
-    fs: _storage.fs,
-    rootPath: _storage.appDataRoot,
-    locks: _storage.locks.pool('failed-messages'),
-  );
-
-  /// Persists the optimistic user bubble for landing create+send (same record
-  /// model as History continue) so it survives tab close and app restart.
-  Future<FailedMessageRecord?> persistHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String text,
-    String? deliveryId,
-    bool preserveText = false,
-  }) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty ||
-        workspaceId.trim().isEmpty ||
-        sessionId.trim().isEmpty) {
-      return null;
-    }
-    final history = ensurePodRuntime(sessionId).history;
-    if (history == null) return null;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    return seat.persistPendingUser(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      text: preserveText ? text : trimmed,
-      deliveryId: deliveryId,
-    );
-  }
-
-  /// Marks a persisted landing bubble failed instead of rolling it back.
-  Future<void> markHistoryPendingFailed({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required FailedMessageRecord record,
-  }) async {
-    final history = podRuntime(sessionId)?.history;
-    if (history == null) return;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    await seat.markPendingFailed(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      record: record,
-    );
-  }
-
-  /// Clears a delivered pending bubble from memory and disk.
-  Future<void> clearHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String recordId,
-  }) async {
-    final trimmed = recordId.trim();
-    if (trimmed.isEmpty) return;
-    await _failedMessageStore.remove(workspaceId, sessionId, trimmed);
-    await podRuntime(sessionId)?.history
-        ?.memberSeat(sessionId: sessionId, memberId: memberId)
-        .removePendingById(trimmed);
-  }
-
   /// Releases a session's pod: closes its HistoryStore and drops the registry
   /// entry. Called on tab teardown; idempotent.
   Future<void> disposePod(String sessionId) async {
     final pod = _pods.remove(sessionId.trim());
     if (pod == null) return;
+    appLogger.d(
+      '[send] dispose pod session=${sessionId.trim()} '
+      'rows=${pod.state.sends.transactions.length}',
+    );
+    for (final tx in pod.state.sends.transactions) {
+      _sendPorts.remove(tx.id);
+    }
     _podRegistry.bump();
     await pod.history?.close();
   }
@@ -1486,28 +1599,75 @@ class ChatCubit extends Cubit<ChatState>
   /// Returns the operator-shaped result because the drainer only reads `ok`;
   /// the PTY / mailbox side effects must not run for ACP (the cubit owns the
   /// live transcript and the pending-bubble machinery).
-  HistoryContinueSubmitResult _deliverFollowUpToAcpSeat({
+  Future<HistoryContinueSubmitResult> _deliverFollowUpToAcpSeat({
+    required String workspaceId,
     required String sessionId,
     required String seatMemberId,
     required AcpChatRuntimeCubit acp,
     required String content,
-  }) {
-    final ok = acp.sendPrompt(content);
-    if (ok) {
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
+  }) async {
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: seatMemberId,
+        text: content,
+        origin: origin,
+        channelHint: SendChannelKind.acp,
+        replacesMessageId: replacesMessageId,
+      ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: AcpSendChannel(
+          (tx) => acp.sendPrompt(tx.intent.text, clientTurnId: tx.id),
+        ),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async {
+            final clientId = acp.userMessageIdForClientTurn(tx.id);
+            final text = tx.intent.text.trim();
+            final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+            return acp.state.messages.any((message) {
+              if (message.role != AiRole.user) return false;
+              if (message.id == tx.id || message.id == clientId) return true;
+              final body = message.parts
+                  .whereType<AiTextPart>()
+                  .map((part) => part.text)
+                  .join()
+                  .trim();
+              if (body != text) return false;
+              final createdAt = message.createdAt;
+              return createdAt == null || !createdAt.isBefore(cutoff);
+            });
+          },
+        ),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.accepted) {
       // ACP turns are sequential: latch the drainer so the remaining heads
       // wait for the next idle edge instead of racing the fresh turn.
       notifyFollowUpMemberWorking(sessionId, seatMemberId, working: true);
+      return const HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.pty,
+      );
     }
-    return HistoryContinueSubmitResult(
-      ok: ok,
+    dismissSend(sessionId, tx.id);
+    return const HistoryContinueSubmitResult(
+      ok: false,
       channel: HistoryContinueChannel.pty,
     );
   }
 
+
   Future<HistoryContinueSubmitResult> _deliverFollowUpAtSeat(
     String seat,
-    String content,
-  ) async {
+    String content, {
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
+  }) async {
     final parsed = parseFollowUpSeatKey(seat);
     if (parsed == null) return const HistoryContinueSubmitResult.failed();
 
@@ -1526,10 +1686,13 @@ class ChatCubit extends Cubit<ChatState>
     final acp = tab?.acpRuntimes[memberId];
     if (acp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: acp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
 
@@ -1555,59 +1718,86 @@ class ChatCubit extends Cubit<ChatState>
         : tab?.acpRuntimes[shellMemberId];
     if (resolvedAcp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: resolvedAcp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
     final workspaceId = session.workspaceId;
 
-    return runOperatorHistorySend(
-      sessionId: sessionId,
-      memberId: shellMemberId,
-      text: content,
-      ports: (
-        resolveChannel: () async =>
-            resolveOperatorMessageChannel(sessionId, shellMemberId),
-        persistPending: (text) => persistHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          text: text,
-        ),
-        markFailed: (record) => markHistoryPendingFailed(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          record: record,
-        ),
-        clearPending: (record) => clearHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          recordId: record.id,
-        ),
-        deliver: (text) => submitSessionOperatorMessage(
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          message: text,
-        ),
-        onPtyDelivered: () {
-          onSessionHistoryStale?.call(sessionId);
-          softReloadPodHistorySeat(sessionId, shellMemberId);
-        },
-        onMailboxQueued: (event) {
-          if (!_operatorMailboxQueued.isClosed) {
-            _operatorMailboxQueued.add(event);
-          }
-        },
-        refreshMailboxTimeline: () async {
-          await podRuntime(sessionId)?.history
-              ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
-              ?.refreshMailboxTimeline();
-        },
+    final peek = await resolveOperatorMessageChannel(
+      sessionId,
+      shellMemberId,
+    );
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: shellMemberId,
+        text: content,
+        origin: origin,
+        channelHint: peek == HistoryContinueChannel.mailbox
+            ? SendChannelKind.mailbox
+            : SendChannelKind.pty,
+        replacesMessageId: replacesMessageId,
       ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: _OperatorResultChannel(
+          (tx) => submitSessionOperatorMessage(
+            sessionId: sessionId,
+            memberId: shellMemberId,
+            message: tx.intent.text,
+          ),
+        ),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async {
+            final seat = podRuntime(sessionId)
+                ?.history
+                ?.memberSeat(sessionId: sessionId, memberId: shellMemberId);
+            return seat?.loadedMessages.any((message) {
+                  if (message.role != AiRole.user) return false;
+                  final text = message.parts
+                      .whereType<AiTextPart>()
+                      .map((part) => part.text)
+                      .join();
+                  return text.trim() == tx.intent.text.trim();
+                }) ??
+                false;
+          },
+        ),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.failed || phase == SendPhase.cancelled) {
+      dismissSend(sessionId, tx.id);
+      return const HistoryContinueSubmitResult.failed();
+    }
+    final mailId = podRuntime(sessionId)
+        ?.sendStore
+        ?.state
+        .byId(tx.id)
+        ?.mailId;
+    if (mailId != null) {
+      await podRuntime(sessionId)
+          ?.history
+          ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
+          ?.refreshMailboxTimeline();
+      return HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.mailbox,
+        mailId: mailId,
+      );
+    }
+    onSessionHistoryStale?.call(sessionId);
+    softReloadPodHistorySeat(sessionId, shellMemberId);
+    return const HistoryContinueSubmitResult(
+      ok: true,
+      channel: HistoryContinueChannel.pty,
     );
   }
 
@@ -3519,6 +3709,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required String memberId,
     required String message,
+    String? userIdForEdit,
   }) {
     // A terminal-less ACP seat has no PTY and no mailbox: the operator
     // history-continue path would report "unconfirmed" without ever sending.
@@ -3526,6 +3717,8 @@ class ChatCubit extends Cubit<ChatState>
     return _deliverFollowUpAtSeat(
       followUpSeatKey(sessionId, memberId),
       message,
+      origin: SendOrigin.edit,
+      replacesMessageId: userIdForEdit,
     );
   }
 
@@ -3613,12 +3806,19 @@ class ChatCubit extends Cubit<ChatState>
     required String memberId,
     required String message,
   }) async {
-    final deliver = debugDeliverEditedMessage ?? _deliverEditedMessage;
-    final result = await deliver(
-      sessionId: sessionId,
-      memberId: memberId,
-      message: message,
-    );
+    final debug = debugDeliverEditedMessage;
+    final result = debug != null
+        ? await debug(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+          )
+        : await _deliverEditedMessage(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+            userIdForEdit: _seatEdits[sessionId]?.operation?.messageId,
+          );
     return result.ok;
   }
 
@@ -3929,7 +4129,6 @@ class ChatCubit extends Cubit<ChatState>
     await _teammateBusMcpGateway.dispose();
     _tabStore.clear();
     _podRegistry.dispose();
-    await _operatorMailboxQueued.close();
     await _rewindPlaneSub.cancel();
     await super.close();
   }
@@ -3958,5 +4157,35 @@ final class _PodRegistry extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     super.dispose();
+  }
+}
+
+
+class _NoopSendSessionPort implements SendSessionPort {
+  const _NoopSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
+}
+
+
+class _OperatorResultChannel implements SendChannel {
+  _OperatorResultChannel(this._deliver);
+
+  final Future<HistoryContinueSubmitResult> Function(SendTransaction) _deliver;
+
+  @override
+  SendChannelKind get kind => SendChannelKind.pty;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    final result = await _deliver(tx);
+    return SendChannelResult(accepted: result.ok, mailId: result.mailId);
   }
 }

@@ -99,6 +99,7 @@ AutomationWiring wireAutomationRuntime({
       memberMaterializer: chat.memberMaterializer,
       sessionRuntime: chat.sessionRuntime,
       tabStore: chat.tabStore,
+      chat: chat,
       activatePersonalAcp: chat.retrySessionLaunch,
       activateMemberSeat: chat.ensureMemberTerminalForView,
     ),

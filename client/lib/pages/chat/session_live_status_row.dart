@@ -3,7 +3,6 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/session_live_status.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../widgets/session_working_spinner.dart';
 import 'session_history_live_chrome.dart';
 
@@ -21,18 +20,11 @@ SessionLiveStatus resolveSessionLiveStatus({
   required SessionHistoryLiveChrome liveChrome,
   required String? provisioningLabel,
   required String? backgroundLabel,
-  required WorktreeLaunchStatus? worktreeLaunch,
-  required bool worktreeTaskLaunching,
   required bool pendingEdit,
 }) {
   final provisioning = provisioningLabel?.trim() ?? '';
   if (provisioning.isNotEmpty) {
     return SessionProvisioningStatus(provisioning);
-  }
-  if (worktreeLaunch?.phase == WorktreeLaunchPhase.created &&
-      worktreeTaskLaunching) {
-    // The created worktree's task is connecting — that is just "Starting…".
-    return const SessionStartingStatus();
   }
   if (pendingEdit) {
     return const SessionRunningStatus();

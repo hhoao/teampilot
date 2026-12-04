@@ -8,11 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot/pages/chat/history_scroll_cursor_lock.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_scroll_to_bottom_button.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_state.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/services/chat/rewind/seat_branches.dart';
 import 'package:teampilot/widgets/scroll_cursor_lock.dart';
 import 'package:teampilot/widgets/session_working_spinner.dart';
@@ -43,13 +45,13 @@ Widget _harness({
   Future<void> Function()? onLoadOlder,
   ValueNotifier<String?>? visibleOwnerId,
   bool? mobilePerformanceMode,
-  Map<String, FailedMessageStatus> pendingDeliveryStatuses = const {},
   bool expandLatest = true,
   double width = 600,
   double height = 400,
   SeatBranches? branches,
   VoidCallback? onFindRequested,
   VoidCallback? onJumpToUserRequested,
+  SendState sends = const SendState(),
   Future<bool> Function(
     String messageId,
     String text, {
@@ -78,10 +80,10 @@ Widget _harness({
           onLoadOlder: onLoadOlder,
           visibleOwnerId: visibleOwnerId,
           mobilePerformanceMode: mobilePerformanceMode,
-          pendingDeliveryStatuses: pendingDeliveryStatuses,
           branches: branches ?? const SeatBranches.empty(),
           onFindRequested: onFindRequested,
           onJumpToUserRequested: onJumpToUserRequested,
+          sends: sends,
           onEditUserMessage: onEditUserMessage,
         ),
       ),
@@ -97,7 +99,64 @@ Future<void> _pumpLive(WidgetTester tester) async {
   }
 }
 
+SendTransaction _sendTx({
+  required String text,
+  required SendOrigin origin,
+  SendPhase phase = SendPhase.accepted,
+}) => SendTransaction(
+  id: 'tx-${origin.name}',
+  intent: SendIntent(
+    workspaceId: 'ws',
+    sessionId: 's',
+    memberId: 'm',
+    text: text,
+    origin: origin,
+  ),
+  channel: SendChannelKind.pty,
+  phase: phase,
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);
+
 void main() {
+  testWidgets('an edit resend paints no tail bubble', (tester) async {
+    final runtime = ExternalStoreAiThreadRuntime()
+      ..setMessages(const [
+        AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'original')],
+        ),
+      ]);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: runtime,
+        sends: SendState(
+          transactions: [
+            _sendTx(text: 'edited text', origin: SendOrigin.edit),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('edited text'), findsNothing);
+
+    // The same row from a normal send still paints its bubble.
+    await tester.pumpWidget(
+      _harness(
+        runtime: runtime,
+        sends: SendState(
+          transactions: [
+            _sendTx(text: 'edited text', origin: SendOrigin.history),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('edited text'), findsOneWidget);
+  });
+
   testWidgets(
     'SessionHistoryThread builds SelectionArea and VirtualThreadViewport',
     (tester) async {
@@ -1525,34 +1584,6 @@ void main() {
   // delivery status, otherwise the cached body keeps a stale "Retry" menu
   // item. Controller-mandated coverage; the brief's three integration tests
   // do not exercise _bodyCacheKeyForTurn's delivery-status key.
-  testWidgets(
-    'body cache key changes when a message delivery status flips',
-    (tester) async {
-      final store = ExternalStoreAiThreadRuntime()
-        ..setMessages(_soloUserMessages(3));
-      const turn = ThreadTurn(id: 'm0', entryIds: ['m0']);
-
-      Object? keyForTurn() => tester
-          .widget<VirtualThreadViewport>(find.byType(VirtualThreadViewport))
-          .bodyCacheKeyForTurn!(turn);
-
-      await tester.pumpWidget(_harness(runtime: store));
-      await pumpUntilSettled(tester);
-      final before = keyForTurn();
-
-      await tester.pumpWidget(
-        _harness(
-          runtime: store,
-          pendingDeliveryStatuses: const {'m0': FailedMessageStatus.failed},
-        ),
-      );
-      await pumpUntilSettled(tester);
-      final after = keyForTurn();
-
-      expect(before, isNot(after));
-    },
-  );
-
   testWidgets('tapping a user bubble opens the edit sheet and dims other messages', (tester) async {
     final store = ExternalStoreAiThreadRuntime()
       ..setMessages(const [

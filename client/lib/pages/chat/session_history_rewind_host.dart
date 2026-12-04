@@ -213,6 +213,15 @@ class _SessionHistoryRewindHostState extends State<SessionHistoryRewindHost> {
       }
     }
     if (!mounted || serial != _reloadSerial) return;
+    appLogger.d(
+      '[rewind] branches loaded allowed=$allowed primed=$primed '
+      'turns=${branches.turns.length}',
+    );
+    if (!primed) {
+      // A prime that failed while the seat is rebinding must not blank the
+      // version bar: keep the last known actions until a reload succeeds.
+      return;
+    }
     setState(() {
       _allowed = allowed;
       _branches = branches;
@@ -248,6 +257,9 @@ class _SessionHistoryRewindHostState extends State<SessionHistoryRewindHost> {
         setState(() => _busy = false);
       }
     }
+    // The generation bump may race the rebind; reload once the switch has
+    // fully settled so the version bar has fresh checkpoints.
+    if (mounted) await _reload();
   }
 
   Future<void> _onForkFrom(String commit) async {

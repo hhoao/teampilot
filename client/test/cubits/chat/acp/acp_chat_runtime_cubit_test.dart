@@ -777,12 +777,17 @@ void main() {
 
   test('sendPrompt during launching is flushed after start', () async {
     final cubit = bootCubit();
-    expect(cubit.sendPrompt('hello'), isTrue);
+    expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
     expect(runtime.prompts, isEmpty);
     expect(cubit.state.messages.single.role, AiRole.user);
     expect(
       (cubit.state.messages.single.parts.single as AiTextPart).text,
       'hello',
+    );
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
+    expect(
+      cubit.userMessageIdForClientTurn('turn-1'),
+      cubit.state.messages.single.id,
     );
     await cubit.start(
       executable: 'gemini',
@@ -793,8 +798,49 @@ void main() {
     expect(runtime.prompts, ['hello']);
     expect(cubit.state.messages, hasLength(1));
     expect(cubit.state.messages.single.role, AiRole.user);
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
     await cubit.close();
   });
+
+  test(
+    'a stale optimistic bubble does not swallow the client turn id',
+    () async {
+      final cubit = bootCubit();
+      // First send leaves a user bubble with the same text as the tip; a
+      // cancel keeps it in the transcript.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      cubit.cancelTurn();
+      // The next send carries a new transaction id. The text-based dedupe must
+      // not drop it behind the stale bubble, or the probe never lands.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-2'), isTrue);
+      expect(cubit.state.messages, hasLength(2));
+      expect(
+        cubit.userMessageIdForClientTurn('turn-2'),
+        cubit.state.messages.last.id,
+      );
+      await cubit.close();
+    },
+  );
+
+  test(
+    'sendPrompt maps the client turn id without replacing the message id',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      expect(cubit.state.messages.last.id, isNot('turn-1'));
+      expect(
+        cubit.userMessageIdForClientTurn('turn-1'),
+        cubit.state.messages.last.id,
+      );
+      await cubit.close();
+    },
+  );
 
   test('a prompt queued during launch skips the launch replay and reconciles '
       'after the turn', () async {
@@ -5040,6 +5086,67 @@ void main() {
       unawaited(cubit.close());
       async.flushMicrotasks();
     });
+  });
+
+  test('reloadSession keeps the restored branch transcript ids', () async {
+    final fs = InMemoryFilesystem();
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: '/tp/acp.jsonl');
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'parent answer',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit(transcript: transcript);
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    // The rewind restored this branch's snapshot before asking for the switch.
+    await transcript.saveMessages(const [
+      AiMessage(
+        id: 'acp-u-persisted',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'parent prompt')],
+      ),
+      AiMessage(
+        id: 'acp-a-persisted',
+        role: AiRole.assistant,
+        parts: [AiTextPart(text: 'parent answer')],
+      ),
+    ]);
+
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+
+    expect(cubit.state.messages.map((m) => m.id), [
+      'acp-u-persisted',
+      'acp-a-persisted',
+    ]);
+
+    // The agent session is append-only and may carry turns from another
+    // branch; a history replay must not inject them after a switch.
+    switchable.historyUpdates = const [
+      AcpMessageChunk(
+        role: AcpRole.user,
+        content: 'other branch prompt',
+        isThought: false,
+      ),
+    ];
+    await cubit.syncHistory();
+    expect(cubit.state.messages.map(_textOf), [
+      'parent prompt',
+      'parent answer',
+    ]);
+    await cubit.close();
   });
 
   test('reloadSession replaces the transcript with the replay', () async {

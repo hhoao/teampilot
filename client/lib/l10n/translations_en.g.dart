@@ -7364,6 +7364,30 @@ class AppLocalizations$session$en {
 	/// en: 'Try again'
 	String get retryButton => 'Try again';
 
+	/// en: 'Could not start the agent'
+	String get sendFailureConnect => 'Could not start the agent';
+
+	/// en: 'Could not deliver the message'
+	String get sendFailureDelivery => 'Could not deliver the message';
+
+	/// en: 'Send did not complete'
+	String get sendFailureFailed => 'Send did not complete';
+
+	/// en: 'The app interrupted this send'
+	String get sendFailureInterrupted => 'The app interrupted this send';
+
+	/// en: 'Could not record the message'
+	String get sendFailureJournalWrite => 'Could not record the message';
+
+	/// en: 'Retry'
+	String get sendFailureRetry => 'Retry';
+
+	/// en: 'Could not open the conversation'
+	String get sendFailureSessionOpen => 'Could not open the conversation';
+
+	/// en: 'Could not create the worktree'
+	String get sendFailureWorktree => 'Could not create the worktree';
+
 	/// en: 'Date created'
 	String get sortCreatedDesc => 'Date created';
 
@@ -12512,6 +12536,14 @@ extension on AppLocalizations {
 			'session.remoteProvisionPreparingOnHost' => ({required String host}) => 'Preparing remote environment (${host})',
 			'session.remoteProvisionTitle' => ({required String member, required String host}) => 'Preparing ${member} on ${host}',
 			'session.retryButton' => 'Try again',
+			'session.sendFailureConnect' => 'Could not start the agent',
+			'session.sendFailureDelivery' => 'Could not deliver the message',
+			'session.sendFailureFailed' => 'Send did not complete',
+			'session.sendFailureInterrupted' => 'The app interrupted this send',
+			'session.sendFailureJournalWrite' => 'Could not record the message',
+			'session.sendFailureRetry' => 'Retry',
+			'session.sendFailureSessionOpen' => 'Could not open the conversation',
+			'session.sendFailureWorktree' => 'Could not create the worktree',
 			'session.sortCreatedDesc' => 'Date created',
 			'session.sortManual' => 'Manual order',
 			'session.sortRecentlyUpdated' => 'Recently updated',
@@ -12866,6 +12898,8 @@ extension on AppLocalizations {
 			'ssh.serversEmpty' => 'No SSH servers saved on this host yet.',
 			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
 			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.serversLoadError' => 'Could not load the SSH servers. Check the connection and try again.',
 			'ssh.serversNotConnected' => 'Not connected to a remote host.',
 			'ssh.serversTitle' => 'SSH servers',
@@ -12874,8 +12908,6 @@ extension on AppLocalizations {
 			'sshProfile.connectSuccess' => ({required String host}) => 'Connected to ${host}',
 			'sshProfile.delete' => 'Delete',
 			'sshProfile.disconnect' => 'Disconnect',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.edit' => 'Edit',
 			'sshProfile.formAuthChangeBody' => 'Saving will remove the credential stored for the other authentication method.',
 			'sshProfile.formAuthChangeConfirm' => 'Switch and save',
@@ -13380,6 +13412,8 @@ extension on AppLocalizations {
 			'workspace.searchReplaceHint' => 'Replace with',
 			'workspace.searchReplacedCount' => ({required int count}) => 'Replaced ${count}',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} results in ${files} files',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchSearching' => 'Searching files…',
 			'workspace.searchShowMore' => 'Show more results',
 			'workspace.searchSliceError' => ({required String directory}) => 'Search failed in "${directory}"',
@@ -13388,8 +13422,6 @@ extension on AppLocalizations {
 			'workspace.searchTruncated' => 'Results truncated — refine your query',
 			'workspace.searchUseGitignore' => 'Use .gitignore settings',
 			'workspace.sessionCount' => 'Sessions',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.sidebarGroupsView' => 'Groups',
 			'workspace.sidebarProjectTreeView' => 'Project tree',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',

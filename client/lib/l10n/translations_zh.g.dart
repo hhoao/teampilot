@@ -2965,6 +2965,14 @@ class _AppLocalizations$session$zh extends AppLocalizations$session$en {
 	@override String remoteProvisionPreparingOnHost({required String host}) => '正在准备远程环境（${host}）';
 	@override String remoteProvisionTitle({required String member, required String host}) => '正在准备 ${member}（${host}）';
 	@override String get retryButton => '重试';
+	@override String get sendFailureConnect => '无法启动智能体';
+	@override String get sendFailureDelivery => '无法投递这条消息';
+	@override String get sendFailureFailed => '发送未完成';
+	@override String get sendFailureInterrupted => '应用中断了这次发送';
+	@override String get sendFailureJournalWrite => '无法记录这条消息';
+	@override String get sendFailureRetry => '重试';
+	@override String get sendFailureSessionOpen => '无法打开这个会话';
+	@override String get sendFailureWorktree => '无法创建 worktree';
 	@override String get sortCreatedDesc => '创建时间';
 	@override String get sortManual => '手动排序';
 	@override String get sortRecentlyUpdated => '最近更新';
@@ -6256,6 +6264,14 @@ extension on AppLocalizationsZh {
 			'session.remoteProvisionPreparingOnHost' => ({required String host}) => '正在准备远程环境（${host}）',
 			'session.remoteProvisionTitle' => ({required String member, required String host}) => '正在准备 ${member}（${host}）',
 			'session.retryButton' => '重试',
+			'session.sendFailureConnect' => '无法启动智能体',
+			'session.sendFailureDelivery' => '无法投递这条消息',
+			'session.sendFailureFailed' => '发送未完成',
+			'session.sendFailureInterrupted' => '应用中断了这次发送',
+			'session.sendFailureJournalWrite' => '无法记录这条消息',
+			'session.sendFailureRetry' => '重试',
+			'session.sendFailureSessionOpen' => '无法打开这个会话',
+			'session.sendFailureWorktree' => '无法创建 worktree',
 			'session.sortCreatedDesc' => '创建时间',
 			'session.sortManual' => '手动排序',
 			'session.sortRecentlyUpdated' => '最近更新',
@@ -6610,6 +6626,8 @@ extension on AppLocalizationsZh {
 			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
 			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.serversNotConnected' => '未连接远程主机。',
 			'ssh.serversTitle' => 'SSH 服务器',
 			'ssh.vaultBadge' => '保险库',
@@ -6618,8 +6636,6 @@ extension on AppLocalizationsZh {
 			'sshProfile.connectSuccess' => ({required String host}) => '已连接到 ${host}',
 			'sshProfile.delete' => '删除',
 			'sshProfile.disconnect' => '断开',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.edit' => '编辑',
 			'sshProfile.formAuthChangeBody' => '保存后会清除该目标另一种认证方式已保存的凭据。',
 			'sshProfile.formAuthChangeConfirm' => '切换并保存',
@@ -7124,6 +7140,8 @@ extension on AppLocalizationsZh {
 			'workspace.searchReplaceHint' => '替换为',
 			'workspace.searchReplacedCount' => ({required int count}) => '已替换 ${count} 处',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} 个结果 · ${files} 个文件',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchSearching' => '正在搜索文件…',
 			'workspace.searchShowMore' => '查看更多结果',
 			'workspace.searchSliceError' => ({required String directory}) => '「${directory}」目录搜索失败',
@@ -7132,8 +7150,6 @@ extension on AppLocalizationsZh {
 			'workspace.searchTruncated' => '结果过多已截断——请细化查询',
 			'workspace.searchUseGitignore' => '使用 .gitignore 设置',
 			'workspace.sessionCount' => '会话数',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.sidebarGroupsView' => '分组',
 			'workspace.sidebarProjectTreeView' => '项目树',
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',

@@ -29,14 +29,11 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
-import 'package:teampilot/pages/chat/operator_history_send.dart'
-    show OperatorMailboxQueuedEvent;
 import 'package:teampilot/pages/chat/session_chat_view.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
@@ -47,7 +44,6 @@ import 'package:teampilot/services/chat/conversation/compose/compose_draft_store
 import 'package:teampilot/services/chat/conversation/compose/compose_token_document.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/theme/app_theme.dart';
@@ -56,11 +52,12 @@ import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/compose_field_test_utils.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+import '../../support/send_stub_mixin.dart';
 
 /// `SessionChatMessageArea` reads the non-nullable `sessionScrollAnchors`
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
-class _MockChatCubit extends Mock implements ChatCubit {
+class _MockChatCubit extends Mock with SendStub implements ChatCubit {
   final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
     sessionId: 's1',
     run: _noopRun,
@@ -108,10 +105,6 @@ class _MockEditorCubit extends Mock implements EditorCubit {}
 
 class _MockWorktreeCubit extends Mock implements WorktreeCubit {}
 
-class _FakeFailedMessageStore extends Fake implements FailedMessageStore {}
-
-class _MockFailedMessageStore extends Mock implements FailedMessageStore {}
-
 class _MockMemberPresenceCubit extends Mock implements MemberPresenceCubit {}
 
 class _MockLayoutCubit extends Mock implements LayoutCubit {}
@@ -129,14 +122,6 @@ void main() {
   late ExternalStoreAiThreadRuntime runtime;
 
   setUpAll(() {
-    registerFallbackValue(_FakeFailedMessageStore());
-    registerFallbackValue(
-      FailedMessageRecord(
-        id: 'fallback',
-        text: '',
-        createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      ),
-    );
     final fbWorkspace = Workspace(workspaceId: 'ws-fb', createdAt: 0);
     final fbSession = AppSession(
       sessionId: 'fb',
@@ -178,48 +163,7 @@ void main() {
     when(() => seat.subagentAttachments).thenReturn(const {});
     when(() => seat.runtime).thenReturn(runtime);
     when(() => seat.loadedMessages).thenReturn(const []);
-    when(() => seat.pendingDeliveryStatuses).thenReturn(const {});
-    when(
-      () => seat.hydratePendingUsers(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-      ),
-    ).thenAnswer((_) async {});
-    when(
-      () => seat.persistPendingUser(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        text: any(named: 'text'),
-      ),
-    ).thenAnswer((invocation) async {
-      return FailedMessageRecord(
-        id: 'pending:test',
-        text: invocation.namedArguments[#text] as String,
-        createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      );
-    });
-    when(
-      () => seat.markPendingFailed(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        record: any(named: 'record'),
-      ),
-    ).thenAnswer((_) async {});
     when(() => seat.removePendingById(any())).thenAnswer((_) async {});
-    when(
-      () => seat.retryPendingUser(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        record: any(named: 'record'),
-      ),
-    ).thenAnswer((invocation) async {
-      final record = invocation.namedArguments[#record] as FailedMessageRecord;
-      return record.copyWith(status: FailedMessageStatus.sending);
-    });
     when(
       () => seat.applyWorkingSessionSync(
         sessionWorking: any(named: 'sessionWorking'),
@@ -254,7 +198,6 @@ void main() {
     WidgetTester tester, {
     required AppSession session,
     Future<HistoryContinueSubmitResult> Function(String)? onSubmit,
-    FailedMessageStore? failedMessageStore,
   }) async {
     final workspace = Workspace(
       workspaceId: 'ws-1',
@@ -311,9 +254,6 @@ void main() {
       () => chatCubit.tabStore,
     ).thenReturn(ChatTabStore(storage: testHomeStorage));
     when(
-      () => chatCubit.operatorMailboxQueued,
-    ).thenAnswer((_) => const Stream<OperatorMailboxQueuedEvent>.empty());
-    when(
       () => aiHistoryCubit.ensureSeat(
         sessionId: any(named: 'sessionId'),
         selectedMemberId: any(named: 'selectedMemberId'),
@@ -367,7 +307,6 @@ void main() {
                           ok: true,
                           channel: HistoryContinueChannel.pty,
                         ),
-                    failedMessageStore: failedMessageStore,
                     routeActive: false,
                   ),
                 ),
@@ -633,173 +572,6 @@ void main() {
     expect(composeDraftCache.sessionDraft(session.sessionId), isNull);
   });
 
-  testWidgets('Retry redelivers a failed bubble through the session callback', (
-    tester,
-  ) async {
-    final store = FailedMessageStore(
-      fs: testHomeStorage.fs,
-      rootPath: testHomeStorage.appDataRoot,
-    );
-    final record = FailedMessageRecord(
-      id: 'pending:retry',
-      text: 'retry this',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.failed,
-    );
-    await store.save('ws-1', 'retry-success', record);
-    runtime.setMessages([
-      const AiMessage(
-        id: 'pending:retry',
-        role: AiRole.user,
-        parts: [AiTextPart(text: 'retry this')],
-      ),
-    ]);
-    when(
-      () => seat.pendingDeliveryStatuses,
-    ).thenReturn(const {'pending:retry': FailedMessageStatus.failed});
-    var submitted = 0;
-
-    await pumpSession(
-      tester,
-      session: _session('retry-success'),
-      failedMessageStore: store,
-      onSubmit: (text) async {
-        submitted++;
-        expect(text, 'retry this');
-        return const HistoryContinueSubmitResult(
-          ok: true,
-          channel: HistoryContinueChannel.pty,
-        );
-      },
-    );
-
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.pumpAndSettle();
-
-    expect(submitted, 1);
-    verify(
-      () => seat.retryPendingUser(
-        store: store,
-        workspaceId: 'ws-1',
-        sessionId: 'retry-success',
-        record: record,
-      ),
-    ).called(1);
-  });
-
-  testWidgets('Retry preserves a failed record when redelivery fails', (
-    tester,
-  ) async {
-    final store = FailedMessageStore(
-      fs: testHomeStorage.fs,
-      rootPath: testHomeStorage.appDataRoot,
-    );
-    final record = FailedMessageRecord(
-      id: 'pending:retry-failure',
-      text: 'retry this',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.failed,
-    );
-    await store.save('ws-1', 'retry-failure', record);
-    runtime.setMessages([
-      const AiMessage(
-        id: 'pending:retry-failure',
-        role: AiRole.user,
-        parts: [AiTextPart(text: 'retry this')],
-      ),
-    ]);
-    when(
-      () => seat.pendingDeliveryStatuses,
-    ).thenReturn(const {'pending:retry-failure': FailedMessageStatus.failed});
-
-    await pumpSession(
-      tester,
-      session: _session('retry-failure'),
-      failedMessageStore: store,
-      onSubmit: (_) async => const HistoryContinueSubmitResult.failed(),
-    );
-
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.pumpAndSettle();
-
-    verify(
-      () => seat.markPendingFailed(
-        store: store,
-        workspaceId: 'ws-1',
-        sessionId: 'retry-failure',
-        record: record.copyWith(status: FailedMessageStatus.sending),
-      ),
-    ).called(1);
-  });
-
-  testWidgets('rapid Retry taps deliver only once without restoring failure', (
-    tester,
-  ) async {
-    final store = _MockFailedMessageStore();
-    final record = FailedMessageRecord(
-      id: 'pending:rapid-retry',
-      text: 'retry this once',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.failed,
-    );
-    final recordsReady = Completer<List<FailedMessageRecord>>();
-    when(
-      () => store.load('ws-1', 'rapid-retry'),
-    ).thenAnswer((_) => recordsReady.future);
-    runtime.setMessages([
-      const AiMessage(
-        id: 'pending:rapid-retry',
-        role: AiRole.user,
-        parts: [AiTextPart(text: 'retry this once')],
-      ),
-    ]);
-    when(
-      () => seat.pendingDeliveryStatuses,
-    ).thenReturn(const {'pending:rapid-retry': FailedMessageStatus.failed});
-    final delivery = Completer<HistoryContinueSubmitResult>();
-    var submitted = 0;
-
-    await pumpSession(
-      tester,
-      session: _session('rapid-retry'),
-      failedMessageStore: store,
-      onSubmit: (_) {
-        submitted++;
-        return delivery.future;
-      },
-    );
-
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    recordsReady.complete([record]);
-    await tester.pump();
-
-    expect(submitted, 1);
-    delivery.complete(
-      const HistoryContinueSubmitResult(
-        ok: true,
-        channel: HistoryContinueChannel.pty,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    verify(
-      () => seat.retryPendingUser(
-        store: store,
-        workspaceId: 'ws-1',
-        sessionId: 'rapid-retry',
-        record: record,
-      ),
-    ).called(1);
-    verifyNever(
-      () => seat.markPendingFailed(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        record: any(named: 'record'),
-      ),
-    );
-  });
 }
 
 AppSession _session(String sessionId) => AppSession(

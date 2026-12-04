@@ -347,7 +347,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   StreamSubscription<AcpSessionUpdate>? _updatesSub;
   StreamSubscription<AgentPermissionRequest>? _permissionSub;
   StreamSubscription<AcpPendingClientRequest>? _clientRequestsSub;
-  ({String text, int serial})? _queuedPrompt;
+  ({String text, int serial, String? clientTurnId})? _queuedPrompt;
   int _turnSerial = 0;
   bool _closing = false;
   Future<void>? _hydrateInFlight;
@@ -382,6 +382,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// In-flight [syncHistory] so overlapping background ticks coalesce.
   Future<void>? _historySyncInFlight;
+
+  /// Set after a version switch: the restored branch snapshot is authoritative
+  /// and the agent's session is append-only, so a history replay would inject
+  /// turns from other branches. Cleared by the next real prompt.
+  var _restoredBranchTranscript = false;
 
   /// Launch inputs [reloadSession] needs to rebind the seat after an in-place
   /// session switch: the tool dir the background probes are scoped to, and the
@@ -768,7 +773,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       // update stream (`session/load` buffers instead of emitting) and park
       // the turn behind the replay. Defer it to the end of this turn.
       _reconcileAfterTurn = true;
-      _dispatchPrompt(queued.text, queued.serial);
+      _dispatchPrompt(
+        queued.text,
+        queued.serial,
+        clientTurnId: queued.clientTurnId,
+      );
     } else {
       // A resumed session may have finished out-of-turn work after the last
       // live update; reconcile once so the reopening UI is not stale.
@@ -815,7 +824,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Sends one prompt turn. Returns false (and does nothing) when a turn is
   /// already in flight, the session has ended, or the text is blank — the
   /// runtime is strictly sequential.
-  bool sendPrompt(String text) {
+  bool sendPrompt(String text, {String? clientTurnId}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
     if (state.inTurn || _queuedPrompt != null) return false;
@@ -831,13 +840,17 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         // A history reconcile owns the connection's update stream; queue the
         // prompt so its live chunks are not swallowed by the replay buffer.
         _historySyncInFlight != null) {
-      _queuedPrompt = (text: trimmed, serial: serial);
-      _showUserMessage(trimmed);
+      _queuedPrompt = (
+        text: trimmed,
+        serial: serial,
+        clientTurnId: clientTurnId,
+      );
+      _showUserMessage(trimmed, clientTurnId: clientTurnId);
       _resetTurnTrackers();
       emit(state.copyWith(inTurn: true, activity: AcpChatActivity.thinking));
       return true;
     }
-    _dispatchPrompt(trimmed, serial);
+    _dispatchPrompt(trimmed, serial, clientTurnId: clientTurnId);
     return true;
   }
 
@@ -853,7 +866,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     _queuedPrompt = null;
     if (!_runtime.isStarted) return;
-    _dispatchPrompt(queued.text, queued.serial);
+    _dispatchPrompt(
+      queued.text,
+      queued.serial,
+      clientTurnId: queued.clientTurnId,
+    );
   }
 
   Future<void> _hydrateTranscript() async {
@@ -891,9 +908,37 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (!identical(history, loaded) && !_closing) await _persist();
   }
 
-  void _showUserMessage(String trimmed) {
-    if (_hasMatchingTipUser(trimmed)) return;
-    emit(state.copyWith(messages: [...state.messages, _userMessage(trimmed)]));
+  /// Durable transaction id → the optimistic user message it produced.
+  ///
+  /// The bubble keeps its normal `acp-u-…` id: rewind checkpoints key turns by
+  /// the transcript id, and a transaction id would never map back after a
+  /// replay/version switch.
+  final Map<String, String> _clientTurnMessageIds = {};
+
+  String? userMessageIdForClientTurn(String clientTurnId) =>
+      _clientTurnMessageIds[clientTurnId];
+
+  void _showUserMessage(String trimmed, {String? clientTurnId}) {
+    // An explicit turn id is the transaction's durable dedupe key: skip only
+    // when that exact bubble is already present. The text-based dedupe would
+    // drop it behind a stale optimistic bubble with the same text (for
+    // example after cancelTurn), so the transaction id would never reach the
+    // transcript and the probe would wait forever.
+    if (clientTurnId != null) {
+      final existingId = _clientTurnMessageIds[clientTurnId];
+      if (existingId != null &&
+          state.messages.any((message) => message.id == existingId)) {
+        return;
+      }
+    } else if (_hasMatchingTipUser(trimmed)) {
+      return;
+    }
+    _restoredBranchTranscript = false;
+    final message = _userMessage(trimmed);
+    if (clientTurnId != null) {
+      _clientTurnMessageIds[clientTurnId] = message.id;
+    }
+    emit(state.copyWith(messages: [...state.messages, message]));
   }
 
   bool _hasMatchingTipUser(String trimmed) {
@@ -904,8 +949,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         trimmed;
   }
 
-  void _dispatchPrompt(String trimmed, int serial) {
-    _showUserMessage(trimmed);
+  void _dispatchPrompt(String trimmed, int serial, {String? clientTurnId}) {
+    _showUserMessage(trimmed, clientTurnId: clientTurnId);
     _ignoreLiveTurnUpdates = false;
     _disarmCancelSettle();
     _resetTurnTrackers();
@@ -1794,6 +1839,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// No-ops while a turn is in flight, after the session ended, or when
   /// neither a transcript nor [AcpHistorySyncApi] is available.
   Future<void> syncHistory() async {
+    if (_restoredBranchTranscript) return;
     final runtime = _runtime;
     if (runtime is! AcpHistorySyncApi && _backgroundTranscript == null) return;
     if (_closing || isClosed) return;
@@ -1949,17 +1995,43 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     if (_closing || isClosed) return false;
     _rebindAfterSessionSwitch();
+    // The rewind restored this branch's own transcript before asking for the
+    // switch. The agent's session is append-only and may replay turns that
+    // belong to another branch, so the restored snapshot is authoritative:
+    // it keeps the branch's exact rows and the user message ids that rewind
+    // checkpoints are keyed by.
+    final rekeyed = await _preferRestoredTranscript(rebuilt);
+    if (_closing || isClosed) return false;
     emit(
       state.copyWith(
-        messages: rebuilt,
+        messages: rekeyed,
         modelState: _readModelState(),
         availableCommands: _readAvailableCommands(),
       ),
     );
     await _applyLaunchModel();
     _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
+    _restoredBranchTranscript = true;
     unawaited(_persist());
     return true;
+  }
+
+  /// Uses the restored branch transcript after a version switch.
+  ///
+  /// Falls back to [rebuilt] when no snapshot is on disk (first bind) so the
+  /// replay still paints the conversation.
+  Future<List<AiMessage>> _preferRestoredTranscript(
+    List<AiMessage> rebuilt,
+  ) async {
+    final transcript = _transcript;
+    if (transcript == null) return rebuilt;
+    List<AiMessage> persisted;
+    try {
+      persisted = await transcript.loadMessages();
+    } on Object {
+      return rebuilt;
+    }
+    return persisted.isEmpty ? rebuilt : persisted;
   }
 
   /// Re-points the out-of-turn evidence sources at the session the seat now
@@ -2535,8 +2607,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   // ----- helpers -----
 
-  AiMessage _userMessage(String text) => AiMessage(
-    id: 'acp-u-${_uuid.v4()}',
+  AiMessage _userMessage(String text, {String? id}) => AiMessage(
+    id: id ?? 'acp-u-${_uuid.v4()}',
     role: AiRole.user,
     parts: [AiTextPart(text: text)],
     createdAt: DateTime.now(),

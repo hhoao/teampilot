@@ -6,7 +6,6 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_seat.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
@@ -14,7 +13,6 @@ import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -173,123 +171,6 @@ void main() {
     },
   );
 
-  test('hydrates sending pending and latches awaiting', () async {
-    holderMessages = messages(1);
-    final current = session();
-    await seat.load(
-      session: current,
-      memberId: '',
-      launchContext: ctx(current),
-    );
-    final store = FailedMessageStore(
-      fs: InMemoryFilesystem(),
-      rootPath: '/teampilot',
-    );
-    final record = FailedMessageRecord(
-      id: 'pending:restart',
-      text: 'survives restart',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.sending,
-    );
-    await store.save(current.workspaceId, current.sessionId, record);
-
-    await seat.hydratePendingUsers(
-      store: store,
-      workspaceId: current.workspaceId,
-      sessionId: current.sessionId,
-    );
-
-    expect(
-      seat.runtime.messages.map((message) => message.id),
-      containsAll(['m-0', record.id]),
-    );
-    expect(seat.state.awaitingAssistant, isTrue);
-    expect(
-      seat.pendingDeliveryStatusFor(record.id),
-      FailedMessageStatus.sending,
-    );
-    expect(
-      (await store.load(current.workspaceId, current.sessionId)).single.status,
-      FailedMessageStatus.sending,
-    );
-  });
-
-  test('hydrate drops sending when transcript text matches', () async {
-    holderMessages = [
-      const AiMessage(
-        id: 'u-match',
-        role: AiRole.user,
-        parts: [AiTextPart(text: 'same text')],
-      ),
-    ];
-    final current = session();
-    await seat.load(
-      session: current,
-      memberId: '',
-      launchContext: ctx(current),
-    );
-    final store = FailedMessageStore(
-      fs: InMemoryFilesystem(),
-      rootPath: '/teampilot',
-    );
-    final record = FailedMessageRecord(
-      id: 'pending:matched',
-      text: 'same text',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.sending,
-    );
-    await store.save(current.workspaceId, current.sessionId, record);
-
-    await seat.hydratePendingUsers(
-      store: store,
-      workspaceId: current.workspaceId,
-      sessionId: current.sessionId,
-    );
-
-    expect(
-      seat.runtime.messages.where((m) => m.id.startsWith('pending:')),
-      isEmpty,
-    );
-    expect(await store.load(current.workspaceId, current.sessionId), isEmpty);
-  });
-
-  test('a new CLI message clears a hydrated failed pending overlay', () async {
-    holderMessages = messages(1);
-    final current = session();
-    await seat.load(
-      session: current,
-      memberId: '',
-      launchContext: ctx(current),
-    );
-    final store = FailedMessageStore(
-      fs: InMemoryFilesystem(),
-      rootPath: '/teampilot',
-    );
-    final failed = FailedMessageRecord(
-      id: 'pending:failed',
-      text: 'failed first',
-      createdAt: DateTime.utc(2026),
-      status: FailedMessageStatus.failed,
-    );
-    await store.save(current.workspaceId, current.sessionId, failed);
-    await seat.hydratePendingUsers(
-      store: store,
-      workspaceId: current.workspaceId,
-      sessionId: current.sessionId,
-    );
-
-    holderMessages = messages(2);
-    bumpCacheToken();
-    await seat.softReload();
-    await Future<void>.delayed(Duration.zero);
-
-    expect(
-      seat.runtime.messages.map((message) => message.id),
-      isNot(contains(failed.id)),
-    );
-    expect(await store.load(current.workspaceId, current.sessionId), isEmpty);
-  });
-
   test(
     'first load with no content emits loading (initialLoading path)',
     () async {
@@ -424,16 +305,7 @@ void main() {
         memberId: '',
         launchContext: ctx(current),
       );
-      final store = FailedMessageStore(
-        fs: InMemoryFilesystem(),
-        rootPath: '/teampilot',
-      );
-      await seat.persistPendingUser(
-        store: store,
-        workspaceId: current.workspaceId,
-        sessionId: current.sessionId,
-        text: 'in flight',
-      );
+      seat.enqueuePendingUser('in flight');
       expect(
         seat.runtime.messages.where((m) => m.id.startsWith('pending:')),
         isNotEmpty,
@@ -448,7 +320,6 @@ void main() {
         seat.runtime.messages.where((m) => m.id.startsWith('pending:')),
         isEmpty,
       );
-      expect(await store.load(current.workspaceId, current.sessionId), isEmpty);
     });
 
     test(

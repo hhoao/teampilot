@@ -10,16 +10,16 @@ import 'package:flutter/scheduler.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/failed_message_record.dart';
 import '../../models/pending_branch_edit.dart';
 import '../../models/session_live_status.dart';
 import '../../models/transcript/transcript_anchor.dart';
 import '../../models/transcript/transcript_composer.dart';
 import '../../models/transcript/transcript_overlay.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
 import 'chat_message_action_menu.dart';
 import 'edit_retry_button.dart';
@@ -33,12 +33,6 @@ import 'session_live_status_row.dart';
 import 'transcript_block_registry.dart';
 
 export 'session_live_status_row.dart' show kSessionHistoryRunningFooterKey;
-
-/// Synthetic user bubble for a landing create+send that is still connecting.
-///
-/// Rendered only from [SessionHistoryThread.pendingUserText]; never enters the
-/// runtime or the history store.
-const String kSessionHistoryPendingLandingUserId = 'pending:landing';
 
 /// Whether [chrome] means a turn is actively producing output (as opposed to
 /// idle history review or a background task that outlived the turn).
@@ -75,8 +69,6 @@ class SessionHistoryThread extends StatefulWidget {
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
     this.provisioningLabel,
-    this.pendingDeliveryStatuses = const {},
-    this.onRetryFailedMessage,
     this.highlightMessageId,
     this.revealRequest,
     this.visibleOwnerId,
@@ -92,9 +84,8 @@ class SessionHistoryThread extends StatefulWidget {
     this.seatEdit,
     this.onOptimisticLanded,
     this.turnInFlight = false,
-    this.pendingUserText = '',
-    this.worktreeLaunch,
-    this.worktreeTaskLaunching = false,
+    this.sends = const SendState(),
+    this.sendStatus = const NoSessionLiveStatus(),
     this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
@@ -123,20 +114,13 @@ class SessionHistoryThread extends StatefulWidget {
   /// [liveChrome]. Null keeps the existing Starting… / Running… copy.
   final String? provisioningLabel;
 
-  /// Transient first prompt of a landing create+send, painted as a user bubble
-  /// until the runtime owns that turn (ACP `sendPrompt` / PTY pending).
-  ///
-  /// Memory-only: the bubble is synthesized per build and never written to the
-  /// runtime, the history store, or disk. Empty for every non-landing path.
-  final String pendingUserText;
+  /// Send transactions projected as user bubbles at the tail until the runtime
+  /// owns a turn with the same text.
+  final SendState sends;
 
-  /// Automatic worktree launch status, painted as a prelude step at the top of
-  /// the transcript. Null when the session has no launch status.
-  final WorktreeLaunchStatus? worktreeLaunch;
-
-  /// True while the created worktree's task is still starting; renders the live
-  /// "starting task" block at the tail.
-  final bool worktreeTaskLaunching;
+  /// Resolved live footer status. [NoSessionLiveStatus] falls back to
+  /// [liveChrome] / [provisioningLabel] for non-send paths.
+  final SessionLiveStatus sendStatus;
 
   /// Renders non-message transcript blocks by [BlockEntry.kind].
   final TranscriptBlockRegistry blockRegistry;
@@ -155,8 +139,6 @@ class SessionHistoryThread extends StatefulWidget {
   /// [runtime].messages.
   final bool? hasLoadedUserMessages;
 
-  final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
-  final ValueChanged<String>? onRetryFailedMessage;
 
   /// Message id whose bubble gets a highlight ring (chat find current match).
   final String? highlightMessageId;
@@ -374,8 +356,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     ];
     for (final id in turn.entryIds) {
       if (id == _edit.editingMessageId) keys.add('editing:$id');
-      // A failed-delivery flip must refresh the "Retry" menu item.
-      keys.add(widget.pendingDeliveryStatuses[id]);
       final version = widget.branches.turnOf(id);
       if (version != null) {
         keys.add(Object.hash(version.commit, version.index, version.count));
@@ -394,17 +374,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final submit = widget.onEditUserMessage;
     if (submit == null) return Future<bool>.value(false);
     _editBaselineIds = _messages.map((message) => message.id).toSet();
-    return submit(
-      message.id,
-      text,
-      reopenEditor: reopenEditorOnFailure,
-    );
+    return submit(message.id, text, reopenEditor: reopenEditorOnFailure);
   }
 
-  Future<void> _openMobileEdit(
-    BuildContext context,
-    AiMessage message,
-  ) async {
+  Future<void> _openMobileEdit(BuildContext context, AiMessage message) async {
     if (!mounted) return;
     final rewindEnabled =
         AiMessageInteractionScope.maybeRewindEnabled(context) ??
@@ -542,10 +515,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         _scheduleStickFrames();
       }
     }
-    if (oldWidget.pendingUserText != widget.pendingUserText &&
-        widget.pendingUserText.trim().isNotEmpty &&
+    if (oldWidget.sends != widget.sends &&
+        widget.sends.visible.isNotEmpty &&
         _stickToEnd) {
-      // Landing bubble arrives after mount (tab opens first): keep it pinned.
+      // A send bubble arrives after mount (tab opens first): keep it pinned.
       _scheduleStickFrames();
     }
     if (oldWidget.revealRequest != widget.revealRequest) {
@@ -1182,8 +1155,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
   }
 
-  static const String _kWorktreeStepBlockId = 'block:worktree.step';
   static const String _kLiveStatusBlockId = 'block:live.status';
+  static const String _kSendWorktreeBlockId = 'send-worktree';
 
   /// Memoizes [_displayEntries] so an unchanged transcript keeps one list
   /// instance — the viewport skips turn rebuilds on `identical(entries)`.
@@ -1221,13 +1194,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       identityHashCode(_messages),
       pending?.messageId,
       pending?.text,
-      widget.worktreeLaunch?.phase,
-      widget.worktreeLaunch?.log,
-      widget.pendingUserText,
+      widget.sends,
+      widget.sendStatus.identity,
       widget.liveChrome,
       widget.provisioningLabel,
       widget.backgroundLabel,
-      widget.worktreeTaskLaunching,
     );
     final cached = _displayCache;
     if (cached != null && _displayCacheKey == key) return cached;
@@ -1241,61 +1212,127 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final base = _baseMessages();
     final overlays = <TranscriptOverlay>[];
 
-    final status = widget.worktreeLaunch;
-    if (status != null) {
-      // Persistent prelude: the worktree create step lives above the whole
-      // conversation and evolves creating → created/failed in place.
-      overlays.add(
-        TranscriptOverlay(
-          entry: BlockEntry(
-            id: _kWorktreeStepBlockId,
-            kind: kTranscriptWorktreeStepKind,
-            payload: status,
-            identity: '${status.phase.name}|${status.log}',
+    // Send transactions are user bubbles at the tail until the runtime owns
+    // the same turn: ACP by transaction id, PTY by text inside the send's time
+    // window. Matching all history by text alone would hide a legitimate
+    // repeat of the same prompt.
+    var sendOrder = 1;
+    for (final tx in widget.sends.visible) {
+      if (_hasLandedSend(base, tx)) continue;
+      if (tx.phase == SendPhase.failed) {
+        overlays.add(
+          TranscriptOverlay(
+            entry: BlockEntry(
+              id: 'send-failure-${tx.id}',
+              kind: kTranscriptSendFailureKind,
+              payload: tx,
+              // The viewport caches a block body by its identity; a retried
+              // row re-fails with a new code and must rebuild the card.
+              identity:
+                  '${tx.phase.name}|${tx.failure?.code.name ?? ''}|${tx.failure?.raw ?? ''}',
+            ),
+            anchor: const TranscriptTailAnchor(),
+            order: sendOrder++,
           ),
-          anchor: const TranscriptTopAnchor(),
-        ),
-      );
-    }
-
-    // The transient landing prompt: a user bubble at the tail until the runtime
-    // owns a turn with the same text. Matching by role + text (not id) keeps the
-    // swap seamless.
-    final pendingText = widget.pendingUserText.trim();
-    final pendingPresent =
-        pendingText.isNotEmpty &&
-        base.any(
-          (m) =>
-              m.role == AiRole.user &&
-              m.parts.any((p) => p is AiTextPart && p.text.trim() == pendingText),
         );
-    if (pendingText.isNotEmpty && !pendingPresent) {
+        continue;
+      }
       overlays.add(
         TranscriptOverlay(
           entry: MessageEntry(
             AiMessage(
-              id: kSessionHistoryPendingLandingUserId,
+              id: tx.id,
               role: AiRole.user,
-              parts: [AiTextPart(text: pendingText)],
+              parts: [AiTextPart(text: tx.intent.text)],
             ),
           ),
           anchor: const TranscriptTailAnchor(),
-          order: 10,
+          order: sendOrder++,
         ),
       );
     }
 
-    // Every status source collapses into one tail block. The resolver owns
-    // precedence, so the transcript can never paint two live states at once.
-    final liveStatus = resolveSessionLiveStatus(
-      liveChrome: widget.liveChrome,
-      provisioningLabel: widget.provisioningLabel,
-      backgroundLabel: widget.backgroundLabel,
-      worktreeLaunch: status,
-      worktreeTaskLaunching: widget.worktreeTaskLaunching,
-      pendingEdit: _pendingEdit != null,
-    );
-    if (liveStatus is! NoSessionLiveStatus) {
+    // The head transaction owns the worktree step. It is the single progress
+    // line while the worktree is being prepared (including the window before
+    // the pipeline reports its first step), then hands over to the launch
+    // status. Showing both at once read as two competing states.
+    final head = widget.sends.head;
+    final plannedWorktree = head?.intent.autoWorktree != null;
+    final rawStep = head?.worktree ?? const SendWorktreeStep();
+    final worktreePreparing = plannedWorktree &&
+        head?.phase != SendPhase.failed &&
+        (rawStep.phase == SendWorktreePhase.none ||
+            rawStep.phase == SendWorktreePhase.creating);
+    final step = worktreePreparing
+        ? const SendWorktreeStep(phase: SendWorktreePhase.creating)
+        : rawStep;
+    final showWorktreeRow = step.phase != SendWorktreePhase.none;
+    if (showWorktreeRow) {
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kSendWorktreeBlockId,
+            kind: kTranscriptWorktreeStepKind,
+            payload: step,
+            identity: '${step.phase.name}|${step.log}',
+          ),
+          anchor: step.phase == SendWorktreePhase.created
+              ? const TranscriptTopAnchor()
+              : const TranscriptTailAnchor(),
+          // While creating this is a status under the pending bubble; once
+          // created it becomes a system message at the top of the turn.
+          order: step.phase == SendWorktreePhase.creating ? 20 : 0,
+        ),
+      );
+    }
+
+    // Landed sends that created a worktree keep that step as a system message
+    // pinned above the conversation records.
+    var historyOrder = 0;
+    for (final tx in widget.sends.transactions) {
+      if (tx.phase != SendPhase.landed ||
+          tx.worktree.phase != SendWorktreePhase.created) {
+        continue;
+      }
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: 'send-worktree-landed-${tx.id}',
+            kind: kTranscriptWorktreeStepKind,
+            payload: tx.worktree,
+            identity: '${tx.worktree.phase.name}|${tx.worktree.log}',
+          ),
+          anchor: const TranscriptTopAnchor(),
+          order: historyOrder++,
+        ),
+      );
+    }
+
+    // Every status source collapses into one tail block. The send resolver owns
+    // precedence when a transaction is live; otherwise the legacy chrome /
+    // provisioning fallback resolves for non-send paths. A failed head always
+    // suppresses the footer, even when the caller's status is the "none"
+    // sentinel that also means "fall through".
+    final failedHead = widget.sends.head?.phase == SendPhase.failed;
+    final liveStatus = widget.sendStatus is NoSessionLiveStatus
+        ? (failedHead
+              ? const NoSessionLiveStatus()
+              : resolveSessionLiveStatus(
+                  liveChrome: widget.liveChrome,
+                  provisioningLabel: widget.provisioningLabel,
+                  backgroundLabel: widget.backgroundLabel,
+                  pendingEdit: _pendingEdit != null,
+                ))
+        : widget.sendStatus;
+    // While the worktree step is running it already owns the progress line;
+    // stacking the generic launch status under it reads as two states at once.
+    final worktreeOwnsProgress =
+        step.phase == SendWorktreePhase.creating;
+    final redundantLaunchStatus =
+        worktreeOwnsProgress &&
+        (liveStatus is SessionStartingStatus ||
+            liveStatus is SessionProvisioningStatus);
+    if (liveStatus is! NoSessionLiveStatus && !redundantLaunchStatus) {
       overlays.add(
         TranscriptOverlay(
           entry: BlockEntry(
@@ -1314,6 +1351,23 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       history: [for (final m in base) MessageEntry(m)],
       overlays: overlays,
     );
+  }
+
+  /// Whether [messages] already carries the transaction's turn: ACP writes the
+  /// transaction id onto the optimistic user message, PTY only the same text
+  /// shortly after the send started.
+  bool _hasLandedSend(List<AiMessage> messages, SendTransaction tx) {
+    final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+    final text = tx.intent.text.trim();
+    return messages.any((m) {
+      if (m.role != AiRole.user) return false;
+      if (m.id == tx.id) return true;
+      final createdAt = m.createdAt;
+      // An unknown timestamp cannot be proven stale; only a timestamp before
+      // the send's window disqualifies the text match.
+      if (createdAt != null && createdAt.isBefore(cutoff)) return false;
+      return m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == text);
+    });
   }
 
   @override
@@ -1474,7 +1528,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               }
                               // threadTopPadding = SingleChildScrollView top padding;
                               // the delivered offset is viewport-space document pixels.
-                              _scrollToReveal(offset + aiTheme.threadTopPadding);
+                              _scrollToReveal(
+                                offset + aiTheme.threadTopPadding,
+                              );
                             },
                             onVisibleRange: _publishVisibleOwner,
                             suppressMeasureScrollCorrection:
@@ -1495,10 +1551,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 return;
                               }
                               final next =
-                                  (_scrollController.position.pixels + delta).clamp(
-                                    0.0,
-                                    _scrollController.position.maxScrollExtent,
-                                  );
+                                  (_scrollController.position.pixels + delta)
+                                      .clamp(
+                                        0.0,
+                                        _scrollController
+                                            .position
+                                            .maxScrollExtent,
+                                      );
                               _jumpTo(next);
                             },
                             entryBuilder: (context, entry) {
@@ -1508,7 +1567,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     status: entry.payload as SessionLiveStatus,
                                   );
                                 }
-                                return widget.blockRegistry.build(context, entry);
+                                return widget.blockRegistry.build(
+                                  context,
+                                  entry,
+                                );
                               }
                               final ai = (entry as MessageEntry).message;
                               // While a live status sits at the tail, keep the
@@ -1516,10 +1578,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               // reads as the turn's chrome.
                               final tightenForRunning =
                                   liveStatusBlockLast && ai.id == lastMessageId;
-                              final deliveryStatus =
-                                  widget.pendingDeliveryStatuses[ai.id];
-                              final deliveryFailed =
-                                  deliveryStatus == FailedMessageStatus.failed;
                               // Keep the live thinking tail expanded (reasoning
                               // followed by tool calls) while the turn streams, so
                               // the newest reasoning line stays visible. Once
@@ -1580,21 +1638,15 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 timestampText: timestampText,
                                 actionBarHoverEnabled: _hoverEffectsEnabled,
                                 actionBarReveal:
-                                    deliveryFailed ||
-                                        ai.id == lastId ||
-                                        showsVersion
+                                    ai.id == lastId || showsVersion
                                     ? AiActionBarReveal.always
                                     : AiActionBarReveal.hover,
-                                onRetryDelivery:
-                                    deliveryFailed &&
-                                        widget.onRetryFailedMessage != null
-                                    ? () => widget.onRetryFailedMessage!(ai.id)
-                                    : null,
                                 chainOfThoughtAutoExpand:
                                     liveThinkingTail &&
                                     aiTheme.cotExpandLatestOnOpen,
                                 liveTurn: liveTurn,
-                                onFork: version == null || widget.onForkFrom == null
+                                onFork:
+                                    version == null || widget.onForkFrom == null
                                     ? null
                                     : () => widget.onForkFrom!(version.commit),
                                 forkLabel: forkLabel,
@@ -1605,7 +1657,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                         !_isPureText(ai)
                                     ? null
                                     : mobile
-                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    ? () => unawaited(
+                                        _openMobileEdit(context, ai),
+                                      )
                                     : () => _edit.openEditor(ai.id),
                                 editLabel: editLabel,
                                 onSubmitEdit: (text) => _submitEdit(
@@ -1614,14 +1668,19 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   reopenEditorOnFailure: true,
                                 ),
                                 onCancelEdit: _edit.cancelEditor,
-                                onPickEditAttachments: widget.onPickEditAttachments,
+                                onPickEditAttachments:
+                                    widget.onPickEditAttachments,
                                 editSendLabel: editSendLabel,
                                 editCancelLabel: editCancelLabel,
                                 editInitialText: _edit.editingMessageId == ai.id
                                     ? _edit.draft
                                     : null,
-                                versionIndex: showsVersion ? version.index : null,
-                                versionCount: showsVersion ? version.count : null,
+                                versionIndex: showsVersion
+                                    ? version.index
+                                    : null,
+                                versionCount: showsVersion
+                                    ? version.count
+                                    : null,
                                 onPreviousVersion:
                                     showsVersion &&
                                         previous != null &&
@@ -1645,7 +1704,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               );
                               var result = tightenForRunning
                                   ? Theme(
-                                      data: _tightenedTipTheme(context, aiTheme),
+                                      data: _tightenedTipTheme(
+                                        context,
+                                        aiTheme,
+                                      ),
                                       child: messageChild,
                                     )
                                   : messageChild;
@@ -1654,7 +1716,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               if (ai.id == widget.highlightMessageId) {
                                 final cs = Theme.of(context).colorScheme;
                                 result = Container(
-                                  margin: const EdgeInsets.symmetric(vertical: 2),
+                                  margin: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(10),
@@ -1674,7 +1738,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   result = IgnorePointer(
                                     key: ValueKey('chat-message-dim:${ai.id}'),
                                     ignoring: true,
-                                    child: Opacity(opacity: 0.28, child: result),
+                                    child: Opacity(
+                                      opacity: 0.28,
+                                      child: result,
+                                    ),
                                   );
                                 }
                                 return result;
@@ -1687,13 +1754,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                   version != null &&
                                   widget.onEditUserMessage != null;
                               final handlers = ChatMessageActionHandlers(
-                                onRetry:
-                                    deliveryFailed &&
-                                        widget.onRetryFailedMessage != null
-                                    ? () => widget.onRetryFailedMessage!(ai.id)
-                                    : null,
                                 onEdit: canEdit
-                                    ? () => unawaited(_openMobileEdit(context, ai))
+                                    ? () => unawaited(
+                                        _openMobileEdit(context, ai),
+                                      )
                                     : null,
                                 onFork:
                                     version != null && widget.onForkFrom != null
@@ -1714,7 +1778,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                               );
                               result = SelectionContainer.disabled(
                                 child: GestureDetector(
-                                  key: ValueKey('chat-message-gestures:${ai.id}'),
+                                  key: ValueKey(
+                                    'chat-message-gestures:${ai.id}',
+                                  ),
                                   behavior: HitTestBehavior.translucent,
                                   onLongPressStart: (details) {
                                     unawaited(
@@ -1722,7 +1788,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                         context,
                                         globalPosition: details.globalPosition,
                                         message: ai,
-                                        deliveryFailed: deliveryFailed,
+                                        deliveryFailed: false,
                                         showsVersion: showsVersion,
                                         rewindEnabled:
                                             AiMessageInteractionScope.maybeRewindEnabled(
@@ -1734,7 +1800,9 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                     );
                                   },
                                   onTap: canEdit
-                                      ? () => unawaited(_openMobileEdit(context, ai))
+                                      ? () => unawaited(
+                                          _openMobileEdit(context, ai),
+                                        )
                                       : null,
                                   child: result,
                                 ),

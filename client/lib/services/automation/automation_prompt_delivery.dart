@@ -1,7 +1,13 @@
 import 'dart:async';
 
+import '../../cubits/chat_cubit.dart';
 import '../../models/app_session.dart';
 import '../chat/launch/session/seat_prompt_delivery.dart';
+import '../chat/send/send_channels.dart';
+import '../chat/send/send_intent.dart';
+import '../chat/send/send_ports.dart';
+import '../chat/send/send_transaction.dart';
+import '../chat/send/send_transcript_probe.dart';
 
 /// Result of one automation prompt delivery.
 class AutomationDeliveryOutcome {
@@ -59,18 +65,18 @@ Future<AutomationDeliveryOutcome> deliverAutomationPrompt({
   required AutomationAcpReadinessResolver acpReadiness,
   required Future<void> Function() activateAcp,
   required SeatPtySubmit ptySubmit,
+  ChatCubit? chat,
   Duration activationTimeout = const Duration(seconds: 30),
   Duration pollInterval = const Duration(milliseconds: 50),
 }) async {
   if (!seatUsesAcp(session, memberId)) {
-    return _outcome(
-      await deliverSeatPrompt(
-        session: session,
-        memberId: memberId,
-        message: message,
-        acpSend: null,
-        ptySubmit: ptySubmit,
-      ),
+    return _deliver(
+      chat: chat,
+      session: session,
+      memberId: memberId,
+      message: message,
+      acpSend: null,
+      ptySubmit: ptySubmit,
     );
   }
 
@@ -114,15 +120,103 @@ Future<AutomationDeliveryOutcome> deliverAutomationPrompt({
   if (send == null) {
     return const AutomationDeliveryOutcome.failed('acp_runtime_unavailable');
   }
-  return _outcome(
-    await deliverSeatPrompt(
-      session: session,
+  return _deliver(
+    chat: chat,
+    session: session,
+    memberId: memberId,
+    message: message,
+    acpSend: send,
+    ptySubmit: ptySubmit,
+  );
+}
+
+/// Delivers through the send transaction when a cubit is wired; the legacy
+/// seat seam remains for headless callers without one.
+Future<AutomationDeliveryOutcome> _deliver({
+  required ChatCubit? chat,
+  required AppSession session,
+  required String memberId,
+  required String message,
+  required AcpPromptSend? acpSend,
+  required SeatPtySubmit ptySubmit,
+}) async {
+  final usesAcp = seatUsesAcp(session, memberId);
+  final cubit = chat;
+  if (cubit == null) {
+    return _outcome(
+      await deliverSeatPrompt(
+        session: session,
+        memberId: memberId,
+        message: message,
+        acpSend: acpSend,
+        ptySubmit: ptySubmit,
+      ),
+    );
+  }
+  final tx = cubit.beginSend(
+    SendIntent(
+      workspaceId: session.workspaceId,
+      sessionId: session.sessionId,
       memberId: memberId,
-      message: message,
-      acpSend: send,
-      ptySubmit: ptySubmit,
+      text: message,
+      origin: SendOrigin.automation,
+      channelHint: usesAcp ? SendChannelKind.acp : SendChannelKind.pty,
+    ),
+    SendPorts(
+      session: const _AutomationSendSessionPort(),
+      channel: usesAcp
+          ? AcpSendChannel(
+              (tx) => acpSend?.call(tx.intent.text) ?? false,
+            )
+          : PtySendChannel((tx) async {
+              final id = await ptySubmit(
+                session.sessionId,
+                memberId,
+                tx.intent.text,
+              );
+              return id != null && id.trim().isNotEmpty;
+            }),
+      // Headless: the row is dismissed below instead of waiting for a
+      // transcript the automation run does not own.
+      transcript: SendTranscriptProbe(hasLanded: (_) async => false),
     ),
   );
+  final phase = await cubit.awaitSendAccepted(session.sessionId, tx.id);
+  final failure = cubit
+      .podRuntime(session.sessionId)
+      ?.sendStore
+      ?.state
+      .byId(tx.id)
+      ?.failure
+      ?.code;
+  cubit.dismissSend(session.sessionId, tx.id);
+  if (phase == SendPhase.failed) {
+    return AutomationDeliveryOutcome.failed(
+      switch (failure) {
+        SendFailureCode.connect => 'acp_activation_failed',
+        SendFailureCode.delivery =>
+          usesAcp ? 'acp_prompt_rejected' : 'pty_submit_failed',
+        _ => 'send_failed',
+      },
+    );
+  }
+  if (phase == SendPhase.accepted || phase == SendPhase.landed) {
+    return const AutomationDeliveryOutcome.delivered();
+  }
+  return const AutomationDeliveryOutcome.failed('send_cancelled');
+}
+
+class _AutomationSendSessionPort implements SendSessionPort {
+  const _AutomationSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
 }
 
 Future<AutomationAcpReadiness> _awaitReadiness(

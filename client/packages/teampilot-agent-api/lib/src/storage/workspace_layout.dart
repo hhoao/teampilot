@@ -129,6 +129,10 @@ class WorkspaceLayout {
   String failedMessagesFile(String workspaceId, String sessionId) =>
       _ctx.join(sessionDir(workspaceId, sessionId), 'failed-messages.json');
 
+  /// Session-owned write-ahead journal for user sends.
+  String sendJournalFile(String workspaceId, String sessionId) =>
+      _ctx.join(sessionDir(workspaceId, sessionId), 'send-journal.json');
+
   String busDir(String workspaceId, String sessionId) =>
       _ctx.join(sessionDir(workspaceId, sessionId), 'bus');
 

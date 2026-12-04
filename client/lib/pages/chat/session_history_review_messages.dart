@@ -5,9 +5,9 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/ai_history_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/failed_message_record.dart';
-import '../../models/worktree_launch_status.dart';
+import '../../models/session_live_status.dart';
 import '../../services/chat/rewind/seat_branches.dart';
+import '../../services/chat/send/send_state.dart';
 import 'session_history_rewind_host.dart';
 import 'chat_reveal_controller.dart';
 import 'session_history_live_chrome.dart';
@@ -32,11 +32,11 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.onOpenUserImage,
     required this.onRetry,
     required this.onLoadOlder,
+    this.sends = const SendState(),
+    this.sendStatus = const NoSessionLiveStatus(),
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
     this.provisioningLabel,
-    this.pendingDeliveryStatuses = const {},
-    this.onRetryFailedMessage,
     this.highlightMessageId,
     this.revealRequest,
     this.visibleOwnerId,
@@ -44,14 +44,11 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     this.scrollAnchors,
     this.rewind,
     this.turnInFlight = false,
-    this.suppressEmptyPane = false,
-    this.pendingUserText = '',
-    this.worktreeLaunch,
-    this.worktreeTaskLaunching = false,
     this.blockRegistry = const TranscriptBlockRegistry({}),
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
+    this.historyLoadDeferred = false,
     super.key,
   });
 
@@ -62,6 +59,15 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   final ValueChanged<AiUserMessageImage>? onOpenUserImage;
   final VoidCallback onRetry;
   final Future<void> Function() onLoadOlder;
+
+  /// Send transactions projected into the thread as user bubbles.
+  final SendState sends;
+
+  /// Resolved live footer status from [resolveSendStatus]. When
+  /// [NoSessionLiveStatus], the thread falls back to [liveChrome] /
+  /// [provisioningLabel] for non-send paths.
+  final SessionLiveStatus sendStatus;
+
   final SessionHistoryLiveChrome liveChrome;
 
   /// What the out-of-turn background work is doing, forwarded to the thread
@@ -71,10 +77,8 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// Fixed status text while a remote environment provisions, forwarded to
   /// [SessionHistoryThread.provisioningLabel].
   final String? provisioningLabel;
-  final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
 
   /// Actions for a persisted failed optimistic bubble.
-  final ValueChanged<String>? onRetryFailedMessage;
 
   /// Message id whose bubble gets a highlight ring (chat find current match).
   final String? highlightMessageId;
@@ -96,24 +100,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   final SessionHistoryRewindBinding? rewind;
   final bool turnInFlight;
 
-  /// True while a fresh session is still launching / delivering its first turn.
-  ///
-  /// The seat defaults to [AiHistoryViewStatus.empty], so a brand-new seat
-  /// would paint "no prior messages" for the whole connect window (ACP landing
-  /// sends wait on the cubit attach). Keep the loading pane during that window
-  /// — a genuine empty result is only meaningful once launch settles.
-  final bool suppressEmptyPane;
-
-  /// Transient landing first prompt, painted as a user bubble plus the
-  /// [SessionHistoryLiveChrome.starting] footer until the runtime owns it.
-  final String pendingUserText;
-
-  /// Forwarded to [SessionHistoryThread.worktreeLaunch]. Null hides the step.
-  final WorktreeLaunchStatus? worktreeLaunch;
-
-  /// Forwarded to [SessionHistoryThread.worktreeTaskLaunching].
-  final bool worktreeTaskLaunching;
-
   /// Forwarded to [SessionHistoryThread.blockRegistry].
   final TranscriptBlockRegistry blockRegistry;
 
@@ -127,10 +113,10 @@ class SessionHistoryReviewMessages extends StatelessWidget {
   /// [SessionHistoryThread.hasLoadedUserMessages].
   final bool? hasLoadedUserMessages;
 
-  AiHistoryViewStatus get _status =>
-      state.status == AiHistoryViewStatus.empty && suppressEmptyPane
-      ? AiHistoryViewStatus.loading
-      : state.status;
+  /// The seat is cold/offstage, so an unloaded empty state is not authoritative.
+  final bool historyLoadDeferred;
+
+  AiHistoryViewStatus get _status => state.status;
 
   bool get _showThread {
     // An edit rewinds and reconnects the seat, so the history status can
@@ -147,27 +133,29 @@ class SessionHistoryReviewMessages extends StatelessWidget {
     // refresh failure keeps content under an error status — any content keeps
     // the thread mounted (never the full-pane spinner or a blanked error pane).
     if (runtime.messages.isNotEmpty) return true;
-    // Landing create+send: the transient bubble is the only content yet, but
-    // the thread (bubble + Starting footer) is exactly the normal chat shape.
-    // A history error still owns the pane — never hide it behind a bubble.
-    if (pendingUserText.trim().isNotEmpty &&
-        _status != AiHistoryViewStatus.error) {
+    // Send transactions are the first-frame content: the thread (bubble +
+    // Starting footer) is exactly the normal chat shape. A history error still
+    // owns the pane — never hide it behind a bubble.
+    if (sends.visible.isNotEmpty && _status != AiHistoryViewStatus.error) {
       return true;
     }
-    // A finished create row outlives the pending prompt. ACP failure returns
-    // before connect and leaves no runtime message, so the empty and loading
-    // panes would otherwise replace the row and its git log.
-    if (worktreeLaunch != null) return true;
-    // A `ready` status with an empty runtime (dropped pending, cleared window)
+    // A ready status with an empty runtime (dropped pending, cleared window)
     // would otherwise mount an empty scroll view: a blank pane with only the
     // composer below. Let it fall through to the status panes.
     return false;
   }
 
   /// Status used for the full-pane fallback when the thread has no content.
-  AiHistoryViewStatus get _paneStatus => _status == AiHistoryViewStatus.ready
-      ? AiHistoryViewStatus.empty
-      : _status;
+  AiHistoryViewStatus get _paneStatus {
+    if (_status == AiHistoryViewStatus.empty &&
+        !state.hasLoadedOnce &&
+        !historyLoadDeferred) {
+      return AiHistoryViewStatus.loading;
+    }
+    return _status == AiHistoryViewStatus.ready
+        ? AiHistoryViewStatus.empty
+        : _status;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +190,6 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               liveChrome: liveChrome,
               backgroundLabel: backgroundLabel,
               provisioningLabel: provisioningLabel,
-              pendingDeliveryStatuses: pendingDeliveryStatuses,
-              onRetryFailedMessage: onRetryFailedMessage,
               highlightMessageId: highlightMessageId,
               revealRequest: revealRequest,
               visibleOwnerId: visibleOwnerId,
@@ -218,9 +204,8 @@ class SessionHistoryReviewMessages extends StatelessWidget {
               seatEdit: rewind?.seatEdit,
               onOptimisticLanded: rewind?.onOptimisticLanded,
               turnInFlight: turnInFlight,
-              pendingUserText: pendingUserText,
-              worktreeLaunch: worktreeLaunch,
-              worktreeTaskLaunching: worktreeTaskLaunching,
+              sends: sends,
+              sendStatus: sendStatus,
               blockRegistry: blockRegistry,
               onFindRequested: onFindRequested,
               onJumpToUserRequested: onJumpToUserRequested,
@@ -239,11 +224,14 @@ class SessionHistoryReviewMessages extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
+            // A first-load "unknown" must not animate forever: only a real
+            // in-flight load spins.
+            if (_status == AiHistoryViewStatus.loading)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
             SizedBox(height: context.tpSpacing.md),
             Text(
               context.l10n.session.historyLoading,

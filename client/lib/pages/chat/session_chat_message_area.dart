@@ -14,10 +14,10 @@ import '../../cubits/chat_cubit.dart';
 import '../../cubits/editor_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
+import '../../cubits/session/session_phase.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
-import '../../models/worktree_launch_status.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
@@ -27,6 +27,9 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_status_resolver.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
@@ -46,14 +49,20 @@ import 'session_history_review_messages.dart';
 import 'transcript_block_registry.dart';
 import 'worktree_launch_rows.dart';
 import 'session_history_rewind_host.dart';
+import 'send_failure_row.dart';
 import 'subagent_preview_controller.dart';
 
 /// Transcript blocks this host knows how to render. New process bubbles are
 /// added here; the transcript renderer itself stays generic.
-final TranscriptBlockRegistry _sessionTranscriptBlocks = TranscriptBlockRegistry({
-  kTranscriptWorktreeStepKind: (context, entry) =>
-      WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
-});
+TranscriptBlockRegistry _sessionBlocks(void Function(String id) onRetrySend) =>
+    TranscriptBlockRegistry({
+      kTranscriptWorktreeStepKind: (context, entry) =>
+          WorktreeLaunchRows(status: entry.payload as SendWorktreeStep),
+      kTranscriptSendFailureKind: (context, entry) {
+        final tx = entry.payload as SendTransaction;
+        return SendFailureRow(tx: tx, onRetry: () => onRetrySend(tx.id));
+      },
+    });
 
 /// The scrollable message thread area of a session chat view.
 ///
@@ -84,8 +93,9 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.revealController,
     required this.historyCap,
     required this.hasLoadedUserMessages,
+    this.historyLoadDeferred = false,
     required this.onRetry,
-    required this.onRetryFailedMessage,
+    required this.onRetrySend,
     this.onPickEditAttachments,
     required this.onCloseFind,
     required this.onNavigateFind,
@@ -121,8 +131,13 @@ class SessionChatMessageArea extends StatelessWidget {
   /// thread's runtime-window gate so menu visibility matches the dialog.
   final bool hasLoadedUserMessages;
 
+  /// The seat is cold/offstage, so an unloaded empty state is not authoritative.
+  final bool historyLoadDeferred;
+
   final VoidCallback onRetry;
-  final ValueChanged<String> onRetryFailedMessage;
+
+  /// Re-runs a failed send transaction identified by id.
+  final void Function(String id) onRetrySend;
   final Future<List<String>> Function()? onPickEditAttachments;
   final VoidCallback onCloseFind;
   final void Function(TranscriptHit) onNavigateFind;
@@ -337,27 +352,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                             memberId: shellMemberId,
                                           ),
                                         );
-                                    // Landing create+send paints its first
-                                    // prompt before the seat owns a turn.
-                                    final pendingUserText =
-                                        seatSelect<ChatCubit, String>(
+                                    // Send transactions are the bubble source
+                                    // from the first frame of a landing send.
+                                    final sends =
+                                        seatSelect<ChatCubit, SendState>(
                                           context,
                                           (c) =>
-                                              c
-                                                  .state
-                                                  .pendingLandingPrompts[sid] ??
-                                              '',
+                                              c.podFor(sid)?.sends ??
+                                              const SendState(),
                                         );
-                                    final worktreeLaunch =
-                                        seatSelect<
-                                          ChatCubit,
-                                          WorktreeLaunchStatus?
-                                        >(
+                                    final podPhase =
+                                        seatSelect<ChatCubit, SessionPhase?>(
                                           context,
-                                          (c) => c.state.worktreeLaunches[sid],
+                                          (c) => c.podFor(sid)?.phase,
                                         );
-                                    // Already computed from pod phase isLaunching.
-                                    final taskLaunching = sessionConnecting;
                                     // Live remote-provision status for this
                                     // seat. Read independently of
                                     // chat_workbench.dart:429 — both Chat body
@@ -402,23 +410,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                             isAttention: activity.isAttention,
                                             sessionHasLeases: sessionHasLeases,
                                           );
-                                      // Background work keeps its own label;
-                                      // provisioning only labels the send/wait
-                                      // window. If no footer would otherwise
-                                      // show, force `starting` so the label is
-                                      // actually visible.
-                                      final labelForChrome =
-                                          liveChrome ==
-                                              SessionHistoryLiveChrome
-                                                  .background
-                                          ? null
-                                          : provisioningLabel;
-                                      final effectiveLiveChrome =
-                                          labelForChrome != null &&
-                                              liveChrome ==
-                                                  SessionHistoryLiveChrome.none
-                                          ? SessionHistoryLiveChrome.starting
-                                          : liveChrome;
+                                      // One resolver owns the footer: the send
+                                      // projection wins when it has anything to
+                                      // say, otherwise the thread falls back to
+                                      // liveChrome / provisioningLabel.
+                                      final sendStatus = resolveSendStatus(
+                                        sends: sends,
+                                        phase: sessionConnecting
+                                            ? SessionPhase.connecting
+                                            : (podPhase ?? SessionPhase.idle),
+                                        provisioningLabel: provisioningLabel,
+                                        turnInProgress: turnInFlight,
+                                        sessionHasLeases: sessionHasLeases,
+                                        backgroundLabel: backgroundLabel,
+                                      );
                                       return MarkdownDisplayModeScope(
                                         userMessageMode: prefs.userMessageMode,
                                         codeBlockMode: prefs.chatCodeBlockMode,
@@ -432,6 +437,8 @@ class SessionChatMessageArea extends StatelessWidget {
                                             return SessionHistoryReviewMessages(
                                               state: state,
                                               runtime: historySeat.runtime,
+                                              historyLoadDeferred:
+                                                  historyLoadDeferred,
                                               userAttachmentWorkspaceRoot:
                                                   workspaceRoot,
                                               userAttachmentUsesPosixPaths:
@@ -468,14 +475,12 @@ class SessionChatMessageArea extends StatelessWidget {
                                               onRetry: onRetry,
                                               onLoadOlder:
                                                   historySeat.loadOlder,
-                                              liveChrome: effectiveLiveChrome,
+                                              sends: sends,
+                                              sendStatus: sendStatus,
+                                              liveChrome: liveChrome,
                                               backgroundLabel: backgroundLabel,
-                                              provisioningLabel: labelForChrome,
-                                              pendingDeliveryStatuses:
-                                                  historySeat
-                                                      .pendingDeliveryStatuses,
-                                              onRetryFailedMessage:
-                                                  onRetryFailedMessage,
+                                              provisioningLabel:
+                                                  provisioningLabel,
                                               highlightMessageId:
                                                   highlightMessageId,
                                               revealRequest: revealController,
@@ -485,15 +490,9 @@ class SessionChatMessageArea extends StatelessWidget {
                                               scrollAnchors: context
                                                   .read<ChatCubit>()
                                                   .sessionScrollAnchors,
-                                              suppressEmptyPane:
-                                                  sessionConnecting ||
-                                                  activity.isDelivering,
-                                              pendingUserText: pendingUserText,
-                                              worktreeLaunch: worktreeLaunch,
-                                              worktreeTaskLaunching:
-                                                  taskLaunching,
-                                              blockRegistry:
-                                                  _sessionTranscriptBlocks,
+                                              blockRegistry: _sessionBlocks(
+                                                onRetrySend,
+                                              ),
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,

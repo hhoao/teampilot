@@ -1115,11 +1115,12 @@ git commit -m "feat(send): own send state and transitions in the session pod"
 - Consumes: Task 3 store.
 - Produces:
   - `SendProgressSink` with `void worktree(SendWorktreeStep step)`.
-  - `SendSessionPort` with `Future<void> ensureSession(SendTransaction tx, SendProgressSink progress)`, `Future<void> ensureConnected(SendTransaction tx, {required bool Function() cancelled})`.
+  - `SendSessionPort` with `Future<void> ensureSession(SendTransaction tx)`, `Future<void> ensureConnected(SendTransaction tx, {required bool Function() cancelled})`.
+  - `SendWorktreePort` with `Future<bool> runWorktree(SendTransaction tx, SendProgressSink progress)` — optional, runs only after the journal is durable.
   - `SendTranscriptPort` with `Future<bool> awaitLanded(SendTransaction tx, {required bool Function() cancelled})` and `Future<bool> hasLanded(SendTransaction tx)`.
   - `SendChannel` with `SendChannelKind get kind; Future<SendChannelResult> deliver(SendTransaction tx);`.
   - `SendChannelResult({required bool accepted, String? mailId, Object? error})`.
-  - `SendPorts({required SendSessionPort session, required SendChannel channel, required SendTranscriptPort transcript})`.
+  - `SendPorts({required SendSessionPort session, required SendChannel channel, required SendTranscriptPort transcript, SendWorktreePort? worktree})`.
   - `SendPipeline()` and `Future<void> run(SendTransaction tx, SendTransactionStore store, SendPorts ports)`.
 
 - [ ] **Step 1: Write the failing pipeline tests**
@@ -1130,27 +1131,23 @@ Create `client/test/services/chat/send/send_pipeline_test.dart`:
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_journal.dart';
 import 'package:teampilot/services/chat/send/send_pipeline.dart';
 import 'package:teampilot/services/chat/send/send_ports.dart';
-import 'package:teampilot/services/chat/send/send_state.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
 import 'package:teampilot/services/chat/send/send_transaction_store.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 class _Session implements SendSessionPort {
-  _Session({this.failOn}='');
+  _Session({this.failOn = '', this.onConnect});
   final String failOn;
+  final void Function()? onConnect;
   final calls = <String>[];
 
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {
+  Future<void> ensureSession(SendTransaction tx) async {
     calls.add('session');
     if (failOn == 'session') throw StateError('session failed');
   }
@@ -1161,14 +1158,36 @@ class _Session implements SendSessionPort {
     required bool Function() cancelled,
   }) async {
     calls.add('connect');
+    onConnect?.call();
     if (failOn == 'connect') throw StateError('connect failed');
   }
 }
 
-class _Channel implements SendChannel {
-  _Channel({this.accepted = true, this.fail = false});
-  final bool accepted;
+class _Worktree implements SendWorktreePort {
+  _Worktree({this.result = true, this.fail = false, this.onRun});
+  final bool result;
   final bool fail;
+  final void Function()? onRun;
+  final calls = <String>[];
+
+  @override
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  ) async {
+    calls.add('worktree');
+    onRun?.call();
+    progress.worktree(
+      const SendWorktreeStep(phase: SendWorktreePhase.creating),
+    );
+    if (fail) throw StateError('worktree failed');
+    return result;
+  }
+}
+
+class _Channel implements SendChannel {
+  _Channel({this.accepted = true});
+  final bool accepted;
   final calls = <String>[];
 
   @override
@@ -1177,7 +1196,6 @@ class _Channel implements SendChannel {
   @override
   Future<SendChannelResult> deliver(SendTransaction tx) async {
     calls.add('deliver');
-    if (fail) throw StateError('delivery failed');
     return SendChannelResult(accepted: accepted, mailId: accepted ? 'm1' : null);
   }
 }
@@ -1200,14 +1218,74 @@ class _Transcript implements SendTranscriptPort {
   Future<bool> hasLanded(SendTransaction tx) async => landed;
 }
 
+class _GateSession implements SendSessionPort {
+  _GateSession(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {
+    started.complete();
+    await gate.future;
+  }
+}
+
+class _GateChannel implements SendChannel {
+  _GateChannel(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  SendChannelKind get kind => SendChannelKind.acp;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    started.complete();
+    await gate.future;
+    return const SendChannelResult(accepted: true);
+  }
+}
+
+class _GateTranscript implements SendTranscriptPort {
+  _GateTranscript(this.gate);
+  final Completer<void> gate;
+  final started = Completer<void>();
+
+  @override
+  Future<bool> awaitLanded(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {
+    started.complete();
+    await gate.future;
+    return true;
+  }
+
+  @override
+  Future<bool> hasLanded(SendTransaction tx) async => false;
+}
+
+class _FailingWrites extends InMemoryFilesystem {
+  @override
+  Future<void> atomicWrite(String path, String content) async {
+    throw StateError('disk full');
+  }
+}
+
 void main() {
   late InMemoryFilesystem fs;
   late SendJournal journal;
   late SendTransactionStore store;
   late SendPipeline pipeline;
 
-  setUp(() {
-    fs = InMemoryFilesystem();
+  void buildStore({InMemoryFilesystem? filesystem}) {
+    fs = filesystem ?? InMemoryFilesystem();
     journal = SendJournal(fs: fs, rootPath: '/teampilot');
     store = SendTransactionStore(
       journal: journal,
@@ -1216,6 +1294,13 @@ void main() {
       newId: () => 'tx-1',
       onChanged: (_) {},
     );
+  }
+
+  bool journaled() =>
+      fs.files.keys.any((path) => path.endsWith('send-journal.json'));
+
+  setUp(() {
+    buildStore();
     pipeline = SendPipeline();
   });
 
@@ -1229,19 +1314,32 @@ void main() {
     ),
   );
 
-  test('runs session -> journal -> connect -> deliver -> landed', () async {
+  test('journals before worktree, connect, and delivery', () async {
     final tx = begin();
-    final session = _Session();
+    var journaledAtWorktree = false;
+    var journaledAtConnect = false;
+    final worktree = _Worktree(onRun: () => journaledAtWorktree = journaled());
+    final session = _Session(
+      onConnect: () => journaledAtConnect = journaled(),
+    );
     final channel = _Channel();
     final transcript = _Transcript();
 
     await pipeline.run(
       tx,
       store,
-      SendPorts(session: session, channel: channel, transcript: transcript),
+      SendPorts(
+        session: session,
+        channel: channel,
+        transcript: transcript,
+        worktree: worktree,
+      ),
     );
 
+    expect(journaledAtWorktree, isTrue);
+    expect(journaledAtConnect, isTrue);
     expect(session.calls, ['session', 'connect']);
+    expect(worktree.calls, ['worktree']);
     expect(channel.calls, ['deliver']);
     expect(transcript.calls, ['await']);
     expect(store.state.byId(tx.id), isNull);
@@ -1264,6 +1362,65 @@ void main() {
     expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.sessionOpen);
   });
 
+  test('journal write failure fails before connect and delivery', () async {
+    buildStore(filesystem: _FailingWrites());
+    final tx = begin();
+    final session = _Session();
+    final channel = _Channel();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(session: session, channel: channel, transcript: _Transcript()),
+    );
+
+    expect(session.calls, ['session']);
+    expect(channel.calls, isEmpty);
+    expect(store.state.byId(tx.id)!.phase, SendPhase.failed);
+    expect(
+      store.state.byId(tx.id)!.failure!.code,
+      SendFailureCode.journalWrite,
+    );
+  });
+
+  test('worktree failure fails before connect and delivery', () async {
+    final tx = begin();
+    final session = _Session();
+    final channel = _Channel();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: session,
+        channel: channel,
+        transcript: _Transcript(),
+        worktree: _Worktree(fail: true),
+      ),
+    );
+
+    expect(session.calls, ['session']);
+    expect(channel.calls, isEmpty);
+    expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.worktree);
+  });
+
+  test('connect failure lands in failed with the connect code', () async {
+    final tx = begin();
+    final session = _Session(failOn: 'connect');
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: session,
+        channel: _Channel(),
+        transcript: _Transcript(),
+      ),
+    );
+
+    expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.connect);
+  });
+
   test('delivery rejection lands in failed and is retryable', () async {
     final tx = begin();
     final session = _Session();
@@ -1277,6 +1434,22 @@ void main() {
 
     expect(store.state.byId(tx.id)!.phase, SendPhase.failed);
     expect(store.state.byId(tx.id)!.failure!.code, SendFailureCode.delivery);
+  });
+
+  test('a transcript that never lands keeps the accepted row', () async {
+    final tx = begin();
+
+    await pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: _Channel(),
+        transcript: _Transcript(landed: false),
+      ),
+    );
+
+    expect(store.state.byId(tx.id)!.phase, SendPhase.accepted);
   });
 
   test('cancel during connect stops before delivery', () async {
@@ -1298,27 +1471,50 @@ void main() {
     expect(channel.calls, isEmpty);
     expect(store.state.byId(tx.id), isNull);
   });
-}
 
-class _GateSession implements SendSessionPort {
-  _GateSession(this.gate);
-  final Completer<void> gate;
-  final started = Completer<void>();
+  test('cancel during delivery removes the row', () async {
+    final tx = begin();
+    final gate = Completer<void>();
+    final channel = _GateChannel(gate);
 
-  @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
+    final run = pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: channel,
+        transcript: _Transcript(),
+      ),
+    );
+    await channel.started.future;
+    pipeline.cancel(tx.id, store);
+    gate.complete();
+    await run;
 
-  @override
-  Future<void> ensureConnected(
-    SendTransaction tx, {
-    required bool Function() cancelled,
-  }) async {
-    started.complete();
-    await gate.future;
-  }
+    expect(store.state.byId(tx.id), isNull);
+  });
+
+  test('cancel while awaiting landing removes the accepted row', () async {
+    final tx = begin();
+    final gate = Completer<void>();
+    final transcript = _GateTranscript(gate);
+
+    final run = pipeline.run(
+      tx,
+      store,
+      SendPorts(
+        session: _Session(),
+        channel: _Channel(),
+        transcript: transcript,
+      ),
+    );
+    await transcript.started.future;
+    pipeline.cancel(tx.id, store);
+    gate.complete();
+    await run;
+
+    expect(store.state.byId(tx.id), isNull);
+  });
 }
 ```
 
@@ -1350,14 +1546,22 @@ class SendProgressSink {
 }
 
 abstract interface class SendSessionPort {
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  );
+  Future<void> ensureSession(SendTransaction tx);
   Future<void> ensureConnected(
     SendTransaction tx, {
     required bool Function() cancelled,
   });
+}
+
+/// Optional step between the journal write and connect.
+///
+/// Kept separate from [SendSessionPort] so the pipeline can prove the
+/// transaction is durable before a worktree is created (spec §发送管线).
+abstract interface class SendWorktreePort {
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  );
 }
 
 abstract interface class SendTranscriptPort {
@@ -1378,11 +1582,13 @@ class SendPorts {
     required this.session,
     required this.channel,
     required this.transcript,
+    this.worktree,
   });
 
   final SendSessionPort session;
   final SendChannel channel;
   final SendTranscriptPort transcript;
+  final SendWorktreePort? worktree;
 }
 ```
 
@@ -1406,12 +1612,13 @@ class SendPipeline {
   void cancel(String id, SendTransactionStore store) {
     _cancelled.add(id);
     final phase = store.state.byId(id)?.phase;
-    if (phase == SendPhase.submitted ||
-        phase == SendPhase.launching ||
-        phase == SendPhase.delivering) {
-      store.remove(id);
-      unawaited(_persist(store));
+    if (phase == null ||
+        phase == SendPhase.failed ||
+        phase == SendPhase.landed) {
+      return;
     }
+    store.remove(id);
+    unawaited(_persist(store));
   }
 
   Future<void> run(
@@ -1420,28 +1627,50 @@ class SendPipeline {
     SendPorts ports,
   ) async {
     bool cancelled() => isCancelled(tx.id);
+    var stage = SendFailureCode.sessionOpen;
 
     try {
-      final progress = SendProgressSink((step) {
-        final current = store.state.byId(tx.id);
-        if (current == null) return;
-        store.transition(tx.id, SendPhase.launching, worktree: step);
-      });
-      await ports.session.ensureSession(tx, progress);
-      if (cancelled()) return;
+      await ports.session.ensureSession(tx);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
 
-      await store.persist();
-      final phase = store.state.byId(tx.id)?.phase;
-      if (phase == SendPhase.submitted) {
+      stage = SendFailureCode.journalWrite;
+      try {
+        await store.persist();
+      } on Object catch (error, stackTrace) {
+        _logFailure(tx.id, error, stackTrace);
+        _fail(tx.id, store, SendFailureCode.journalWrite, error);
+        return;
+      }
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      if (store.state.byId(tx.id)!.phase == SendPhase.submitted) {
         store.transition(tx.id, SendPhase.launching);
       }
 
-      await ports.session.ensureConnected(tx, cancelled: cancelled);
-      if (cancelled()) return;
+      final worktree = ports.worktree;
+      if (worktree != null) {
+        stage = SendFailureCode.worktree;
+        final progress = SendProgressSink((step) {
+          final current = store.state.byId(tx.id);
+          if (current == null || current.phase != SendPhase.launching) return;
+          store.transition(tx.id, SendPhase.launching, worktree: step);
+        });
+        final ok = await worktree.runWorktree(tx, progress);
+        if (cancelled() || store.state.byId(tx.id) == null) return;
+        if (!ok) {
+          _fail(tx.id, store, SendFailureCode.worktree, null);
+          return;
+        }
+      }
 
+      stage = SendFailureCode.connect;
+      await ports.session.ensureConnected(tx, cancelled: cancelled);
+      if (cancelled() || store.state.byId(tx.id) == null) return;
+
+      stage = SendFailureCode.delivery;
       store.transition(tx.id, SendPhase.delivering);
       final result = await ports.channel.deliver(tx);
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (!result.accepted) {
         _fail(tx.id, store, SendFailureCode.delivery, result.error);
         return;
@@ -1452,26 +1681,28 @@ class SendPipeline {
         tx,
         cancelled: cancelled,
       );
-      if (cancelled()) return;
+      if (cancelled() || store.state.byId(tx.id) == null) return;
       if (landed) {
         store.remove(tx.id);
         await _persist(store);
+      } else {
+        appLogger.i('[send] not landed id=${tx.id}; keeping the bubble');
       }
     } on Object catch (error, stackTrace) {
       if (cancelled()) return;
-      appLogger.w(
-        '[send] pipeline failed id=${tx.id}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      final phase = store.state.byId(tx.id)?.phase;
-      final code = switch (phase) {
-        SendPhase.submitted => SendFailureCode.sessionOpen,
-        SendPhase.launching => SendFailureCode.connect,
-        _ => SendFailureCode.delivery,
-      };
-      _fail(tx.id, store, code, error);
+      _logFailure(tx.id, error, stackTrace);
+      _fail(tx.id, store, stage, error);
+    } finally {
+      _cancelled.remove(tx.id);
     }
+  }
+
+  void _logFailure(String id, Object error, StackTrace stackTrace) {
+    appLogger.w(
+      '[send] pipeline failed id=$id',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   void _fail(
@@ -1481,7 +1712,14 @@ class SendPipeline {
     Object? error,
   ) {
     final current = store.state.byId(id);
-    if (current == null || current.phase == SendPhase.failed) return;
+    if (current == null) return;
+    final phase = current.phase;
+    final canFail =
+        phase == SendPhase.submitted ||
+        phase == SendPhase.launching ||
+        phase == SendPhase.delivering ||
+        phase == SendPhase.accepted;
+    if (!canFail) return;
     store.transition(
       id,
       SendPhase.failed,
@@ -1500,7 +1738,7 @@ class SendPipeline {
 }
 ```
 
-Note: only the row's existence must be durable before delivery. Phase updates are persisted best-effort on failure and on landed; recovery treats `submitted` / `launching` / `delivering` identically, so a stale phase is harmless.
+Note: only the row's existence must be durable before worktree/connect/delivery. Phase updates are persisted best-effort on failure and on landed; recovery treats `submitted` / `launching` / `delivering` identically, so a stale phase is harmless. `ensureSession` must not create a worktree — the optional `SendWorktreePort` runs after the journal write so the spec's write-ahead ordering holds.
 
 - [ ] **Step 5: Run the tests**
 
@@ -1524,11 +1762,13 @@ git commit -m "feat(send): add the send pipeline and ports"
 - Create: `client/lib/services/chat/send/send_transcript_probe.dart`
 - Modify: `client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart` (`sendPrompt`, `_showUserMessage`, `_userMessage`)
 - Test: `client/test/services/chat/send/send_channels_test.dart`
+- Test: `client/test/services/chat/send/send_transcript_probe_test.dart`
+- Test: `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` (or the nearest existing ACP runtime test)
 
 **Interfaces:**
 - Consumes: Task 4 ports; `AcpChatRuntimeCubit.sendPrompt`.
 - Produces:
-  - `AcpSendChannel({required bool Function() send})` where the callback returns accepted.
+  - `AcpSendChannel({required bool Function(SendTransaction tx) send})` where the callback returns accepted.
   - `PtySendChannel({required Future<bool> Function(SendTransaction tx) submit})`.
   - `MailboxSendChannel({required Future<String?> Function(SendTransaction tx) send})`.
   - `SendTranscriptProbe({required Future<bool> Function(SendTransaction tx) poll})` with a poll interval.
@@ -1541,7 +1781,9 @@ Change `bool sendPrompt(String text)` to `bool sendPrompt(String text, {String? 
 
 The queued prompt record becomes `({String text, int serial, String? clientTurnId})`. `_showUserMessage(trimmed, clientTurnId: clientTurnId)` passes `id: clientTurnId` to `_userMessage`; when null, keep the current generated id.
 
-Add a unit test in `client/test/cubits/session/acp_chat_runtime_cubit_test.dart` (or the nearest existing ACP runtime test):
+`_showUserMessage` must not drop the explicit id through its tip-text dedupe: when `clientTurnId != null`, skip only if the tip's `id` already equals it; use the text-based `_hasMatchingTipUser` only when no id is supplied. Otherwise a stale optimistic bubble with the same text (for example after `cancelTurn`) makes the transaction's id never appear in the transcript, and `SendTranscriptProbe` waits forever.
+
+Add a unit test in `client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart` (reuse its existing ready-runtime helper):
 
 ```dart
 test('sendPrompt keeps the client turn id on the optimistic user message', () {
@@ -1551,6 +1793,8 @@ test('sendPrompt keeps the client turn id on the optimistic user message', () {
 });
 ```
 
+Also extend the existing "sendPrompt during launching is flushed after start" test to pass `clientTurnId` and assert the flushed bubble keeps that id.
+
 If the existing test harness cannot build a ready runtime, instead assert through a pure helper: extract `AiMessage acpUserMessage(String text, {String? id})` in the same file and test that it uses `id` when provided.
 
 - [ ] **Step 2: Write the failing channel tests**
@@ -1559,7 +1803,6 @@ Create `client/test/services/chat/send/send_channels_test.dart`:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_channels.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
@@ -1606,11 +1849,31 @@ void main() {
     expect(result.accepted, isFalse);
   });
 
+  test('PTY submit true is an accepted result', () async {
+    final channel = PtySendChannel((_) async => true);
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isTrue);
+  });
+
   test('mailbox carries the mail id', () async {
     final channel = MailboxSendChannel((_) async => 'mail-9');
     final result = await channel.deliver(_tx());
     expect(result.accepted, isTrue);
     expect(result.mailId, 'mail-9');
+  });
+
+  test('mailbox empty id is a rejected result with no mail id', () async {
+    final channel = MailboxSendChannel((_) async => '');
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.mailId, isNull);
+  });
+
+  test('a throwing callback becomes a rejected result', () async {
+    final channel = AcpSendChannel((_) => throw StateError('boom'));
+    final result = await channel.deliver(_tx());
+    expect(result.accepted, isFalse);
+    expect(result.error, isA<StateError>());
   });
 }
 ```
@@ -1624,6 +1887,7 @@ Expected: compilation failure, `AcpSendChannel` not found.
 - [ ] **Step 4: Write `send_channels.dart`**
 
 ```dart
+import 'send_intent.dart';
 import 'send_ports.dart';
 import 'send_transaction.dart';
 
@@ -1636,8 +1900,13 @@ class AcpSendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.acp;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: _send(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: _send(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class PtySendChannel implements SendChannel {
@@ -1649,8 +1918,13 @@ class PtySendChannel implements SendChannel {
   SendChannelKind get kind => SendChannelKind.pty;
 
   @override
-  Future<SendChannelResult> deliver(SendTransaction tx) async =>
-      SendChannelResult(accepted: await _submit(tx));
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    try {
+      return SendChannelResult(accepted: await _submit(tx));
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
+  }
 }
 
 class MailboxSendChannel implements SendChannel {
@@ -1663,11 +1937,16 @@ class MailboxSendChannel implements SendChannel {
 
   @override
   Future<SendChannelResult> deliver(SendTransaction tx) async {
-    final mailId = await _send(tx);
-    return SendChannelResult(
-      accepted: mailId != null && mailId.isNotEmpty,
-      mailId: mailId,
-    );
+    try {
+      final mailId = await _send(tx);
+      final accepted = mailId != null && mailId.isNotEmpty;
+      return SendChannelResult(
+        accepted: accepted,
+        mailId: accepted ? mailId : null,
+      );
+    } on Object catch (error) {
+      return SendChannelResult(accepted: false, error: error);
+    }
   }
 }
 ```
@@ -1677,6 +1956,7 @@ class MailboxSendChannel implements SendChannel {
 ```dart
 import 'dart:async';
 
+import '../../../utils/logging/logger.dart';
 import 'send_ports.dart';
 import 'send_transaction.dart';
 
@@ -1703,29 +1983,108 @@ class SendTranscriptProbe implements SendTranscriptPort {
   }) async {
     final started = DateTime.now();
     var diagnosed = false;
+    final interval = pollInterval <= Duration.zero
+        ? const Duration(milliseconds: 1)
+        : pollInterval;
     while (true) {
       if (cancelled()) return false;
-      if (await _hasLanded(tx)) return true;
+      var landed = false;
+      try {
+        landed = await _hasLanded(tx);
+      } on Object catch (error, stackTrace) {
+        // A read failure must not fail an already-accepted send: keep polling.
+        appLogger.w(
+          '[send] transcript probe failed id=${tx.id}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      if (landed) return true;
       if (!diagnosed &&
           DateTime.now().difference(started) >= diagnosticAfter) {
         diagnosed = true;
+        appLogger.i(
+          '[send] transcript not landed after ${diagnosticAfter.inSeconds}s '
+          'id=${tx.id}; keeping the bubble',
+        );
       }
-      await Future<void>.delayed(pollInterval);
+      await Future<void>.delayed(interval);
     }
   }
 }
 ```
 
+- [ ] **Step 5b: Test the transcript probe**
+
+Create `client/test/services/chat/send/send_transcript_probe_test.dart`:
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
+import 'package:teampilot/services/chat/send/send_transcript_probe.dart';
+
+SendTransaction _tx() => SendTransaction(
+  id: 'turn-1',
+  intent: SendIntent(
+    workspaceId: 'ws',
+    sessionId: 's1',
+    memberId: 'm',
+    text: 'hello',
+    origin: SendOrigin.landing,
+  ),
+  channel: SendChannelKind.acp,
+  phase: SendPhase.delivering,
+  createdAt: DateTime.utc(2026, 12, 2),
+  updatedAt: DateTime.utc(2026, 12, 2),
+);
+
+void main() {
+  test('returns true once the predicate matches', () async {
+    var checks = 0;
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async => ++checks >= 2,
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
+    expect(checks, 2);
+  });
+
+  test('returns false when cancelled before landing', () async {
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async => false,
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => true), isFalse);
+  });
+
+  test('a throwing predicate keeps polling instead of failing', () async {
+    var checks = 0;
+    final probe = SendTranscriptProbe(
+      hasLanded: (tx) async {
+        if (++checks < 2) throw StateError('read failed');
+        return true;
+      },
+      pollInterval: Duration.zero,
+    );
+    expect(await probe.awaitLanded(_tx(), cancelled: () => false), isTrue);
+    expect(checks, 2);
+  });
+}
+```
+
+Keep the helper local to each test file; do not import across test files.
+
 - [ ] **Step 6: Run the tests**
 
-Run: `cd client && dart run tool/run_tests.dart test/services/chat/send/send_channels_test.dart`
+Run: `cd client && dart run tool/run_tests.dart test/services/chat/send/send_channels_test.dart test/services/chat/send/send_transcript_probe_test.dart`
 
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add client/lib/services/chat/send/send_channels.dart client/lib/services/chat/send/send_transcript_probe.dart client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart client/test/services/chat/send/send_channels_test.dart
+git add client/lib/services/chat/send/send_channels.dart client/lib/services/chat/send/send_transcript_probe.dart client/lib/cubits/session/acp/acp_chat_runtime_cubit.dart client/test/services/chat/send/send_channels_test.dart client/test/services/chat/send/send_transcript_probe_test.dart client/test/cubits/chat/acp/acp_chat_runtime_cubit_test.dart
 git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
 ```
 
@@ -1734,10 +2093,11 @@ git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
 ### Task 6: Landing send creates the transaction before the tab opens
 
 **Files:**
-- Modify: `client/lib/cubits/chat_cubit.dart` (add `beginSend`, `cancelSend`, `retrySend`, `dismissSend`, `bindSendPipeline`)
+- Modify: `client/lib/cubits/chat_cubit.dart` (add `beginSend`, `cancelSend`, `retrySend`, `dismissSend`; own the `SendPipeline`)
 - Create: `client/lib/pages/home_workspace/workspace/landing_send_session_port.dart`
-- Modify: `client/lib/pages/home_workspace/workspace/workspace_session_actions.dart` (`submitWorkspaceLandingMessage`)
+- Modify: `client/lib/pages/home_workspace/workspace/workspace_session_actions.dart` (`submitWorkspaceLandingMessage`, `sendTransactionLanded`)
 - Modify: `client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart`
+- Modify: `client/lib/services/chat/send/send_channels.dart` (`DeferredSendChannel`)
 - Test: `client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart` (add cases)
 - Test: `client/test/cubits/chat_cubit_send_test.dart`
 
@@ -1749,7 +2109,9 @@ git commit -m "feat(send): add ACP, PTY, and mailbox send channels"
   - `void ChatCubit.cancelSend(String sessionId, String id)`.
   - `void ChatCubit.retrySend(String sessionId, String id, SendPorts ports)`.
   - `void ChatCubit.dismissSend(String sessionId, String id)`.
-  - `LandingSendSessionPort` implementing `SendSessionPort` over the extracted landing create/connect/worktree calls.
+  - `LandingSendSessionPort` implementing `SendSessionPort` over the extracted landing create/connect calls.
+  - `LandingWorktreePort` implementing `SendWorktreePort`.
+  - `sendTransactionLanded(ChatCubit, AppSession, String, SendTransaction)` in `workspace_session_actions.dart`.
 
 - [ ] **Step 1: Write the failing cubit test**
 
@@ -1759,7 +2121,6 @@ Create `client/test/cubits/chat_cubit_send_test.dart`:
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/session_phase.dart';
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_ports.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
@@ -1807,10 +2168,7 @@ Add these fakes at the bottom of the test file:
 ```dart
 class _NoopSession implements SendSessionPort {
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
+  Future<void> ensureSession(SendTransaction tx) async {}
 
   @override
   Future<void> ensureConnected(
@@ -1851,11 +2209,9 @@ Expected: compilation failure, `beginSend` not found.
 - [ ] **Step 3: Add `beginSend` and friends to `ChatCubit`**
 
 ```dart
-  SendPipeline? _sendPipeline;
-
-  void bindSendPipeline(SendPipeline pipeline) {
-    _sendPipeline = pipeline;
-  }
+  /// Owned by the cubit (spec §发送管线): entries call [beginSend] and never
+  /// construct a pipeline themselves.
+  final SendPipeline _sendPipeline = SendPipeline();
 
   SendTransaction beginSend(SendIntent intent, SendPorts ports) {
     final id = intent.sessionId.trim();
@@ -1866,11 +2222,7 @@ Expected: compilation failure, `beginSend` not found.
     }
     pod.update((p) => p.setPhase(SessionPhase.provisioning));
     final tx = store.begin(intent);
-    final pipeline = _sendPipeline;
-    if (pipeline == null) {
-      throw StateError('SendPipeline is not bound');
-    }
-    unawaited(pipeline.run(tx, store, ports));
+    unawaited(_sendPipeline.run(tx, store, ports));
     return tx;
   }
 
@@ -1878,7 +2230,7 @@ Expected: compilation failure, `beginSend` not found.
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
     if (pod != null && store != null) {
-      _sendPipeline?.cancel(id, store);
+      _sendPipeline.cancel(id, store);
     }
     if (pod != null && pod.state.sends.isEmpty && pod.state.phase == SessionPhase.provisioning) {
       pod.update((p) => p.setPhase(SessionPhase.idle));
@@ -1888,12 +2240,11 @@ Expected: compilation failure, `beginSend` not found.
   void retrySend(String sessionId, String id, SendPorts ports) {
     final pod = podRuntime(sessionId);
     final store = pod?.sendStore;
-    final pipeline = _sendPipeline;
-    if (store == null || pipeline == null) return;
+    if (store == null) return;
     store.retry(id);
     final tx = store.state.byId(id);
     if (tx == null) return;
-    unawaited(pipeline.run(tx, store, ports));
+    unawaited(_sendPipeline.run(tx, store, ports));
   }
 
   void dismissSend(String sessionId, String id) {
@@ -1907,7 +2258,7 @@ Expected: compilation failure, `beginSend` not found.
       return Future.value(SendPhase.failed);
     }
     final current = store.state.byId(id);
-    if (current == null) return Future.value(SendPhase.failed);
+    if (current == null) return Future.value(SendPhase.landed);
     if (current.phase == SendPhase.failed) {
       return Future.value(SendPhase.failed);
     }
@@ -1931,15 +2282,7 @@ Expected: compilation failure, `beginSend` not found.
 
 Add imports: `send_intent.dart`, `send_ports.dart`, `send_pipeline.dart`, `send_transaction.dart`, and `dart:async` is already imported.
 
-`pod.update` is available on `SessionPod`.
-
-Bind the pipeline once in `client/lib/app/bootstrap/chat_session_wiring.dart`, immediately before `return chatCubit;`:
-
-```dart
-  chatCubit.bindSendPipeline(SendPipeline());
-```
-
-Add `import '../../services/chat/send/send_pipeline.dart';` there.
+`pod.update` is available on `SessionPod`. Owning the pipeline as a final field means tests that build `testChatCubit()` get a working pipeline with no extra wiring; do not add a `bindSendPipeline` or touch `chat_session_wiring.dart`.
 
 - [ ] **Step 4: Extract the landing session port**
 
@@ -1964,16 +2307,27 @@ class LandingSendSessionPort implements SendSessionPort {
   final Future<void> Function({required bool Function() cancelled}) connect;
 
   @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) => createAndOpen();
+  Future<void> ensureSession(SendTransaction tx) => createAndOpen();
 
   @override
   Future<void> ensureConnected(
     SendTransaction tx, {
     required bool Function() cancelled,
   }) => connect(cancelled: cancelled);
+}
+
+/// Optional worktree step. Runs after the journal is durable and before
+/// connect; the entry supplies the callback so this class stays context-free.
+class LandingWorktreePort implements SendWorktreePort {
+  LandingWorktreePort(this.run);
+
+  final Future<bool> Function(SendProgressSink progress) run;
+
+  @override
+  Future<bool> runWorktree(
+    SendTransaction tx,
+    SendProgressSink progress,
+  ) => run(progress);
 }
 ```
 
@@ -2027,6 +2381,13 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
         scheduleConnect: false,
       );
       if (status != SessionOpenStatus.opened) {
+        if (status != null && context.mounted) {
+          _handleSessionOpenStatus(
+            context,
+            status,
+            blockedMixedMessage: l10n.mixed.workspaceCreateSessionBlocked,
+          );
+        }
         throw StateError('landing session open failed: $status');
       }
       if (context.mounted) {
@@ -2055,33 +2416,6 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
         sessionId: staged.sessionId,
         prompt: trimmed,
       );
-      if (autoWorktree != null || autoCreateWorktree) {
-        final gate = await runAutoWorktreeBeforeLaunch(
-          enabled: true,
-          plan: autoWorktree,
-          fallbackDirectory: workingDirectory,
-          add: (plan) => git!.addLogged(
-            plan.mainRepoPath,
-            plan.worktreePath,
-            branch: plan.branch,
-            baseRef: plan.baseOid,
-          ),
-          onStatus: (phase, log) {
-            switch (phase) {
-              case WorktreeLaunchPhase.creating:
-                chatCubit.beginWorktreeLaunch(plannedSessionId);
-              case WorktreeLaunchPhase.created:
-                chatCubit.completeWorktreeLaunch(plannedSessionId, log: log);
-              case WorktreeLaunchPhase.failed:
-                chatCubit.failWorktreeLaunch(plannedSessionId, log: log);
-            }
-          },
-          cancelled: () => false,
-        );
-        if (!gate) {
-          throw StateError('landing worktree gate stopped');
-        }
-      }
     },
     connect: ({required cancelled}) async {
       await chatCubit.enqueueDeferredCreateConnect(plannedSessionId);
@@ -2094,10 +2428,59 @@ Before `_requestCreateWorkspaceConversation`, resolve only what the intent needs
     },
   );
 
+  final worktree = LandingWorktreePort((report) async {
+    if (autoWorktree == null && !autoCreateWorktree) return true;
+    final capturedWorktree = worktreeCubit;
+    final capturedPlan = autoWorktree;
+    return runAutoWorktreeBeforeLaunch(
+      enabled: true,
+      plan: autoWorktree,
+      fallbackDirectory: workingDirectory,
+      add: (plan) {
+        final service = git;
+        if (service == null) {
+          return Future.value(
+            const WorktreeAddLog(
+              ok: false,
+              log: 'git executable not found on PATH',
+            ),
+          );
+        }
+        return service.addLogged(
+          plan.mainRepoPath,
+          plan.worktreePath,
+          branch: plan.branch,
+          baseRef: plan.baseOid,
+        );
+      },
+      onStatus: (phase, log) {
+        switch (phase) {
+          case WorktreeLaunchPhase.creating:
+            chatCubit.beginWorktreeLaunch(plannedSessionId);
+          case WorktreeLaunchPhase.created:
+            chatCubit.completeWorktreeLaunch(plannedSessionId, log: log);
+          case WorktreeLaunchPhase.failed:
+            chatCubit.failWorktreeLaunch(plannedSessionId, log: log);
+        }
+      },
+      cancelled: () => false,
+      onCreated: capturedWorktree == null || capturedPlan == null
+          ? null
+          : () async {
+              await capturedWorktree.load(
+                capturedPlan.mainRepoPath,
+                force: true,
+              );
+              capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+            },
+    );
+  });
+
   chatCubit.beginSend(
     intent,
     SendPorts(
       session: port,
+      worktree: worktree,
       channel: DeferredSendChannel((tx) {
         if (landingPromptUsesAcp(openedSession, memberId)) {
           return AcpSendChannel((tx) {
@@ -2158,7 +2541,7 @@ class DeferredSendChannel implements SendChannel {
 }
 ```
 
-Add the landed helper and export it for the chat page:
+Add the landed helper to `workspace_session_actions.dart` (public; Task 7's chat page imports it from there):
 
 ```dart
 Future<bool> sendTransactionLanded(
@@ -2206,12 +2589,17 @@ Set `scheduleConnect: false` in `_requestCreateWorkspaceConversation` and let th
 
 Run: `cd client && dart run tool/run_tests.dart test/cubits/chat_cubit_send_test.dart test/pages/home_workspace/workspace/workspace_session_actions_test.dart`
 
-Expected: the new cubit case passes; landing tests that asserted `pendingLandingPrompts` still pass (the temporary call remains) and the new store assertion passes.
+The rewrite intentionally removes the old synchronous delivery contract, so these existing landing tests no longer describe the code and must be deleted (Task 7/8 reintroduce equivalents at the widget level):
+- `a stopped auto-worktree gate marks the pending history record failed`
+- `a stopped auto-worktree gate keeps the ACP prompt bubble`
+- any other case in this file that asserts `persistCalls`, `failedPending`, `enqueued`, `discarded`, or `pendingLandingPrompts` for the landing send path.
+
+Add one replacement case: with the harness, after `submitWorkspaceLandingMessage` returns true, assert `chat.podFor(plannedSessionId)!.sends.head` is a `submitted` transaction carrying the text — proving the transaction exists before the tab is staged. If the harness cannot observe the id, at minimum assert `beginSend` ran (a submitted transaction exists in the pod for the new session).
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add client/lib/cubits/chat_cubit.dart client/lib/pages/home_workspace/workspace/landing_send_session_port.dart client/lib/pages/home_workspace/workspace/workspace_session_actions.dart client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart client/test/cubits/chat_cubit_send_test.dart client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart
+git add client/lib/cubits/chat_cubit.dart client/lib/pages/home_workspace/workspace/landing_send_session_port.dart client/lib/pages/home_workspace/workspace/workspace_session_actions.dart client/lib/pages/home_workspace/workspace/workspace_chat_pane.dart client/lib/services/chat/send/send_channels.dart client/test/cubits/chat_cubit_send_test.dart client/test/pages/home_workspace/workspace/workspace_session_actions_test.dart
 git commit -m "feat(send): start landing sends as transactions"
 ```
 
@@ -2234,7 +2622,7 @@ git commit -m "feat(send): start landing sends as transactions"
 
 - [ ] **Step 1: Write the resolver unit tests**
 
-Create `client/test/services/chat/send/send_status_resolver_test.dart`:
+Create `client/test/services/chat/send/send_status_resolver_test.dart`. Cover all nine precedence rows — failed head, failed worktree, provisioning, worktree creating, running-while-turn-in-progress, active transaction, background leases (label and empty), launching fallback, idle, and a landed head being invisible — plus the "turn in progress but not running still shows Starting" case.
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
@@ -2296,12 +2684,9 @@ void main() {
 }
 ```
 
-Create `client/test/support/send_fixtures.dart` with `activeTx()`, `acceptedTx()`, `failedTx()` helpers mirroring Task 1's `_tx`.
-
-Create `client/test/support/send_fixtures.dart`:
+Create `client/test/support/send_fixtures.dart` with `activeTx()`, `acceptedTx()`, and `failedTx()` helpers:
 
 ```dart
-import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/services/chat/send/send_intent.dart';
 import 'package:teampilot/services/chat/send/send_transaction.dart';
 
@@ -2422,16 +2807,22 @@ SessionLiveStatus resolveSendStatus({
   required String? backgroundLabel,
 }) {
   final head = sends.head;
-  if (head != null && head.phase == SendPhase.failed) {
-    return const NoSessionLiveStatus();
+  if (head != null) {
+    if (head.phase == SendPhase.failed) {
+      return const NoSessionLiveStatus();
+    }
+    if (head.worktree.phase == SendWorktreePhase.failed) {
+      return const NoSessionLiveStatus();
+    }
   }
   final provisioning = provisioningLabel?.trim() ?? '';
   if (provisioning.isNotEmpty) return SessionProvisioningStatus(provisioning);
-  if (head != null &&
-      head.worktree.phase == SendWorktreePhase.creating) {
+  if (head != null && head.worktree.phase == SendWorktreePhase.creating) {
     return const SessionStartingStatus();
   }
-  if (turnInProgress) return const SessionRunningStatus();
+  // Running only once the session really is running: `turnInProgress` also
+  // covers submit/connect windows where the send is still starting.
+  if (turnInProgress && phase.isRunning) return const SessionRunningStatus();
   if (head != null) return const SessionStartingStatus();
   if (sessionHasLeases) {
     final label = backgroundLabel?.trim() ?? '';
@@ -2471,7 +2862,10 @@ bool get _showThread {
   }
   if (_status == AiHistoryViewStatus.refreshing) return true;
   if (runtime.messages.isNotEmpty) return true;
-  if (sends.visible.isNotEmpty) return true;
+  // A history error still owns the pane — never hide it behind a bubble.
+  if (sends.visible.isNotEmpty && _status != AiHistoryViewStatus.error) {
+    return true;
+  }
   if (worktreeLaunch != null) return true;
   return false;
 }
@@ -2486,35 +2880,44 @@ In `session_history_thread.dart`:
 - Replace the `pendingUserText` overlay block with:
 
 ```dart
-for (final tx in widget.sends.visible)
-  if (!_hasUserText(base, tx.intent.text))
-    overlays.add(
-      TranscriptOverlay(
-        entry: MessageEntry(
-          AiMessage(
-            id: tx.id,
-            role: AiRole.user,
-            parts: [AiTextPart(text: tx.intent.text)],
-          ),
+var sendOrder = 10;
+for (final tx in widget.sends.visible) {
+  if (_hasLandedSend(base, tx)) continue;
+  overlays.add(
+    TranscriptOverlay(
+      entry: MessageEntry(
+        AiMessage(
+          id: tx.id,
+          role: AiRole.user,
+          parts: [AiTextPart(text: tx.intent.text)],
         ),
-        anchor: const TranscriptTailAnchor(),
-        order: 10,
       ),
-    );
+      anchor: const TranscriptTailAnchor(),
+      order: sendOrder++,
+    ),
+  );
+}
 ```
 
 Add:
 
 ```dart
-bool _hasUserText(List<AiMessage> messages, String text) {
-  final trimmed = text.trim();
-  return messages.any(
-    (m) =>
-        m.role == AiRole.user &&
-        m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == trimmed),
-  );
+bool _hasLandedSend(List<AiMessage> messages, SendTransaction tx) {
+  final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+  final text = tx.intent.text.trim();
+  return messages.any((m) {
+    if (m.role != AiRole.user) return false;
+    if (m.id == tx.id) return true;
+    final createdAt = m.createdAt;
+    // An unknown timestamp cannot be proven stale; only a timestamp before
+    // the send's window disqualifies the text match.
+    if (createdAt != null && createdAt.isBefore(cutoff)) return false;
+    return m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == text);
+  });
 }
 ```
+
+A transaction bubble must drop only when the runtime owns *that* turn (ACP by id, PTY by text inside the send's window) — never by text across all history, or sending the same prompt twice hides the second first-frame bubble.
 
 - Remove `kSessionHistoryPendingLandingUserId` and `pendingUserText`; keep `liveChrome` and `provisioningLabel` as fallbacks for the non-send paths.
 
@@ -2540,17 +2943,22 @@ final sendStatus = resolveSendStatus(
 Add `final SessionLiveStatus sendStatus;` to `SessionHistoryThread` (default `const NoSessionLiveStatus()`), pass it from the review widget, and use it in `_composeOverlays`:
 
 ```dart
+final failedHead = widget.sends.head?.phase == SendPhase.failed;
 final liveStatus = widget.sendStatus is NoSessionLiveStatus
-    ? resolveSessionLiveStatus(
-        liveChrome: widget.liveChrome,
-        provisioningLabel: widget.provisioningLabel,
-        backgroundLabel: widget.backgroundLabel,
-        worktreeLaunch: status,
-        worktreeTaskLaunching: widget.worktreeTaskLaunching,
-        pendingEdit: _pendingEdit != null,
-      )
+    ? (failedHead
+          ? const NoSessionLiveStatus()
+          : resolveSessionLiveStatus(
+              liveChrome: widget.liveChrome,
+              provisioningLabel: widget.provisioningLabel,
+              backgroundLabel: widget.backgroundLabel,
+              worktreeLaunch: status,
+              worktreeTaskLaunching: widget.worktreeTaskLaunching,
+              pendingEdit: _pendingEdit != null,
+            ))
     : widget.sendStatus;
 ```
+
+`NoSessionLiveStatus` is both the resolver's "nothing" result and the "fall through to legacy chrome" sentinel, so a failed head must skip the fallback explicitly.
 
 Pass `sendStatus` from `SessionHistoryReviewMessages` to `SessionHistoryThread`. Add `this.sendStatus = const NoSessionLiveStatus()` (`SessionLiveStatus`) to `SessionHistoryReviewMessages` and forward it; this keeps existing call sites and the harness compiling. Keep the existing `WorktreeLaunchRows` block until Task 9.
 
@@ -2578,8 +2986,12 @@ git commit -m "feat(send): render sends from the first chat frame"
 **Files:**
 - Modify: `client/lib/services/chat/send/send_transaction_store.dart` (add `restoreWithRecovery`)
 - Modify: `client/lib/services/chat/send/send_pipeline.dart` (bind ports for retry)
-- Modify: `client/lib/pages/chat/session_history_thread.dart` (failed bubble + retry)
-- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_retryFailedMessage`, Stop)
+- Modify: `client/lib/cubits/chat_cubit.dart` (store per-transaction ports; optional ports on retry)
+- Create: `client/lib/pages/chat/send_failure_row.dart`
+- Modify: `client/lib/pages/chat/transcript_block_registry.dart` (`kTranscriptSendFailureKind`)
+- Modify: `client/lib/pages/chat/session_history_thread.dart` (failed bubble block)
+- Modify: `client/lib/pages/chat/session_chat_message_area.dart` (per-instance registry + `onRetrySend`)
+- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_retrySend`, Stop, recovery)
 - Test: `client/test/services/chat/send/send_recovery_test.dart`
 - Test: `client/test/pages/chat/session_chat_send_retry_test.dart`
 
@@ -2619,34 +3031,27 @@ Add a second case where `hasLanded` returns true and the row is removed.
 - [ ] **Step 2: Implement recovery**
 
 ```dart
-Future<void> restoreWithRecovery({
-  required Future<bool> Function(SendTransaction tx) hasLanded,
+Future<bool> restoreWithRecovery({
+  required Future<bool?> Function(SendTransaction tx) hasLanded,
 }) async {
   final rows = await _journal.load(workspaceId, sessionId);
   final next = <SendTransaction>[];
+  var resolved = true;
   for (final tx in rows) {
     switch (tx.phase) {
       case SendPhase.submitted:
       case SendPhase.launching:
       case SendPhase.delivering:
-        next.add(
-          tx.copyWith(
-            phase: SendPhase.failed,
-            failure: const SendFailure(code: SendFailureCode.interrupted),
-            updatedAt: _now(),
-          ),
-        );
+        next.add(_interrupted(tx));
       case SendPhase.accepted:
-        if (await hasLanded(tx)) {
+        final landed = await hasLanded(tx);
+        if (landed == true) continue;
+        if (landed == null) {
+          resolved = false;
+          next.add(tx);
           continue;
         }
-        next.add(
-          tx.copyWith(
-            phase: SendPhase.failed,
-            failure: const SendFailure(code: SendFailureCode.interrupted),
-            updatedAt: _now(),
-          ),
-        );
+        next.add(_interrupted(tx));
       case SendPhase.failed:
         next.add(tx);
       case SendPhase.landed:
@@ -2656,51 +3061,167 @@ Future<void> restoreWithRecovery({
   }
   _set(SendState(transactions: List.unmodifiable(next)));
   await _journal.save(workspaceId, sessionId, _state);
+  return resolved;
 }
 ```
+
+`hasLanded` returns `bool?`: `null` means the transcript cannot answer yet (ACP not hydrated), so the row stays `accepted` and recovery reports itself unresolved; the caller keeps its latch open and runs again after hydration.
 
 - [ ] **Step 3: Wire recovery when Chat binds a seat**
 
 In `session_chat_view.dart._bindSeat` (or the first post-frame history load), after the seat's first load completes:
 
 ```dart
-final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
-if (store != null && !store.state.isEmpty) {
-  await store.restoreWithRecovery(
-    hasLanded: (tx) => sendTransactionLanded(chat, widget.session, widget.selectedMemberId, tx),
+Future<void> _recoverSendsOnce(ChatCubit chat) async {
+  if (_sendRecoveryDone) return;
+  final store = chat.podRuntime(widget.session.sessionId)?.sendStore;
+  if (store == null) return;
+  // Never rebuild from the journal over live in-memory rows.
+  if (!store.state.isEmpty) {
+    _sendRecoveryDone = true;
+    return;
+  }
+  _sendRecoveryDone = await store.restoreWithRecovery(
+    hasLanded: (tx) => _recoverHasLanded(chat, tx),
+  );
+}
+
+Future<bool?> _recoverHasLanded(ChatCubit chat, SendTransaction tx) async {
+  final tab = chat.tabStore.getOpenTabBySessionId(widget.session.sessionId);
+  final runtime = tab == null
+      ? null
+      : acpRuntimeForView(
+          session: widget.session,
+          tab: tab,
+          selectedMemberId: widget.selectedMemberId,
+        );
+  if (runtime != null &&
+      !runtime.state.historyHydrated &&
+      runtime.state.messages.isEmpty) {
+    return null; // unknown: keep the row accepted, retry after hydration
+  }
+  return sendTransactionLanded(
+    chat,
+    widget.session,
+    widget.selectedMemberId,
+    tx,
   );
 }
 ```
 
-Gate it with a per-view `_sendRecoveryDone` bool.
+Gate it with a per-view `_sendRecoveryDone` bool (set from the `restoreWithRecovery` result so an unresolved row retries on the next load).
 
 Make `LandingSendSessionPort.createAndOpen` idempotent for retries: if `chatCubit.tabStore.getOpenTabBySessionId(plannedSessionId)` or `_sessionById(...)` already returns the session, skip `_requestCreateWorkspaceConversation` and go straight to `openSession` + title. Without this guard, retrying a `failed(sessionOpen)` row creates a second session document.
 
 - [ ] **Step 4: Add the failed bubble + retry**
 
-In `session_history_thread.dart`, render a failed transaction as a bubble plus a retry button:
+There is no `AiErrorPart`; a failed send is a transcript block, not an `AiMessage` part. Add `const String kTranscriptSendFailureKind = 'transcript.sendFailure';` in `transcript_block_registry.dart` and a new widget `client/lib/pages/chat/send_failure_row.dart`:
 
 ```dart
-if (tx.phase == SendPhase.failed)
-  TranscriptOverlay(
-    entry: MessageEntry(
-      AiMessage(
-        id: tx.id,
-        role: AiRole.user,
-        parts: [
-          AiTextPart(text: tx.intent.text),
-          AiErrorPart(message: l10n.session.sendFailureFailed),
-        ],
-      ),
-    ),
-    anchor: const TranscriptTailAnchor(),
-    order: 10,
-  )
+class SendFailureRow extends StatelessWidget {
+  const SendFailureRow({super.key, required this.tx, required this.onRetry});
+
+  final SendTransaction tx;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n.session;
+    return _SendFailureCard(
+      text: tx.intent.text,
+      message: sendFailureText(context, tx.failure?.code),
+      retryLabel: l10n.sendFailureRetry,
+      onRetry: onRetry,
+    );
+  }
+}
+
+String sendFailureText(BuildContext context, SendFailureCode? code) {
+  final l10n = context.l10n.session;
+  return switch (code) {
+    SendFailureCode.journalWrite => l10n.sendFailureJournalWrite,
+    SendFailureCode.sessionOpen => l10n.sendFailureSessionOpen,
+    SendFailureCode.worktree => l10n.sendFailureWorktree,
+    SendFailureCode.connect => l10n.sendFailureConnect,
+    SendFailureCode.delivery => l10n.sendFailureDelivery,
+    SendFailureCode.interrupted => l10n.sendFailureInterrupted,
+    null => l10n.sendFailureFailed,
+  };
+}
 ```
 
-Add `onRetrySend(String id)` to the thread → `SessionChatView._retrySend(id)` → `chat.retrySend(sessionId, id, _historySendPorts())`.
+`_SendFailureCard` is a small `Column` (the prompt text, the failure copy, a `TextButton`) styled like a user bubble; keep it in the same file.
 
-Extract `SendPorts _historySendPorts({String? replacesMessageId})` from `_deliverComposeMessage` in this step; Task 11 reuses the same builder instead of duplicating the channel/transcript wiring.
+In `session_history_thread.dart`, for each visible transaction:
+
+```dart
+for (final tx in widget.sends.visible) {
+  if (_hasLandedSend(base, tx)) continue;
+  if (tx.phase == SendPhase.failed) {
+    overlays.add(
+      TranscriptOverlay(
+        entry: BlockEntry(
+          id: 'send-failure-${tx.id}',
+          kind: kTranscriptSendFailureKind,
+          payload: tx,
+        ),
+        anchor: const TranscriptTailAnchor(),
+        order: sendOrder++,
+      ),
+    );
+    continue;
+  }
+  // ...existing MessageEntry bubble...
+}
+```
+
+`SessionChatMessageArea` gains `required this.onRetrySend` (`void Function(String id)`) and builds its registry per instance:
+
+```dart
+TranscriptBlockRegistry(
+  {
+    kTranscriptWorktreeStepKind: (context, entry) =>
+        WorktreeLaunchRows(status: entry.payload as WorktreeLaunchStatus),
+    kTranscriptSendFailureKind: (context, entry) => SendFailureRow(
+      tx: entry.payload as SendTransaction,
+      onRetry: () => onRetrySend((entry.payload as SendTransaction).id),
+    ),
+  },
+)
+```
+
+`SessionChatView` passes `onRetrySend: _retrySend`.
+
+- [ ] **Step 4b: Let retry reuse the transaction's ports**
+
+`ChatCubit.beginSend` records the ports per transaction id:
+
+```dart
+final Map<String, SendPorts> _sendPorts = {};
+
+// in beginSend, before starting the run:
+_sendPorts[tx.id] = ports;
+```
+
+`retrySend` prefers them, so a landing retry reuses `LandingSendSessionPort` (whose `createAndOpen` is now idempotent) instead of the history ports:
+
+```dart
+void retrySend(String sessionId, String id, {SendPorts? ports}) {
+  final pod = podRuntime(sessionId);
+  final store = pod?.sendStore;
+  if (pod == null || store == null) return;
+  final resolved = _sendPorts[id] ?? ports;
+  if (resolved == null) return;
+  store.retry(id);
+  final tx = store.state.byId(id);
+  if (tx == null) return;
+  _runSend(pod, store, tx, resolved);
+}
+```
+
+Drop the mapping when the row leaves the store (landed/cancelled/dismissed) — after `_runSend` settles, `if (store.state.byId(tx.id) == null) _sendPorts.remove(tx.id);`, and in `dismissSend`/`cancelSend`.
+
+`SessionChatView._retrySend(String id)` calls `chat.retrySend(sessionId, id, ports: _historySendPorts())`; `_historySendPorts` is the extracted builder from Step 4 (history compose path) and is only the fallback for rows recovered after a restart.
 
 - [ ] **Step 5: Stop**
 
@@ -2753,7 +3274,7 @@ Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add -A client/lib/services/chat/send client/lib/pages/chat client/lib/i18n client/test/services/chat/send client/test/pages/chat
+git add -A client/lib/services/chat/send client/lib/cubits/chat_cubit.dart client/lib/pages/chat client/lib/i18n client/test/services/chat/send client/test/pages/chat
 git commit -m "feat(send): recover, retry, and stop sends"
 ```
 
@@ -2773,37 +3294,36 @@ git commit -m "feat(send): recover, retry, and stop sends"
 - Consumes: `SendWorktreeStep`, `SendProgressSink`.
 - Produces: the thread renders `SendWorktreeStep` from the head transaction; `WorktreeLaunchRows` takes a `SendWorktreeStep`.
 
-- [ ] **Step 1: Move worktree execution into the port**
+- [ ] **Step 1: Report worktree steps through the progress sink**
 
-In `submitWorkspaceLandingMessage`, move the existing `runAutoWorktreeBeforeLaunch` block from `createAndOpen` into the port's `ensureSession` and report through `progress`:
-
-```dart
-@override
-Future<void> ensureSession(
-  SendTransaction tx,
-  SendProgressSink progress,
-) async {
-  await createAndOpen();
-  final gate = await worktree(progress.worktree);
-  if (!gate) throw StateError('worktree gate stopped');
-}
-```
-
-`worktree` is injected from the entry and wraps the existing `runAutoWorktreeBeforeLaunch` body:
+`LandingWorktreePort` already runs the worktree after the journal write (Task 6). Replace the `chatCubit.beginWorktreeLaunch` / `completeWorktreeLaunch` / `failWorktreeLaunch` calls in its `onStatus` with `report`:
 
 ```dart
-worktree: (report) async {
-  if (autoWorktree == null) return true;
+final worktree = LandingWorktreePort((report) async {
+  if (autoWorktree == null && !autoCreateWorktree) return true;
+  final capturedWorktree = worktreeCubit;
+  final capturedPlan = autoWorktree;
   return runAutoWorktreeBeforeLaunch(
     enabled: true,
     plan: autoWorktree,
     fallbackDirectory: workingDirectory,
-    add: (plan) => git!.addLogged(
-      plan.mainRepoPath,
-      plan.worktreePath,
-      branch: plan.branch,
-      baseRef: plan.baseOid,
-    ),
+    add: (plan) {
+      final service = git;
+      if (service == null) {
+        return Future.value(
+          const WorktreeAddLog(
+            ok: false,
+            log: 'git executable not found on PATH',
+          ),
+        );
+      }
+      return service.addLogged(
+        plan.mainRepoPath,
+        plan.worktreePath,
+        branch: plan.branch,
+        baseRef: plan.baseOid,
+      );
+    },
     onStatus: (phase, log) => report(
       SendWorktreeStep(
         phase: switch (phase) {
@@ -2815,15 +3335,26 @@ worktree: (report) async {
       ),
     ),
     cancelled: () => false,
+    onCreated: capturedWorktree == null || capturedPlan == null
+        ? null
+        : () async {
+            await capturedWorktree.load(
+              capturedPlan.mainRepoPath,
+              force: true,
+            );
+            capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+          },
   );
-},
+});
 ```
 
-`LandingSendSessionPort` gains `required this.worktree` typed as `Future<bool> Function(void Function(SendWorktreeStep step) report)`.
+Keep the null-`git` fallback and `onCreated` refresh from Task 6.
 
 - [ ] **Step 2: Delete `worktreeLaunches`**
 
 Remove the map from `ChatState`, `copyWith`, `props`, and the three mutators from `ChatCubit`. Delete `WorktreeLaunchStatus` usage in `session_chat_message_area.dart` and `session_history_review_messages.dart`.
+
+Also delete the now-dead worktree branches of `resolveSessionLiveStatus` (`liveChrome`, `worktreeLaunch`, `worktreeTaskLaunching` collapse to the non-worktree cases) and drop those two parameters from `SessionHistoryThread` / `SessionHistoryReviewMessages` and their harness. The transaction resolver (`resolveSendStatus`) now owns every worktree-footer case. Update the three worktree tests in `session_history_review_messages_test.dart` to drive `SendState(transactions: [worktreeTx(...)])` instead of `worktreeLaunch:`.
 
 - [ ] **Step 3: Render the step from the transaction**
 
@@ -2846,7 +3377,7 @@ if (step != null && step.phase != SendWorktreePhase.none) {
 }
 ```
 
-`WorktreeLaunchRows` takes `SendWorktreeStep` and maps `SendWorktreePhase` to the two existing copy keys.
+`WorktreeLaunchRows` takes `SendWorktreeStep` and maps `SendWorktreePhase` to the two existing copy keys; the block registry cast becomes `entry.payload as SendWorktreeStep`.
 
 - [ ] **Step 4: Run tests**
 
@@ -2924,15 +3455,18 @@ class HistoryMailboxQueuedStrip extends StatelessWidget {
 In `session_chat_view.dart`, delete `_mailboxQueued`, `_mailboxQueuedSeats`, `_mailboxQueuedClearToken`, the event handler, and the compose-section `stream` args. Compute:
 
 ```dart
+final sends = chat.podFor(widget.session.sessionId)?.sends ?? const SendState();
 final queuedMails = [
   for (final tx in sends.transactions)
     if (tx.channel == SendChannelKind.mailbox && tx.phase == SendPhase.accepted) tx,
 ];
 ```
 
+(`session_chat_view` reads the pod through `chat.podFor`; the compose section must rebuild on pod changes — it already sits under `wrapPodDependentBody`.)
+
 Pass to the strip. `onDismiss` calls `chat.dismissSend(sessionId, id)`.
 
-Mailbox `landed` detection: in `sendTransactionLanded`, for mailbox check the seat's loaded messages by text; the existing poll consumption in `HistoryMailboxQueuedStrip` is removed.
+Mailbox `landed` detection: in `sendTransactionLanded`, mailbox rows already fall through to the seat's loaded-messages text check, and the pipeline's probe removes the row once it lands; the existing poll consumption in `HistoryMailboxQueuedStrip` is removed. Until Task 11 creates mailbox transactions, the strip is empty.
 
 - [ ] **Step 3: Run tests**
 
@@ -2949,74 +3483,45 @@ git commit -m "refactor(send): fold mailbox queued rows into the transaction"
 
 ---
 
-### Task 11: Route history compose, automation, selection, and edit sends
+### Task 11: Route history compose, selection, and edit sends
 
 **Files:**
-- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_deliverComposeMessage`)
-- Modify: `client/lib/services/chat/conversation/follow_up/follow_up_queue_drainer.dart`
-- Modify: `client/lib/services/automation/automation_prompt_delivery.dart`
-- Modify: `client/lib/services/selection_ai/selection_ask_ai.dart`
+- Modify: `client/lib/pages/chat/session_chat_view.dart` (`_deliverComposeMessage`, `_submitCompose`)
+- Modify: `client/lib/pages/chat/session_chat_compose_section.dart` (mailbox strip filter)
+- Modify: `client/lib/services/selection_ai/selection_ask_ai.dart` (origin)
 - Test: `client/test/pages/chat/session_chat_continue_seat_test.dart`
-- Test: `client/test/services/automation/automation_prompt_delivery_test.dart`
 
 **Interfaces:**
-- Consumes: Task 6 `beginSend`.
-- Produces: all entries call `beginSend`; `sendPrompt` calls pass `clientTurnId`.
+- Consumes: Task 6 `beginSend`, Task 8 `_historySendPorts`.
+- Produces: the history compose creates a transaction; the ACP prompt carries `clientTurnId`; selection sends origin `selection`; edit-resends origin `edit`.
 
-- [ ] **Step 1: Extract the history session port**
+- [ ] **Step 1: Use the shared history ports**
 
-Add to `session_chat_view.dart`:
-
-```dart
-class _HistorySendSessionPort implements SendSessionPort {
-  const _HistorySendSessionPort(this.connect);
-  final Future<void> Function({required bool Function() cancelled}) connect;
-
-  @override
-  Future<void> ensureSession(
-    SendTransaction tx,
-    SendProgressSink progress,
-  ) async {}
-
-  @override
-  Future<void> ensureConnected(
-    SendTransaction tx, {
-    required bool Function() cancelled,
-  }) => connect(cancelled: cancelled);
-}
-```
-
-Extract the ACP lazy-attach block from `_deliverComposeMessage` (currently lines 1509–1531: the `acpRuntime == null` branch that waits for the cubit) into `Future<void> _ensureSeatAcpReady({required bool Function() cancelled})`. `ensureConnected` calls it; the channel then sends.
-
-Add to `session_chat_view.dart`: `import '../../services/chat/send/send_ports.dart';`, `import '../../services/chat/send/send_transaction.dart';`, and `import '../home_workspace/workspace/workspace_session_actions.dart';` (for `sendTransactionLanded`).
-
-- [ ] **Step 2: History compose**
-
-Replace `seat.enqueuePendingUser(text)` / `persistPendingUser` with:
+`_historySendPorts({String? replacesMessageId})` already exists (Task 8). Use it for compose sends; add the missing `replacesMessageId` pass-through:
 
 ```dart
-final tx = chat.beginSend(
-  SendIntent(
-    workspaceId: widget.session.workspaceId,
-    sessionId: widget.session.sessionId,
-    memberId: widget.selectedMemberId,
-    text: text,
-    origin: SendOrigin.history,
-    channelHint: _usesAcpTranscript ? SendChannelKind.acp : SendChannelKind.pty,
-    replacesMessageId: retryRecord?.id,
-  ),
-  SendPorts(
-    session: _HistorySendSessionPort(_ensureSeatAcpReady),
-    channel: _usesAcpTranscript
+SendPorts _historySendPorts({
+  String? replacesMessageId,
+  bool mailbox = false,
+}) {
+  final chat = context.read<ChatCubit>();
+  return SendPorts(
+    session: const _RecoveredSendSessionPort(),
+    channel: mailbox
+        ? MailboxSendChannel(
+            (tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId),
+          )
+        : (_usesAcpTranscript && widget.acpRuntime != null)
         ? AcpSendChannel(
-            (tx) => acpRuntime?.sendPrompt(
+            (tx) =>
+                widget.acpRuntime?.sendPrompt(
                   tx.intent.text,
                   clientTurnId: tx.id,
                 ) ??
                 false,
           )
         : PtySendChannel(
-            (tx) => widget.onSubmit(tx.intent.text).then((r) => r.ok),
+            (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
           ),
     transcript: SendTranscriptProbe(
       hasLanded: (tx) => sendTransactionLanded(
@@ -3026,21 +3531,59 @@ final tx = chat.beginSend(
         tx,
       ),
     ),
-  ),
-);
+  );
+}
 ```
 
-For the PTY branch keep the existing `deliverUserCommandToMember` path instead of `onSubmit` if `onSubmit` already performs connect; in that case `ensureConnected` is `Future.value()`.
+`widget.onSubmit` already connects on demand and routes ACP vs PTY vs mailbox, so the session port stays a no-op; the ACP-with-attached-runtime path delivers directly with `clientTurnId`.
 
-When `widget.peekContinueChannel()` returns `HistoryContinueChannel.mailbox`, set `channelHint: SendChannelKind.mailbox` and use `MailboxSendChannel((tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId))`; without this, Task 10's `tx.channel == mailbox` filter never matches.
+- [ ] **Step 2: History compose**
 
-- [ ] **Step 3: Follow-up drainer**
+Replace `seat.enqueuePendingUser` / `persistPendingUser` / `_submitLock.run(() => widget.onSubmit(text))` with `beginSend` + `awaitSendSettled`. Preserve these behaviors exactly:
+- Permission-attention gate and the null-seat failure stay before `beginSend`.
+- `_historyContinueInFlight = true` and `_submitBusy.value = true` on the tap frame; clear both when the transaction settles (`awaitSendSettled(...).whenComplete`), not when `beginSend` returns.
+- Clear the compose draft on the tap frame (`_discardComposeDraftForSubmit`), keep `_suppressComposeDraftPersistence` semantics.
+- ACP refusal: if `sendPrompt` returns false while the runtime latched a turn, `chat.followUpQueue.enqueue(...)` + `_notifyFollowUpMemberWorking(chat)`; otherwise the transaction fails.
+- `retryRecord` → `replacesMessageId`; clear the failed record only after the transaction settles non-failed.
+- Mailbox: the channel hint is a peek. Use `MailboxSendChannel((tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId))` and `PtySendChannel` for the PTY peek; after delivery, the transaction's `mailId` (not its channel) marks it a queued mail.
+- Keep `_startLiveRefresh()` after a non-failed settle.
 
-When the drainer pulls an item, call `chat.beginSend` with `origin: history` and the same ports; delete `enqueue` from the delivery path. The queue strip remains.
+Return `HistoryContinueSubmitResult.ok` when the transaction settles non-failed, `failed` otherwise (the widget can await the phase).
 
-- [ ] **Step 4: Automation**
+- [ ] **Step 3: Mailbox strip filter**
 
-Replace `deliverAutomationPrompt`'s `deliverSeatPrompt` call with `chat.beginSend(...)` using `AcpSendChannel`/`PtySendChannel`, then await the outcome:
+In `session_chat_compose_section.dart`, filter queued mails by `tx.mailId != null && tx.phase == SendPhase.accepted` instead of `tx.channel == SendChannelKind.mailbox` — a PTY-peeked send can still resolve to mailbox.
+
+- [ ] **Step 4: Selection and edit**
+
+`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; add an optional `origin` parameter (default `landing`) and pass `SendOrigin.selection`. Edit-resend is Task 11d; it does not route through the compose here.
+
+- [ ] **Step 5: Run tests**
+
+Run: `cd client && dart run tool/run_tests.dart test/pages/chat/session_chat_continue_seat_test.dart test/pages/chat test/services/selection_ai`
+
+Expected: PASS.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route history compose and selection through beginSend"
+```
+
+---
+
+### Task 11c: Route automation delivery through the transaction
+
+**Files:**
+- Modify: `client/lib/services/automation/automation_prompt_delivery.dart`
+- Test: `client/test/services/automation/automation_prompt_delivery_test.dart`
+
+**Interfaces:**
+- Consumes: `beginSend`, `awaitSendSettled`, `AcpSendChannel`, `PtySendChannel`.
+- Produces: headless automation sends are transactions; no Chat page required.
+
+- [ ] **Step 1: Replace `deliverSeatPrompt`**
 
 ```dart
 final tx = chat.beginSend(
@@ -3062,9 +3605,13 @@ final tx = chat.beginSend(
     channel: seatUsesAcp(session, memberId)
         ? AcpSendChannel((tx) {
             final send = acpSend();
-            return send?.call(tx.intent.text) ?? false;
+            return send?.call(tx.intent.text, clientTurnId: tx.id) ?? false;
           })
-        : PtySendChannel((tx) => ptySubmit(session.sessionId, memberId, tx.intent.text).then((v) => (v ?? '').isNotEmpty)),
+        : PtySendChannel((tx) => ptySubmit(
+            session.sessionId,
+            memberId,
+            tx.intent.text,
+          ).then((v) => (v ?? '').isNotEmpty)),
     transcript: SendTranscriptProbe(hasLanded: (_) async => true),
   ),
 );
@@ -3074,26 +3621,119 @@ return phase == SendPhase.failed
     : const AutomationDeliveryOutcome.delivered();
 ```
 
-`_AutomationSendSessionPort.ensureConnected` waits for `acpReadiness()` to become `ready` (reuse the existing `_awaitReadiness` body); the ACP channel calls the resolved `AcpPromptSend` with `clientTurnId`. Map `SendFailureCode.connect` to `acp_activation_failed`, `delivery` to `acp_prompt_rejected` / `pty_submit_failed`.
+`_AutomationSendSessionPort.ensureConnected` waits for `acpReadiness()` to become `ready` (reuse the existing `_awaitReadiness` body). Map `SendFailureCode.connect` to `acp_activation_failed`, `delivery` to `acp_prompt_rejected` / `pty_submit_failed`.
 
-Keep headless behavior: no Chat page required.
+- [ ] **Step 2: Test and commit**
 
-- [ ] **Step 5: Selection and edit**
-
-`selection_ask_ai.dart` already calls `submitWorkspaceLandingMessage`; change it to pass `origin: SendOrigin.selection` through a new optional parameter. `session_history_rewind_host.dart` edit-resend calls `beginSend` with `origin: edit` and `replacesMessageId`.
-
-- [ ] **Step 6: Run tests**
-
-Run: `cd client && dart run tool/run_tests.dart test/pages/chat/session_chat_continue_seat_test.dart test/services/automation test/services/selection_ai`
-
-Expected: PASS.
-
-- [ ] **Step 7: Commit**
+Run: `cd client && dart run tool/run_tests.dart test/services/automation`
 
 ```bash
 git add -A client/lib client/test
-git commit -m "refactor(send): route every send entry through beginSend"
+git commit -m "refactor(send): route automation delivery through beginSend"
 ```
+
+---
+
+### Task 11b: Route the team-generation first delivery through the transaction
+
+The spec's entry table requires generation's first delivery to join the transaction at `beforeRuntime`; Task 9 had to replace its legacy worktree `onStatus` with a no-op, so this task restores the worktree row and the delivery outcome on the builder session's transaction.
+
+**Files:**
+- Modify: `client/lib/pages/home_workspace/workspace/workspace_landing_generation_submit.dart`
+- Test: `client/test/pages/home_workspace/workspace/workspace_landing_generation_submit_test.dart`
+
+**Interfaces:**
+- Consumes: `ChatCubit.beginSend`, `LandingWorktreePort`, `SendTranscriptProbe`, `sendTransactionLanded`.
+- Produces: `beforeRuntime` creates the builder session's transaction before the runtime starts; the worktree row renders from it.
+
+- [ ] **Step 1: Create the transaction in `beforeRuntime`**
+
+`beforeRuntime(builderSessionId)` already runs after the builder session exists and before the runtime starts. Replace the `withCancellableOperatorDelivery` + legacy `onStatus` body with:
+
+```dart
+beforeRuntime = (builderSessionId) async {
+  paintedSessionId = builderSessionId;
+  final tx = chatCubit.beginSend(
+    SendIntent(
+      workspaceId: workspace.workspaceId,
+      sessionId: builderSessionId,
+      memberId: builderSessionId,
+      text: trimmed,
+      origin: SendOrigin.landing,
+      channelHint: session.protocol == AgentProtocol.acp
+          ? SendChannelKind.acp
+          : SendChannelKind.pty,
+      workingDirectory: autoWorktree?.worktreePath ?? workingDirectory ?? '',
+      autoWorktree: autoWorktree,
+    ),
+    SendPorts(
+      session: _ExistingBuilderSessionPort(chatCubit, builderSessionId),
+      worktree: LandingWorktreePort((report) async {
+        // ...runAutoWorktreeBeforeLaunch with the same null-git fallback and
+        // onCreated refresh as the landing path, reporting through `report`...
+        return gate;
+      }),
+      channel: _DeferredBuilderChannel(...),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) => sendTransactionLanded(chatCubit, session, builderSessionId, tx),
+      ),
+    ),
+  );
+  // The runtime must not start before the worktree step finished; the
+  // delivery itself runs in the pipeline once the runtime is attached.
+  return _awaitWorktreeGate(tx, chatCubit);
+};
+```
+
+`_ExistingBuilderSessionPort.ensureSession` is a no-op; `ensureConnected` waits for `chatCubit.memberMaterializer.ensureMemberInputReady(builderSessionId, builderSessionId, directToPty: true)`.
+`_DeferredBuilderChannel` waits for the runtime callback the generation flow registers (ACP `sendPrompt(clientTurnId: tx.id)` or the PTY deliver helper), then returns the accepted result.
+
+- [ ] **Step 2: Test**
+
+Assert a generation run with `autoCreateWorktree` creates a `submitted` transaction on the builder session, reports `creating`/`created` through it, and the builder session footer shows the worktree row instead of a silent no-op.
+
+- [ ] **Step 3: Run and commit**
+
+Run: `cd client && dart run tool/run_tests.dart test/pages/home_workspace/workspace/workspace_landing_generation_submit_test.dart test/pages/chat/session_send_worktree_test.dart`
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route generation's first delivery through the transaction"
+```
+
+---
+
+### Task 11d: Follow-up drain and edit-resend create transactions
+
+The entry table also requires the follow-up drainer and edit-resend to create transactions. They run below the widget layer, so they build their own ports.
+
+**Files:**
+- Modify: `client/lib/cubits/chat_cubit.dart` (`_deliverFollowUpAtSeat`)
+- Modify: `client/lib/cubits/session/seat_edit_coordinator.dart` (edit-resend delivery)
+- Test: `client/test/cubits/chat_cubit_follow_up_test.dart`
+
+- [ ] **Step 1: Follow-up drain**
+
+`_deliverFollowUpAtSeat(seatKey, content)` resolves the session/member and calls `beginSend(origin: history)` with cubit-level ports:
+- session: ensures the member's input is ready (`memberMaterializer.ensureMemberInputReady`);
+- channel: ACP `sendPrompt(content, clientTurnId: tx.id)` when the seat uses ACP, else the PTY deliver helper;
+- transcript: `sendTransactionLanded`.
+Await `awaitSendAccepted` and return `HistoryContinueSubmitResult` from the phase.
+
+- [ ] **Step 2: Edit-resend**
+
+`SeatEditCoordinator.submit` keeps its optimistic edit UI but the resend itself calls `beginSend(origin: edit, replacesMessageId: messageId)` with the same ports; the coordinator's `busy` derives from the transaction's phase instead of its own latch. A cancelled edit removes the row and reopens the editor.
+
+- [ ] **Step 3: Test and commit**
+
+Run: `cd client && dart run tool/run_tests.dart test/cubits/chat_cubit_follow_up_test.dart test/pages/chat`
+
+```bash
+git add -A client/lib client/test
+git commit -m "refactor(send): route follow-up drain and edit-resend through beginSend"
+```
+
+---
 
 ---
 
@@ -3111,6 +3751,8 @@ git commit -m "refactor(send): route every send entry through beginSend"
 **Interfaces:**
 - Consumes: Tasks 7–11 (all entries now create transactions).
 - Produces: `AiHistorySeat.beginAwaitingUserTurn()` (sets `awaitingAssistant` without a bubble) and `AiHistorySeat.clearAwaitingUserTurn()`.
+
+Delete the journal-less legacy delivery branch in `_deliverComposeMessage` (the `tx == null` fallback using `enqueuePendingUser`/`retryPendingUser`/`markPendingFailed`); with this task the seat pending APIs no longer exist.
 
 - [ ] **Step 1: Replace the seat pending calls**
 
