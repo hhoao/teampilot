@@ -51,9 +51,16 @@ void main() {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs, appDataRoot: '/tp');
     final cap = CodebuddyProviderCapability(storage: storage);
-    final authDir =
-        '/tp/cli-login/codebuddy/codebuddy/home/.local/share/'
-        'CodeBuddyExtension/Data/Public/auth';
+    // The CLI keeps its login under the platform's application-support root
+    // (Linux `.local/share`, macOS `Library/Application Support`, Windows
+    // `AppData/Local`), so derive the directory from the store rather than
+    // hard-coding one platform's layout.
+    final store = CodebuddyAuthStore(
+      fs: fs,
+      basePath: storage.paths.basePath,
+      pathContext: fs.pathContext,
+    );
+    final authDir = store.authDirIn(store.loginHome(provider.id));
     await fs.ensureDir(authDir);
     await fs.atomicWrite(
       '$authDir/Tencent-Cloud.coding-copilot.info',
