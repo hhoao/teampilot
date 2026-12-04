@@ -1,6 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
+import 'package:tp_markdown/tp_markdown.dart';
 
 import 'harness.dart';
 import 'report.dart';
@@ -77,6 +79,95 @@ class ChatBench {
         samples: samples,
       ),
     );
+  }
+
+  Future<void> measureStream(
+    ChatBenchTranscript transcript, {
+    int prefixes = 5,
+    int stepMs = 16,
+    int warmupSteps = 5,
+  }) async {
+    _hookBuilds();
+    final full = transcript.streamText;
+    if (full.isEmpty) {
+      throw StateError('ChatBenchTranscript has no non-empty stream text');
+    }
+
+    await _mount(transcript, SessionHistoryLiveChrome.running, '');
+    for (var i = 1; i <= warmupSteps; i++) {
+      final chars = (full.length * i / (warmupSteps + 1)).floor();
+      await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+    }
+
+    clearMessageContentCache();
+    await _setTipAndPump(transcript, '', stepMs);
+
+    final params = <String, Object?>{
+      'baseTurns': transcript.messages.length - 1,
+      'prefixes': prefixes,
+      'totalChars': full.length,
+      'stepMs': stepMs,
+    };
+    final frames = <BenchFrame>[];
+    try {
+      for (var i = 0; i < prefixes; i++) {
+        final chars = ((i + 1) * full.length / prefixes).floor();
+        final beforeBuilds = _builds;
+        final beforeCompiles = messageContentCompiles;
+        final stopwatch = Stopwatch()..start();
+        await _setTipAndPump(transcript, full.substring(0, chars), stepMs);
+        stopwatch.stop();
+        frames.add(
+          BenchFrame(
+            index: i,
+            chars: chars,
+            us: stopwatch.elapsedMicroseconds,
+            builds: _builds - beforeBuilds,
+            compiles: messageContentCompiles - beforeCompiles,
+          ),
+        );
+      }
+    } on Object catch (error) {
+      _results.add(
+        BenchScenarioResult.frames(
+          id: 'stream_append',
+          params: params,
+          frames: frames,
+          error: '$error',
+        ),
+      );
+      rethrow;
+    }
+
+    _results.add(
+      BenchScenarioResult.frames(
+        id: 'stream_append',
+        params: params,
+        frames: frames,
+      ),
+    );
+  }
+
+  Future<void> _mount(
+    ChatBenchTranscript transcript,
+    SessionHistoryLiveChrome liveChrome,
+    String tipText,
+  ) async {
+    _runtime = ExternalStoreAiThreadRuntime()
+      ..setMessages(transcript.withStreamText(tipText));
+    await tester.pumpWidget(
+      ChatBenchHarness(runtime: _runtime!, liveChrome: liveChrome),
+    );
+    await tester.pump();
+  }
+
+  Future<void> _setTipAndPump(
+    ChatBenchTranscript transcript,
+    String text,
+    int stepMs,
+  ) async {
+    _runtime!.setMessages(transcript.withStreamText(text));
+    await tester.pump(Duration(milliseconds: stepMs));
   }
 
   BenchReport finish({List<String> extraNotes = const <String>[]}) {
