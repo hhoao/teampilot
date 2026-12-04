@@ -96,7 +96,7 @@ class ChatBenchTranscript {
     parts[index] = _streamPartIndex == null
         ? AiTextPart(text: text)
         : AiReasoningPart(text: text);
-    return message.copyWith(parts: parts);
+    return message.copyWith(parts: parts, status: AiMessageStatus.incomplete);
   }
 
   AiToolCallPart _toolPart(int i) {

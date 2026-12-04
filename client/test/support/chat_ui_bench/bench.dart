@@ -21,10 +21,16 @@ class ChatBench {
   bool _hooked = false;
   ExternalStoreAiThreadRuntime? _runtime;
   BenchReport? _finished;
+  double _width = 600;
+  double _height = 400;
+  double _dpr = 1;
 
   void prepareView({double width = 600, double height = 400}) {
+    _width = width;
+    _height = height;
+    _dpr = 1;
     tester.view.physicalSize = Size(width, height);
-    tester.view.devicePixelRatio = 1;
+    tester.view.devicePixelRatio = _dpr;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   }
@@ -40,7 +46,21 @@ class ChatBench {
     };
     final samples = <BenchSample>[];
     try {
+      // One discarded warmup mount so text layout and font caches are warm
+      // before timing, without polluting the samples.
+      _runtime = ExternalStoreAiThreadRuntime()
+        ..setMessages(transcript.messages);
+      await tester.pumpWidget(
+        ChatBenchHarness(runtime: _runtime!, width: _width, height: _height),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
       for (var run = 0; run < repeats; run++) {
+        // Clear the markdown LRU so every sample pays cold compilation.
+        clearMessageContentCache();
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
 
@@ -48,7 +68,9 @@ class ChatBench {
           ..setMessages(transcript.messages);
         final before = _builds;
         final stopwatch = Stopwatch()..start();
-        await tester.pumpWidget(ChatBenchHarness(runtime: _runtime!));
+        await tester.pumpWidget(
+          ChatBenchHarness(runtime: _runtime!, width: _width, height: _height),
+        );
         stopwatch.stop();
 
         samples.add(
@@ -235,7 +257,12 @@ class ChatBench {
     _runtime = ExternalStoreAiThreadRuntime()
       ..setMessages(transcript.withStreamText(tipText));
     await tester.pumpWidget(
-      ChatBenchHarness(runtime: _runtime!, liveChrome: liveChrome),
+      ChatBenchHarness(
+        runtime: _runtime!,
+        liveChrome: liveChrome,
+        width: _width,
+        height: _height,
+      ),
     );
     await tester.pump();
   }
@@ -256,6 +283,8 @@ class ChatBench {
     final report = BenchReport(
       scenarios: List.unmodifiable(_results),
       extraNotes: extraNotes,
+      viewSize: <int>[_width.round(), _height.round()],
+      dpr: _dpr,
     );
     _finished = report;
     return report;

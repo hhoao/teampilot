@@ -49,26 +49,32 @@ void main() {
       ..toolChain(tools: tools);
 
     final bench = ChatBench(tester)..prepareView();
-    await bench.measureCold(transcript, repeats: repeats);
-    await bench.measureStream(transcript, prefixes: prefixes, stepMs: stepMs);
-    await bench.measureChain(
-      chainTranscript,
-      expanded: false,
-      prefixes: prefixes,
-      stepMs: stepMs,
-    );
-    await bench.measureChain(
-      chainTranscript,
-      expanded: true,
-      prefixes: prefixes,
-      stepMs: stepMs,
-    );
-
-    final report = bench.finish(extraNotes: env.notes);
-    // Real file IO cannot complete inside the fake-async zone a widget test
-    // runs in, so the write has to go through runAsync.
-    final file = await tester.runAsync(() => report.write(path: out));
-    report.printSummary();
-    debugPrint('wrote ${file!.path}');
+    try {
+      await bench.measureCold(transcript, repeats: repeats);
+      await bench.measureStream(transcript, prefixes: prefixes, stepMs: stepMs);
+      await bench.measureChain(
+        chainTranscript,
+        expanded: false,
+        prefixes: prefixes,
+        stepMs: stepMs,
+      );
+      await bench.measureChain(
+        chainTranscript,
+        expanded: true,
+        prefixes: prefixes,
+        stepMs: stepMs,
+      );
+    } finally {
+      // Write whatever completed so a thrown scenario still leaves a partial
+      // artifact. finish() is idempotent, so this is the only writer.
+      final report = bench.finish(extraNotes: env.notes);
+      // Real file IO cannot complete inside the fake-async zone a widget test
+      // runs in, so the write has to go through runAsync.
+      final file = await tester.runAsync(() => report.write(path: out));
+      report.printSummary();
+      if (file != null) {
+        debugPrint('wrote ${file.path}');
+      }
+    }
   });
 }

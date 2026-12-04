@@ -10,15 +10,19 @@ class BenchReport {
   BenchReport({
     required this.scenarios,
     List<String> extraNotes = const <String>[],
+    this.viewSize = const <int>[600, 400],
+    this.dpr = 1.0,
   }) : _extraNotes = extraNotes;
 
   final List<BenchScenarioResult> scenarios;
   final List<String> _extraNotes;
+  final List<int> viewSize;
+  final double dpr;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'schema': 'chat_ui_bench/1',
     'generatedAt': DateTime.now().toUtc().toIso8601String(),
-    'env': _environment(),
+    'env': _environment(viewSize, dpr),
     'scenarios': <Object?>[for (final scenario in scenarios) scenario.toJson()],
     'notes': <String>[
       'raster not measured',
@@ -53,15 +57,16 @@ class BenchReport {
   }
 }
 
-Map<String, Object?> _environment() => <String, Object?>{
-  'gitSha': _gitSha(),
-  'dart': Platform.version.split(' ').first,
-  'flutter': Platform.environment['FLUTTER_VERSION'] ?? 'unknown',
-  'viewSize': const <int>[600, 400],
-  'dpr': 1.0,
-  'locale': 'en',
-  'font': 'Ahem (flutter_test default)',
-};
+Map<String, Object?> _environment(List<int> viewSize, double dpr) =>
+    <String, Object?>{
+      'gitSha': _gitSha(),
+      'dart': Platform.version.split(' ').first,
+      'flutter': Platform.environment['FLUTTER_VERSION'] ?? 'unknown',
+      'viewSize': viewSize,
+      'dpr': dpr,
+      'locale': 'en',
+      'font': 'Ahem (flutter_test default)',
+    };
 
 String _gitSha() {
   try {
