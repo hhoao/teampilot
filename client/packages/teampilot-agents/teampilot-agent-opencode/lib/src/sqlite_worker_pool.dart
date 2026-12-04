@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:meta/meta.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:sqlite3_connection_pool/sqlite3_connection_pool.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 /// opencode SQLite 查询函数签名。
 ///
@@ -85,285 +85,223 @@ class OpencodeSqliteWorkerPool {
 /// 单 dbPath 的 worker 客户端:负责 spawn 与请求/响应协议。
 class _SqliteWorker {
   _SqliteWorker(this.dbPath, this.idleTimeout, this.queryTimeout) {
-    _init();
+    _launch();
   }
+
+  static const _readyTimeout = Duration(seconds: 10);
 
   final String dbPath;
   final Duration idleTimeout;
   final Duration queryTimeout;
 
-  final _pending = <int, Completer<Object?>>{};
-  final _responses = ReceivePort();
-  final _control = ReceivePort();
-  int _nextRequestId = 0;
-  SendPort? _requestPort;
-  Future<Isolate>? _isolateFuture;
-  bool _failed = false;
-  bool _exited = false;
+  final _ready = Completer<WorkerRpcClient>();
+  WorkerHandle? _handle;
+  WorkerRpcClient? _rpc;
+  var _failed = false;
+  var _closed = false;
 
   /// worker 已死(空闲退出/spawn 失败/显式关闭/查询超时弃用)→ 池中条目下次 run 时替换。
-  bool get isDead => _failed || _exited;
+  bool get isDead => _failed || _closed;
 
-  void _init() {
-    _isolateFuture = Isolate.spawn(
-      _sqliteWorkerEntry,
-      _SpawnArgs(
-        dbPath: dbPath,
-        control: _control.sendPort,
-        responses: _responses.sendPort,
-        idleTimeoutMillis: idleTimeout.inMilliseconds,
-      ),
-      debugName: 'opencode-sqlite-read',
-      onError: _control.sendPort,
-    );
-    _responses.listen(_onResponse);
-    _control.listen(_onControl);
-  }
-
-  Future<T?> run<T>(SqliteQueryFn query, Object? args) {
-    final port = _requestPort;
-    if (port == null) {
-      // worker 尚未就绪(首次 spawn)。若已失败则抛出,由池重建。
+  Future<void> _launch() async {
+    try {
+      final handle = await IsolateWorkerLauncher(startupTimeout: _readyTimeout)
+          .spawn<_SqliteStart>(
+            debugName: 'opencode-sqlite-read',
+            main: _sqliteWorkerMain,
+            start: _SqliteStart(
+              dbPath: dbPath,
+              idleTimeoutMillis: idleTimeout.inMilliseconds,
+            ),
+          );
       if (isDead) {
-        throw StateError('opencode sqlite worker dead for $dbPath');
+        unawaited(handle.kill());
+        return;
       }
-      return _waitReady().then(
-        (readyPort) =>
-            readyPort == null ? null as T? : _send<T>(readyPort, query, args),
+      _handle = handle;
+      final rpc = WorkerRpcClient(
+        handle,
+        requestTimeout: queryTimeout,
+        onFailure: (error, stackTrace) =>
+            _fail(error, stackTrace, killWorker: true),
       );
+      _rpc = rpc;
+      if (!_ready.isCompleted) _ready.complete(rpc);
+    } on Object catch (error, stackTrace) {
+      _fail(error, stackTrace);
     }
-    return _send<T>(port, query, args);
   }
 
-  /// 等 ready 消息(SendPort),限时避免永久等待。
-  Future<SendPort?> _waitReady() async {
-    final deadline = DateTime.now().add(const Duration(seconds: 10));
-    while (_requestPort == null && !isDead) {
-      if (DateTime.now().isAfter(deadline)) {
-        _kill(TimeoutException('opencode sqlite worker not ready: $dbPath'));
-        return null;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+  Future<T?> run<T>(SqliteQueryFn query, Object? args) async {
+    if (isDead) {
+      throw StateError('opencode sqlite worker dead for $dbPath');
     }
-    return _requestPort;
-  }
-
-  Future<T?> _send<T>(SendPort port, SqliteQueryFn query, Object? args) async {
-    final requestId = _nextRequestId++;
-    final completer = Completer<Object?>();
-    _pending[requestId] = completer;
-    port.send(_QueryRequest(requestId: requestId, query: query, args: args));
+    final WorkerRpcClient rpc;
     try {
-      final result = await completer.future.timeout(queryTimeout);
-      return result as T?;
-    } on TimeoutException catch (e) {
-      // 查询永久卡住(原生池/FFI 阻塞或队列堆积):失败本查询,并弃用
-      // 该 worker,让下一次查询按需重建。绝不让调用方无限等待。
-      _pending.remove(requestId);
-      _kill(e);
-      rethrow;
+      rpc = await _waitReady();
+    } on TimeoutException {
+      return null;
+    } on WorkerStartupException {
+      return null;
+    } on StateError {
+      // The worker died (idle exit / close) while this call was waiting.
+      return null;
     }
+    if (isDead) return null;
+    return rpc.call<T?>(_SqliteQuery(query, args));
   }
 
-  /// 弃用 worker:失败所有在途查询、关闭端口,并尽力关闭原生池与
-  /// isolate(被 FFI 阻塞时 kill 是尽力而为,无法打断原生调用)。
-  void _kill(Object error) {
-    if (isDead) return;
+  /// 等 ready 消息,限时避免永久等待。
+  Future<WorkerRpcClient> _waitReady() {
+    return _ready.future.timeout(
+      _readyTimeout,
+      onTimeout: () {
+        final error = TimeoutException(
+          'opencode sqlite worker not ready: $dbPath',
+        );
+        _fail(error, StackTrace.current, killWorker: true);
+        throw error;
+      },
+    );
+  }
+
+  void _fail(Object error, StackTrace stackTrace, {bool killWorker = false}) {
+    if (_failed) return;
     _failed = true;
-    _failAllPending(error);
-    _control.close();
-    _responses.close();
-    // 告知 worker 关闭原生池(优雅路径;worker 正在执行查询时会在其
-    // 结束后处理)。同名再开再关也会命中已存在的池,清理旧的原生池,
-    // 避免新 worker 重新挂到坏池上。
+    if (!_ready.isCompleted) _ready.completeError(error, stackTrace);
+    if (!killWorker) return;
+    final handle = _handle;
+    _handle = null;
+    if (handle == null) return;
+    // 弃用 worker:尽力先让 worker 关掉原生池,再 kill(被 FFI 阻塞时
+    // kill 是尽力而为,无法打断原生调用)。
     try {
-      _requestPort?.send(const _CloseRequest());
+      handle.commands.send(const _CloseRequest());
     } on Object {
       // best-effort
     }
-    try {
-      _isolateFuture?.then(
-        (isolate) => isolate.kill(priority: Isolate.immediate),
-      );
-    } on Object {
-      // best-effort
-    }
-  }
-
-  void _onControl(Object? message) {
-    if (message is SendPort) {
-      _requestPort = message;
-      return;
-    }
-    if (message is _SpawnError) {
-      _failed = true;
-      _failAllPending(message.error, message.stackTrace);
-      return;
-    }
-    if (message is List && message.length == 2) {
-      // Isolate.spawn(onError) → [error, stackTrace]。
-      _failed = true;
-      _failAllPending(message[0], message[1] as StackTrace?);
-    }
-  }
-
-  void _onResponse(Object? message) {
-    if (message is _WorkerExited) {
-      // worker 空闲退出(连接已关闭):在途查询永远不会得到响应,
-      // 必须立即失败,否则调用方永久等待。
-      _exited = true;
-      _exitConfirm?.complete();
-      _failAllPending(
-        StateError('opencode sqlite worker exited before answering: $dbPath'),
-        null,
-      );
-      return;
-    }
-    final response = message as _QueryResponse;
-    final completer = _pending.remove(response.requestId);
-    completer?.complete(response.result);
-  }
-
-  void _failAllPending(Object error, [StackTrace? st]) {
-    final pending = _pending.values.toList();
-    _pending.clear();
-    for (final completer in pending) {
-      completer.completeError(error, st);
-    }
+    unawaited(handle.kill());
   }
 
   void close() {
-    _exited = true;
-    // 通知 worker 关池退出(而不是等空闲超时),再断开客户端端口。
-    _requestPort?.send(const _CloseRequest());
-    _control.close();
-    _responses.close();
-    _failAllPending(StateError('opencode sqlite worker closed: $dbPath'), null);
+    final handle = _detachForClose();
+    if (handle == null) return;
+    handle.commands.send(const _CloseRequest());
+    unawaited(handle.release());
   }
 
   /// 通知 worker 关闭并等待它确认已关闭原生连接(Windows 上删除 db
-  /// 文件前必须等句柄释放;空闲超时路径也会发送 [_WorkerExited])。
+  /// 文件前必须等句柄释放;空闲超时路径也会让 isolate 自行退出)。
   Future<void> closeAndWait() async {
-    final completer = Completer<void>();
-    _exitConfirm = completer;
-    _requestPort?.send(const _CloseRequest());
-    _failAllPending(StateError('opencode sqlite worker closed: $dbPath'), null);
-    await completer.future.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () {
-        // Worker 未确认(可能卡在 FFI):尽力 kill,不阻塞测试。
-        try {
-          _isolateFuture?.then(
-            (isolate) => isolate.kill(priority: Isolate.immediate),
-          );
-        } on Object {
-          // best-effort
-        }
-      },
-    );
-    _control.close();
-    _responses.close();
+    final handle = _detachForClose();
+    if (handle == null) return;
+    handle.commands.send(const _CloseRequest());
+    try {
+      await handle.exited.timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      // Worker 未确认(可能卡在 FFI):尽力 kill,不阻塞测试。
+      await handle.kill();
+    }
+    await handle.release();
   }
 
-  Completer<void>? _exitConfirm;
+  WorkerHandle? _detachForClose() {
+    if (_closed) return null;
+    _closed = true;
+    final rpc = _rpc;
+    final handle = _handle;
+    _rpc = null;
+    _handle = null;
+    rpc?.dispose();
+    _fail(
+      StateError('opencode sqlite worker closed: $dbPath'),
+      StackTrace.current,
+    );
+    return handle;
+  }
 }
 
-class _SpawnArgs {
-  const _SpawnArgs({
-    required this.dbPath,
-    required this.control,
-    required this.responses,
-    required this.idleTimeoutMillis,
-  });
+final class _SqliteStart {
+  const _SqliteStart({required this.dbPath, required this.idleTimeoutMillis});
 
   final String dbPath;
-  final SendPort control;
-  final SendPort responses;
   final int idleTimeoutMillis;
 }
 
-class _QueryRequest {
-  const _QueryRequest({
-    required this.requestId,
-    required this.query,
-    required this.args,
-  });
+final class _SqliteQuery {
+  const _SqliteQuery(this.query, this.args);
 
-  final int requestId;
   final SqliteQueryFn query;
   final Object? args;
-}
-
-class _QueryResponse {
-  const _QueryResponse(this.requestId, this.result);
-
-  final int requestId;
-  final Object? result;
-}
-
-class _SpawnError {
-  const _SpawnError(this.error, this.stackTrace);
-
-  final Object error;
-  final StackTrace? stackTrace;
-}
-
-class _WorkerExited {
-  const _WorkerExited();
 }
 
 /// Worker 入口(顶层函数,可被 Isolate.spawn):连接由官方
 /// [SqliteConnectionPool] 托管(每个 dbPath 一个 Rust 全局池,连接跨查询
 /// 保持热、可并行读),本 worker 作为"非 UI isolate 宿主"执行查询块
 /// (多 SELECT + 片段拼装)与租约管理,空闲超时后关池退出。
-void _sqliteWorkerEntry(_SpawnArgs args) {
-  final SqliteConnectionPool pool;
-  try {
-    pool = SqliteConnectionPool.open(
-      name: args.dbPath,
-      openConnections: () {
-        final writer = _openReadOnlyConnection(args.dbPath);
-        final reader = _openReadOnlyConnection(args.dbPath);
-        return PoolConnections(
-          writer,
-          [reader],
-          // 指纹/计数查询重复执行,LRU 语句缓存避免重复 prepare。
-          preparedStatementCacheSize: 16,
-        );
-      },
-    );
-  } on Object catch (error, st) {
-    args.control.send(_SpawnError(error, st));
-    return;
+@pragma('vm:entry-point')
+void _sqliteWorkerMain(WorkerBootstrap<_SqliteStart> bootstrap) {
+  final start = bootstrap.start;
+  final pool = SqliteConnectionPool.open(
+    name: start.dbPath,
+    openConnections: () {
+      final writer = _openReadOnlyConnection(start.dbPath);
+      final reader = _openReadOnlyConnection(start.dbPath);
+      return PoolConnections(
+        writer,
+        [reader],
+        // 指纹/计数查询重复执行,LRU 语句缓存避免重复 prepare。
+        preparedStatementCacheSize: 16,
+      );
+    },
+  );
+
+  final host = WorkerHost.start(bootstrap.hostPort);
+  Timer? idleTimer;
+  var exited = false;
+
+  void exit() {
+    if (exited) return;
+    exited = true;
+    idleTimer?.cancel();
+    host.dispose();
+    pool.close();
   }
 
-  final requests = ReceivePort();
-  args.control.send(requests.sendPort); // ready
-
-  Timer? idleTimer;
   void armIdleTimer() {
     idleTimer?.cancel();
-    idleTimer = Timer(Duration(milliseconds: args.idleTimeoutMillis), () {
-      args.responses.send(const _WorkerExited());
-      requests.close();
-      pool.close();
-    });
+    idleTimer = Timer(Duration(milliseconds: start.idleTimeoutMillis), exit);
   }
 
   armIdleTimer();
-  // 异步租约要求串行队列:同一时刻最多一个查询块在跑。
-  Future<void> chain = Future<void>.value();
-  requests.listen((message) {
-    if (message is _QueryRequest) {
-      chain = chain.then((_) => _handleQuery(args, pool, message));
-      return;
-    }
-    if (message is _CloseRequest) {
-      pool.close();
-      args.responses.send(const _WorkerExited());
-      requests.close();
-    }
-  });
+  WorkerRpcHost.start(
+    host,
+    handle: (Object? payload) async {
+      final request = payload as _SqliteQuery;
+      idleTimer?.cancel();
+      try {
+        // 与旧 Isolate.run 语义一致:查询失败 → null,不抛出。
+        Object? result;
+        ConnectionLease? lease;
+        try {
+          lease = await pool.reader();
+          result = await lease.unsafeAccess(
+            (connection) => request.query(connection.database, request.args),
+          );
+        } on Object {
+          result = null;
+        } finally {
+          lease?.returnLease();
+        }
+        return result;
+      } finally {
+        if (!exited) armIdleTimer();
+      }
+    },
+    onControl: (Object? message) {
+      if (message is _CloseRequest) exit();
+    },
+  );
 }
 
 Database _openReadOnlyConnection(String dbPath) {
@@ -372,31 +310,7 @@ Database _openReadOnlyConnection(String dbPath) {
   return db;
 }
 
-/// 在 worker isolate 上执行一个查询块:从池租连接 → 在
-/// [ConnectionLease.unsafeAccess] 临界区内同步跑 [SqliteQueryFn]
-/// (多 SELECT + 拼装)→ 还租。失败 → null。
-Future<void> _handleQuery(
-  _SpawnArgs args,
-  SqliteConnectionPool pool,
-  _QueryRequest message,
-) async {
-  Object? result;
-  ConnectionLease? lease;
-  try {
-    lease = await pool.reader();
-    result = await lease.unsafeAccess(
-      (connection) => message.query(connection.database, message.args),
-    );
-  } on Object {
-    // 与旧 Isolate.run 语义一致:查询失败 → null,不抛出。
-    result = null;
-  } finally {
-    lease?.returnLease();
-  }
-  args.responses.send(_QueryResponse(message.requestId, result));
-}
-
 /// 显式关池请求(客户端 dispose 时发送,worker 立即关池退出)。
-class _CloseRequest {
+final class _CloseRequest {
   const _CloseRequest();
 }

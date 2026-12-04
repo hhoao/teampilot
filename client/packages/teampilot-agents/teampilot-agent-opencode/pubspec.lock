@@ -438,6 +438,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  teampilot_isolate:
+    dependency: "direct main"
+    description:
+      path: "../../teampilot_isolate"
+      relative: true
+    source: path
+    version: "0.1.0"
   term_glyph:
     dependency: transitive
     description:

@@ -62,7 +62,8 @@ final class WorkerRpcClient {
   /// behind it. Replies are correlated by id either way.
   final bool serial;
 
-  /// Default per-call timeout. A call may override it.
+  /// Default per-call timeout. A call may override it; null means no timeout
+  /// (the worker is expected to answer for as long as it is alive).
   final Duration? requestTimeout;
 
   /// How long a call may wait for the previous serial call to finish.
@@ -136,16 +137,17 @@ final class WorkerRpcClient {
       rethrow;
     }
 
+    final effectiveTimeout = timeout ?? requestTimeout;
     try {
-      final reply = await completer.future.timeout(
-        timeout ?? requestTimeout ?? const Duration(seconds: 30),
-      );
+      final reply = effectiveTimeout == null
+          ? await completer.future
+          : await completer.future.timeout(effectiveTimeout);
       return reply as R;
     } on TimeoutException {
       _pending.remove(id);
       final error = TimeoutException(
         'worker rpc request timed out',
-        timeout ?? requestTimeout,
+        effectiveTimeout,
       );
       _fail(error, StackTrace.current);
       throw error;

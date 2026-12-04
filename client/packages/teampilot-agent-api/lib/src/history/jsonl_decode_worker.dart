@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 /// JSONL 批解码的常驻 worker(全局共享一个实例)。
 ///
@@ -45,7 +45,7 @@ class JsonlDecodeWorker {
     final neededSpawn = _worker == null || _worker!.isDead;
     try {
       final worker = _ensureWorker();
-      final result = await worker.decode(lines, readyTimeout: readyTimeout);
+      final result = await worker.decode(lines);
       if (kDebugMode && sw.elapsedMilliseconds >= 50) {
         debugPrint(
           '[ai-history-timing] jsonl-decode lines=${lines.length} '
@@ -54,6 +54,9 @@ class JsonlDecodeWorker {
       }
       return result;
     } on TimeoutException {
+      _discardWorker();
+      return decodeJsonlLinesSync(lines);
+    } on WorkerStartupException {
       _discardWorker();
       return decodeJsonlLinesSync(lines);
     } on StateError {
@@ -68,7 +71,10 @@ class JsonlDecodeWorker {
     final existing = _worker;
     if (existing != null && !existing.isDead) return existing;
     existing?.close();
-    final worker = _JsonlWorker(idleTimeout);
+    final worker = _JsonlWorker(
+      idleTimeout: idleTimeout,
+      readyTimeout: readyTimeout,
+    );
     _worker = worker;
     return worker;
   }
@@ -83,7 +89,7 @@ class JsonlDecodeWorker {
   @visibleForTesting
   void debugInstallZombieWorker() {
     _discardWorker();
-    _worker = _JsonlWorker.zombie();
+    _worker = _JsonlWorker.zombie(readyTimeout: readyTimeout);
   }
 
   @visibleForTesting
@@ -103,215 +109,133 @@ List<Map<String, dynamic>?> decodeJsonlLinesSync(List<List<int>> lines) {
 
 /// 单 worker 客户端:spawn + 请求/响应协议。
 class _JsonlWorker {
-  _JsonlWorker(this.idleTimeout) {
-    _init();
+  _JsonlWorker({required this.idleTimeout, required this.readyTimeout}) {
+    _launch();
   }
 
   /// 测试用:不 spawn,永远等不到 ready。
-  _JsonlWorker.zombie() : idleTimeout = Duration.zero;
+  _JsonlWorker.zombie({required this.readyTimeout})
+    : idleTimeout = Duration.zero;
 
   final Duration idleTimeout;
+  final Duration readyTimeout;
 
-  final _pending = <int, Completer<List<Map<String, dynamic>?>>>{};
-  final _responses = ReceivePort();
-  final _control = ReceivePort();
-  int _nextRequestId = 0;
-  SendPort? _requestPort;
-  bool _failed = false;
-  bool _exited = false;
-  StreamSubscription<dynamic>? _responsesSub;
-  StreamSubscription<dynamic>? _controlSub;
+  final _ready = Completer<WorkerRpcClient>();
+  WorkerHandle? _handle;
+  WorkerRpcClient? _rpc;
+  var _failed = false;
+  var _closed = false;
 
-  bool get isDead => _failed || _exited;
+  bool get isDead => _failed || _closed;
 
-  void _init() {
-    Isolate.spawn(
-      _jsonlDecodeWorkerEntry,
-      _JsonlSpawnArgs(
-        control: _control.sendPort,
-        responses: _responses.sendPort,
-        idleTimeoutMillis: idleTimeout.inMilliseconds,
-      ),
-      debugName: 'transcript-tail-decoder',
-      onError: _control.sendPort,
-    ).then(
-      (_) {},
-      onError: (Object error, StackTrace _) {
-        _failed = true;
-        _failAllPending(error);
-      },
-    );
-    _responsesSub = _responses.listen(_onResponse);
-    _controlSub = _control.listen(_onControl);
+  Future<void> _launch() async {
+    try {
+      final handle = await IsolateWorkerLauncher(startupTimeout: readyTimeout)
+          .spawn<_JsonlStart>(
+            debugName: 'transcript-tail-decoder',
+            main: _jsonlDecodeWorkerMain,
+            start: _JsonlStart(idleTimeoutMillis: idleTimeout.inMilliseconds),
+          );
+      if (isDead) {
+        unawaited(handle.kill());
+        return;
+      }
+      _handle = handle;
+      final rpc = WorkerRpcClient(handle, onFailure: _fail);
+      _rpc = rpc;
+      if (!_ready.isCompleted) _ready.complete(rpc);
+    } on Object catch (error, stackTrace) {
+      _fail(error, stackTrace);
+    }
   }
 
-  Future<List<Map<String, dynamic>?>> decode(
-    List<List<int>> lines, {
-    required Duration readyTimeout,
-  }) {
-    final port = _requestPort;
-    if (port == null) {
-      if (isDead) {
-        throw StateError('transcript-tail-decoder worker dead');
-      }
-      return _waitReady(readyTimeout).then((readyPort) {
-        if (readyPort == null) {
-          throw TimeoutException(
-            'transcript-tail-decoder worker not ready',
-            readyTimeout,
-          );
-        }
-        return _send(readyPort, lines);
-      });
-    }
+  Future<List<Map<String, dynamic>?>> decode(List<List<int>> lines) async {
     if (isDead) {
       throw StateError('transcript-tail-decoder worker dead');
     }
-    return _send(port, lines);
+    final rpc = await _waitReady();
+    if (isDead) {
+      throw StateError('transcript-tail-decoder worker dead');
+    }
+    return rpc.call<List<Map<String, dynamic>?>>(lines);
   }
 
-  Future<SendPort?> _waitReady(Duration readyTimeout) async {
-    final deadline = DateTime.now().add(readyTimeout);
-    while (_requestPort == null && !isDead) {
-      if (DateTime.now().isAfter(deadline)) {
-        _failed = true;
-        _failAllPending(
-          TimeoutException(
-            'transcript-tail-decoder worker not ready',
-            readyTimeout,
-          ),
+  Future<WorkerRpcClient> _waitReady() {
+    return _ready.future.timeout(
+      readyTimeout,
+      onTimeout: () {
+        final error = TimeoutException(
+          'transcript-tail-decoder worker not ready',
+          readyTimeout,
         );
-        return null;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    return _requestPort;
+        _fail(error, StackTrace.current);
+        throw error;
+      },
+    );
   }
 
-  Future<List<Map<String, dynamic>?>> _send(
-    SendPort port,
-    List<List<int>> lines,
-  ) async {
-    final requestId = _nextRequestId++;
-    final completer = Completer<List<Map<String, dynamic>?>>();
-    _pending[requestId] = completer;
-    try {
-      port.send(_JsonlRequest(requestId: requestId, lines: lines));
-    } catch (error) {
-      _pending.remove(requestId);
-      _failed = true;
-      _failAllPending(error);
-      throw StateError('transcript-tail-decoder send failed: $error');
-    }
-    return completer.future;
-  }
-
-  void _onControl(Object? message) {
-    if (message is SendPort) {
-      _requestPort = message;
-      return;
-    }
-    if (message is List && message.length == 2) {
-      // Isolate.spawn(onError) → [error, stackTrace]。
-      _failed = true;
-      _failAllPending(message[0]);
-    }
-  }
-
-  void _onResponse(Object? message) {
-    if (message is _JsonlWorkerExited) {
-      _exited = true;
-      _failAllPending(
-        StateError('transcript-tail-decoder worker exited while pending'),
-      );
-      return;
-    }
-    final response = message as _JsonlResponse;
-    final completer = _pending.remove(response.requestId);
-    completer?.complete(response.result);
-  }
-
-  void _failAllPending(Object error) {
-    final pending = _pending.values.toList();
-    _pending.clear();
-    for (final completer in pending) {
-      if (!completer.isCompleted) {
-        completer.completeError(error);
-      }
-    }
+  void _fail(Object error, StackTrace stackTrace) {
+    if (_failed) return;
+    _failed = true;
+    if (!_ready.isCompleted) _ready.completeError(error, stackTrace);
   }
 
   void close() {
-    _exited = true;
-    _controlSub?.cancel();
-    _responsesSub?.cancel();
-    _controlSub = null;
-    _responsesSub = null;
-    _control.close();
-    _responses.close();
-    _failAllPending(StateError('transcript-tail-decoder worker closed'));
+    if (_closed) return;
+    _closed = true;
+    final rpc = _rpc;
+    final handle = _handle;
+    _rpc = null;
+    _handle = null;
+    rpc?.dispose();
+    _fail(
+      StateError('transcript-tail-decoder worker closed'),
+      StackTrace.current,
+    );
+    if (handle != null) unawaited(handle.kill());
   }
 }
 
-class _JsonlSpawnArgs {
-  const _JsonlSpawnArgs({
-    required this.control,
-    required this.responses,
-    required this.idleTimeoutMillis,
-  });
+final class _JsonlStart {
+  const _JsonlStart({required this.idleTimeoutMillis});
 
-  final SendPort control;
-  final SendPort responses;
   final int idleTimeoutMillis;
-}
-
-class _JsonlRequest {
-  const _JsonlRequest({required this.requestId, required this.lines});
-
-  final int requestId;
-  final List<List<int>> lines;
-}
-
-class _JsonlResponse {
-  const _JsonlResponse(this.requestId, this.result);
-
-  final int requestId;
-  final List<Map<String, dynamic>?> result;
-}
-
-class _JsonlWorkerExited {
-  const _JsonlWorkerExited();
 }
 
 /// Worker 入口:常驻解码(无状态),空闲超时后退出。
 ///
 /// 空闲计时器只在响应发出后重新武装,避免大 transcript 全量解码期间
 /// 被空闲退出打断。
-void _jsonlDecodeWorkerEntry(_JsonlSpawnArgs args) {
-  final requests = ReceivePort();
-  args.control.send(requests.sendPort); // ready
-
+@pragma('vm:entry-point')
+void _jsonlDecodeWorkerMain(WorkerBootstrap<_JsonlStart> bootstrap) {
+  final host = WorkerHost.start(bootstrap.hostPort);
   Timer? idleTimer;
+
+  void exit() {
+    idleTimer?.cancel();
+    host.dispose();
+  }
+
   void armIdleTimer() {
     idleTimer?.cancel();
-    idleTimer = Timer(Duration(milliseconds: args.idleTimeoutMillis), () {
-      args.responses.send(const _JsonlWorkerExited());
-      requests.close();
-    });
+    idleTimer = Timer(
+      Duration(milliseconds: bootstrap.start.idleTimeoutMillis),
+      exit,
+    );
   }
 
   armIdleTimer();
-  requests.listen((message) {
-    if (message is _JsonlRequest) {
+  WorkerRpcHost.start(
+    host,
+    handle: (Object? payload) {
       idleTimer?.cancel();
-      final out = <Map<String, dynamic>?>[];
-      for (final line in message.lines) {
-        out.add(_tryDecode(utf8.decode(line, allowMalformed: true)));
+      try {
+        return decodeJsonlLinesSync(payload as List<List<int>>);
+      } finally {
+        armIdleTimer();
       }
-      args.responses.send(_JsonlResponse(message.requestId, out));
-      armIdleTimer();
-    }
-  });
+    },
+  );
 }
 
 Map<String, dynamic>? _tryDecode(String line) {

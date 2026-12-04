@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
-import 'ai_history_page.dart';
 import 'jsonl_decode_worker.dart';
 import 'ai_history_capability.dart';
 import 'jsonl_transcript_page_parser.dart';
@@ -56,8 +56,6 @@ final class JsonlPageWorker {
         limit: limit,
         sourceToken: sourceToken,
         rebuilt: rebuilt,
-        readyTimeout: readyTimeout,
-        requestTimeout: requestTimeout,
       );
       sw.stop();
       if (kDebugMode) {
@@ -80,7 +78,7 @@ final class JsonlPageWorker {
   @visibleForTesting
   void debugInstallZombieWorker() {
     _discardWorker();
-    _worker = _JsonlPageResidentWorker.zombie();
+    _worker = _JsonlPageResidentWorker.zombie(readyTimeout: readyTimeout);
   }
 
   @visibleForTesting
@@ -92,7 +90,11 @@ final class JsonlPageWorker {
     final existing = _worker;
     if (existing != null && !existing.isDead) return existing;
     existing?.close();
-    return _worker = _JsonlPageResidentWorker(idleTimeout);
+    return _worker = _JsonlPageResidentWorker(
+      idleTimeout: idleTimeout,
+      readyTimeout: readyTimeout,
+      requestTimeout: requestTimeout,
+    );
   }
 
   void _discardWorker([_JsonlPageResidentWorker? expected]) {
@@ -114,46 +116,55 @@ JsonlTranscriptPageParser _parser(
 );
 
 final class _JsonlPageResidentWorker {
-  _JsonlPageResidentWorker(this.idleTimeout) {
-    _start();
+  _JsonlPageResidentWorker({
+    required this.idleTimeout,
+    required this.readyTimeout,
+    required this.requestTimeout,
+  }) {
+    _launch();
   }
 
-  _JsonlPageResidentWorker.zombie() : idleTimeout = Duration.zero;
+  _JsonlPageResidentWorker.zombie({required this.readyTimeout})
+    : idleTimeout = Duration.zero,
+      requestTimeout = const Duration(seconds: 30);
 
   final Duration idleTimeout;
-  final _pending = <int, Completer<AiHistoryPage?>>{};
-  final _responses = ReceivePort();
-  final _control = ReceivePort();
-  final _ready = Completer<SendPort>();
-  var _nextRequestId = 0;
+  final Duration readyTimeout;
+  final Duration requestTimeout;
+
+  final _ready = Completer<WorkerRpcClient>();
+  WorkerHandle? _handle;
+  WorkerRpcClient? _rpc;
   var _failed = false;
   var _closed = false;
-  Isolate? _isolate;
-  StreamSubscription<dynamic>? _responsesSub;
-  StreamSubscription<dynamic>? _controlSub;
 
   bool get isDead => _failed || _closed;
 
-  void _start() {
-    _responsesSub = _responses.listen(_onResponse, onDone: _onResponseClosed);
-    _controlSub = _control.listen(_onControl, onDone: _onControlClosed);
-    Isolate.spawn(
-      _jsonlPageWorkerEntry,
-      _JsonlPageSpawnArgs(
-        control: _control.sendPort,
-        responses: _responses.sendPort,
-        idleTimeoutMillis: idleTimeout.inMilliseconds,
-      ),
-      debugName: 'session-history-page-parser',
-      onError: _control.sendPort,
-      onExit: _control.sendPort,
-    ).then((isolate) {
+  Future<void> _launch() async {
+    try {
+      final handle = await IsolateWorkerLauncher(startupTimeout: readyTimeout)
+          .spawn<_JsonlPageStart>(
+            debugName: 'session-history-page-parser',
+            main: _jsonlPageWorkerMain,
+            start: _JsonlPageStart(
+              idleTimeoutMillis: idleTimeout.inMilliseconds,
+            ),
+          );
       if (isDead) {
-        isolate.kill(priority: Isolate.immediate);
-      } else {
-        _isolate = isolate;
+        unawaited(handle.kill());
+        return;
       }
-    }, onError: (Object error, StackTrace stack) => _fail(error, stack));
+      _handle = handle;
+      final rpc = WorkerRpcClient(
+        handle,
+        requestTimeout: requestTimeout,
+        onFailure: _fail,
+      );
+      _rpc = rpc;
+      if (!_ready.isCompleted) _ready.complete(rpc);
+    } on Object catch (error, stackTrace) {
+      _fail(error, stackTrace);
+    }
   }
 
   Future<AiHistoryPage?> parse({
@@ -163,13 +174,37 @@ final class _JsonlPageResidentWorker {
     required int limit,
     required String sourceToken,
     required bool rebuilt,
-    required Duration readyTimeout,
-    required Duration requestTimeout,
   }) async {
     if (isDead) {
       throw StateError('session-history-page worker is unavailable');
     }
-    final port = await _ready.future.timeout(
+    final rpc = await _waitReady();
+    if (isDead) {
+      throw StateError('session-history-page worker is unavailable');
+    }
+
+    return rpc.call<AiHistoryPage?>(
+      _JsonlPageRequest(
+        adapterId: adapterId,
+        lineAppend: lineAppend,
+        lines: [
+          for (final line in lines)
+            _JsonlPageLineTransfer(
+              offset: line.offset,
+              bytes: TransferableTypedData.fromList([
+                Uint8List.fromList(line.bytes),
+              ]),
+            ),
+        ],
+        limit: limit,
+        sourceToken: sourceToken,
+        rebuilt: rebuilt,
+      ),
+    );
+  }
+
+  Future<WorkerRpcClient> _waitReady() {
+    return _ready.future.timeout(
       readyTimeout,
       onTimeout: () {
         final error = TimeoutException(
@@ -180,127 +215,27 @@ final class _JsonlPageResidentWorker {
         throw error;
       },
     );
-    if (isDead) throw StateError('session-history-page worker is unavailable');
-
-    final requestId = _nextRequestId++;
-    final completer = Completer<AiHistoryPage?>();
-    _pending[requestId] = completer;
-    try {
-      port.send(
-        _JsonlPageRequest(
-          requestId: requestId,
-          adapterId: adapterId,
-          lineAppend: lineAppend,
-          lines: [
-            for (final line in lines)
-              _JsonlPageLineTransfer(
-                offset: line.offset,
-                bytes: TransferableTypedData.fromList([
-                  Uint8List.fromList(line.bytes),
-                ]),
-              ),
-          ],
-          limit: limit,
-          sourceToken: sourceToken,
-          rebuilt: rebuilt,
-        ),
-      );
-    } catch (error, stack) {
-      _pending.remove(requestId);
-      _fail(error, stack);
-      rethrow;
-    }
-    return completer.future.timeout(
-      requestTimeout,
-      onTimeout: () {
-        final error = TimeoutException(
-          'session-history-page worker request timed out',
-          requestTimeout,
-        );
-        _fail(error, StackTrace.current);
-        throw error;
-      },
-    );
   }
 
-  void _onControl(Object? message) {
-    if (message is SendPort) {
-      if (!isDead && !_ready.isCompleted) _ready.complete(message);
-      return;
-    }
-    if (message is List && message.length == 2) {
-      _fail(message[0], StackTrace.fromString('${message[1]}'));
-      return;
-    }
-    if (message == null) {
-      _fail(
-        StateError('session-history-page worker exited'),
-        StackTrace.current,
-      );
-    }
-  }
-
-  void _onResponse(Object? message) {
-    switch (message) {
-      case _JsonlPageResponse(:final requestId, :final page):
-        final completer = _pending.remove(requestId);
-        if (completer != null && !completer.isCompleted) {
-          completer.complete(page);
-        }
-      case _JsonlPageFailure(:final requestId, :final error, :final stack):
-        final completer = _pending.remove(requestId);
-        if (completer != null && !completer.isCompleted) {
-          completer.completeError(error, stack);
-        }
-      case _JsonlPageWorkerExited():
-        _fail(
-          StateError('session-history-page worker exited while pending'),
-          StackTrace.current,
-        );
-      default:
-        _fail(
-          StateError('session-history-page worker received invalid response'),
-          StackTrace.current,
-        );
-    }
-  }
-
-  void _onResponseClosed() => _fail(
-    StateError('session-history-page response port closed'),
-    StackTrace.current,
-  );
-
-  void _onControlClosed() => _fail(
-    StateError('session-history-page control port closed'),
-    StackTrace.current,
-  );
-
-  void _fail(Object error, StackTrace stack) {
+  void _fail(Object error, StackTrace stackTrace) {
     if (_failed) return;
     _failed = true;
-    if (!_ready.isCompleted) _ready.completeError(error, stack);
-    final pending = _pending.values.toList();
-    _pending.clear();
-    for (final completer in pending) {
-      if (!completer.isCompleted) completer.completeError(error, stack);
-    }
+    if (!_ready.isCompleted) _ready.completeError(error, stackTrace);
   }
 
   void close() {
     if (_closed) return;
     _closed = true;
-    _isolate?.kill(priority: Isolate.immediate);
-    _isolate = null;
+    final rpc = _rpc;
+    final handle = _handle;
+    _rpc = null;
+    _handle = null;
+    rpc?.dispose();
     _fail(
       StateError('session-history-page worker disposed'),
       StackTrace.current,
     );
-    _responsesSub?.cancel();
-    _controlSub?.cancel();
-    _responsesSub = null;
-    _controlSub = null;
-    _responses.close();
-    _control.close();
+    if (handle != null) unawaited(handle.kill());
   }
 }
 
@@ -318,21 +253,14 @@ final class _JsonlPageLineTransfer {
       );
 }
 
-final class _JsonlPageSpawnArgs {
-  const _JsonlPageSpawnArgs({
-    required this.control,
-    required this.responses,
-    required this.idleTimeoutMillis,
-  });
+final class _JsonlPageStart {
+  const _JsonlPageStart({required this.idleTimeoutMillis});
 
-  final SendPort control;
-  final SendPort responses;
   final int idleTimeoutMillis;
 }
 
 final class _JsonlPageRequest {
   const _JsonlPageRequest({
-    required this.requestId,
     required this.adapterId,
     required this.lineAppend,
     required this.lines,
@@ -341,7 +269,6 @@ final class _JsonlPageRequest {
     required this.rebuilt,
   });
 
-  final int requestId;
   final String adapterId;
   final AiTranscriptLineAppend lineAppend;
   final List<_JsonlPageLineTransfer> lines;
@@ -350,77 +277,57 @@ final class _JsonlPageRequest {
   final bool rebuilt;
 }
 
-final class _JsonlPageResponse {
-  const _JsonlPageResponse(this.requestId, this.page);
-
-  final int requestId;
-  final AiHistoryPage? page;
-}
-
-final class _JsonlPageFailure {
-  const _JsonlPageFailure(this.requestId, this.error, this.stack);
-
-  final int requestId;
-  final Object error;
-  final StackTrace stack;
-}
-
-final class _JsonlPageWorkerExited {
-  const _JsonlPageWorkerExited();
-}
-
-void _jsonlPageWorkerEntry(_JsonlPageSpawnArgs args) {
-  final requests = ReceivePort();
-  args.control.send(requests.sendPort);
+@pragma('vm:entry-point')
+void _jsonlPageWorkerMain(WorkerBootstrap<_JsonlPageStart> bootstrap) {
+  final host = WorkerHost.start(bootstrap.hostPort);
   Timer? idleTimer;
-  var activeRequests = 0;
   var exited = false;
 
   void exit() {
     if (exited) return;
     exited = true;
     idleTimer?.cancel();
-    requests.close();
-    args.responses.send(const _JsonlPageWorkerExited());
+    host.dispose();
   }
 
   void armIdleTimer() {
     idleTimer?.cancel();
-    idleTimer = Timer(Duration(milliseconds: args.idleTimeoutMillis), exit);
+    idleTimer = Timer(
+      Duration(milliseconds: bootstrap.start.idleTimeoutMillis),
+      exit,
+    );
   }
 
   armIdleTimer();
-  requests.listen((message) async {
-    if (message is! _JsonlPageRequest || exited) return;
-    idleTimer?.cancel();
-    activeRequests++;
-    try {
-      final rawLines = [
-        for (final line in message.lines) line.materialize(null),
-      ];
-      final events = decodeJsonlLinesSync([
-        for (final line in rawLines) line.bytes,
-      ]);
-      final lines = [
-        for (var i = 0; i < rawLines.length; i++)
-          JsonlTranscriptLine(
-            offset: rawLines[i].offset,
-            bytes: rawLines[i].bytes,
-            decodedEvent: events[i],
-          ),
-      ];
-      final page = _parser(message.adapterId, message.lineAppend).parse(
-        lines: lines,
-        limit: message.limit,
-        sourceToken: message.sourceToken,
-        rebuilt: message.rebuilt,
-      );
-      args.responses.send(_JsonlPageResponse(message.requestId, page));
-    } catch (error, stack) {
-      args.responses.send(_JsonlPageFailure(message.requestId, error, stack));
-    } finally {
-      activeRequests--;
-      if (activeRequests == 0 && !exited) armIdleTimer();
-    }
-  });
+  WorkerRpcHost.start(
+    host,
+    handle: (Object? payload) {
+      final request = payload as _JsonlPageRequest;
+      idleTimer?.cancel();
+      try {
+        final rawLines = [
+          for (final line in request.lines) line.materialize(null),
+        ];
+        final events = decodeJsonlLinesSync([
+          for (final line in rawLines) line.bytes,
+        ]);
+        final lines = [
+          for (var i = 0; i < rawLines.length; i++)
+            JsonlTranscriptLine(
+              offset: rawLines[i].offset,
+              bytes: rawLines[i].bytes,
+              decodedEvent: events[i],
+            ),
+        ];
+        return _parser(request.adapterId, request.lineAppend).parse(
+          lines: lines,
+          limit: request.limit,
+          sourceToken: request.sourceToken,
+          rebuilt: request.rebuilt,
+        );
+      } finally {
+        if (!exited) armIdleTimer();
+      }
+    },
+  );
 }

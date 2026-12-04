@@ -22,6 +22,8 @@ dependencies:
     path: ../../teampilot-agent-api
   teampilot_agent_kernel:
     path: ../../teampilot-agent-kernel
+  teampilot_isolate:
+    path: ../../teampilot_isolate
   teampilot_common:
     path: ../../teampilot-common
   material_ui: ^1.12.0
