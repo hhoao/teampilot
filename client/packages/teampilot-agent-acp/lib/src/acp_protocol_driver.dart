@@ -126,7 +126,9 @@ final class AcpProtocolDriver implements ProtocolDriver {
           mapResult: (result) {
             final json = acpd.asJsonObject(result);
             final version = json['protocolVersion'];
-            if (version != 1) {
+            // The agent must answer with the version we asked for; anything
+            // else is a protocol this client cannot speak.
+            if (version != _config.protocolVersion) {
               throw AcpUnsupportedProtocolVersion(version);
             }
             return acpd.InitializeResponse.fromJson(json);
