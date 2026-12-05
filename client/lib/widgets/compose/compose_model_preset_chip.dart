@@ -133,6 +133,12 @@ class ComposeCascadeProvider {
   /// True when the provider's CLI can refresh its live model catalog, so the
   /// menu may offer a manual refresh.
   final bool refreshable;
+
+  /// Identity of the catalog this row reads; rows sharing it refresh together.
+  /// Defaults to [id] when the capability does not declare one.
+  final String? sourceKey;
+
+  String get catalogSourceKey => sourceKey ?? id;
   const ComposeCascadeProvider({
     required this.id,
     required this.name,
@@ -143,6 +149,7 @@ class ComposeCascadeProvider {
     this.groups = const [],
     this.catalogLoading = false,
     this.refreshable = false,
+    this.sourceKey,
   });
 }
 
@@ -193,14 +200,23 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   }
 
   bool isLoading(AgentId cli, String providerId) =>
-      _loading.containsKey(_loadKey(cli, providerId));
+      isLoadingSource(cli, providerId);
+
+  bool isLoadingSource(AgentId cli, String sourceKey) =>
+      _loading.containsKey(_loadKey(cli, sourceKey));
 
   Future<void> trackLoading(
     AgentId cli,
     String providerId,
     Future<void> future,
+  ) => trackLoadingSource(cli, providerId, future);
+
+  Future<void> trackLoadingSource(
+    AgentId cli,
+    String sourceKey,
+    Future<void> future,
   ) async {
-    final key = _loadKey(cli, providerId);
+    final key = _loadKey(cli, sourceKey);
     final depth = _loading[key] ?? 0;
     _loading[key] = depth + 1;
     if (depth == 0) _notify();
@@ -217,8 +233,8 @@ final class CascadeCatalogListenable extends ChangeNotifier {
     }
   }
 
-  static String _loadKey(AgentId cli, String providerId) =>
-      '${cli.value}\u0000${providerId.trim()}';
+  static String _loadKey(AgentId cli, String sourceKey) =>
+      '${cli.value}\u0000${sourceKey.trim()}';
 
   void attach(Iterable<AgentId> clis) {
     detach();
@@ -296,6 +312,10 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
         catalogGroups: catalogGroups,
         live: liveModelsByNamespace,
       );
+      final sourceKey = capability.modelCatalogSourceKey(
+        provider: p,
+        providerId: p.id,
+      );
       cascadeProviders.add(
         ComposeCascadeProvider(
           id: p.id,
@@ -312,8 +332,9 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
           },
           groups: groups_,
           refreshable: capability is RefreshableProviderModelCapability,
+          sourceKey: sourceKey,
           catalogLoading:
-              (catalogLoads?.isLoading(cli, p.id) ?? false) ||
+              (catalogLoads?.isLoadingSource(cli, sourceKey) ?? false) ||
               (capability is ModelCatalogLoadingCapability
                   ? (capability as ModelCatalogLoadingCapability)
                         .isModelCatalogLoading(p.id)

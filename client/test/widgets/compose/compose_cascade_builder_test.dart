@@ -325,6 +325,49 @@ void main() {
       expect(resolve().catalogLoading, isFalse);
     });
 
+    test('providers that share a source share catalogLoading', () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('claude'), [
+          _SharedSourceCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoadingSource(
+          const AgentId('claude'),
+          'shared-source',
+          gate.future,
+        ),
+      );
+      List<ComposeCascadeProvider> resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('claude'): [
+            const AppProviderConfig(
+              id: 'a',
+              cli: AgentId('claude'),
+              name: 'A',
+            ),
+            const AppProviderConfig(
+              id: 'b',
+              cli: AgentId('claude'),
+              name: 'B',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('claude')],
+        catalogLoads: tracker,
+      ).single.providers;
+
+      final before = resolve();
+      expect(before.map((p) => p.catalogSourceKey), ['shared-source', 'shared-source']);
+      expect(before.every((p) => p.catalogLoading), isTrue);
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(resolve().every((p) => p.catalogLoading), isFalse);
+    });
+
     test('refresh completing after dispose does not notify', () async {
       final catalog = TestAgentCatalog();
       final tracker = CascadeCatalogListenable(registry: catalog);
@@ -1262,6 +1305,12 @@ final class _LoadingCatalogCapability
   bool isModelCatalogLoading(String providerId) => loading;
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
+
+  @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 
@@ -1283,6 +1332,14 @@ final class _LoadingCatalogCapability
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _SharedSourceCapability extends _LoadingCatalogCapability {
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => 'shared-source';
 }
 
 final class _NoopListenable implements Listenable {
