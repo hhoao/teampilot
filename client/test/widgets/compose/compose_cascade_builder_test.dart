@@ -1046,6 +1046,62 @@ void main() {
       expect(opened, 1);
       expect(tracker.isLoading(const AgentId('claude'), 'p1'), isTrue);
     });
+
+    test('submenu open spins every row on the same source', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specs() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onModelsOpened: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      specs().firstWhere((s) => s.label == 'A').onOpen!();
+
+      expect(refreshRow(specs(), 'A').enabled, isFalse);
+      expect(
+        refreshRow(specs(), 'B').enabled,
+        isFalse,
+        reason: 'opening A refreshes the shared source, so B spins too',
+      );
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specs(), 'B').enabled, isTrue);
+    });
   });
 
   group('decodeComposeCascadeValue', () {
