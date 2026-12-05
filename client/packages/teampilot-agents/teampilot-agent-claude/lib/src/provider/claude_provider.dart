@@ -45,6 +45,20 @@ base class ClaudeProviderCapability extends CatalogModelCapability
   String? get defaultOfficialProviderId => null;
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) {
+    if (provider == null || provider.apiKey.trim().isEmpty) {
+      return providerId.trim();
+    }
+    return apiModelCatalogSourceKey(
+      provider.baseUrl,
+      ApiModelCatalogProtocol.anthropic,
+    );
+  }
+
+  @override
   String? get sharedRowId => 'claude-official';
 
   @override
