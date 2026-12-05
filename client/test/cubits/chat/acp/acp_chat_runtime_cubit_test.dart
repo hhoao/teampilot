@@ -8,11 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show ToolDiffSnapshot;
 import 'package:teampilot_agent_acp/teampilot_agent_acp.dart'
     show AcpUnsupportedProtocolVersion;
 import 'package:teampilot/services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
+import 'package:teampilot/services/acp/acp_edit_hunk.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
@@ -373,6 +376,8 @@ void main() {
     Future<bool> Function(String sessionId)? authRecovery,
     Future<bool> Function(String path)? localDirectoryExists,
     AcpToolBubbleAdapter? toolBubbles,
+    Future<List<AiEditHunk>> Function(List<ToolDiffSnapshot> diffs)?
+    computeEditHunks,
   }) {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
@@ -381,6 +386,7 @@ void main() {
       launchProvider: launchProvider,
       launchModel: launchModel,
       chunkCoalesceWindow: chunkCoalesceWindow,
+      computeEditHunks: computeEditHunks ?? acpEditHunksOffIsolate,
       onUserActivity: onUserActivity,
       onTurnCheckpoint: onTurnCheckpoint,
       authRecovery: authRecovery,
@@ -1198,6 +1204,160 @@ void main() {
     final second = (cubit.state.messages.last.parts.last as AiToolCallPart)
         .editHunk;
     expect(identical(first, second), isTrue);
+    await cubit.close();
+  });
+
+  test('a large edit shows its card before the diff lands', () async {
+    var calls = 0;
+    final gate = Completer<List<AiEditHunk>>();
+    final cubit = bootCubit(
+      computeEditHunks: (_) {
+        calls++;
+        return gate.future;
+      },
+    );
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    final big = List.filled(1200, 'x' * 40).join('\n');
+    AcpToolCallUpdate edit(AcpToolCallStatus status) => AcpToolCallUpdate(
+      toolCallId: 't1',
+      title: 'Edit big.txt',
+      status: status,
+      diffs: [
+        AcpToolDiff(path: '/w/big.txt', oldText: big, newText: '$big\nmore'),
+      ],
+    );
+
+    runtime.emit(edit(AcpToolCallStatus.inProgress));
+    await pumpEventQueue();
+
+    // The card is on screen; its diff is still on the worker isolate.
+    var part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunks, isEmpty);
+
+    // A repeated status patch must not spawn a second computation.
+    runtime.emit(edit(AcpToolCallStatus.completed));
+    await pumpEventQueue();
+    expect(calls, 1);
+
+    gate.complete(const [
+      AiEditHunk(
+        path: '/w/big.txt',
+        lines: [
+          AiEditLine(kind: AiEditLineKind.add, text: 'more', lineNumber: 1201),
+        ],
+        addedCount: 1,
+        removedCount: 0,
+        startLine: 1201,
+      ),
+    ]);
+    await pumpEventQueue();
+
+    part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/big.txt');
+    expect(part.editHunks.single.addedCount, 1);
+    await cubit.close();
+  });
+
+  test('a stale off-isolate diff does not overwrite a newer one', () async {
+    final gates = <String, Completer<List<AiEditHunk>>>{};
+    final cubit = bootCubit(
+      computeEditHunks: (diffs) =>
+          (gates[diffs.first.path] ??= Completer<List<AiEditHunk>>()).future,
+    );
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    final big = List.filled(1200, 'x' * 40).join('\n');
+    AcpToolCallUpdate edit(String path, String added) => AcpToolCallUpdate(
+      toolCallId: 't1',
+      title: 'Edit $path',
+      status: AcpToolCallStatus.inProgress,
+      diffs: [AcpToolDiff(path: path, oldText: big, newText: '$big\n$added')],
+    );
+
+    runtime.emit(edit('/w/a.txt', 'A'));
+    await pumpEventQueue();
+    runtime.emit(edit('/w/b.txt', 'B'));
+    await pumpEventQueue();
+
+    // The first computation lands after the diffs were replaced: drop it.
+    gates['/w/a.txt']!.complete(const [
+      AiEditHunk(
+        path: '/w/a.txt',
+        lines: [AiEditLine(kind: AiEditLineKind.add, text: 'A')],
+        addedCount: 1,
+        removedCount: 0,
+      ),
+    ]);
+    await pumpEventQueue();
+    var part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunks, isEmpty);
+
+    gates['/w/b.txt']!.complete(const [
+      AiEditHunk(
+        path: '/w/b.txt',
+        lines: [AiEditLine(kind: AiEditLineKind.add, text: 'B')],
+        addedCount: 1,
+        removedCount: 0,
+      ),
+    ]);
+    await pumpEventQueue();
+    part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.effectiveEditHunks.single.path, '/w/b.txt');
+    await cubit.close();
+  });
+
+  test('a diff still lands when the turn ends while it computes', () async {
+    final gate = Completer<List<AiEditHunk>>();
+    final cubit = bootCubit(computeEditHunks: (_) => gate.future);
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    final big = List.filled(1200, 'x' * 40).join('\n');
+    runtime.emit(
+      AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit big.txt',
+        status: AcpToolCallStatus.completed,
+        diffs: [
+          AcpToolDiff(path: '/w/big.txt', oldText: big, newText: '$big\nmore'),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    // Ending the turn drops the per-turn signature cache while the worker is
+    // still running; the card must not lose the diff it is waiting for.
+    runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
+    await pumpEventQueue();
+    expect(cubit.state.inTurn, isFalse);
+
+    gate.complete(const [
+      AiEditHunk(
+        path: '/w/big.txt',
+        lines: [
+          AiEditLine(kind: AiEditLineKind.add, text: 'more', lineNumber: 1201),
+        ],
+        addedCount: 1,
+        removedCount: 0,
+        startLine: 1201,
+      ),
+    ]);
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/big.txt');
     await cubit.close();
   });
 

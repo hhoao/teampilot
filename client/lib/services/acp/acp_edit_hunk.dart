@@ -1,12 +1,39 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 import '../diff/diff_engine.dart';
 import '../diff/diff_model.dart';
 
 /// Context lines kept before the first change and after the last.
 const _acpDiffContextLines = 3;
+
+/// Total characters (old + new, across every file) at or above which the
+/// caller should compute the hunks on a worker isolate.
+///
+/// Myers is O(ND): a 1k-line file rewritten end to end costs about a million
+/// comparisons, which is a visible frame on the UI isolate. Below this size
+/// the isolate spawn and the text copy cost more than the diff itself.
+const kAcpEditHunkOffloadThreshold = 32 * 1024;
+
+/// Whether [diffs] carry enough text to be worth an isolate round-trip.
+bool acpDiffsNeedOffload(List<ToolDiffSnapshot> diffs) {
+  var total = 0;
+  for (final diff in diffs) {
+    total += diff.newText.length + (diff.oldText?.length ?? 0);
+    if (total >= kAcpEditHunkOffloadThreshold) return true;
+  }
+  return false;
+}
+
+/// Runs [acpEditHunksFromDiffs] on a worker isolate.
+///
+/// The diff engine is Flutter-free by design, and the inputs (text) and output
+/// ([AiEditHunk]s) are plain data, so the whole computation moves off the UI
+/// isolate without a hand-written worker.
+Future<List<AiEditHunk>> acpEditHunksOffIsolate(List<ToolDiffSnapshot> diffs) =>
+    runCompute(() => acpEditHunksFromDiffs(diffs), debugName: 'acp-edit-hunks');
 
 /// Turns every ACP `ToolCallContent::Diff` into an edit-card hunk.
 ///

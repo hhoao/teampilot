@@ -212,6 +212,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     this.holdsLeaseForOutOfTurnRun = false,
     this.toolBubbles,
     this.chunkCoalesceWindow = defaultChunkCoalesceWindow,
+    this.computeEditHunks = acpEditHunksOffIsolate,
     this.onTurnCheckpoint,
     this.authRecovery,
     this.localDirectoryExists,
@@ -333,6 +334,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Production default: ~16 live tip updates per second.
   static const defaultChunkCoalesceWindow = Duration(milliseconds: 60);
 
+  /// Computes edit-card hunks off the UI isolate for large diffs.
+  ///
+  /// Injected so tests can run it inline and control when it completes;
+  /// production uses [acpEditHunksOffIsolate].
+  final Future<List<AiEditHunk>> Function(List<ToolDiffSnapshot> diffs)
+  computeEditHunks;
+
   AcpChatStrings? _strings;
   StreamSubscription<AcpSessionUpdate>? _updatesSub;
   StreamSubscription<AgentPermissionRequest>? _permissionSub;
@@ -414,6 +422,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// (lengths plus cached string hashes), so identical frames reuse the hunk
   /// the part already carries.
   final Map<String, String> _editHunkDiffSignature = {};
+
+  /// Diffs currently being diffed on a worker isolate, per tool call.
+  ///
+  /// Holds the signature handed off, so a repeated status patch does not spawn
+  /// a second isolate for the same text, and a stale result is dropped when a
+  /// newer diff supersedes it.
+  final Map<String, String> _pendingEditHunkSignature = {};
 
   /// Every Cursor child spawned this watch has already reported a terminal
   /// state. Stops [endTurn] from arming a lease for work that already finished.
@@ -1391,24 +1406,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Builds the edit hunks from a tool update's session-layer diffs.
-  ///
-  /// The cubit carries [AcpToolDiff] values; [acpEditHunksFromDiffs] works on
-  /// the agent-contract [ToolDiffSnapshot] shape, so bridge them here. Empty
-  /// diffs yield an empty list, letting [AiToolCallPart.copyWith] keep any
-  /// prior hunks.
-  List<AiEditHunk> _editHunksFromUpdate(AcpToolCallUpdate update) {
-    if (update.diffs.isEmpty) return const [];
-    return acpEditHunksFromDiffs([
-      for (final diff in update.diffs)
-        ToolDiffSnapshot(
-          path: diff.path,
-          newText: diff.newText,
-          oldText: diff.oldText,
-        ),
-    ]);
-  }
-
   /// Returns the hunks for [update], reusing [existing] when the diffs have not
   /// changed since the last frame for this tool call.
   ///
@@ -1416,17 +1413,107 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// single edit would re-run the whole-file diff on each pending → inProgress
   /// → completed frame. [existing] is only reused when non-empty, so a part
   /// that lost its hunks still recomputes.
+  ///
+  /// Large diffs are handed to [computeEditHunks] instead of running Myers on
+  /// the UI isolate; [existing] is returned meanwhile and the result is patched
+  /// onto the part when it lands (see [_scheduleEditHunks]). A history replay
+  /// stays inline: it is already a blocking rebuild, and a late result must not
+  /// land in `_replayMessages`.
   List<AiEditHunk> _editHunksFor(
     AcpToolCallUpdate update,
     List<AiEditHunk> existing,
   ) {
+    // A patch without diffs says nothing about the edit, so keep what the part
+    // already shows instead of clearing it.
+    if (update.diffs.isEmpty) return existing;
     final signature = _diffSignature(update.diffs);
     if (existing.isNotEmpty &&
         _editHunkDiffSignature[update.toolCallId] == signature) {
       return existing;
     }
     _editHunkDiffSignature[update.toolCallId] = signature;
-    return _editHunksFromUpdate(update);
+    final snapshots = _diffSnapshots(update.diffs);
+    if (_replayMessages == null && acpDiffsNeedOffload(snapshots)) {
+      _scheduleEditHunks(update.toolCallId, signature, snapshots);
+      return existing;
+    }
+    return acpEditHunksFromDiffs(snapshots);
+  }
+
+  static List<ToolDiffSnapshot> _diffSnapshots(List<AcpToolDiff> diffs) => [
+    for (final diff in diffs)
+      ToolDiffSnapshot(
+        path: diff.path,
+        newText: diff.newText,
+        oldText: diff.oldText,
+      ),
+  ];
+
+  /// Hands [diffs] to the worker isolate and patches the tool part when done.
+  ///
+  /// A repeated frame with the same signature is a no-op; a frame with newer
+  /// diffs replaces the pending signature, so the older result is discarded
+  /// when it lands.
+  void _scheduleEditHunks(
+    String toolCallId,
+    String signature,
+    List<ToolDiffSnapshot> diffs,
+  ) {
+    if (_pendingEditHunkSignature[toolCallId] == signature) return;
+    _pendingEditHunkSignature[toolCallId] = signature;
+    unawaited(() async {
+      List<AiEditHunk> hunks;
+      try {
+        hunks = await computeEditHunks(diffs);
+      } on Object catch (error, stackTrace) {
+        appLogger.w(
+          '[acp-chat] session $sessionId edit diff failed: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        // Let an identical frame retry instead of leaving the card hunk-less.
+        if (_editHunkDiffSignature[toolCallId] == signature) {
+          _editHunkDiffSignature.remove(toolCallId);
+        }
+        return;
+      } finally {
+        if (_pendingEditHunkSignature[toolCallId] == signature) {
+          _pendingEditHunkSignature.remove(toolCallId);
+        }
+      }
+      if (_closing || isClosed) return;
+      // A newer update replaced the diffs while this ran; its own computation
+      // (or inline path) owns the part now. A null entry means the per-turn
+      // cache was reset after this computation started — the card is still on
+      // screen, so its diff is still worth attaching.
+      final current = _editHunkDiffSignature[toolCallId];
+      if (current != null && current != signature) return;
+      _attachEditHunks(toolCallId, hunks);
+    }());
+  }
+
+  /// Writes hunks computed off-isolate onto the matching tool part.
+  ///
+  /// The part is looked up by id in the live transcript (replay never
+  /// offloads), so a result that lands after the turn ended still fills in the
+  /// card the user is looking at.
+  void _attachEditHunks(String toolCallId, List<AiEditHunk> hunks) {
+    if (hunks.isEmpty) return;
+    final messages = [...state.messages];
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      if (message.role != AiRole.assistant) break;
+      final parts = [...message.parts];
+      for (var j = parts.length - 1; j >= 0; j--) {
+        final part = parts[j];
+        if (part is! AiToolCallPart || part.toolCallId != toolCallId) continue;
+        parts[j] = part.copyWith(editHunk: hunks.first, editHunks: hunks);
+        messages[i] = message.copyWith(parts: parts);
+        emit(state.copyWith(messages: messages));
+        unawaited(_persist());
+        return;
+      }
+    }
   }
 
   /// Cheap fingerprint of [diffs]: path plus each text's length and cached

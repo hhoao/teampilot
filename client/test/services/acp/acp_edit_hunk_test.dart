@@ -115,4 +115,40 @@ void main() {
     expect(hunk.addedCount, 400);
     expect(hunk.removedCount, 400);
   });
+
+  test('small diffs stay on the calling isolate', () {
+    expect(
+      acpDiffsNeedOffload(const [
+        ToolDiffSnapshot(path: '/w/a.txt', oldText: 'one', newText: 'two'),
+      ]),
+      isFalse,
+    );
+  });
+
+  test('a large diff asks for the worker isolate', () {
+    final big = List.filled(1200, 'x' * 40).join('\n');
+    expect(
+      acpDiffsNeedOffload([ToolDiffSnapshot(path: '/w/big.txt', newText: big)]),
+      isTrue,
+    );
+  });
+
+  test('the off-isolate path returns the same hunks', () async {
+    final hunks = await acpEditHunksOffIsolate(const [
+      ToolDiffSnapshot(
+        path: '/w/a.txt',
+        oldText: 'one\ntwo\nthree',
+        newText: 'one\nTWO\nthree',
+      ),
+    ]);
+
+    expect(hunks.single.path, '/w/a.txt');
+    expect(hunks.single.addedCount, 1);
+    expect(hunks.single.lines.map((line) => (line.kind, line.text)), [
+      (AiEditLineKind.context, 'one'),
+      (AiEditLineKind.remove, 'two'),
+      (AiEditLineKind.add, 'TWO'),
+      (AiEditLineKind.context, 'three'),
+    ]);
+  });
 }
