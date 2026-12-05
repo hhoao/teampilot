@@ -102,19 +102,20 @@ changes.
 
 ```dart
 final bool isSubmodule;
-final bool submoduleCommitChanged; // porcelain v2 <sub> 'c'
-final bool submoduleWorktreeDirty; // porcelain v2 <sub> 'm' or 'u'
+final bool submoduleCommitChanged; // porcelain v2 <sub> 'C'
+final bool submoduleWorktreeDirty; // porcelain v2 <sub> 'M' or 'U'
 ```
 
 `_parseTrackedEntry` already receives the full porcelain v2 line. For entry
 types `1` and `2`:
 
-- `sub` is `parts[2]`, formatted `S<c><m><u>`.
+- `sub` is `parts[2]`, formatted `S<c><m><u>` for submodules and `N...` for
+  ordinary entries.
 - `isSubmodule` is `sub.startsWith('S')` or the recorded mode (`parts[3]`) is
   `160000`.
-- `submoduleCommitChanged` is `sub.length > 1 && sub[1] == 'c'`.
+- `submoduleCommitChanged` is `sub.length > 1 && sub[1] == 'C'`.
 - `submoduleWorktreeDirty` is
-  `(sub.length > 2 && sub[2] == 'm') || (sub.length > 3 && sub[3] == 'u')`.
+  `(sub.length > 2 && sub[2] == 'M') || (sub.length > 3 && sub[3] == 'U')`.
   Explicit indices avoid matching the leading `S`.
 
 `copyWith`, `props`, and all constructors preserve the new fields. Existing
