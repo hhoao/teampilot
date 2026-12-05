@@ -122,6 +122,29 @@ dart run tool/run_tests.dart test/pages/git_graph/ test/services/git/
 Need real parallelism? Give each agent its own git worktree
 (`git submodule update --init` + `flutter pub get` inside first).
 
+### Protocol frame fixtures
+
+`client/test/fixtures/acp_frames/` holds ACP frames captured from a real agent
+session — one per distinct frame shape — plus a `manifest.json` with the shape
+histogram. `client/test/services/acp/acp_frame_corpus_test.dart` replays them
+through the production `AcpByteChannelTransport`, so framing or decode changes
+are checked against real traffic instead of hand-written frames.
+
+To refresh the corpus, enable the log viewer's ACP toggle, reproduce a session,
+then:
+
+```bash
+cd client
+dart run tool/extract_acp_frames.dart ~/.local/share/com.hhoa.teampilot/logs/debug
+# every unique frame instead of one per shape (large; write it outside the repo)
+dart run tool/extract_acp_frames.dart ~/.local/share/com.hhoa.teampilot/logs/debug \
+  --per-shape 0 --out /tmp/acp_frames
+```
+
+Output is deterministic and sanitized: home directories, session ids, request
+ids, tool-call ids, and timestamps are normalized, so regenerating from the
+same logs produces a byte-identical diff.
+
 ### Test loop: fast inner, slow outer (do not invert it)
 
 During development the inner loop is `flutter analyze` (seconds). Verify
