@@ -1,6 +1,7 @@
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
+import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
 
 import '../../support/git_graph_test_fakes.dart';
@@ -149,5 +150,119 @@ void main() {
     store.notifyHeadChanged('  '); // 空白被忽略
     await Future<void>.delayed(Duration.zero);
     expect(seen, ['/repo-a']);
+  });
+
+  test('refreshAll keeps changed submodule cubits warm', () {
+    var now = DateTime(2026, 1, 1);
+    final store = GitRepoStore(
+      registry: AgentCatalog.instance,
+      cubitFactory: (root, workContext) => _SpyGitCubit(),
+      clock: () => now,
+    );
+    addTearDown(store.dispose);
+    final context = testRuntimeContext('/home');
+
+    final parent =
+        store.cubitFor('/repo-a', workContext: context) as _SpyGitCubit;
+    parent.debugSetState(
+      const GitState(
+        repoRoot: '/repo-a',
+        status: GitRepoStatus(
+          isRepository: true,
+          unstaged: [
+            GitFileChange(
+              path: 'packages/sub',
+              kind: GitChangeKind.modified,
+              staged: false,
+              isSubmodule: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    final sub =
+        store.cubitFor('/repo-a/packages/sub', workContext: context)
+            as _SpyGitCubit;
+
+    store.refreshAll(
+      const ['/repo-a'],
+      workContext: context,
+      activeRoot: '/repo-a',
+    );
+    expect(parent.refreshCalls, 1);
+    expect(sub.refreshCalls, 1);
+
+    now = now.add(const Duration(seconds: 5));
+    store.refreshAll(
+      const ['/repo-a'],
+      workContext: context,
+      activeRoot: '/repo-a',
+    );
+    expect(parent.refreshCalls, 2);
+    expect(
+      sub.refreshCalls,
+      1,
+      reason: 'submodule refresh follows the background interval',
+    );
+
+    now = now.add(
+      GitRepoStore.backgroundRefreshInterval + const Duration(seconds: 1),
+    );
+    store.refreshAll(
+      const ['/repo-a'],
+      workContext: context,
+      activeRoot: '/repo-a',
+    );
+    expect(sub.refreshCalls, 2);
+  });
+
+  test('refreshAll fast-paths a selected submodule outside roots', () {
+    var now = DateTime(2026, 1, 1);
+    final store = GitRepoStore(
+      registry: AgentCatalog.instance,
+      cubitFactory: (root, workContext) => _SpyGitCubit(),
+      clock: () => now,
+    );
+    addTearDown(store.dispose);
+    final context = testRuntimeContext('/home');
+
+    final sub =
+        store.cubitFor('/repo-a/packages/sub', workContext: context)
+            as _SpyGitCubit;
+
+    store.refreshAll(
+      const ['/repo-a'],
+      workContext: context,
+      activeRoot: '/repo-a/packages/sub',
+    );
+    expect(sub.refreshCalls, 1);
+
+    now = now.add(const Duration(seconds: 5));
+    store.refreshAll(
+      const ['/repo-a'],
+      workContext: context,
+      activeRoot: '/repo-a/packages/sub',
+    );
+    expect(sub.refreshCalls, 2);
+  });
+
+  test('does not evict a pinned status cubit', () {
+    final store = GitRepoStore(
+      registry: AgentCatalog.instance,
+      cubitFactory: (root, workContext) => _SpyGitCubit(),
+      maxRetained: 2,
+    );
+    addTearDown(store.dispose);
+    final context = testRuntimeContext('/home');
+
+    final a = store.cubitFor('/repo-a', workContext: context) as _SpyGitCubit;
+    void listener() {}
+    a.addListener(listener);
+    final b = store.cubitFor('/repo-b', workContext: context);
+    store.cubitFor('/repo-c', workContext: context);
+
+    expect(a.isClosed, isFalse);
+    expect(b.isClosed, isTrue);
+    a.removeListener(listener);
   });
 }

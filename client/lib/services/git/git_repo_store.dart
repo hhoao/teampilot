@@ -170,8 +170,9 @@ class GitRepoStore {
   }) {
     final nonEmpty = roots.where((r) => r.isNotEmpty).toList(growable: false);
     if (nonEmpty.isEmpty) return;
-    final active = activeRoot != null && nonEmpty.contains(activeRoot)
-        ? activeRoot
+    final selected = activeRoot?.trim();
+    final active = selected != null && nonEmpty.contains(selected)
+        ? selected
         : nonEmpty.first;
     final key = workContext.target.id;
     final now = _now();
@@ -179,11 +180,44 @@ class GitRepoStore {
     final backgroundDue =
         last == null || now.difference(last) >= backgroundRefreshInterval;
     for (final root in nonEmpty) {
+      final cubit = cubitFor(root, workContext: workContext);
       if (root == active || backgroundDue) {
-        cubitFor(root, workContext: workContext).refresh();
+        cubit.refresh();
+      }
+      for (final subRoot in _changedSubmoduleRoots(cubit)) {
+        if (subRoot == selected) continue;
+        if (backgroundDue) {
+          cubitFor(subRoot, workContext: workContext).refresh();
+        }
       }
     }
+    if (selected != null &&
+        selected.isNotEmpty &&
+        !nonEmpty.contains(selected)) {
+      cubitFor(selected, workContext: workContext).refresh();
+    }
     if (backgroundDue) _lastBackgroundRefreshAt[key] = now;
+  }
+
+  /// Absolute roots of every changed submodule recorded in [parent]'s current
+  /// status. `git status --porcelain=v2` already lists changed submodules, so
+  /// this needs no extra discovery command.
+  Iterable<String> _changedSubmoduleRoots(GitCubit parent) sync* {
+    if (parent.isClosed) return;
+    final root = parent.state.repoRoot;
+    if (root.isEmpty) return;
+    final pathContext = AppPaths.pathContextForDataRoot(root);
+    final seen = <String>{};
+    for (final change in [
+      ...parent.state.status.staged,
+      ...parent.state.status.unstaged,
+    ]) {
+      if (!change.isSubmodule) continue;
+      final subRoot = pathContext.normalize(
+        pathContext.join(root, change.path),
+      );
+      if (seen.add(subRoot)) yield subRoot;
+    }
   }
 
   /// 非选中 root 的降频刷新间隔。
@@ -215,7 +249,8 @@ class GitRepoStore {
 
   void _evict() {
     while (_cubits.length > _maxRetained) {
-      final oldestKey = _cubits.keys.first;
+      final oldestKey = _oldestEvictableStatusKey();
+      if (oldestKey == null) break;
       _cubits.remove(oldestKey)?.close();
     }
     while (_graphCubits.length > _maxRetained) {
@@ -224,6 +259,14 @@ class GitRepoStore {
       if (oldestEvictable == null) break;
       _graphCubits.remove(oldestEvictable)?.close();
     }
+  }
+
+  /// LRU 序里第一个没有监听者的状态 cubit key；全被占用时返回 null。
+  String? _oldestEvictableStatusKey() {
+    for (final entry in _cubits.entries) {
+      if (!entry.value.hasActiveListeners) return entry.key;
+    }
+    return null;
   }
 
   /// LRU 序里第一个没有监听者的图 cubit key；全被占用时返回 null。
