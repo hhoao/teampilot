@@ -1608,6 +1608,7 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String discardFolderConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardFolderConfirmTitle => '放弃文件夹更改？';
 	@override String get discardSelected => '放弃所选更改';
+	@override String get discardSubmoduleHint => '请在子模块仓库内丢弃子模块的改动。';
 	@override String error({required String message}) => 'Git：${message}';
 
 	/// Context-menu action to exclude a folder and its changed files from the next commit.
@@ -1645,6 +1646,12 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get refreshing => '正在刷新…';
 	@override String get showDiff => '显示差异';
 	@override String get stagedChanges => '暂存的更改';
+	@override String get submodulePointerChanged => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。';
+	@override String get submodules => '子模块';
+	@override String get submoduleTooltip => '子模块——点击打开其独立仓库';
+	@override String get submoduleUninitialized => '子模块尚未初始化。运行 git submodule update --init 检出文件后即可查看改动。';
+	@override String get initializeSubmodule => '初始化子模块';
+	@override String get initializingSubmodule => '正在初始化子模块…';
 	@override String get switchBranch => '切换分支';
 	@override String get unversionedFiles => '未暂存的文件';
 }
@@ -5185,6 +5192,7 @@ extension on AppLocalizationsZh {
 			'git.discardFolderConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardFolderConfirmTitle' => '放弃文件夹更改？',
 			'git.discardSelected' => '放弃所选更改',
+			'git.discardSubmoduleHint' => '请在子模块仓库内丢弃子模块的改动。',
 			'git.error' => ({required String message}) => 'Git：${message}',
 			'git.excludeFolderFromCommit' => '从本次提交排除文件夹',
 			'git.excludeFromCommit' => '排除出本次提交',
@@ -5212,6 +5220,12 @@ extension on AppLocalizationsZh {
 			'git.refreshing' => '正在刷新…',
 			'git.showDiff' => '显示差异',
 			'git.stagedChanges' => '暂存的更改',
+			'git.submodulePointerChanged' => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。',
+			'git.submodules' => '子模块',
+			'git.submoduleTooltip' => '子模块——点击打开其独立仓库',
+			'git.submoduleUninitialized' => '子模块尚未初始化。运行 git submodule update --init 检出文件后即可查看改动。',
+			'git.initializeSubmodule' => '初始化子模块',
+			'git.initializingSubmodule' => '正在初始化子模块…',
 			'git.switchBranch' => '切换分支',
 			'git.unversionedFiles' => '未暂存的文件',
 			'gitGraph.allBranches' => '所有分支',
@@ -5593,6 +5607,8 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialTemplate' => '凭据拼接模板',
 			'managedProviders.credentialTemplateHelper' => '拼成最终凭据值，常用于 Cookie；用花括号填变量。',
 			'managedProviders.credentials' => '凭据',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialsSectionSubtitle' => '凭据来源及写入请求的方式。',
 			'managedProviders.credentialsSectionTitle' => '凭据来源与请求写入',
 			'managedProviders.currency' => '货币',
@@ -5600,8 +5616,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.decimalError' => '小数位必须是整数。',
 			'managedProviders.decimals' => '小数位',
 			'managedProviders.delete' => '删除',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.deleteContent' => ({required Object name}) => '删除“${name}”及其缓存用量？',
 			'managedProviders.deleteFailed' => '无法删除管理 Provider。',
 			'managedProviders.deleteTitle' => '删除管理 Provider？',
@@ -6107,6 +6121,8 @@ extension on AppLocalizationsZh {
 			'resource.managerMetricsError' => '无法刷新进程指标。',
 			'resource.managerPanelTitle' => '资源管理器 - 会话',
 			'resource.managerRefresh' => '刷新',
+			_ => null,
+		} ?? switch (path) {
 			'resource.managerSpace' => '空间',
 			'resource.managerSpaceBeta' => 'Beta',
 			'resource.managerSpaceNotScanned' => '不会扫描工作区磁盘占用。',
@@ -6114,8 +6130,6 @@ extension on AppLocalizationsZh {
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} 个运行中会话',
 			'resource.managerTitle' => '资源管理器',
 			'resource.managerTooltip' => ({required int count}) => '资源管理器 - ${count} 个运行中会话',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
 			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
 			'rtk.settingsDescription' => '在命令输出进入模型前压缩 Agent Bash 结果（需本机 PATH 中有 rtk 与 jq）。',
@@ -6621,6 +6635,8 @@ extension on AppLocalizationsZh {
 			'ssh.hostsOpenTerminal' => '打开终端',
 			'ssh.hostsOpenTerminalNoWorkspace' => '请先打开一个工作区再启动终端。',
 			'ssh.hostsPanelTitle' => '远程主机',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.hostsPillConnecting' => '连接中…',
 			'ssh.hostsRowKind' => 'SSH 主机',
 			'ssh.migrateToVault' => '迁移到保险库',
@@ -6628,8 +6644,6 @@ extension on AppLocalizationsZh {
 			'ssh.saveToVault' => '保存到保险库',
 			'ssh.serversEmpty' => '此主机上还没有保存的 SSH 服务器。',
 			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			'ssh.serversNotConnected' => '未连接远程主机。',
@@ -7135,6 +7149,8 @@ extension on AppLocalizationsZh {
 			'workspace.searchNoResults' => '没有匹配结果',
 			'workspace.searchPanel' => '搜索',
 			'workspace.searchQueryHint' => '搜索文件',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchRecentSessions' => '最近会话',
 			'workspace.searchRegex' => '正则',
 			'workspace.searchReplace' => '替换',
@@ -7142,8 +7158,6 @@ extension on AppLocalizationsZh {
 			'workspace.searchReplaceAllMessage' => ({required int count}) => '替换 ${count} 处匹配？',
 			'workspace.searchReplaceAllTitle' => '全部替换？',
 			'workspace.searchReplaceHint' => '替换为',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchReplacedCount' => ({required int count}) => '已替换 ${count} 处',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} 个结果 · ${files} 个文件',
 			'workspace.searchSearching' => '正在搜索文件…',

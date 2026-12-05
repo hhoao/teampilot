@@ -304,4 +304,53 @@ void main() {
       });
     },
   );
+
+  testWidgets('submodule change renders a submodule icon', (tester) async {
+    await runOnDesktop(tester, () async {
+      await tester.pumpWidget(
+        wrap(
+          tile(
+            change: const GitFileChange(
+              path: 'packages/sub',
+              kind: GitChangeKind.modified,
+              staged: false,
+              isSubmodule: true,
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.account_tree_outlined), findsOneWidget);
+    });
+  });
+
+  testWidgets('submodule context menu disables discard', (tester) async {
+    var discardCalls = 0;
+    await runOnDesktop(tester, () async {
+      await tester.pumpWidget(
+        wrap(
+          tile(
+            change: const GitFileChange(
+              path: 'packages/sub',
+              kind: GitChangeKind.modified,
+              staged: false,
+              isSubmodule: true,
+            ),
+            onDiscard: () => discardCalls++,
+          ),
+        ),
+      );
+      final center = tester.getCenter(find.byType(GitChangeTile));
+      final gesture = await tester.startGesture(
+        center,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Discard changes'));
+      await tester.pump();
+      expect(discardCalls, 0);
+    });
+  });
 }

@@ -15,6 +15,9 @@ class GitFileChange extends Equatable {
     required this.kind,
     required this.staged,
     this.originalPath,
+    this.isSubmodule = false,
+    this.submoduleCommitChanged = false,
+    this.submoduleWorktreeDirty = false,
   });
 
   /// Path relative to the repository root.
@@ -28,11 +31,25 @@ class GitFileChange extends Equatable {
   /// True when this entry comes from the index (staged) area.
   final bool staged;
 
+  /// True when this entry is a Git submodule (gitlink).
+  final bool isSubmodule;
+
+  /// True when the submodule's checked-out commit differs from the recorded
+  /// gitlink (porcelain v2 `<sub>` field `C`).
+  final bool submoduleCommitChanged;
+
+  /// True when the submodule has tracked or untracked content changes
+  /// (porcelain v2 `<sub>` field `M` or `U`).
+  final bool submoduleWorktreeDirty;
+
   GitFileChange copyWith({bool? staged, GitChangeKind? kind}) => GitFileChange(
     path: path,
     originalPath: originalPath,
     kind: kind ?? this.kind,
     staged: staged ?? this.staged,
+    isSubmodule: isSubmodule,
+    submoduleCommitChanged: submoduleCommitChanged,
+    submoduleWorktreeDirty: submoduleWorktreeDirty,
   );
 
   /// Single-letter badge shown in the UI (M/A/D/R/U/?).
@@ -46,7 +63,15 @@ class GitFileChange extends Equatable {
   };
 
   @override
-  List<Object?> get props => [path, kind, staged, originalPath];
+  List<Object?> get props => [
+    path,
+    kind,
+    staged,
+    originalPath,
+    isSubmodule,
+    submoduleCommitChanged,
+    submoduleWorktreeDirty,
+  ];
 }
 
 /// Snapshot of a repository's branch and pending changes.
