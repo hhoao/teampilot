@@ -3850,6 +3850,9 @@ class AppLocalizations$git$en {
 	/// en: 'Discard Selected Change'
 	String get discardSelected => 'Discard Selected Change';
 
+	/// en: 'Submodule changes must be discarded inside the submodule repository.'
+	String get discardSubmoduleHint => 'Submodule changes must be discarded inside the submodule repository.';
+
 	/// en: 'Git: {message: String}'
 	String error({required String message}) => 'Git: ${message}';
 
@@ -3938,6 +3941,24 @@ class AppLocalizations$git$en {
 
 	/// en: 'Staged Changes'
 	String get stagedChanges => 'Staged Changes';
+
+	/// en: 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.'
+	String get submodulePointerChanged => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.';
+
+	/// en: 'Submodules'
+	String get submodules => 'Submodules';
+
+	/// en: 'Submodule — click to open its own repository'
+	String get submoduleTooltip => 'Submodule — click to open its own repository';
+
+	/// en: 'Submodule not initialized. Run git submodule update --init to check out its files.'
+	String get submoduleUninitialized => 'Submodule not initialized. Run git submodule update --init to check out its files.';
+
+	/// en: 'Initialize submodule'
+	String get initializeSubmodule => 'Initialize submodule';
+
+	/// en: 'Initializing submodule…'
+	String get initializingSubmodule => 'Initializing submodule…';
 
 	/// en: 'Switch branch'
 	String get switchBranch => 'Switch branch';
@@ -11461,6 +11482,7 @@ extension on AppLocalizations {
 			'git.discardFolderConfirmBody' => ({required String path}) => 'Discard all changes in ${path}? This cannot be undone.',
 			'git.discardFolderConfirmTitle' => 'Discard folder changes?',
 			'git.discardSelected' => 'Discard Selected Change',
+			'git.discardSubmoduleHint' => 'Submodule changes must be discarded inside the submodule repository.',
 			'git.error' => ({required String message}) => 'Git: ${message}',
 			'git.excludeFolderFromCommit' => 'Exclude Folder from Commit',
 			'git.excludeFromCommit' => 'Exclude from Commit',
@@ -11488,6 +11510,12 @@ extension on AppLocalizations {
 			'git.refreshing' => 'Refreshing…',
 			'git.showDiff' => 'Show Diff',
 			'git.stagedChanges' => 'Staged Changes',
+			'git.submodulePointerChanged' => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.',
+			'git.submodules' => 'Submodules',
+			'git.submoduleTooltip' => 'Submodule — click to open its own repository',
+			'git.submoduleUninitialized' => 'Submodule not initialized. Run git submodule update --init to check out its files.',
+			'git.initializeSubmodule' => 'Initialize submodule',
+			'git.initializingSubmodule' => 'Initializing submodule…',
 			'git.switchBranch' => 'Switch branch',
 			'git.unversionedFiles' => 'Unversioned Files',
 			'gitGraph.allBranches' => 'All branches',
@@ -11869,6 +11897,8 @@ extension on AppLocalizations {
 			'managedProviders.credentialTemplate' => 'Credential template',
 			'managedProviders.credentialTemplateHelper' => 'Builds the final credential; often a Cookie with brace variables.',
 			'managedProviders.credentials' => 'Credentials',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialsSectionSubtitle' => 'Credential source and how it is sent.',
 			'managedProviders.credentialsSectionTitle' => 'Credential source and delivery',
 			'managedProviders.currency' => 'Currency',
@@ -11876,8 +11906,6 @@ extension on AppLocalizations {
 			'managedProviders.decimalError' => 'Decimal places must be a whole number.',
 			'managedProviders.decimals' => 'Decimals',
 			'managedProviders.delete' => 'Delete',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.deleteContent' => ({required Object name}) => 'Delete “${name}” and its cached usage?',
 			'managedProviders.deleteFailed' => 'Unable to delete managed provider.',
 			'managedProviders.deleteTitle' => 'Delete managed provider?',
@@ -12383,6 +12411,8 @@ extension on AppLocalizations {
 			'resource.managerMetricsError' => 'Could not refresh process metrics.',
 			'resource.managerPanelTitle' => 'Resource Manager - Sessions',
 			'resource.managerRefresh' => 'Refresh',
+			_ => null,
+		} ?? switch (path) {
 			'resource.managerSpace' => 'Space',
 			'resource.managerSpaceBeta' => 'Beta',
 			'resource.managerSpaceNotScanned' => 'Does not scan workspace disk usage.',
@@ -12390,8 +12420,6 @@ extension on AppLocalizations {
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} running sessions',
 			'resource.managerTitle' => 'Resource Manager',
 			'resource.managerTooltip' => ({required int count}) => 'Resource Manager - ${count} running sessions',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
 			'rtk.bashOnlyHint' => 'Only applies to Agent Bash tool calls. Built-in Read, Grep, and Glob are not rewritten.',
 			'rtk.settingsDescription' => 'Compress Agent Bash command output before it reaches the model (requires rtk and jq on PATH).',
@@ -12897,6 +12925,8 @@ extension on AppLocalizations {
 			'ssh.hostsOpenTerminal' => 'Open Terminal',
 			'ssh.hostsOpenTerminalNoWorkspace' => 'Open a workspace first to start a terminal.',
 			'ssh.hostsPanelTitle' => 'Remote Hosts',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.hostsPillConnecting' => 'Connecting…',
 			'ssh.hostsPillCount' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 host', other: '${count} hosts', ), 
 			'ssh.hostsRowKind' => 'SSH Host',
@@ -12904,8 +12934,6 @@ extension on AppLocalizations {
 			'ssh.penaltyRefused' => 'The server temporarily refused the connection (its anti-brute-force protection was triggered). Wait about a minute and try again.',
 			'ssh.saveToVault' => 'Save to vault',
 			'ssh.serversEmpty' => 'No SSH servers saved on this host yet.',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
 			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
 			'ssh.serversLoadError' => 'Could not load the SSH servers. Check the connection and try again.',
@@ -13411,6 +13439,8 @@ extension on AppLocalizations {
 			'workspace.searchNoResults' => 'No matches',
 			'workspace.searchPanel' => 'Search',
 			'workspace.searchQueryHint' => 'Search files',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchRecentSessions' => 'Recent sessions',
 			'workspace.searchRegex' => 'Regex',
 			'workspace.searchReplace' => 'Replace',
@@ -13418,8 +13448,6 @@ extension on AppLocalizations {
 			'workspace.searchReplaceAllMessage' => ({required int count}) => 'Replace ${count} occurrence(s)?',
 			'workspace.searchReplaceAllTitle' => 'Replace all?',
 			'workspace.searchReplaceHint' => 'Replace with',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchReplacedCount' => ({required int count}) => 'Replaced ${count}',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} results in ${files} files',
 			'workspace.searchSearching' => 'Searching files…',
