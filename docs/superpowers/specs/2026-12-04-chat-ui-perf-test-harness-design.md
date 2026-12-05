@@ -115,10 +115,12 @@ MaterialApp(
 )
 ```
 
-- `liveChrome: running` sets `liveTurn` for the tip message, which turns on the
-  80 ms streaming compile throttle (`text_part_view.dart`) and, when the
-  message ends in reasoning/tool parts, auto-expands the chain
-  (`session_history_thread.dart`). `liveChrome: none` gives the collapsed /
+- The 80 ms streaming compile throttle (`text_part_view.dart`) is gated on the
+  tip message being `AiMessageStatus.incomplete`; `liveChrome: running` only
+  drives `liveTurn` and, when the message ends in reasoning/tool parts,
+  auto-expands the chain (`session_history_thread.dart`). The transcript marks
+  only the streaming tip incomplete, so the throttle engages there while the
+  cold render stays `complete`. `liveChrome: none` gives the collapsed /
   non-streaming shape.
 - `TickerMode(enabled: false)` freezes the running footer spinner so it does
   not add per-frame work. `liveTurn` comes from `liveChrome`, not from tickers,

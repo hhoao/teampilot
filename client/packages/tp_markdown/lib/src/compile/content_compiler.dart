@@ -14,12 +14,16 @@ final Map<String, MarkdownDocument> _messageContentCache =
 int messageContentCacheHits = 0;
 
 @visibleForTesting
+int messageContentCompiles = 0;
+
+@visibleForTesting
 int get messageContentCacheLength => _messageContentCache.length;
 
 @visibleForTesting
 void clearMessageContentCache() {
   _messageContentCache.clear();
   messageContentCacheHits = 0;
+  messageContentCompiles = 0;
 }
 
 /// Compiles GFM markdown into a style-free [MarkdownDocument].
@@ -49,6 +53,7 @@ MarkdownDocument compileMarkdown(String markdown) {
       for (final node in nodes) ..._compileTopLevelBlocks(node),
     ],
   );
+  messageContentCompiles++;
   if (_messageContentCache.length >= _kMessageContentCacheMax) {
     _messageContentCache.remove(_messageContentCache.keys.first);
   }
