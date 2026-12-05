@@ -71,7 +71,7 @@ class AntigravityModelsService {
        _basePathOverride = basePath?.trim(),
        _processRunner = processRunner ?? _defaultProcessRunner;
 
-  static const _globalCacheKey = '_global';
+  static const _globalCacheKey = 'antigravity-cli';
 
   final AgentHomeStorage? _storage;
   final AgentWritableFileSystem? _fsOverride;
@@ -88,18 +88,17 @@ class AntigravityModelsService {
 
   Listenable get catalogUpdates => _catalogUpdates;
 
-  List<String> modelIdsFor({String providerId = ''}) {
-    final entry = _memory[_cacheKey(providerId)];
-    if (entry == null) return const [];
-    return List<String>.unmodifiable(entry.modelIds);
-  }
+  List<String> modelIdsFor({String providerId = ''}) =>
+      _memory[_globalCacheKey] == null
+      ? const []
+      : List<String>.unmodifiable(_memory[_globalCacheKey]!.modelIds);
 
   Future<void> ensureLoaded({
     required String providerId,
     String? executable,
     bool forceRefresh = false,
   }) {
-    final key = _cacheKey(providerId);
+    final key = _globalCacheKey;
     if (!forceRefresh && _isFresh(_memory[key])) return Future.value();
     final existing = _inFlight[key];
     if (existing != null) return existing;
@@ -190,11 +189,6 @@ class AntigravityModelsService {
     if (entry == null || entry.modelIds.isEmpty) return false;
     final age = DateTime.now().millisecondsSinceEpoch - entry.fetchedAtMs;
     return age >= 0 && age < cacheTtl.inMilliseconds;
-  }
-
-  String _cacheKey(String providerId) {
-    final trimmed = providerId.trim();
-    return trimmed.isEmpty ? _globalCacheKey : trimmed;
   }
 
   String _cacheFilePath(_ResolvedStorage roots, String key) => roots

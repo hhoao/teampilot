@@ -105,4 +105,28 @@ void main() {
 
     expect(service.modelIdsFor(providerId: 'official'), isEmpty);
   });
+
+  test('two provider ids share one probe and one cache entry', () async {
+    var calls = 0;
+    final service = serviceWith((
+      executable,
+      arguments, {
+      environment,
+      workingDirectory,
+    }) async {
+      calls++;
+      return const AntigravityModelsProcessResult(
+        exitCode: 0,
+        stdout: 'gemini-3.8-flash\tGemini 3.8 Flash\n',
+        stderr: '',
+      );
+    });
+
+    await service.ensureLoaded(providerId: 'a');
+    await service.ensureLoaded(providerId: 'b');
+
+    expect(calls, 1);
+    expect(service.modelIdsFor(providerId: 'a'), ['gemini-3.8-flash']);
+    expect(service.modelIdsFor(providerId: 'b'), ['gemini-3.8-flash']);
+  });
 }
