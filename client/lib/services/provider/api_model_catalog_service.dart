@@ -248,12 +248,15 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
     final capped = slug.length > 64 ? slug.substring(0, 64) : slug;
+    // A key made only of non-alphanumerics collapses to an empty slug; keep a
+    // readable prefix so the file is not just `-<hash>.json`.
+    final name = capped.isEmpty ? 'cache' : capped;
     final digest = sha256.convert(utf8.encode(sourceKey)).toString();
     return roots.fs.pathContext.join(
       roots.basePath,
       'cache',
       cacheDirectory,
-      '$capped-${digest.substring(0, 8)}.json',
+      '$name-${digest.substring(0, 8)}.json',
     );
   }
 

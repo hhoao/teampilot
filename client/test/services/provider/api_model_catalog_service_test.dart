@@ -504,6 +504,7 @@ void main() {
   test('different base URLs keep separate entries', () async {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage();
+    var requests = 0;
     final service = ApiModelCatalogService(
       storage: storage,
       protocol: ApiModelCatalogProtocol.openAi,
@@ -511,6 +512,7 @@ void main() {
       basePath: '/data/tp',
       cacheDirectory: 'codex_models',
       httpClient: MockClient((request) async {
+        requests++;
         final id = request.url.host == 'x.com' ? 'mx' : 'my';
         return http.Response('{"data":[{"id":"$id"}]}', 200);
       }),
@@ -536,6 +538,7 @@ void main() {
       service.ensureLoaded(providerId: 'b', provider: b),
     ]);
 
+    expect(requests, 2, reason: 'two sources, two requests');
     expect(service.modelIdsFor(providerId: 'a', provider: a), ['mx']);
     expect(service.modelIdsFor(providerId: 'b', provider: b), ['my']);
   });
