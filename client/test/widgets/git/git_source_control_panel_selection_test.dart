@@ -45,17 +45,87 @@ class _EmptyGitStub extends GitService {
   }
 }
 
+class _SubmoduleGitStub extends GitService {
+  bool submoduleInitialized = false;
+  bool pointerChanged = false;
+  bool submoduleClean = false;
+  final List<String> diffCalls = [];
+
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<GitRepoStatus> status(String dir) async {
+    if (dir == '/repo-a') {
+      return GitRepoStatus(
+        isRepository: true,
+        branch: 'main',
+        hasCommits: true,
+        unstaged: [
+          GitFileChange(
+            path: 'packages/sub',
+            kind: GitChangeKind.modified,
+            staged: false,
+            isSubmodule: true,
+            submoduleCommitChanged: pointerChanged,
+            submoduleWorktreeDirty: !pointerChanged,
+          ),
+        ],
+      );
+    }
+    if (dir == '/repo-a/packages/sub') {
+      if (!submoduleInitialized) {
+        return const GitRepoStatus(isRepository: false, hasCommits: false);
+      }
+      if (submoduleClean) {
+        return const GitRepoStatus(
+          isRepository: true,
+          branch: 'main',
+          hasCommits: true,
+        );
+      }
+      return const GitRepoStatus(
+        isRepository: true,
+        branch: 'main',
+        hasCommits: true,
+        unstaged: [
+          GitFileChange(
+            path: 'lib/file.dart',
+            kind: GitChangeKind.modified,
+            staged: false,
+          ),
+        ],
+      );
+    }
+    return const GitRepoStatus(isRepository: false, hasCommits: false);
+  }
+
+  @override
+  Future<String> diffAgainstHead(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+    bool untracked = false,
+  }) async {
+    diffCalls.add('$dir:$relativePath');
+    return 'diff -- $relativePath\n';
+  }
+}
+
 void main() {
   late RuntimeContext workContext;
   late GitRepoStore store;
   late ValueNotifier<String?> selectedRoot;
+  late GitService Function() serviceFactory;
 
   setUp(() {
     setUpTestAppStorage();
     _EmptyGitStub.initCalls.clear();
     _EmptyGitStub.initCompleter = null;
     workContext = testRuntimeContext('/home');
-    GitService.debugOverrideFactory = _EmptyGitStub.new;
+    serviceFactory = _EmptyGitStub.new;
+    GitService.debugOverrideFactory = () => serviceFactory();
     GitService.debugResetExecutableCache();
     store = GitRepoStore(registry: AgentCatalog.instance);
     selectedRoot = ValueNotifier<String?>(null);
@@ -219,5 +289,82 @@ void main() {
     await tester.pump();
 
     expect(tester.widget<TextButton>(button).onPressed, isNull);
+  });
+
+  testWidgets('lists changed submodules and switches to the submodule repo', (
+    tester,
+  ) async {
+    final stub = _SubmoduleGitStub()..submoduleInitialized = true;
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Submodules'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('file.dart'), findsOneWidget);
+    expect(selectedRoot.value, '/repo-a/packages/sub');
+  });
+
+  testWidgets('selecting the parent root returns to the parent repository', (
+    tester,
+  ) async {
+    final stub = _SubmoduleGitStub()..submoduleInitialized = true;
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a', '/repo-b'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+    );
+    await tester.pumpAndSettle();
+    expect(selectedRoot.value, '/repo-a/packages/sub');
+
+    await tester.tap(find.byTooltip('/repo-a'));
+    await tester.pumpAndSettle();
+    expect(selectedRoot.value, '/repo-a');
+    expect(find.text('file.dart'), findsNothing);
+  });
+
+  testWidgets('hides the submodule row when no submodule changed', (
+    tester,
+  ) async {
+    serviceFactory = _EmptyGitStub.new;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Submodules'), findsNothing);
   });
 }
