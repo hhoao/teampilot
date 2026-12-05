@@ -78,6 +78,10 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
   /// resolve to the same `/models` endpoint share one entry; without one (or
   /// for account-scoped rows whose token is not the endpoint's), the id is the
   /// key.
+  ///
+  /// Must stay in sync with the `modelCatalogSourceKey` overrides on
+  /// `ClaudeProviderCapability` and `CodexProviderCapability`: the menu derives
+  /// its loading key from those, and it has to equal this cache key.
   String _sourceKey(String providerId, AppProviderConfig? provider) {
     final id = providerId.trim();
     if (provider == null || provider.apiKey.trim().isEmpty) return id;

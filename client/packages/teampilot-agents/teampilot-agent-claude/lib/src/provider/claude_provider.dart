@@ -49,6 +49,8 @@ base class ClaudeProviderCapability extends CatalogModelCapability
     required AppProviderConfig? provider,
     required String providerId,
   }) {
+    // Mirrors `ApiModelCatalogService._sourceKey`: keep the two predicates in
+    // sync so the menu's loading key equals the service's cache key.
     if (provider == null || provider.apiKey.trim().isEmpty) {
       return providerId.trim();
     }

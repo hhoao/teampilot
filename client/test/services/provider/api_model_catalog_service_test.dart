@@ -542,4 +542,49 @@ void main() {
     expect(service.modelIdsFor(providerId: 'a', provider: a), ['mx']);
     expect(service.modelIdsFor(providerId: 'b', provider: b), ['my']);
   });
+
+  test('official rows with empty API keys stay separate', () async {
+    final fs = InMemoryFilesystem();
+    final storage = fakeHomeStorage();
+    var requests = 0;
+    final service = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.anthropic,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'claude_models',
+      httpClient: MockClient((_) async {
+        requests++;
+        return http.Response('{"data":[{"id":"m"}]}', 200);
+      }),
+      cacheTtl: const Duration(minutes: 1),
+    );
+    const a = AppProviderConfig(
+      id: 'a',
+      cli: AgentId('claude'),
+      name: 'A',
+      isOfficial: true,
+      category: AppProviderCategory.official,
+    );
+    const b = AppProviderConfig(
+      id: 'b',
+      cli: AgentId('claude'),
+      name: 'B',
+      isOfficial: true,
+      category: AppProviderCategory.official,
+    );
+
+    await Future.wait([
+      service.ensureLoaded(providerId: 'a', provider: a, accessToken: 'ta'),
+      service.ensureLoaded(providerId: 'b', provider: b, accessToken: 'tb'),
+    ]);
+
+    expect(
+      requests,
+      2,
+      reason: 'official rows are account-bound and must not share a source',
+    );
+    expect(service.modelIdsFor(providerId: 'a', provider: a), ['m']);
+    expect(service.modelIdsFor(providerId: 'b', provider: b), ['m']);
+  });
 }

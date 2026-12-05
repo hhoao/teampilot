@@ -66,6 +66,11 @@ class CodexModelsCacheEntry {
   }
 }
 
+/// Source key for the single CLI-global Codex catalog. The provider capability
+/// returns this same value so the menu's loading key and the service's cache
+/// key cannot drift.
+const codexCliModelSourceKey = 'codex-cli';
+
 /// Fetches and caches `codex debug models` for the model pickers.
 ///
 /// The CLI renders its bundled catalog as JSON, including the models the
@@ -85,7 +90,7 @@ class CodexModelsService {
        _basePathOverride = basePath?.trim(),
        _processRunner = processRunner ?? _defaultProcessRunner;
 
-  static const _globalCacheKey = 'codex-cli';
+  static const _globalCacheKey = codexCliModelSourceKey;
 
   final AgentHomeStorage? _storage;
   final AgentWritableFileSystem? _fsOverride;
@@ -102,11 +107,15 @@ class CodexModelsService {
 
   Listenable get catalogUpdates => _catalogUpdates;
 
+  /// [providerId] is accepted for call-site compatibility; the CLI catalog is
+  /// global, so every provider reads the same entry.
   List<String> modelIdsFor({String providerId = ''}) =>
       _memory[_globalCacheKey] == null
       ? const []
       : List<String>.unmodifiable(_memory[_globalCacheKey]!.modelIds);
 
+  /// [providerId] is accepted for call-site compatibility; the probe is
+  /// CLI-global, so the single [_globalCacheKey] entry is refreshed regardless.
   Future<void> ensureLoaded({
     required String providerId,
     String? executable,

@@ -93,11 +93,15 @@ class AntigravityModelsService {
 
   Listenable get catalogUpdates => _catalogUpdates;
 
+  /// [providerId] is accepted for call-site compatibility; the CLI catalog is
+  /// global, so every provider reads the same entry.
   List<String> modelIdsFor({String providerId = ''}) =>
       _memory[_globalCacheKey] == null
       ? const []
       : List<String>.unmodifiable(_memory[_globalCacheKey]!.modelIds);
 
+  /// [providerId] is accepted for call-site compatibility; the probe is
+  /// CLI-global, so the single [_globalCacheKey] entry is refreshed regardless.
   Future<void> ensureLoaded({
     required String providerId,
     String? executable,
