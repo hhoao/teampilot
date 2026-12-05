@@ -1031,7 +1031,7 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 
 全分支复审（`b672d2134..0bc575681`，修复波 `7423f8746`）判定可合并；以下为判定为「可接受、phase 2 处理」的项，按影响排序：
 
-1. **性能（部分完成）**：已按 diffs 签名缓存 hunk（状态补丁不再重算）、给 `computeLineDiff` 加 `inlineEdits: false` 的只算行路径（`2cc81f621`）。**仍待做**：`acpEditHunkFromDiffs` 仍在 UI isolate 同步跑整文件 Myers diff，大文件会卡帧；后续把 diff 移出 UI isolate（`compute()` / isolate worker）。
+1. ~~**性能**~~：已按 diffs 签名缓存 hunk（状态补丁不再重算，`2cc81f621`）、给 `computeLineDiff` 加 `inlineEdits: false` 的只算行路径（`2cc81f621`）；大 diff（old+new 合计 ≥32 KB）改为 `runCompute` 到 worker isolate，卡片先出、算完回填，重复状态补丁复用进行中的计算、被新 diff 取代的结果直接丢弃（`13a55685a`）。小 diff 与 history replay 仍在 UI isolate 内联（replay 本身就是阻塞重建，isolate 往返反而更贵）。
 2. ~~**事件日志重复存文本**~~：已修（`e5a8600bc`），`_toolTextOnly` 不再把 diff 的新文本拷进 `outputText`。
 3. ~~**多文件 diff**~~：已修（`8e4bfd1f3`）。每个 `ToolCallContent::Diff` 生成独立 hunk（`AiToolCallPart.editHunks`），卡片头部最多列三个文件名并汇总增删，展开后按文件堆叠；单文件仍是原样。transcript 持久化列表，旧记录回退到单个 `editHunk`。
 4. ~~**hunk 窗口**~~：封顶按输出行（`ae8aaaccd`），尾部上下文也止于改动后 3 行（`30d87597b`）。
