@@ -156,6 +156,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   late List<ThreadChunk> _chunks;
   late TurnHeightCache _cache;
   Map<String, ThreadChunk> _chunkById = const {};
+  Map<String, int> _chunkIndexById = const {};
   Map<String, ThreadTurn> _turnById = const {};
   Map<String, double> _estimateByChunkId = const {};
   final Map<String, String> _identityByTurnId = {};
@@ -418,6 +419,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
             cache: _messageChunks,
           );
     _chunkById = {for (final c in _chunks) c.id: c};
+    // Measurement asks for a chunk's index on every laid-out slice; scanning
+    // the list there is O(chunks) per slice, i.e. O(chunks²) over a full fill.
+    _chunkIndexById = {
+      for (var i = 0; i < _chunks.length; i++) _chunks[i].id: i,
+    };
     _estimateByChunkId = {
       for (final c in _chunks)
         if (c.estimate > 0) c.id: c.estimate,
@@ -1003,7 +1009,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     final delta = after - before;
 
     if (delta.abs() >= 0.5) {
-      final turnIndex = _chunks.indexWhere((c) => c.id == chunkId);
+      final turnIndex = _chunkIndexById[chunkId] ?? -1;
       if (turnIndex >= 0) {
         // Start of this chunk (heights of chunks before it); own height excluded.
         final turnStart = _cache.offsetBefore(_chunks, turnIndex);
@@ -1130,7 +1136,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     final offstageTurns = <ThreadChunk>[];
     for (final id in _offstageIds) {
       if (idealIds.contains(id)) continue;
-      final idx = _chunks.indexWhere((c) => c.id == id);
+      final idx = _chunkIndexById[id] ?? -1;
       if (idx >= 0) offstageTurns.add(_chunks[idx]);
     }
 
