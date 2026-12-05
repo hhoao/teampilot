@@ -117,7 +117,9 @@ class GitRepoStore {
   GitCubit cubitFor(String root, {required RuntimeContext workContext}) {
     final key = _cacheKey(root, workContext);
     final existing = _cubits.remove(key);
-    if (existing != null) {
+    // 已被外部路径（如 BlocProvider）关闭的保留实例必须弃用，否则面板拿到
+    // closed cubit 后任何 emit 都会抛 StateError。
+    if (existing != null && !existing.isClosed) {
       _cubits[key] = existing;
       return existing;
     }
@@ -126,7 +128,9 @@ class GitRepoStore {
       workContext,
     );
     _cubits[key] = cubit;
-    _evict();
+    // 新建的 cubit 可能尚未被任何 chip/body 挂 pin；排除它本身，避免刚建好
+    // 就被同一轮淘汰关闭（父 root + >= maxRetained 个变更子模块时会触发）。
+    _evict(exceptKey: key);
     return cubit;
   }
 
@@ -163,6 +167,11 @@ class GitRepoStore {
   /// (the panel's repo selector refreshes manually on switch-back), so an
   /// agent editing project A doesn't run `git status` on projects B/C for
   /// every watcher burst / poll tick.
+  ///
+  /// Changed submodules follow the same split: when [activeRoot] names a
+  /// submodule outside [roots] it is fast-pathed every call, and every other
+  /// changed submodule refreshes on the background interval to keep its chip
+  /// count warm without a process storm.
   void refreshAll(
     Iterable<String> roots, {
     required RuntimeContext workContext,
@@ -198,6 +207,9 @@ class GitRepoStore {
       cubitFor(selected, workContext: workContext).refresh();
     }
     if (backgroundDue) _lastBackgroundRefreshAt[key] = now;
+    // 面板可能刚移除了某些子模块 chip，对应的 cubit 已不再被 pin；这里统一
+    // 淘汰一次，把超出上限且无人展示的 cubit 及时关掉（此时 pin 状态是准确的）。
+    _evict();
   }
 
   /// True when [path] sits inside one of [roots]. A selected submodule always
@@ -264,9 +276,9 @@ class GitRepoStore {
     }
   }
 
-  void _evict() {
+  void _evict({String? exceptKey}) {
     while (_cubits.length > _maxRetained) {
-      final oldestKey = _oldestEvictableStatusKey();
+      final oldestKey = _oldestEvictableStatusKey(exceptKey: exceptKey);
       if (oldestKey == null) break;
       _cubits.remove(oldestKey)?.close();
     }
@@ -279,8 +291,13 @@ class GitRepoStore {
   }
 
   /// LRU 序里第一个没有监听者的状态 cubit key；全被占用时返回 null。
-  String? _oldestEvictableStatusKey() {
+  ///
+  /// [exceptKey] 是刚创建、尚未被 pin 的 cubit，跳过它以免同一轮淘汰把新实例
+  /// 立刻关掉。若剩余 cubit 全被 pin（没有可淘汰项）则返回 null，允许临时超出
+  /// [maxRetained]，而不是关闭正在展示的 cubit。
+  String? _oldestEvictableStatusKey({String? exceptKey}) {
     for (final entry in _cubits.entries) {
+      if (entry.key == exceptKey) continue;
       if (!entry.value.hasActiveListeners) return entry.key;
     }
     return null;

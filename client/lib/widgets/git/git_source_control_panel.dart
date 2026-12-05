@@ -179,75 +179,78 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
     }
     final activeRoot = _activeRoot;
     final parentCubit = _cubitFor(activeRoot);
-    return BlocProvider.value(
-      value: parentCubit,
-      child: BlocListener<GitCubit, GitState>(
-        listenWhen: (prev, next) => prev.status != next.status,
-        listener: (context, state) {
-          final selected = _selectedSubmodule;
-          if (selected == null) return;
-          if (_submodulePaths(state.status).contains(selected)) return;
-          setState(() => _selectedSubmodule = null);
-          _reportRoot(null);
-        },
-        child: BlocSelector<GitCubit, GitState, List<String>>(
-          selector: (state) => _submodulePaths(state.status),
-          builder: (context, submodules) {
-            final submodule =
-                _selectedSubmodule != null &&
-                    submodules.contains(_selectedSubmodule)
-                ? _selectedSubmodule
-                : null;
-            final bodyCubit = submodule == null
-                ? parentCubit
-                : _cubitFor(_submoduleRoot(activeRoot, submodule));
-            final body = _GitRepoBody(
-              key: ValueKey('git-repo:$activeRoot:${submodule ?? ''}'),
-              cubit: bodyCubit,
-              workContext: _workContext,
-              workspaceId: widget.workspaceId,
-              treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
-              horizontalScrollEnabled: widget.horizontalScrollEnabled,
-              isSubmodule: submodule != null,
-              parentRoot: activeRoot,
-              submoduleRelativePath: submodule,
-              parentPointerChanged:
-                  submodule != null &&
-                  _parentPointerChanged(parentCubit.state.status, submodule),
-              onOpenSubmodule: _selectSubmodule,
-              onInitializeSubmodule: submodule == null
-                  ? null
-                  : () async {
-                      final ok = await parentCubit.initSubmodule(submodule);
-                      if (!ok) return;
-                      await _cubitFor(
-                        _submoduleRoot(activeRoot, submodule),
-                      ).refresh(manual: true);
-                    },
-            );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (roots.length > 1)
-                  _RepoSelector(
-                    cubitFor: _cubitFor,
-                    roots: roots,
-                    selected: activeRoot,
-                    onSelect: _selectRoot,
-                  ),
-                if (submodules.isNotEmpty)
-                  _SubmoduleSelector(
-                    parentRoot: activeRoot,
-                    paths: submodules,
-                    selected: submodule,
-                    cubitFor: (relativePath) =>
-                        _cubitFor(_submoduleRoot(activeRoot, relativePath)),
-                    onSelect: _selectSubmodule,
-                  ),
-                Expanded(child: body),
-              ],
-            );
+    return _CubitPin(
+      cubit: parentCubit,
+      child: BlocProvider.value(
+        value: parentCubit,
+        child: BlocListener<GitCubit, GitState>(
+          listenWhen: (prev, next) => prev.status != next.status,
+          listener: (context, state) {
+            final selected = _selectedSubmodule;
+            if (selected == null) return;
+            if (_submodulePaths(state.status).contains(selected)) return;
+            setState(() => _selectedSubmodule = null);
+            _reportRoot(null);
           },
+          child: BlocSelector<GitCubit, GitState, List<String>>(
+            selector: (state) => _submodulePaths(state.status),
+            builder: (context, submodules) {
+              final submodule =
+                  _selectedSubmodule != null &&
+                      submodules.contains(_selectedSubmodule)
+                  ? _selectedSubmodule
+                  : null;
+              final bodyCubit = submodule == null
+                  ? parentCubit
+                  : _cubitFor(_submoduleRoot(activeRoot, submodule));
+              final body = _GitRepoBody(
+                key: ValueKey('git-repo:$activeRoot:${submodule ?? ''}'),
+                cubit: bodyCubit,
+                workContext: _workContext,
+                workspaceId: widget.workspaceId,
+                treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
+                horizontalScrollEnabled: widget.horizontalScrollEnabled,
+                isSubmodule: submodule != null,
+                parentRoot: activeRoot,
+                submoduleRelativePath: submodule,
+                parentPointerChanged:
+                    submodule != null &&
+                    _parentPointerChanged(parentCubit.state.status, submodule),
+                onOpenSubmodule: _selectSubmodule,
+                onInitializeSubmodule: submodule == null
+                    ? null
+                    : () async {
+                        final ok = await parentCubit.initSubmodule(submodule);
+                        if (!ok) return;
+                        await _cubitFor(
+                          _submoduleRoot(activeRoot, submodule),
+                        ).refresh(manual: true);
+                      },
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (roots.length > 1)
+                    _RepoSelector(
+                      cubitFor: _cubitFor,
+                      roots: roots,
+                      selected: activeRoot,
+                      onSelect: _selectRoot,
+                    ),
+                  if (submodules.isNotEmpty)
+                    _SubmoduleSelector(
+                      parentRoot: activeRoot,
+                      paths: submodules,
+                      selected: submodule,
+                      cubitFor: (relativePath) =>
+                          _cubitFor(_submoduleRoot(activeRoot, relativePath)),
+                      onSelect: _selectSubmodule,
+                    ),
+                  Expanded(child: body),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -386,7 +389,7 @@ class _DirtyBadge extends StatelessWidget {
   }
 }
 
-class _SubmoduleSelector extends StatelessWidget {
+class _SubmoduleSelector extends StatefulWidget {
   const _SubmoduleSelector({
     required this.parentRoot,
     required this.paths,
@@ -402,8 +405,75 @@ class _SubmoduleSelector extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   @override
+  State<_SubmoduleSelector> createState() => _SubmoduleSelectorState();
+}
+
+class _SubmoduleSelectorState extends State<_SubmoduleSelector> {
+  /// 已创建的 cubit，按相对路径索引。
+  final Map<String, GitCubit> _cubits = <String, GitCubit>{};
+
+  /// 每个 cubit 的 pin token（空回调），用于 add/removeListener。
+  final Map<String, void Function()> _pins = <String, void Function()>{};
+
+  /// 当前 pin 对应的父 root；变化时全部重绑（子模块绝对路径随之改变）。
+  String? _parentRoot;
+
+  @override
+  void initState() {
+    super.initState();
+    _parentRoot = widget.parentRoot;
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SubmoduleSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    for (final path in _pins.keys.toList()) {
+      _unpin(path);
+    }
+    super.dispose();
+  }
+
+  /// 让 [_cubits]/[_pins] 与 [widget.paths] 对齐：移除消失的路径、为新路径
+  /// 创建并 pin cubit；父 root 变化时先全部解绑再重建。
+  ///
+  /// 在 initState/didUpdateWidget（build 之前）调用，保证每个 chip 的 cubit 在
+  /// 下一个 cubit 创建前就已 pin，避免 LRU 在构建期间关闭正在展示的 cubit。
+  void _sync() {
+    if (widget.parentRoot != _parentRoot) {
+      _parentRoot = widget.parentRoot;
+      for (final path in _pins.keys.toList()) {
+        _unpin(path);
+      }
+    }
+    final paths = widget.paths.toSet();
+    for (final path in _pins.keys.toList()) {
+      if (!paths.contains(path)) _unpin(path);
+    }
+    for (final path in widget.paths) {
+      if (_pins.containsKey(path)) continue;
+      final cubit = widget.cubitFor(path);
+      void listener() {}
+      cubit.addListener(listener);
+      _cubits[path] = cubit;
+      _pins[path] = listener;
+    }
+  }
+
+  void _unpin(String path) {
+    final listener = _pins.remove(path);
+    final cubit = _cubits.remove(path);
+    if (listener != null) cubit?.removeListener(listener);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final pathContext = AppPaths.pathContextForDataRoot(parentRoot);
+    final pathContext = AppPaths.pathContextForDataRoot(widget.parentRoot);
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Column(
@@ -421,13 +491,13 @@ class _SubmoduleSelector extends StatelessWidget {
             child: Row(
               spacing: 6,
               children: [
-                for (final path in paths)
+                for (final path in widget.paths)
                   _SubmoduleChip(
                     path: path,
                     name: pathContext.basename(path),
-                    cubit: cubitFor(path),
-                    selected: path == selected,
-                    onTap: () => onSelect(path),
+                    cubit: _cubits[path]!,
+                    selected: path == widget.selected,
+                    onTap: () => widget.onSelect(path),
                   ),
               ],
             ),
@@ -458,73 +528,75 @@ class _SubmoduleChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return BlocProvider.value(
       value: cubit,
-      child: _CubitPin(
-        cubit: cubit,
-        child: BlocSelector<GitCubit, GitState, int>(
-          selector: (state) {
-            final status = state.status;
-            return status.isRepository
-                ? status.staged.length + status.unstaged.length
-                : 0;
-          },
-          builder: (context, count) {
-            return Tooltip(
-              key: ValueKey('git-submodule-chip:$path'),
-              message: name,
-              child: TpHover(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(8),
-                backgroundColor: selected
-                    ? cs.surfaceContainerHigh
-                    : Colors.transparent,
-                hoverColor: selected
-                    ? cs.surfaceContainerHigh
-                    : cs.onSurface.withValues(alpha: 0.05),
-                border: Border.all(
-                  color: selected
-                      ? cs.outlineVariant.withValues(alpha: 0.7)
-                      : cs.outlineVariant.withValues(alpha: 0.5),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.account_tree_outlined,
-                      size: 14,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        name,
-                        overflow: TextOverflow.ellipsis,
-                        style: TpTextStyles.of(context).smColored(
-                          selected ? cs.onSurface : cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    if (count > 0)
-                      _DirtyBadge(count: count, selected: selected)
-                    else
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: cs.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                  ],
-                ),
+      child: BlocSelector<GitCubit, GitState, int>(
+        selector: (state) {
+          // -1 = 尚未加载，显示脏点；加载后按实际变更数渲染。
+          if (state.isLoading) return -1;
+          final status = state.status;
+          return status.isRepository
+              ? status.staged.length + status.unstaged.length
+              : 0;
+        },
+        builder: (context, count) {
+          return Tooltip(
+            key: ValueKey('git-submodule-chip:$path'),
+            message: name,
+            child: TpHover(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: selected
+                  ? cs.surfaceContainerHigh
+                  : Colors.transparent,
+              hoverColor: selected
+                  ? cs.surfaceContainerHigh
+                  : cs.onSurface.withValues(alpha: 0.05),
+              border: Border.all(
+                color: selected
+                    ? cs.outlineVariant.withValues(alpha: 0.7)
+                    : cs.outlineVariant.withValues(alpha: 0.5),
               ),
-            );
-          },
-        ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 5,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.account_tree_outlined,
+                    size: 14,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TpTextStyles.of(context).smColored(
+                        selected ? cs.onSurface : cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    _DirtyBadge(count: count, selected: selected),
+                  ] else if (count < 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: ValueKey('git-submodule-dot:$path'),
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: cs.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -479,5 +479,10 @@ void main() {
       find.textContaining('pointer changed in the parent repository'),
       findsOneWidget,
     );
+    // 已加载且干净的子模块不应显示脏点（仅父指针移动，子模块本身无变更）。
+    expect(
+      find.byKey(const ValueKey('git-submodule-dot:packages/sub')),
+      findsNothing,
+    );
   });
 }
