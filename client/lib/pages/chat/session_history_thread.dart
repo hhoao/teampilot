@@ -20,34 +20,17 @@ import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
 import '../../services/chat/send/send_state.dart';
 import '../../services/chat/send/send_transaction.dart';
-import '../../utils/chat/chat_timestamp_format.dart';
-import 'chat_message_action_menu.dart';
-import 'edit_retry_button.dart';
 import 'chat_message_edit_panel.dart';
 import 'chat_outline.dart';
 import 'chat_reveal_controller.dart';
 import 'history_scroll_cursor_lock.dart';
+import 'session_history_entry.dart';
 import 'session_history_live_chrome.dart';
 import 'session_history_scroll_to_bottom_button.dart';
 import 'session_live_status_row.dart';
 import 'transcript_block_registry.dart';
 
 export 'session_live_status_row.dart' show kSessionHistoryRunningFooterKey;
-
-/// Whether [chrome] means a turn is actively producing output (as opposed to
-/// idle history review or a background task that outlived the turn).
-bool _liveTurnActive(SessionHistoryLiveChrome chrome) =>
-    chrome == SessionHistoryLiveChrome.starting ||
-    chrome == SessionHistoryLiveChrome.running;
-
-/// True when the message still ends inside a thinking chain — reasoning or a
-/// tool call. Once assistant prose follows, the chain is finished output and
-/// folds back to its summary row.
-bool _endsWithThinking(AiMessage message) {
-  if (message.parts.isEmpty) return false;
-  final last = message.parts.last;
-  return last is AiReasoningPart || last is AiToolCallPart;
-}
 
 /// History message list for session review.
 ///
@@ -736,12 +719,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
     return false;
   }
-
-  /// Editing replaces the message with text only, so attachments/structured
-  /// parts would be silently dropped on resend.
-  static bool _isPureText(AiMessage message) =>
-      message.parts.isNotEmpty &&
-      message.parts.every((part) => part is AiTextPart);
 
   /// True when the tip of [next] is a user turn that was not the tip of
   /// [current] — i.e. the user just sent a new message.
@@ -1664,206 +1641,41 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
           )
         : null;
 
-    Widget buildEntry(
-      BuildContext context,
-      TranscriptEntry entry, {
-      AiPartRange? range,
-    }) {
-      if (entry is BlockEntry) {
-        if (entry.kind == kTranscriptLiveStatusKind) {
-          return SessionLiveStatusRow(
-            status: entry.payload as SessionLiveStatus,
-          );
-        }
-        return widget.blockRegistry.build(context, entry);
-      }
-      final ai = (entry as MessageEntry).message;
-      final isFirstSlice = range == null || range.startsAtMessageStart;
-      final isLastSlice =
-          range == null ||
-          (range.end >= ai.parts.length && range.endOffset < 0);
-      // Whole messages keep their plain ids; only real slices are suffixed, so
-      // the mobile dim/gesture wrappers never collide across slices.
-      final sliceSuffix = isFirstSlice && isLastSlice
-          ? ''
-          : '@${range.start}+${range.startOffset}';
-      // While a live status sits at the tail, keep the
-      // tip message's bottom gap tight so the status
-      // reads as the turn's chrome.
-      final tightenForRunning = liveStatusBlockLast && ai.id == lastMessageId;
-      // Keep the live thinking tail expanded (reasoning
-      // followed by tool calls) while the turn streams, so
-      // the newest reasoning line stays visible. Once
-      // assistant prose starts, the turn ends, or history
-      // is opened cold, fold back to the summary row.
-      final liveThinkingTail =
-          ai.id == realTipId &&
-          _liveTurnActive(widget.liveChrome) &&
-          _endsWithThinking(ai) &&
-          isLastSlice;
-      // The live tip message: tool calls still marked
-      // incomplete read as running (spinner + in-progress
-      // label) until their result lands.
-      final liveTurn = ai.id == realTipId && _liveTurnActive(widget.liveChrome);
-      final version = ai.role == AiRole.user
-          ? widget.branches.turnOf(ai.id)
-          : null;
-      final editing = ai.role == AiRole.user && _edit.editingMessageId == ai.id;
-      final showsVersion = version != null && version.count > 1;
-      final previous = version?.previous;
-      final next = version?.next;
-      final timestampText = formatChatTimestamp(
-        ai.createdAt,
-        locale: Localizations.localeOf(context).languageCode,
-      );
-      // A failed or stopped resend leaves one red retry at
-      // the left of the bubble, centred on it. The
-      // transaction itself is not rendered. The desktop
-      // inline editor keeps the draft, so it shows nothing.
-      final editOperation = _edit.operation;
-      final showEditRetry =
-          editOperation != null &&
-          editOperation.messageId == ai.id &&
-          editOperation.phase.allowsRetry &&
-          _edit.editingMessageId != ai.id;
-      // A new editing session for this message must build a
-      // fresh editor State: the old one latched itself as
-      // submitted and would ignore the retry. The operation
-      // id changes on every submit, including a retry.
-      final messageChild = AiMessageView(
-        key: ValueKey(
-          editing
-              ? '${ai.id}:edit:${_edit.operation?.id}$sliceSuffix'
-              : '${ai.id}$sliceSuffix',
-        ),
-        message: ai,
-        partRange: isFirstSlice && isLastSlice ? null : range,
-        userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
-        userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,
-        onOpenUserImage: widget.onOpenUserImage,
-        timestampText: timestampText,
-        actionBarHoverEnabled: _hoverEffectsEnabled,
-        actionBarReveal: ai.id == lastId || showsVersion
-            ? AiActionBarReveal.always
-            : AiActionBarReveal.hover,
-        chainOfThoughtAutoExpand:
-            liveThinkingTail && aiTheme.cotExpandLatestOnOpen,
-        liveTurn: liveTurn,
-        onFork: version == null || widget.onForkFrom == null
-            ? null
-            : () => widget.onForkFrom!(version.commit),
-        forkLabel: forkLabel,
-        editing: !mobile && editing,
-        onEdit:
-            version == null ||
-                widget.onEditUserMessage == null ||
-                !_isPureText(ai)
-            ? null
-            : mobile
-            ? () => unawaited(_openMobileEdit(context, ai))
-            : () => _edit.openEditor(ai.id),
-        editLabel: editLabel,
-        onSubmitEdit: (text) =>
-            _submitEdit(ai, text, reopenEditorOnFailure: true),
-        onCancelEdit: _edit.cancelEditor,
-        onPickEditAttachments: widget.onPickEditAttachments,
-        editSendLabel: editSendLabel,
-        editCancelLabel: editCancelLabel,
-        editInitialText: _edit.editingMessageId == ai.id ? _edit.draft : null,
-        versionIndex: showsVersion ? version.index : null,
-        versionCount: showsVersion ? version.count : null,
-        onPreviousVersion:
-            showsVersion && previous != null && widget.onSwitchVersion != null
-            ? () => widget.onSwitchVersion!(previous)
-            : null,
-        onNextVersion:
-            showsVersion && next != null && widget.onSwitchVersion != null
-            ? () => widget.onSwitchVersion!(next)
-            : null,
-        previousVersionLabel: previousVersionLabel,
-        nextVersionLabel: nextVersionLabel,
-        rewindForkEnabled: !widget.turnInFlight,
-        leadingAction: showEditRetry
-            ? EditRetryButton(onRetry: () => unawaited(_edit.retry()))
-            : null,
-      );
-      var result = tightenForRunning
-          ? Theme(
-              data: _tightenedTipTheme(context, aiTheme),
-              child: messageChild,
-            )
-          : messageChild;
-      // Chat find current match: ring the bubble so the jump
-      // target is obvious even when it is off-center.
-      if (isFirstSlice && ai.id == widget.highlightMessageId) {
-        final cs = Theme.of(context).colorScheme;
-        result = Container(
-          margin: const EdgeInsets.symmetric(vertical: 2),
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: cs.primary, width: 1.5),
-          ),
-          child: result,
-        );
-      }
-      final mobileEditingId = mobile ? _edit.editingMessageId : null;
-      if (mobileEditingId != null) {
-        if (mobileEditingId != ai.id) {
-          result = IgnorePointer(
-            key: ValueKey('chat-message-dim:${ai.id}$sliceSuffix'),
-            ignoring: true,
-            child: Opacity(opacity: 0.28, child: result),
-          );
-        }
-        return result;
-      }
-      if (!mobile) return result;
-
-      final canEdit =
-          ai.role == AiRole.user &&
-          _isPureText(ai) &&
-          version != null &&
-          widget.onEditUserMessage != null;
-      final handlers = ChatMessageActionHandlers(
-        onEdit: canEdit ? () => unawaited(_openMobileEdit(context, ai)) : null,
-        onFork: version != null && widget.onForkFrom != null
-            ? () => widget.onForkFrom!(version.commit)
-            : null,
-        onPreviousVersion:
-            showsVersion && previous != null && widget.onSwitchVersion != null
-            ? () => widget.onSwitchVersion!(previous)
-            : null,
-        onNextVersion:
-            showsVersion && next != null && widget.onSwitchVersion != null
-            ? () => widget.onSwitchVersion!(next)
-            : null,
-      );
-      result = SelectionContainer.disabled(
-        child: GestureDetector(
-          key: ValueKey('chat-message-gestures:${ai.id}$sliceSuffix'),
-          behavior: HitTestBehavior.translucent,
-          onLongPressStart: (details) {
-            unawaited(
-              showChatMessageActionMenu(
-                context,
-                globalPosition: details.globalPosition,
-                message: ai,
-                deliveryFailed: false,
-                showsVersion: showsVersion,
-                rewindEnabled:
-                    AiMessageInteractionScope.maybeRewindEnabled(context) ??
-                    !widget.turnInFlight,
-                handlers: handlers,
-              ),
-            );
-          },
-          onTap: canEdit ? () => unawaited(_openMobileEdit(context, ai)) : null,
-          child: result,
-        ),
-      );
-      return result;
-    }
+    final entryConfig = SessionHistoryEntryConfig(
+      blockRegistry: widget.blockRegistry,
+      branches: widget.branches,
+      liveChrome: widget.liveChrome,
+      turnInFlight: widget.turnInFlight,
+      mobile: mobile,
+      aiTheme: aiTheme,
+      edit: _edit,
+      hoverEffectsEnabled: _hoverEffectsEnabled,
+      lastEntryId: lastId,
+      lastMessageId: lastMessageId,
+      realTipId: realTipId,
+      liveStatusBlockLast: liveStatusBlockLast,
+      highlightMessageId: widget.highlightMessageId,
+      userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
+      userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,
+      forkLabel: forkLabel,
+      editLabel: editLabel,
+      editSendLabel: editSendLabel,
+      editCancelLabel: editCancelLabel,
+      previousVersionLabel: previousVersionLabel,
+      nextVersionLabel: nextVersionLabel,
+      tightenedTipTheme: (themeContext) =>
+          _tightenedTipTheme(themeContext, aiTheme),
+      openMobileEdit: _openMobileEdit,
+      submitEdit: (message, text) =>
+          _submitEdit(message, text, reopenEditorOnFailure: true),
+      cancelEdit: _edit.cancelEditor,
+      retryEdit: () => unawaited(_edit.retry()),
+      onOpenUserImage: widget.onOpenUserImage,
+      onForkFrom: widget.onForkFrom,
+      onSwitchVersion: widget.onSwitchVersion,
+      onEditUserMessage: widget.onEditUserMessage,
+      onPickEditAttachments: widget.onPickEditAttachments,
+    );
 
     final thread = AiHistoryRenderScope(
       // History-review policy (Claude Code webview-aligned): oversized
@@ -1967,12 +1779,15 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                                 _stickToEnd || _anchoringOlder,
                             onMeasureScrollCorrection: _applyMeasureCorrection,
                             entryBuilder: (context, entry) =>
-                                buildEntry(context, entry),
+                                SessionHistoryEntry(
+                                  entry: entry,
+                                  config: entryConfig,
+                                ),
                             chunkMessageBuilder: (context, message, range) =>
-                                buildEntry(
-                                  context,
-                                  MessageEntry(message),
+                                SessionHistoryEntry(
+                                  entry: MessageEntry(message),
                                   range: range,
+                                  config: entryConfig,
                                 ),
                           ),
                         ],
