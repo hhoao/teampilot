@@ -224,6 +224,19 @@ void main() {
       expect(() => service.init('/repo'), throwsA(isA<GitException>()));
     });
 
+    test('initSubmodule issues the expected argv', () async {
+      final runner = _FakeRunner({});
+      final service = GitService(
+        runner: LocalGitCommandRunner(runner: runner.call),
+      );
+
+      await service.initSubmodule('/repo', 'packages/sub');
+
+      expect(runner.calls, [
+        ['submodule', 'update', '--init', '--', 'packages/sub'],
+      ]);
+    });
+
     test('commit issues the expected argv', () async {
       final runner = _FakeRunner({});
       final service = GitService(

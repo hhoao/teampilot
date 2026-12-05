@@ -215,7 +215,15 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
                   submodule != null &&
                   _parentPointerChanged(parentCubit.state.status, submodule),
               onOpenSubmodule: _selectSubmodule,
-              onInitializeSubmodule: null,
+              onInitializeSubmodule: submodule == null
+                  ? null
+                  : () async {
+                      final ok = await parentCubit.initSubmodule(submodule);
+                      if (!ok) return;
+                      await _cubitFor(
+                        _submoduleRoot(activeRoot, submodule),
+                      ).refresh(manual: true);
+                    },
             );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

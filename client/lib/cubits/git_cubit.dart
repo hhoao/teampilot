@@ -361,8 +361,12 @@ class GitCubit extends Cubit<GitState> {
       }
       final status = await _service.status(dir);
       if (isClosed || state.repoRoot != dir) return;
+      // A folder that just became a repository (e.g. a submodule initialized
+      // from the panel) re-seeds its default folder expansion, exactly like a
+      // first load; the earlier empty status had nothing to expand.
+      final becameRepository = !state.isRepository && status.isRepository;
       var expanded = state.expandedFolderPaths;
-      if (!_treeExpansionInitialized) {
+      if (!_treeExpansionInitialized || becameRepository) {
         expanded = gitChangesDefaultExpandedFolders([
           ...status.staged,
           ...status.unstaged,
@@ -579,6 +583,13 @@ class GitCubit extends Cubit<GitState> {
     if (dir.isEmpty) return Future<bool>.value(false);
     return _mutate(GitOperation.init, () => _service.init(dir));
   }
+
+  /// Initializes the submodule at [relativePath] in the current root, then
+  /// refreshes the parent status.
+  Future<bool> initSubmodule(String relativePath) => _mutate(
+    GitOperation.init,
+    () => _service.initSubmodule(state.repoRoot, relativePath),
+  );
 
   Future<void> discard(GitFileChange change) => _mutate(
     GitOperation.discard,

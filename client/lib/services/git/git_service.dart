@@ -330,6 +330,10 @@ class GitService {
     await _run(dir, ['init']);
   }
 
+  /// Checks out the submodule at [relativePath] inside [dir].
+  Future<void> initSubmodule(String dir, String relativePath) =>
+      _run(dir, ['submodule', 'update', '--init', '--', relativePath]);
+
   Future<void> discard(String dir, GitFileChange change) {
     if (change.kind == GitChangeKind.untracked) {
       return _run(dir, ['clean', '-f', '--', change.path]);

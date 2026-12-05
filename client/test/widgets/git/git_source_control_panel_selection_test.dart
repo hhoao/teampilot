@@ -51,6 +51,14 @@ class _SubmoduleGitStub extends GitService {
   bool submoduleClean = false;
   final List<String> diffCalls = [];
 
+  final List<String> initSubmoduleCalls = [];
+
+  @override
+  Future<void> initSubmodule(String dir, String relativePath) async {
+    initSubmoduleCalls.add('$dir:$relativePath');
+    submoduleInitialized = true;
+  }
+
   @override
   Future<bool> get isAvailable async => true;
 
@@ -418,6 +426,31 @@ void main() {
 
     expect(find.textContaining('Submodule not initialized'), findsOneWidget);
     expect(find.text('Create Git repository'), findsNothing);
+  });
+
+  testWidgets('initializes an uninitialized submodule', (tester) async {
+    final stub = _SubmoduleGitStub();
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Initialize submodule'));
+    await tester.pumpAndSettle();
+
+    expect(stub.initSubmoduleCalls, ['/repo-a:packages/sub']);
+    expect(find.text('file.dart'), findsOneWidget);
   });
 
   testWidgets('shows a pointer banner for a clean submodule', (tester) async {

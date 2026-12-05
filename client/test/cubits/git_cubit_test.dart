@@ -54,6 +54,13 @@ class _FakeGitService extends GitService {
     if (next != null) statusToReturn = next;
   }
 
+  final List<String> initSubmoduleCalls = [];
+
+  @override
+  Future<void> initSubmodule(String dir, String relativePath) async {
+    initSubmoduleCalls.add('$dir:$relativePath');
+  }
+
   final List<List<String>> commitSelectedCalls = [];
 
   @override
@@ -183,6 +190,26 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('initSubmodule runs on the current root and refreshes', () async {
+    final service = _FakeGitService(
+      statusToReturn: const GitRepoStatus(isRepository: true),
+    );
+    final cubit = GitCubit(
+      service: service,
+      registry: AgentCatalog.instance,
+      minOperationVisible: Duration.zero,
+    );
+    addTearDown(cubit.close);
+    await cubit.setRepoRoot('/repo');
+    service.calls.clear();
+
+    final ok = await cubit.initSubmodule('packages/sub');
+
+    expect(ok, isTrue);
+    expect(service.initSubmoduleCalls, ['/repo:packages/sub']);
+    expect(service.calls, contains('status'));
+  });
 
   test('setRepoRoot refreshes status only; branches load lazily', () async {
     final service = _FakeGitService(statusToReturn: _repoWith());
