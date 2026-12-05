@@ -839,6 +839,13 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     // nothing changed, emitting a fresh state would rebuild every open chat
     // view for nothing — and several seats polling at the same tick would land
     // their rebuilds in one frame.
+    //
+    // Skipping [_emitReadyWindow] is only safe because everything it derives
+    // comes from the message list: `totalMessageCount` and `hasOlder` follow
+    // the committed window, `awaitingAssistant` is computed from the messages,
+    // and a pending that was just dropped sets [hadPendings] above. Its
+    // `isLoadingOlder: false` is deliberately not applied here — an unrelated
+    // poll must not clear a load-older that is still in flight.
     if (unchanged && !hadPendings) return;
     _emitReadyWindow(sessionId, memberId);
   }
