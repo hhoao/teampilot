@@ -253,6 +253,9 @@ abstract interface class ProviderCapability implements AgentCapability {
 
   /// Identity of the model catalog this provider reads. Providers that return
   /// the same key share one cache entry, one in-flight fetch, and one refresh.
+  ///
+  /// Concrete capabilities that extend [CatalogModelCapability] inherit the
+  /// effective default from that class; this body only serves direct implementers.
   String modelCatalogSourceKey({
     required AppProviderConfig? provider,
     required String providerId,

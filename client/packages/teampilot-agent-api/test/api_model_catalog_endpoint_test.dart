@@ -66,5 +66,18 @@ void main() {
         'api:https://x.com/v1/models',
       );
     });
+
+    test('a trailing slash on /models shares one key', () {
+      expect(
+        apiModelCatalogSourceKey(
+          'https://x.com/v1/models/',
+          ApiModelCatalogProtocol.openAi,
+        ),
+        apiModelCatalogSourceKey(
+          'https://x.com/v1/models',
+          ApiModelCatalogProtocol.openAi,
+        ),
+      );
+    });
   });
 }

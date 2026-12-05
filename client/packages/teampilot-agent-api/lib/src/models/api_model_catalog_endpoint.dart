@@ -33,4 +33,7 @@ Uri apiModelCatalogModelsUri(
 String apiModelCatalogSourceKey(
   String baseUrl,
   ApiModelCatalogProtocol protocol,
-) => 'api:${apiModelCatalogModelsUri(baseUrl, protocol)}';
+) {
+  final uri = apiModelCatalogModelsUri(baseUrl, protocol).toString();
+  return 'api:${uri.replaceFirst(RegExp(r'/+$'), '')}';
+}
