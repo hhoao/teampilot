@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 
 import 'ssh_remote_plan_endpoint.dart';
 
@@ -26,10 +27,29 @@ final class ApplyPlanHelperLocator {
     return _defaultBundle ??= _resolveDefault();
   }
 
-  static Future<ApplyPlanHelperBundle?> _resolveDefault() async =>
-      Platform.isAndroid
-      ? await _readAndroidResources()
-      : _read(File(Platform.resolvedExecutable).parent.path);
+  static Future<ApplyPlanHelperBundle?> _resolveDefault() async {
+    if (Platform.isAndroid) return _readAndroidResources();
+    final exeDir = File(Platform.resolvedExecutable).parent;
+    for (final directory in _desktopHelperDirectories(exeDir)) {
+      final bundle = _read(directory);
+      if (bundle != null) return bundle;
+    }
+    return null;
+  }
+
+  /// Where the Linux helpers may sit beside the app.
+  ///
+  /// Linux and Windows install them next to the executable. macOS keeps them in
+  /// `Contents/Resources/apply_plan_helper`: an unsigned ELF under
+  /// `Contents/MacOS` is treated as a nested code object and fails codesign.
+  static Iterable<String> _desktopHelperDirectories(Directory exeDir) sync* {
+    yield exeDir.path;
+    if (Platform.isMacOS) {
+      yield p.normalize(
+        p.join(exeDir.path, '..', 'Resources', 'apply_plan_helper'),
+      );
+    }
+  }
 
   static Future<ApplyPlanHelperBundle?> _readAndroidResources() async {
     final x64 = await _readAndroidResource('apply_plan_helper_linux_x64');
