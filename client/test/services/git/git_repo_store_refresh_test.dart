@@ -102,6 +102,9 @@ void main() {
     addTearDown(store.dispose);
     final context = testRuntimeContext('/home');
 
+    final removed =
+        store.cubitFor('/removed', workContext: context) as _SpyGitCubit;
+
     store.refreshAll(
       ['/repo-a', '/repo-b'],
       workContext: context,
@@ -110,6 +113,7 @@ void main() {
     // activeRoot 不在 roots 内 → 回退首个 root，其余仍走首次预热。
     final a = store.cubitFor('/repo-a', workContext: context) as _SpyGitCubit;
     expect(a.refreshCalls, 1);
+    expect(removed.refreshCalls, 0, reason: '失效选择不得刷新已被移除的 root');
 
     now = now.add(const Duration(seconds: 5));
     store.refreshAll(
@@ -118,6 +122,7 @@ void main() {
       activeRoot: '/removed',
     );
     expect(a.refreshCalls, 2, reason: '失效选择回退到首个 root 全速刷新');
+    expect(removed.refreshCalls, 0, reason: '失效选择不得刷新已被移除的 root');
   });
 
   test('single-root workspace keeps the historical full cadence', () {

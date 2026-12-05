@@ -193,10 +193,27 @@ class GitRepoStore {
     }
     if (selected != null &&
         selected.isNotEmpty &&
-        !nonEmpty.contains(selected)) {
+        !nonEmpty.contains(selected) &&
+        _isDescendantOfAnyRoot(selected, nonEmpty)) {
       cubitFor(selected, workContext: workContext).refresh();
     }
     if (backgroundDue) _lastBackgroundRefreshAt[key] = now;
+  }
+
+  /// True when [path] sits inside one of [roots]. A selected submodule always
+  /// does; a removed sibling root (stale selection) does not, so the fast path
+  /// never runs `git status` on a path outside the workspace.
+  bool _isDescendantOfAnyRoot(String path, List<String> roots) {
+    for (final root in roots) {
+      final pathContext = AppPaths.pathContextForDataRoot(root);
+      if (pathContext.isWithin(
+        pathContext.normalize(root),
+        pathContext.normalize(path),
+      )) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Absolute roots of every changed submodule recorded in [parent]'s current
