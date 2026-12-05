@@ -42,6 +42,7 @@ class AiToolCallPart implements AiMessagePart {
     this.category = AiToolCallCategory.other,
     this.subagentSessionId,
     this.editHunk,
+    this.editHunks = const [],
   });
 
   final String toolCallId;
@@ -70,6 +71,16 @@ class AiToolCallPart implements AiMessagePart {
   /// back to the flattened result text.
   final AiEditHunk? editHunk;
 
+  /// Every file hunk for a multi-file edit, in the order the tool reported
+  /// them. Empty for single-file edits, which keep using [editHunk].
+  final List<AiEditHunk> editHunks;
+
+  /// All hunks this card should render: [editHunks] when present, otherwise
+  /// the single [editHunk] (or nothing).
+  List<AiEditHunk> get effectiveEditHunks => editHunks.isNotEmpty
+      ? editHunks
+      : (editHunk == null ? const [] : [editHunk!]);
+
   bool get isCancelled => status == AiToolCallStatus.cancelled;
 
   bool get isRunning => status == AiToolCallStatus.running;
@@ -86,6 +97,7 @@ class AiToolCallPart implements AiMessagePart {
     AiToolCallCategory? category,
     String? subagentSessionId,
     AiEditHunk? editHunk,
+    List<AiEditHunk>? editHunks,
   }) {
     return AiToolCallPart(
       toolCallId: toolCallId ?? this.toolCallId,
@@ -98,6 +110,7 @@ class AiToolCallPart implements AiMessagePart {
       category: category ?? this.category,
       subagentSessionId: subagentSessionId ?? this.subagentSessionId,
       editHunk: editHunk ?? this.editHunk,
+      editHunks: editHunks ?? this.editHunks,
     );
   }
 }

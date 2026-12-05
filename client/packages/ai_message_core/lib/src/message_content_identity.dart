@@ -80,13 +80,29 @@ String _partDigest(AiMessagePart part) {
       :final isError,
       :final result,
       :final editHunk,
+      :final editHunks,
     ) =>
       'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
           '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
-          '${_editHunkDigest(editHunk)}',
+          '${_editHunksDigest(editHunk, editHunks)}',
   };
   _partDigestCache[part] = digest;
   return digest;
+}
+
+/// Fingerprint of every hunk a tool card renders, in order.
+///
+/// [hunks] wins when non-empty; otherwise the single [hunk] is digested, so a
+/// part built before multi-file support keeps its digest.
+String _editHunksDigest(AiEditHunk? hunk, List<AiEditHunk> hunks) {
+  if (hunks.isEmpty) return _editHunkDigest(hunk);
+  final buf = StringBuffer('${hunks.length}');
+  for (final item in hunks) {
+    buf
+      ..write('#')
+      ..write(_editHunkDigest(item));
+  }
+  return buf.toString();
 }
 
 /// Fingerprint of an edit hunk, including every line's kind and text.
@@ -145,13 +161,13 @@ bool _toolCallsCheapEqual(AiToolCallPart a, AiToolCallPart b) {
   } else if ((a.args?.length ?? 0) != (b.args?.length ?? 0)) {
     return false;
   }
-  final aHunk = a.editHunk;
-  final bHunk = b.editHunk;
-  if ((aHunk == null) != (bHunk == null)) return false;
-  if (aHunk != null &&
-      bHunk != null &&
-      _editHunkDigest(aHunk) != _editHunkDigest(bHunk)) {
-    return false;
+  final aHunks = a.effectiveEditHunks;
+  final bHunks = b.effectiveEditHunks;
+  if (aHunks.length != bHunks.length) return false;
+  for (var i = 0; i < aHunks.length; i++) {
+    if (_editHunkDigest(aHunks[i]) != _editHunkDigest(bHunks[i])) {
+      return false;
+    }
   }
   return cheapStringEqual(_toolResultText(a.result), _toolResultText(b.result));
 }

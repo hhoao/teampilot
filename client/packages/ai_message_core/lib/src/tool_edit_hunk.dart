@@ -29,7 +29,14 @@ class AiEditHunk {
 }
 
 class AiEditToolTarget {
-  const AiEditToolTarget({required this.hunk});
+  const AiEditToolTarget({required this.hunk, this.hunks = const []});
 
+  /// First (or only) file hunk.
   final AiEditHunk hunk;
+
+  /// Every file hunk when the tool edited more than one file; empty otherwise.
+  final List<AiEditHunk> hunks;
+
+  /// The hunks to render: [hunks] when present, otherwise the single [hunk].
+  List<AiEditHunk> get effectiveHunks => hunks.isNotEmpty ? hunks : [hunk];
 }
