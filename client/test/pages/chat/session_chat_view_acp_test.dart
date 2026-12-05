@@ -163,6 +163,12 @@ class _FakeRefreshableCapability
   String? get defaultOfficialProviderId => null;
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
+
+  @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 
