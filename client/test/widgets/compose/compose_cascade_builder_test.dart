@@ -930,6 +930,67 @@ void main() {
       expect(idleRow.enabled, isTrue);
     });
 
+    test('rows sharing a source show loading together', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specsFor() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onRefreshModels: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      expect(refreshRow(specsFor(), 'A').enabled, isTrue);
+      expect(refreshRow(specsFor(), 'B').enabled, isTrue);
+
+      refreshRow(specsFor(), 'A').onAction!();
+
+      expect(refreshRow(specsFor(), 'A').enabled, isFalse);
+      expect(refreshRow(specsFor(), 'A').label, 'Loading models…');
+      expect(
+        refreshRow(specsFor(), 'B').enabled,
+        isFalse,
+        reason: 'the sibling row reads the same source',
+      );
+      expect(refreshRow(specsFor(), 'B').label, 'Loading models…');
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specsFor(), 'B').label, 'Refresh models');
+    });
+
     test('submenu open tracks loading only for refreshable providers', () {
       final catalog = TestAgentCatalog();
       final tracker = CascadeCatalogListenable(registry: catalog);

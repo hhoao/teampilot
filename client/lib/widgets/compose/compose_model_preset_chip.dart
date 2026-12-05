@@ -832,7 +832,8 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
     if (p.refreshable) {
       final loading =
           p.catalogLoading ||
-          (catalogLoads?.isLoading(group.cli, p.id) ?? false);
+          (catalogLoads?.isLoadingSource(group.cli, p.catalogSourceKey) ??
+              false);
       rows.addAll([
         const TpActionMenuSpec.divider(),
         TpActionMenuSpec.item(
@@ -851,7 +852,11 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
               p.config,
             );
             if (future != null) {
-              catalogLoads?.trackLoading(group.cli, p.id, future);
+              catalogLoads?.trackLoadingSource(
+                group.cli,
+                p.catalogSourceKey,
+                future,
+              );
             }
           },
         ),
@@ -873,7 +878,13 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
         // others would flash the loading row for a provider that stays static.
         if (!p.refreshable) return;
         final future = onModelsOpened?.call(group.cli, p.id, p.config);
-        if (future != null) catalogLoads?.trackLoading(group.cli, p.id, future);
+        if (future != null) {
+          catalogLoads?.trackLoadingSource(
+            group.cli,
+            p.catalogSourceKey,
+            future,
+          );
+        }
       },
       children: providerChildren(group, p),
     );
