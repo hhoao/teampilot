@@ -1686,7 +1686,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       // the mobile dim/gesture wrappers never collide across slices.
       final sliceSuffix = isFirstSlice && isLastSlice
           ? ''
-          : '@${range!.start}+${range.startOffset}';
+          : '@${range.start}+${range.startOffset}';
       // While a live status sits at the tail, keep the
       // tip message's bottom gap tight so the status
       // reads as the turn's chrome.
