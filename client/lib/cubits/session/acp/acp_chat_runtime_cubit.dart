@@ -1391,14 +1391,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Builds the edit hunk from a tool update's session-layer diffs.
+  /// Builds the edit hunks from a tool update's session-layer diffs.
   ///
-  /// The cubit carries [AcpToolDiff] values; [acpEditHunkFromDiffs] works on
+  /// The cubit carries [AcpToolDiff] values; [acpEditHunksFromDiffs] works on
   /// the agent-contract [ToolDiffSnapshot] shape, so bridge them here. Empty
-  /// diffs yield null, letting [AiToolCallPart.copyWith] keep any prior hunk.
-  AiEditHunk? _editHunkFromUpdate(AcpToolCallUpdate update) {
-    if (update.diffs.isEmpty) return null;
-    return acpEditHunkFromDiffs([
+  /// diffs yield an empty list, letting [AiToolCallPart.copyWith] keep any
+  /// prior hunks.
+  List<AiEditHunk> _editHunksFromUpdate(AcpToolCallUpdate update) {
+    if (update.diffs.isEmpty) return const [];
+    return acpEditHunksFromDiffs([
       for (final diff in update.diffs)
         ToolDiffSnapshot(
           path: diff.path,
@@ -1408,20 +1409,24 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     ]);
   }
 
-  /// Returns the hunk for [update], reusing [existing] when the diffs have not
+  /// Returns the hunks for [update], reusing [existing] when the diffs have not
   /// changed since the last frame for this tool call.
   ///
   /// Every status patch carries the diffs forward, so without this guard a
   /// single edit would re-run the whole-file diff on each pending → inProgress
-  /// → completed frame. [existing] is only reused when non-null, so a part
-  /// that lost its hunk still recomputes.
-  AiEditHunk? _editHunkFor(AcpToolCallUpdate update, AiEditHunk? existing) {
+  /// → completed frame. [existing] is only reused when non-empty, so a part
+  /// that lost its hunks still recomputes.
+  List<AiEditHunk> _editHunksFor(
+    AcpToolCallUpdate update,
+    List<AiEditHunk> existing,
+  ) {
     final signature = _diffSignature(update.diffs);
-    if (existing != null && _editHunkDiffSignature[update.toolCallId] == signature) {
+    if (existing.isNotEmpty &&
+        _editHunkDiffSignature[update.toolCallId] == signature) {
       return existing;
     }
     _editHunkDiffSignature[update.toolCallId] = signature;
-    return _editHunkFromUpdate(update);
+    return _editHunksFromUpdate(update);
   }
 
   /// Cheap fingerprint of [diffs]: path plus each text's length and cached
@@ -1499,6 +1504,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         final part = parts[j];
         if (part is AiToolCallPart && part.toolCallId == update.toolCallId) {
           final bubble = _bubbleFor(update, existing: part);
+          final hunks = _editHunksFor(update, part.effectiveEditHunks);
           parts[j] = part.copyWith(
             toolName: bubble?.toolName ?? update.title ?? part.toolName,
             status: _mapToolStatus(update.status) ?? part.status,
@@ -1506,7 +1512,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
             category: bubble?.category,
-            editHunk: _editHunkFor(update, part.editHunk),
+            editHunk: hunks.isEmpty ? null : hunks.first,
+            editHunks: hunks,
           );
           matched = true;
           break;
@@ -1524,6 +1531,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       // No match in this message yet — append if it is the tip.
       if (i == messages.length - 1) {
         final bubble = _bubbleFor(update);
+        final hunks = _editHunksFor(update, const []);
         messages[i] = message.copyWith(
           parts: [
             ...parts,
@@ -1535,7 +1543,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
               args: bubble != null ? bubble.args : update.args,
               result: update.result,
               category: bubble?.category ?? AiToolCallCategory.other,
-              editHunk: _editHunkFor(update, null),
+              editHunk: hunks.isEmpty ? null : hunks.first,
+              editHunks: hunks,
             ),
           ],
         );
@@ -1550,6 +1559,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     // No assistant message to attach to — start one.
     final childId = _subagentSessionByToolCall[update.toolCallId];
     final bubble = _bubbleFor(update);
+    final hunks = _editHunksFor(update, const []);
     _appendMessageParts([
       AiToolCallPart(
         toolCallId: update.toolCallId,
@@ -1561,7 +1571,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             ? (bubble?.category ?? AiToolCallCategory.other)
             : AiToolCallCategory.subagent,
         subagentSessionId: childId,
-        editHunk: _editHunkFor(update, null),
+        editHunk: hunks.isEmpty ? null : hunks.first,
+        editHunks: hunks,
       ),
     ]);
   }

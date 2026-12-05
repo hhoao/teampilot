@@ -635,6 +635,8 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
         if (part.subagentSessionId != null)
           'subagentSessionId': part.subagentSessionId,
         if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
+        if (part.editHunks.length > 1)
+          'editHunks': [for (final hunk in part.editHunks) _encodeHunk(hunk)],
       };
   }
 }
@@ -732,10 +734,21 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         category: _category(entry['category']),
         subagentSessionId: _string(entry['subagentSessionId']),
         editHunk: _decodeHunk(entry['editHunk']),
+        editHunks: _decodeHunks(entry['editHunks']),
       );
     default:
       return null;
   }
+}
+
+List<AiEditHunk> _decodeHunks(Object? raw) {
+  if (raw is! List) return const [];
+  final hunks = <AiEditHunk>[];
+  for (final item in raw) {
+    final hunk = _decodeHunk(item);
+    if (hunk != null) hunks.add(hunk);
+  }
+  return hunks;
 }
 
 AiEditHunk? _decodeHunk(Object? raw) {

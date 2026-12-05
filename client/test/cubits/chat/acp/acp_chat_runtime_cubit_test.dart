@@ -1116,6 +1116,41 @@ void main() {
     await cubit.close();
   });
 
+  test('a multi-file update keeps every file hunk', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit two files',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+          AcpToolDiff(path: '/w/b.txt', newText: 'fresh'),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(
+      part.effectiveEditHunks.map((hunk) => hunk.path),
+      ['/w/a.txt', '/w/b.txt'],
+    );
+    await cubit.close();
+  });
+
   test('a status-only update reuses the edit hunk instance', () async {
     final cubit = bootCubit();
     await cubit.start(
