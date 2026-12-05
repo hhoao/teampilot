@@ -1,0 +1,368 @@
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:ai_message_ui/ai_message_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+AiMessage _user(String id) => AiMessage(
+  id: id,
+  role: AiRole.user,
+  parts: [AiTextPart(text: id)],
+);
+
+AiMessage _bigAssistant(String id, int parts) => AiMessage(
+  id: id,
+  role: AiRole.assistant,
+  parts: [for (var i = 0; i < parts; i++) AiTextPart(text: 't$i')],
+);
+
+class _ChunkLog {
+  final List<String> built = [];
+}
+
+Widget _harness({
+  required List<AiMessage> messages,
+  required ScrollController controller,
+  required _ChunkLog log,
+  required ValueNotifier<bool> allowFill,
+  bool anchorEnd = false,
+  bool mountTurns = true,
+  bool? stickToEnd,
+  int? chunkTargetNodes,
+  void Function(TurnVisibleRange)? onVisibleRange,
+  String? revealMessageId,
+  int revealEpoch = 0,
+  void Function(double)? onRevealOffset,
+}) {
+  return MaterialApp(
+    // [Align] keeps the route's tight screen constraints from overriding the
+    // 400px viewport (a root SizedBox would be stretched to the test surface).
+    home: Align(
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        height: 400,
+        child: SingleChildScrollView(
+          controller: controller,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: allowFill,
+            builder: (_, allow, __) => VirtualThreadViewport(
+              entries: [for (final m in messages) MessageEntry(m)],
+              scrollController: controller,
+              anchorEnd: anchorEnd,
+              overscan: 5,
+              estimateHeight: 100,
+              mountTurns: mountTurns,
+              fillDataWindow: true,
+              allowFill: allow,
+              chunkTargetNodes: chunkTargetNodes ?? kChunkTargetNodes,
+              // Same open regime as the host: keep the offset at the anchored
+              // end until the first user scroll releases the stick.
+              suppressMeasureScrollCorrection: stickToEnd ?? anchorEnd,
+              revealMessageId: revealMessageId,
+              revealEpoch: revealEpoch,
+              onRevealOffset: onRevealOffset,
+              onVisibleRange: onVisibleRange,
+              entryBuilder: (_, e) =>
+                  SizedBox(height: 100, child: Text('whole-${e.id}')),
+              chunkMessageBuilder: (_, m, range) {
+                final key = '${m.id}#${range.start}';
+                log.built.add(key);
+                return SizedBox(
+                  height: 400,
+                  width: double.infinity,
+                  child: Text(key, key: ValueKey('chunk-$key')),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('open mounts only the anchored tail chunks', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(log.built.length, lessThanOrEqualTo(4));
+    expect(
+      find.byKey(const ValueKey('chunk-a0#0'), skipOffstage: false),
+      findsNothing,
+    );
+    expect(log.built.any((k) => k.startsWith('a0#')), isTrue);
+  });
+
+  testWidgets('a pinned open never mounts slices at rest', (tester) async {
+    // Short parts put every slice's estimate far below its 400 px body, so a
+    // single background mount would grow the document above the viewport and
+    // paint a frame at a shifted offset (the reported open bounce).
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        chunkTargetNodes: 2,
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final settled = log.built.length;
+    expect(settled, lessThanOrEqualTo(6));
+    // No overscan ring above the visible tail: the head slice is not mounted.
+    expect(log.built, isNot(contains('a0#0')));
+
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      log.built.length,
+      settled,
+      reason: 'the pinned open kept filling above the viewport: ${log.built}',
+    );
+  });
+
+  testWidgets('fill stays closed at rest, then advances while scrolling', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        stickToEnd: false,
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // Cold anchored window, then the head window once pixels are known.
+    final closed = log.built.length;
+    expect(closed, lessThanOrEqualTo(8));
+
+    // Gate open but nothing is moving: the overscan ring mounts once, then the
+    // window must stop growing — background fill here measures slices offscreen
+    // while the reader sits still.
+    allowFill.value = true;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final armed = log.built.length;
+    expect(armed, lessThanOrEqualTo(closed + 10));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(log.built.length, armed);
+
+    // A real scroll is the signal that background growth is safe.
+    final gesture = await tester.startGesture(const Offset(300, 300));
+    await gesture.moveBy(const Offset(0, -40));
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      await gesture.moveBy(const Offset(0, -2));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    expect(log.built.length, greaterThan(armed));
+    expect(log.built.any((k) => k == 'a0#0'), isTrue);
+  });
+
+  testWidgets('arming the fill gate adds at most one unmeasured slice', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        stickToEnd: false,
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final closed = log.built.length;
+
+    // Arming fills the overscan ring below the viewport, but a ring of cold
+    // slices must not land in one frame: each sliced chunk is only measured
+    // post-frame, so mounting the whole ring in one build pays all of their
+    // layout before paint. The fill walks measured slices freely and spreads
+    // cold ones one per frame.
+    allowFill.value = true;
+    var previous = log.built.length;
+    var maxPerFrame = 0;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final added = log.built.length - previous;
+      if (added > maxPerFrame) maxPerFrame = added;
+      previous = log.built.length;
+    }
+    expect(
+      log.built.length,
+      greaterThan(closed),
+      reason: 'arming the gate mounted nothing',
+    );
+    expect(
+      maxPerFrame,
+      lessThanOrEqualTo(2),
+      reason:
+          'one frame mounted $maxPerFrame slices: ${log.built.sublist(closed)}',
+    );
+  });
+
+  testWidgets('a far jump with the gate shut mounts only the new window', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final messages = [_user('u0'), _bigAssistant('a0', 3000), _user('u1')];
+    await tester.pumpWidget(
+      _harness(
+        messages: messages,
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        stickToEnd: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // Opened at the head with the fill gate shut: a bounded window.
+    final opened = log.built.length;
+    expect(opened, lessThanOrEqualTo(4));
+
+    // A scrollbar drag / chat-find reveal jump to the far end: the ideal
+    // window is ~120 chunks away from the retained one, so retaining it would
+    // mount every chunk in between in this single frame.
+    final maxExtent = controller.position.maxScrollExtent;
+    expect(maxExtent, greaterThan(0));
+    controller.jumpTo(maxExtent);
+    await tester.pump();
+    await tester.pump();
+
+    final jumped = log.built.length - opened;
+    expect(
+      jumped,
+      lessThanOrEqualTo(4),
+      reason:
+          'a far jump mounted $jumped chunk bodies; the old window was '
+          'unioned in instead of dropped',
+    );
+    expect(log.built.last, startsWith('u1'));
+  });
+
+  testWidgets('a granularity change re-renders the slices it moves', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final messages = [_user('u0'), _bigAssistant('a0', 100)];
+    Widget build(int targetNodes) => _harness(
+      messages: messages,
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkTargetNodes: targetNodes,
+    );
+    await tester.pumpWidget(build(4));
+    await tester.pump();
+    expect(log.built, contains('a0#0'));
+
+    // Coarser target: slice 0 keeps its id but covers fewer parts. Without a
+    // rebuild the cached body would keep rendering the old range.
+    log.built.clear();
+    await tester.pumpWidget(build(2));
+    await tester.pump();
+    expect(log.built, contains('a0#0'));
+  });
+
+  testWidgets('visible range reports logical turn indices', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final ranges = <TurnVisibleRange>[];
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        onVisibleRange: ranges.add,
+      ),
+    );
+    await tester.pump();
+    expect(ranges, isNotEmpty);
+    expect(ranges.last.firstIndex, 1);
+    expect(ranges.last.lastIndex, 1);
+
+    // The host releases the stick-to-end regime on the first user scroll;
+    // a programmatic jump is that moment here.
+    await tester.pumpWidget(
+      _harness(
+        messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        stickToEnd: false,
+        onVisibleRange: ranges.add,
+      ),
+    );
+    controller.jumpTo(0);
+    await tester.pump();
+    await tester.pump();
+    expect(ranges.last.firstIndex, 0);
+  });
+
+  testWidgets('reveal targets the first chunk of the message', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    final offsets = <double>[];
+    Widget build(int epoch) => _harness(
+      messages: [_user('u0'), _bigAssistant('a0', 300), _user('u1')],
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      anchorEnd: true,
+      revealMessageId: 'a0',
+      revealEpoch: epoch,
+      onRevealOffset: offsets.add,
+    );
+    await tester.pumpWidget(build(0));
+    await tester.pump();
+    await tester.pumpWidget(build(1));
+    await tester.pump();
+    expect(offsets, isNotEmpty);
+    expect(offsets.last, greaterThan(0));
+  });
+}

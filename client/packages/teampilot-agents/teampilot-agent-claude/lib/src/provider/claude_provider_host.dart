@@ -29,7 +29,11 @@ final class ClaudeCatalogSource implements ModelCatalogSource {
         (provider.apiKey.trim().isNotEmpty ||
             isOfficialClaudeProvider(provider));
     final live = canUseLive
-        ? _modelsService?.modelIdsFor(providerId: provider.id) ?? const []
+        ? _modelsService?.modelIdsFor(
+                providerId: provider.id,
+                provider: provider,
+              ) ??
+              const []
         : const <String>[];
     if (live.isNotEmpty) return live;
     // Official rows are account-bound: `/models` plus its cache is the only

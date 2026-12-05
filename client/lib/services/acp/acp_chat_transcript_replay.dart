@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:ai_message_core/ai_message_core.dart';
 
@@ -165,6 +166,26 @@ AcpTranscriptDecodeResult decodeAcpChatTranscriptResult(String? jsonl) {
 
 List<AiMessage> decodeAcpChatTranscript(String? jsonl) =>
     decodeAcpChatTranscriptResult(jsonl).messages;
+
+/// Transcripts below this size decode inline: the isolate round trip costs
+/// more than the parse, and widget tests pump fake time that an isolate's
+/// completion never reaches.
+const int kAcpInlineDecodeBytes = 256 * 1024;
+
+/// [decodeAcpChatTranscriptResult] on a background isolate.
+///
+/// A long session's transcript reaches tens of MB; replaying its JSON costs
+/// about a second, and the chat poll runs it while the transcript is on screen
+/// (once per commit after the stat-stamp check). Decoding off the UI isolate
+/// leaves the frame loop free while the new snapshot lands.
+Future<AcpTranscriptDecodeResult> decodeAcpChatTranscriptResultAsync(
+  String? jsonl,
+) async {
+  if (jsonl == null || jsonl.length < kAcpInlineDecodeBytes) {
+    return decodeAcpChatTranscriptResult(jsonl);
+  }
+  return Isolate.run(() => decodeAcpChatTranscriptResult(jsonl));
+}
 
 /// Result of folding a v2 delta into an already-loaded transcript.
 final class AcpChatTranscriptDeltaResult {
@@ -635,6 +656,8 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
         if (part.subagentSessionId != null)
           'subagentSessionId': part.subagentSessionId,
         if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
+        if (part.editHunks.length > 1)
+          'editHunks': [for (final hunk in part.editHunks) _encodeHunk(hunk)],
       };
   }
 }
@@ -732,10 +755,21 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         category: _category(entry['category']),
         subagentSessionId: _string(entry['subagentSessionId']),
         editHunk: _decodeHunk(entry['editHunk']),
+        editHunks: _decodeHunks(entry['editHunks']),
       );
     default:
       return null;
   }
+}
+
+List<AiEditHunk> _decodeHunks(Object? raw) {
+  if (raw is! List) return const [];
+  final hunks = <AiEditHunk>[];
+  for (final item in raw) {
+    final hunk = _decodeHunk(item);
+    if (hunk != null) hunks.add(hunk);
+  }
+  return hunks;
 }
 
 AiEditHunk? _decodeHunk(Object? raw) {

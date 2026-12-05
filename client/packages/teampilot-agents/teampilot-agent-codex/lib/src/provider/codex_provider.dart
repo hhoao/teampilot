@@ -4,6 +4,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider_presets.dart';
 import 'codex_effort_catalog.dart';
+import 'codex_models_service.dart';
 import 'codex_official_provider.dart';
 
 abstract final class CodexFormExtraKeys {
@@ -39,6 +40,23 @@ base class CodexProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => null;
+
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) {
+    if (provider == null) return providerId.trim();
+    if (provider.apiKey.trim().isNotEmpty) {
+      return apiModelCatalogSourceKey(
+        provider.baseUrl,
+        ApiModelCatalogProtocol.openAi,
+      );
+    }
+    return isOfficialCodexOAuthProvider(provider)
+        ? codexCliModelSourceKey
+        : providerId.trim();
+  }
 
   @override
   String? get sharedRowId => 'openai-official';

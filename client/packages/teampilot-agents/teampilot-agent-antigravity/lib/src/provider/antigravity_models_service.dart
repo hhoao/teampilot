@@ -57,6 +57,11 @@ class AntigravityModelsCacheEntry {
 /// (`-high`/`-medium`/`-low`), while the ACP adapter's `model` config id is
 /// collapsed ([AntigravityModelCatalog.collapse]) and effort stays a separate
 /// option. The catalog therefore lists collapsed ids and dedupes the tiers.
+/// Source key for the single CLI-global Antigravity catalog. The provider
+/// capability returns this same value so the menu's loading key and the
+/// service's cache key cannot drift.
+const antigravityCliModelSourceKey = 'antigravity-cli';
+
 class AntigravityModelsService {
   AntigravityModelsService({
     AgentHomeStorage? storage,
@@ -71,7 +76,7 @@ class AntigravityModelsService {
        _basePathOverride = basePath?.trim(),
        _processRunner = processRunner ?? _defaultProcessRunner;
 
-  static const _globalCacheKey = '_global';
+  static const _globalCacheKey = antigravityCliModelSourceKey;
 
   final AgentHomeStorage? _storage;
   final AgentWritableFileSystem? _fsOverride;
@@ -88,18 +93,21 @@ class AntigravityModelsService {
 
   Listenable get catalogUpdates => _catalogUpdates;
 
-  List<String> modelIdsFor({String providerId = ''}) {
-    final entry = _memory[_cacheKey(providerId)];
-    if (entry == null) return const [];
-    return List<String>.unmodifiable(entry.modelIds);
-  }
+  /// [providerId] is accepted for call-site compatibility; the CLI catalog is
+  /// global, so every provider reads the same entry.
+  List<String> modelIdsFor({String providerId = ''}) =>
+      _memory[_globalCacheKey] == null
+      ? const []
+      : List<String>.unmodifiable(_memory[_globalCacheKey]!.modelIds);
 
+  /// [providerId] is accepted for call-site compatibility; the probe is
+  /// CLI-global, so the single [_globalCacheKey] entry is refreshed regardless.
   Future<void> ensureLoaded({
     required String providerId,
     String? executable,
     bool forceRefresh = false,
   }) {
-    final key = _cacheKey(providerId);
+    final key = _globalCacheKey;
     if (!forceRefresh && _isFresh(_memory[key])) return Future.value();
     final existing = _inFlight[key];
     if (existing != null) return existing;
@@ -190,11 +198,6 @@ class AntigravityModelsService {
     if (entry == null || entry.modelIds.isEmpty) return false;
     final age = DateTime.now().millisecondsSinceEpoch - entry.fetchedAtMs;
     return age >= 0 && age < cacheTtl.inMilliseconds;
-  }
-
-  String _cacheKey(String providerId) {
-    final trimmed = providerId.trim();
-    return trimmed.isEmpty ? _globalCacheKey : trimmed;
   }
 
   String _cacheFilePath(_ResolvedStorage roots, String key) => roots

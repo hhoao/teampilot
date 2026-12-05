@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_ui/shared_ui.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../../models/git_status.dart';
 import '../../services/git/git_changes_visible_rows.dart';
 import '../file_icon_widget.dart';
@@ -87,7 +88,17 @@ class GitChangeTile extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 4),
-      FileIconWidget(fileName: name),
+      if (change.isSubmodule)
+        Tooltip(
+          message: context.l10n.git.submoduleTooltip,
+          child: Icon(
+            Icons.account_tree_outlined,
+            size: 16,
+            color: cs.onSurfaceVariant,
+          ),
+        )
+      else
+        FileIconWidget(fileName: name),
       const SizedBox(width: 6),
     ];
     final Widget scrollingContent = controller == null
@@ -166,6 +177,10 @@ class GitChangeTile extends StatelessWidget {
               onStage: onStage,
               onUnstage: onUnstage,
               onDiscard: onDiscard,
+              discardEnabled: !change.isSubmodule,
+              discardTooltip: change.isSubmodule
+                  ? context.l10n.git.discardSubmoduleHint
+                  : null,
             ),
           ),
           hoverColor: hoverOn ? null : Colors.transparent,

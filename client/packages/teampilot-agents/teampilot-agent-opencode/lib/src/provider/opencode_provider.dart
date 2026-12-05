@@ -44,6 +44,12 @@ base class OpencodeProviderCapability extends CatalogModelCapability
   String? get defaultOfficialProviderId => 'opencode';
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => 'opencode-cli';
+
+  @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(
     ProviderCatalogLoadContext context,
   ) async => const ProviderCatalogSnapshot();

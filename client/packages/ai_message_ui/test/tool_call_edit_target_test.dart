@@ -71,6 +71,33 @@ class _TestEditResolver implements AiEditToolTargetResolver {
   }
 }
 
+/// Returns two hunks for the `multi` tool call, one for any other call.
+class _TwoFileEditResolver implements AiEditToolTargetResolver {
+  const _TwoFileEditResolver();
+
+  static const _a = AiEditHunk(
+    path: '/w/a.dart',
+    addedCount: 1,
+    removedCount: 0,
+    lines: [AiEditLine(kind: AiEditLineKind.add, text: 'alpha')],
+  );
+  static const _b = AiEditHunk(
+    path: '/w/b.dart',
+    addedCount: 2,
+    removedCount: 0,
+    lines: [
+      AiEditLine(kind: AiEditLineKind.add, text: 'beta'),
+      AiEditLine(kind: AiEditLineKind.add, text: 'gamma'),
+    ],
+  );
+
+  @override
+  AiEditToolTarget? resolve(AiToolCallPart part) {
+    if (part.toolCallId != 'multi') return null;
+    return const AiEditToolTarget(hunk: _a, hunks: [_a, _b]);
+  }
+}
+
 class _TestShellResolver implements AiShellToolTargetResolver {
   const _TestShellResolver();
 
@@ -491,6 +518,41 @@ void main() {
     final preview = previewEditHunkLines(lines, cap: 5);
     expect(preview.any((l) => l.text == 'added-line'), isTrue);
     expect(preview.any((l) => l.text == 'ctx1'), isFalse);
+  });
+
+  testWidgets('a multi-file edit shows every file section', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolFileActionsScope(
+          actions: AiToolFileActions(
+            fileResolver: const _TestFileResolver(),
+            editResolver: const _TwoFileEditResolver(),
+            shellResolver: const _TestShellResolver(),
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: 'multi',
+                toolName: 'StrReplace',
+                result: 'ok',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Collapsed: header names both files and aggregates the counts.
+    expect(find.textContaining('a.dart, b.dart'), findsOneWidget);
+    expect(find.text('+3'), findsOneWidget);
+    expect(find.textContaining('alpha'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('alpha'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('beta'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('gamma'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Read still uses summary chrome', (tester) async {

@@ -239,4 +239,40 @@ void main() {
     expect(messagesCheapEqual(a, c), isTrue);
     expect(messageContentIdentity(a), equals(messageContentIdentity(c)));
   });
+
+  test('every multi-file hunk is part of the identity', () {
+    const first = AiEditHunk(
+      path: '/w/a.txt',
+      addedCount: 1,
+      removedCount: 0,
+      lines: [AiEditLine(kind: AiEditLineKind.add, text: 'A')],
+    );
+    AiMessage messageWithSecond(String text) => AiMessage(
+      id: 'm',
+      role: AiRole.assistant,
+      parts: [
+        AiToolCallPart(
+          toolCallId: 't1',
+          toolName: 'Edit',
+          status: AiToolCallStatus.complete,
+          result: 'done',
+          editHunk: first,
+          editHunks: [
+            first,
+            AiEditHunk(
+              path: '/w/b.txt',
+              addedCount: 1,
+              removedCount: 0,
+              lines: [AiEditLine(kind: AiEditLineKind.add, text: text)],
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final a = messageWithSecond('B');
+    final b = messageWithSecond('C');
+    expect(messagesCheapEqual(a, b), isFalse);
+    expect(messageContentIdentity(a), isNot(equals(messageContentIdentity(b))));
+  });
 }

@@ -524,8 +524,9 @@ void main() {
 
         await pumpSession(tester, session: _session('s-find'));
 
-        // The thread is mounted and its transcript text is on screen.
-        expect(find.text('msg 0'), findsOneWidget);
+        // The thread is mounted and its transcript text is on screen. The
+        // gated open mounts the visible tail only, so check the newest turn.
+        expect(find.text('msg 4'), findsOneWidget);
         expect(find.byType(ChatFindBar), findsNothing);
 
         // Open the bar through the real right-click menu path (_openFind).

@@ -1116,6 +1116,41 @@ void main() {
     await cubit.close();
   });
 
+  test('a multi-file update keeps every file hunk', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit two files',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+          AcpToolDiff(path: '/w/b.txt', newText: 'fresh'),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(
+      part.effectiveEditHunks.map((hunk) => hunk.path),
+      ['/w/a.txt', '/w/b.txt'],
+    );
+    await cubit.close();
+  });
+
   test('a status-only update reuses the edit hunk instance', () async {
     final cubit = bootCubit();
     await cubit.start(
@@ -3668,6 +3703,73 @@ void main() {
     expect(await _dropRecords(fs, path), isEmpty);
     await cubit.close();
   });
+
+  test(
+    'syncHistory does not duplicate a compacted replay already in the local turn',
+    () async {
+      final fs = InMemoryFilesystem();
+      const path = '/tp/acp-transcript.jsonl';
+      final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
+      // A live turn keeps its post-compaction continuation in the same message
+      // as the inline compaction divider, so the local text ends with the
+      // replayed continuation.
+      await transcript.saveMessages([
+        AiMessage(
+          id: 'u1',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'fix the purity test')],
+        ),
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiTextPart(text: 'Splitting the file now.'),
+            AiCompactionPart(
+              compactionId: 'compact-live',
+              status: AiCompactionStatus.completed,
+              summary: 'earlier turns',
+            ),
+            AiTextPart(text: 'The fix is pushed. Waiting on the verify run.'),
+          ],
+        ),
+      ]);
+      final cubit = bootCubit(transcript: transcript);
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+      expect(cubit.state.messages, hasLength(2));
+
+      // `session/load` replays only the compaction summary plus the
+      // continuation, under a different compaction id than the live broadcast.
+      // The local message already shows both, so nothing may be appended.
+      runtime.historyUpdates = const [
+        AcpCompactionUpdate(
+          compactionId: 'compact-replay',
+          status: AcpCompactionStatus.completed,
+          summary: 'earlier turns',
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'The fix is pushed. Waiting on the verify run.',
+          isThought: false,
+        ),
+      ];
+      await cubit.syncHistory();
+      await pumpEventQueue();
+
+      expect(cubit.state.messages, hasLength(2));
+      expect(cubit.state.messages.last.id, 'a1');
+      final dividers = cubit.state.messages.last.parts
+          .whereType<AiCompactionPart>()
+          .toList();
+      expect(dividers, hasLength(1));
+      expect(dividers.single.compactionId, 'compact-live');
+      await cubit.close();
+    },
+  );
 
   test('history replay never re-appends usage samples', () async {
     final fs = InMemoryFilesystem();

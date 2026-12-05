@@ -443,6 +443,10 @@ void main() {
       ),
     );
     await tester.pump();
+    // The gated open mounts only the visible tail; scroll up to mount the
+    // worktree row pinned above the conversation.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pump();
 
     expect(find.text('hello'), findsOneWidget);
     expect(find.text('Worktree created'), findsOneWidget);
@@ -466,6 +470,10 @@ void main() {
         sendStatus: const SessionStartingStatus(),
       ),
     );
+    await tester.pump();
+    // The gated open mounts only the visible tail; scroll up to mount the
+    // worktree row pinned above the conversation.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
     await tester.pump();
 
     expect(find.text('Worktree created'), findsOneWidget);

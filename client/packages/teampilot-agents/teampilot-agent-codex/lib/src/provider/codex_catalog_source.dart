@@ -18,7 +18,10 @@ final class CodexCatalogSource implements ModelCatalogSource {
     required String providerId,
   }) {
     final live = provider?.apiKey.trim().isNotEmpty == true
-        ? _modelsService?.modelIdsFor(providerId: provider?.id ?? providerId) ??
+        ? _modelsService?.modelIdsFor(
+                providerId: provider?.id ?? providerId,
+                provider: provider,
+              ) ??
               const []
         : const <String>[];
     if (live.isNotEmpty) return live;

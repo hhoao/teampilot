@@ -117,7 +117,9 @@ class GitRepoStore {
   GitCubit cubitFor(String root, {required RuntimeContext workContext}) {
     final key = _cacheKey(root, workContext);
     final existing = _cubits.remove(key);
-    if (existing != null) {
+    // 已被外部路径（如 BlocProvider）关闭的保留实例必须弃用，否则面板拿到
+    // closed cubit 后任何 emit 都会抛 StateError。
+    if (existing != null && !existing.isClosed) {
       _cubits[key] = existing;
       return existing;
     }
@@ -126,7 +128,9 @@ class GitRepoStore {
       workContext,
     );
     _cubits[key] = cubit;
-    _evict();
+    // 新建的 cubit 可能尚未被任何 chip/body 挂 pin；排除它本身，避免刚建好
+    // 就被同一轮淘汰关闭（父 root + >= maxRetained 个变更子模块时会触发）。
+    _evict(exceptKey: key);
     return cubit;
   }
 
@@ -163,6 +167,11 @@ class GitRepoStore {
   /// (the panel's repo selector refreshes manually on switch-back), so an
   /// agent editing project A doesn't run `git status` on projects B/C for
   /// every watcher burst / poll tick.
+  ///
+  /// Changed submodules follow the same split: when [activeRoot] names a
+  /// submodule outside [roots] it is fast-pathed every call, and every other
+  /// changed submodule refreshes on the background interval to keep its chip
+  /// count warm without a process storm.
   void refreshAll(
     Iterable<String> roots, {
     required RuntimeContext workContext,
@@ -170,8 +179,9 @@ class GitRepoStore {
   }) {
     final nonEmpty = roots.where((r) => r.isNotEmpty).toList(growable: false);
     if (nonEmpty.isEmpty) return;
-    final active = activeRoot != null && nonEmpty.contains(activeRoot)
-        ? activeRoot
+    final selected = activeRoot?.trim();
+    final active = selected != null && nonEmpty.contains(selected)
+        ? selected
         : nonEmpty.first;
     final key = workContext.target.id;
     final now = _now();
@@ -179,11 +189,64 @@ class GitRepoStore {
     final backgroundDue =
         last == null || now.difference(last) >= backgroundRefreshInterval;
     for (final root in nonEmpty) {
+      final cubit = cubitFor(root, workContext: workContext);
       if (root == active || backgroundDue) {
-        cubitFor(root, workContext: workContext).refresh();
+        cubit.refresh();
+      }
+      for (final subRoot in _changedSubmoduleRoots(cubit)) {
+        if (subRoot == selected) continue;
+        if (backgroundDue) {
+          cubitFor(subRoot, workContext: workContext).refresh();
+        }
       }
     }
+    if (selected != null &&
+        selected.isNotEmpty &&
+        !nonEmpty.contains(selected) &&
+        _isDescendantOfAnyRoot(selected, nonEmpty)) {
+      cubitFor(selected, workContext: workContext).refresh();
+    }
     if (backgroundDue) _lastBackgroundRefreshAt[key] = now;
+    // 面板可能刚移除了某些子模块 chip，对应的 cubit 已不再被 pin；这里统一
+    // 淘汰一次，把超出上限且无人展示的 cubit 及时关掉（此时 pin 状态是准确的）。
+    _evict();
+  }
+
+  /// True when [path] sits inside one of [roots]. A selected submodule always
+  /// does; a removed sibling root (stale selection) does not, so the fast path
+  /// never runs `git status` on a path outside the workspace.
+  bool _isDescendantOfAnyRoot(String path, List<String> roots) {
+    for (final root in roots) {
+      final pathContext = AppPaths.pathContextForDataRoot(root);
+      if (pathContext.isWithin(
+        pathContext.normalize(root),
+        pathContext.normalize(path),
+      )) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Absolute roots of every changed submodule recorded in [parent]'s current
+  /// status. `git status --porcelain=v2` already lists changed submodules, so
+  /// this needs no extra discovery command.
+  Iterable<String> _changedSubmoduleRoots(GitCubit parent) sync* {
+    if (parent.isClosed) return;
+    final root = parent.state.repoRoot;
+    if (root.isEmpty) return;
+    final pathContext = AppPaths.pathContextForDataRoot(root);
+    final seen = <String>{};
+    for (final change in [
+      ...parent.state.status.staged,
+      ...parent.state.status.unstaged,
+    ]) {
+      if (!change.isSubmodule) continue;
+      final subRoot = pathContext.normalize(
+        pathContext.join(root, change.path),
+      );
+      if (seen.add(subRoot)) yield subRoot;
+    }
   }
 
   /// 非选中 root 的降频刷新间隔。
@@ -213,9 +276,10 @@ class GitRepoStore {
     }
   }
 
-  void _evict() {
+  void _evict({String? exceptKey}) {
     while (_cubits.length > _maxRetained) {
-      final oldestKey = _cubits.keys.first;
+      final oldestKey = _oldestEvictableStatusKey(exceptKey: exceptKey);
+      if (oldestKey == null) break;
       _cubits.remove(oldestKey)?.close();
     }
     while (_graphCubits.length > _maxRetained) {
@@ -224,6 +288,19 @@ class GitRepoStore {
       if (oldestEvictable == null) break;
       _graphCubits.remove(oldestEvictable)?.close();
     }
+  }
+
+  /// LRU 序里第一个没有监听者的状态 cubit key；全被占用时返回 null。
+  ///
+  /// [exceptKey] 是刚创建、尚未被 pin 的 cubit，跳过它以免同一轮淘汰把新实例
+  /// 立刻关掉。若剩余 cubit 全被 pin（没有可淘汰项）则返回 null，允许临时超出
+  /// [maxRetained]，而不是关闭正在展示的 cubit。
+  String? _oldestEvictableStatusKey({String? exceptKey}) {
+    for (final entry in _cubits.entries) {
+      if (entry.key == exceptKey) continue;
+      if (!entry.value.hasActiveListeners) return entry.key;
+    }
+    return null;
   }
 
   /// LRU 序里第一个没有监听者的图 cubit key；全被占用时返回 null。

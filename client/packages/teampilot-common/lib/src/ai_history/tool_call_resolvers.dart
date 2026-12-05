@@ -21,7 +21,9 @@ class ConfigurableAiEditToolTargetResolver implements AiEditToolTargetResolver {
   @override
   AiEditToolTarget? resolve(AiToolCallPart part) {
     final direct = part.editHunk;
-    if (direct != null) return AiEditToolTarget(hunk: direct);
+    if (direct != null) {
+      return AiEditToolTarget(hunk: direct, hunks: part.effectiveEditHunks);
+    }
     final cached = _editTargetCache[part];
     if (cached != null) return cached;
     for (final codec in codecs) {

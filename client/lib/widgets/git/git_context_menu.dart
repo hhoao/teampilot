@@ -16,6 +16,8 @@ abstract final class GitFileContextMenu {
     required VoidCallback onStage,
     required VoidCallback onUnstage,
     required VoidCallback onDiscard,
+    bool discardEnabled = true,
+    String? discardTooltip,
   }) async {
     final l10n = context.l10n;
     final specs = <TpActionMenuSpec>[
@@ -41,6 +43,8 @@ abstract final class GitFileContextMenu {
         icon: Icons.undo,
         label: l10n.git.discard,
         destructive: true,
+        enabled: discardEnabled,
+        tooltip: discardTooltip,
       ),
       const TpActionMenuSpec.divider(),
       TpActionMenuSpec.item(

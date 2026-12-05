@@ -46,10 +46,14 @@ List<AiEditLine> previewEditHunkLines(
 }
 
 /// Cursor-style edit tool card: header + inline mini/full diff.
+///
+/// A tool call may report several files; [hunks] holds one entry per file and
+/// the header aggregates their counts. A single-file edit renders exactly as
+/// before (no per-file sub-header).
 class EditToolCard extends StatelessWidget {
   const EditToolCard({
     required this.part,
-    required this.hunk,
+    required this.hunks,
     required this.actions,
     required this.triggerColor,
     required this.markdown,
@@ -60,7 +64,7 @@ class EditToolCard extends StatelessWidget {
   });
 
   final AiToolCallPart part;
-  final AiEditHunk hunk;
+  final List<AiEditHunk> hunks;
   final AiToolFileActions actions;
   final Color triggerColor;
   final MarkdownTokens markdown;
@@ -73,8 +77,11 @@ class EditToolCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final aiTheme = AiMessageTheme.of(context);
     final panelColor = aiTheme.resolveToolPanel(scheme);
-    final basename = _pathBasename(hunk.path);
-    final openTarget = _openFileTarget(hunk);
+    final single = hunks.length == 1;
+    final basename = single
+        ? _pathBasename(hunks.first.path)
+        : _multiFileTitle(hunks);
+    final openTarget = single ? _openFileTarget(hunks.first) : null;
     final onOpenFile = actions.onOpenFile;
     final triggerStyle = markdown.toolTrigger(triggerColor);
     final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
@@ -108,16 +115,22 @@ class EditToolCard extends StatelessWidget {
       );
     }
 
+    var addedCount = 0;
+    var removedCount = 0;
+    for (final hunk in hunks) {
+      addedCount += hunk.addedCount;
+      removedCount += hunk.removedCount;
+    }
     final badges = <Widget>[
-      if (hunk.addedCount > 0)
+      if (addedCount > 0)
         _EditBadge(
-          label: '+${hunk.addedCount}',
+          label: '+$addedCount',
           color: scheme.primary,
           style: markdown.toolTrigger(scheme.primary),
         ),
-      if (hunk.removedCount > 0)
+      if (removedCount > 0)
         _EditBadge(
-          label: '-${hunk.removedCount}',
+          label: '-$removedCount',
           color: scheme.error,
           style: markdown.toolTrigger(scheme.error),
         ),
@@ -165,17 +178,132 @@ class EditToolCard extends StatelessWidget {
         // the user expands. Full hunk stays mounted during the close animation.
         AiCollapsibleBody(
           open: open,
-          child: _EditDiffPanel(
+          child: single
+              ? _EditDiffPanel(
+                  hunk: hunks.first,
+                  lines: hunks.first.lines,
+                  panelColor: panelColor,
+                  radius: aiTheme.panelRadius,
+                  markdown: markdown,
+                  highlighter: actions.lineHighlighter,
+                  onToggle: onToggle,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < hunks.length; i++)
+                      _EditFileSection(
+                        hunk: hunks[i],
+                        actions: actions,
+                        triggerColor: triggerColor,
+                        panelColor: panelColor,
+                        radius: aiTheme.panelRadius,
+                        markdown: markdown,
+                        highlighter: actions.lineHighlighter,
+                        onToggle: onToggle,
+                        topSpacing: i == 0 ? 0 : 8,
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One file's sub-header + diff, used when a tool call edited several files.
+class _EditFileSection extends StatelessWidget {
+  const _EditFileSection({
+    required this.hunk,
+    required this.actions,
+    required this.triggerColor,
+    required this.panelColor,
+    required this.radius,
+    required this.markdown,
+    required this.highlighter,
+    required this.onToggle,
+    required this.topSpacing,
+  });
+
+  final AiEditHunk hunk;
+  final AiToolFileActions actions;
+  final Color triggerColor;
+  final Color panelColor;
+  final double radius;
+  final MarkdownTokens markdown;
+  final AiEditLineHighlighter highlighter;
+  final VoidCallback onToggle;
+  final double topSpacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final basename = _pathBasename(hunk.path);
+    final openTarget = _openFileTarget(hunk);
+    final onOpenFile = actions.onOpenFile;
+    final triggerStyle = markdown.toolTrigger(triggerColor);
+
+    Widget title = Text(
+      basename,
+      style: onOpenFile != null
+          ? markdown.toolFileLink(triggerStyle, triggerColor)
+          : triggerStyle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (onOpenFile != null && openTarget != null) {
+      title = Semantics(
+        link: true,
+        label: basename,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => onOpenFile(openTarget),
+            behavior: HitTestBehavior.opaque,
+            child: title,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: topSpacing),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                children: [
+                  Expanded(child: title),
+                  if (hunk.addedCount > 0)
+                    _EditBadge(
+                      label: '+${hunk.addedCount}',
+                      color: scheme.primary,
+                      style: markdown.toolTrigger(scheme.primary),
+                    ),
+                  if (hunk.removedCount > 0)
+                    _EditBadge(
+                      label: '-${hunk.removedCount}',
+                      color: scheme.error,
+                      style: markdown.toolTrigger(scheme.error),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _EditDiffPanel(
             hunk: hunk,
             lines: hunk.lines,
             panelColor: panelColor,
-            radius: aiTheme.panelRadius,
+            radius: radius,
             markdown: markdown,
-            highlighter: actions.lineHighlighter,
+            highlighter: highlighter,
             onToggle: onToggle,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -392,6 +520,17 @@ String _pathBasename(String path) {
   final last = slash > backslash ? slash : backslash;
   if (last >= 0) return path.substring(last + 1);
   return path;
+}
+
+/// Header label for a multi-file edit: up to three basenames, then `+N`.
+String _multiFileTitle(List<AiEditHunk> hunks) {
+  const shown = 3;
+  final names = [
+    for (var i = 0; i < hunks.length && i < shown; i++)
+      _pathBasename(hunks[i].path),
+  ];
+  final rest = hunks.length - names.length;
+  return rest > 0 ? '${names.join(', ')} +$rest' : names.join(', ');
 }
 
 AiToolFileTarget? _openFileTarget(AiEditHunk hunk) {

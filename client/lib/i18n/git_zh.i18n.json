@@ -33,6 +33,7 @@
   "discardFolderConfirmBody": "放弃 {path: String} 中的所有更改？此操作无法撤销。",
   "discardFolderConfirmTitle": "放弃文件夹更改？",
   "discardSelected": "放弃所选更改",
+  "discardSubmoduleHint": "请在子模块仓库内丢弃子模块的改动。",
   "error": "Git：{message: String}",
   "excludeFolderFromCommit": "从本次提交排除文件夹",
   "@excludeFolderFromCommit": "Context-menu action to exclude a folder and its changed files from the next commit.",
@@ -64,6 +65,12 @@
   "refreshing": "正在刷新…",
   "showDiff": "显示差异",
   "stagedChanges": "暂存的更改",
+  "submodulePointerChanged": "该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。",
+  "submodules": "子模块",
+  "submoduleTooltip": "子模块——点击打开其独立仓库",
+  "submoduleUninitialized": "子模块尚未初始化。运行 git submodule update --init 检出文件后即可查看改动。",
+  "initializeSubmodule": "初始化子模块",
+  "initializingSubmodule": "正在初始化子模块…",
   "switchBranch": "切换分支",
   "unversionedFiles": "未暂存的文件"
 }

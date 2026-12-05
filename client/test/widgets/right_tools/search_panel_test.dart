@@ -4,17 +4,27 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import 'package:teampilot/cubits/content_search/content_search_cubit.dart';
+import 'package:teampilot/cubits/editor_cubit.dart';
+import 'package:teampilot/cubits/floating_workspace/floating_workspace_cubit.dart';
+import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
+import 'package:teampilot/cubits/workbench/workbench_tab.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
+import 'package:teampilot/models/layout_preferences.dart';
+import 'package:teampilot/services/editor/markdown_view_mode_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/search/content_replacer.dart';
 import 'package:teampilot/services/search/content_search_runner.dart';
 import 'package:teampilot/services/search/multi_root_content_search.dart';
+import 'package:teampilot/services/workbench/workbench_editor_opener.dart';
 import 'package:teampilot/widgets/find/find_bar_widgets.dart';
 import 'package:teampilot/widgets/right_tools/search_panel.dart';
 import 'package:teampilot_search/teampilot_search.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+
+import '../../support/in_memory_filesystem.dart';
 
 /// Runner stub: streams either canned matches or a single error without
 /// touching the real search engines.
@@ -299,6 +309,117 @@ void main() {
     expect(openedPath, endsWith('a.dart'));
     expect(openedLine, 1);
   });
+
+  testWidgets('result rows are click-cursored hover surfaces', (tester) async {
+    final cubit = buildCubit();
+    addTearDown(cubit.close);
+    await tester.pumpWidget(wrap(cubit));
+    await runSearch(tester, 'hello', cubit: cubit);
+
+    // Each matching line must advertise its tap affordance: TpHover supplies
+    // the hover fill and a hand cursor, so the row no longer reads as static
+    // text.
+    final rowHover = find.ancestor(
+      of: find.textContaining('hello world').first,
+      matching: find.byType(TpHover),
+    );
+    expect(rowHover, findsOneWidget);
+    final cursor = tester
+        .widget<MouseRegion>(
+          find
+              .descendant(of: rowHover, matching: find.byType(MouseRegion))
+              .first,
+        )
+        .cursor;
+    expect(cursor, SystemMouseCursors.click);
+  });
+
+  testWidgets(
+    'default result open hosts a workbench tab and selects the clicked line',
+    (tester) async {
+      // The panel must route through WorkbenchEditorOpener: calling
+      // EditorCubit.openFile alone loads the file into its bucket but never
+      // creates a workbench tab, so WorkbenchBody (which renders only the
+      // active tab) shows nothing. Plain .txt keeps the open off the grammar
+      // path so no native worker is needed in the test host.
+      File(
+        '${fixture.path}/note.txt',
+      ).writeAsStringSync('first\nneedle here\n');
+      final path = '${fixture.path}/note.txt';
+
+      final editor = EditorCubit(
+        fs: LocalFilesystem(),
+        storage: fakeHomeStorage(),
+      );
+      final workbench = WorkbenchCubit();
+      final floating = FloatingWorkspaceCubit();
+      addTearDown(editor.close);
+      addTearDown(workbench.close);
+      addTearDown(floating.close);
+      final opener = WorkbenchEditorOpener(
+        editor: editor,
+        workbench: workbench,
+        floating: floating,
+        markdownViewModes: MarkdownViewModeStore(),
+        readMarkdownOpenMode: () => MarkdownOpenMode.preview,
+      );
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: MultiRepositoryProvider(
+            providers: [
+              RepositoryProvider<WorkbenchEditorOpener>.value(value: opener),
+            ],
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: editor),
+                BlocProvider.value(value: workbench),
+                BlocProvider.value(value: floating),
+                BlocProvider.value(value: cubit),
+              ],
+              child: Scaffold(
+                body: WorkspaceSearchPanel(
+                  workspaceId: 'ws1',
+                  slices: buildSlices(),
+                  focusRequest: ValueNotifier<int>(0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await runSearch(tester, 'needle', cubit: cubit);
+      await tester.tap(find.textContaining('needle here').first);
+      // The open runs real disk + session IO; interleave real event-loop turns.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+      await tester.pumpAndSettle();
+
+      // A file tab must exist somewhere (floating preview by default) for the
+      // editor surface to render the file at all.
+      expect(
+        workbench
+            .mergedFloatingStrip('ws1')
+            .order
+            .any((t) => t.kind == WorkbenchTabKind.file && t.id == path),
+        isTrue,
+      );
+      // The clicked line (2, 1-based) must be selected after the file loads.
+      final selection = editor.controllerFor('ws1', path)?.selection;
+      expect(selection, isNotNull);
+      expect(selection!.baseIndex, 1);
+      expect(selection.extentIndex, 1);
+    },
+  );
 
   testWidgets('replace all applies through the confirm dialog', (tester) async {
     final cubit = buildCubit();

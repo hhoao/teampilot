@@ -120,6 +120,52 @@ void main() {
       },
     );
 
+    test('marks gitlink entries as submodules with their sub state', () async {
+      const statusOut =
+          '# branch.oid abcdef\n'
+          '# branch.head main\n'
+          '1 .M S.M. 160000 160000 160000 h h client/packages/dirty\n'
+          '1 .M SC.. 160000 160000 160000 h h client/packages/ahead\n'
+          '1 .M S..U 160000 160000 160000 h h client/packages/untracked\n'
+          '1 .M N... 100644 100644 100644 h h lib/plain.dart\n';
+      final runner = _FakeRunner({
+        _inRepo: _ok('true\n'),
+        'status': _ok(statusOut),
+      });
+      final service = GitService(
+        runner: LocalGitCommandRunner(runner: runner.call),
+      );
+
+      final status = await service.status('/repo');
+
+      final dirty = status.unstaged.firstWhere(
+        (c) => c.path == 'client/packages/dirty',
+      );
+      expect(dirty.isSubmodule, isTrue);
+      expect(dirty.submoduleWorktreeDirty, isTrue);
+      expect(dirty.submoduleCommitChanged, isFalse);
+
+      final ahead = status.unstaged.firstWhere(
+        (c) => c.path == 'client/packages/ahead',
+      );
+      expect(ahead.isSubmodule, isTrue);
+      expect(ahead.submoduleCommitChanged, isTrue);
+      expect(ahead.submoduleWorktreeDirty, isFalse);
+
+      final untracked = status.unstaged.firstWhere(
+        (c) => c.path == 'client/packages/untracked',
+      );
+      expect(untracked.isSubmodule, isTrue);
+      expect(untracked.submoduleWorktreeDirty, isTrue);
+
+      final plain = status.unstaged.firstWhere(
+        (c) => c.path == 'lib/plain.dart',
+      );
+      expect(plain.isSubmodule, isFalse);
+      expect(plain.submoduleCommitChanged, isFalse);
+      expect(plain.submoduleWorktreeDirty, isFalse);
+    });
+
     test('returns notARepository when outside a work tree', () async {
       final runner = _FakeRunner({_inRepo: ProcessResult(0, 128, '', 'fatal')});
       final service = GitService(
@@ -176,6 +222,19 @@ void main() {
       );
 
       expect(() => service.init('/repo'), throwsA(isA<GitException>()));
+    });
+
+    test('initSubmodule issues the expected argv', () async {
+      final runner = _FakeRunner({});
+      final service = GitService(
+        runner: LocalGitCommandRunner(runner: runner.call),
+      );
+
+      await service.initSubmodule('/repo', 'packages/sub');
+
+      expect(runner.calls, [
+        ['submodule', 'update', '--init', '--', 'packages/sub'],
+      ]);
     });
 
     test('commit issues the expected argv', () async {

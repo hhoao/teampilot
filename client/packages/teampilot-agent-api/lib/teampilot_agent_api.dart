@@ -244,6 +244,7 @@ export 'src/host/agent_terminal_transport.dart';
 export 'src/host/hosted_terminal_resource.dart';
 export 'src/models/usage_account_auth.dart';
 export 'src/models/agent_model_catalog.dart';
+export 'src/models/api_model_catalog_endpoint.dart';
 export 'src/session_lifecycle/cli_session_manifest.dart';
 export 'src/session_lifecycle/cli_session_manifest_store.dart';
 export 'src/host/agent_attention_policy.dart';

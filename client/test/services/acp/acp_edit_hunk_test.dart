@@ -81,6 +81,19 @@ void main() {
     expect(hunk.lines.last.text, 'line 4');
   });
 
+  test('each diff becomes its own hunk in file order', () {
+    final hunks = acpEditHunksFromDiffs(const [
+      ToolDiffSnapshot(path: '/w/a.txt', oldText: 'one', newText: 'ONE'),
+      ToolDiffSnapshot(path: '/w/b.txt', newText: 'fresh'),
+      ToolDiffSnapshot(path: '   ', oldText: 'x', newText: 'y'),
+      ToolDiffSnapshot(path: '/w/c.txt', oldText: 'same', newText: 'same'),
+    ]);
+
+    expect(hunks.map((hunk) => hunk.path), ['/w/a.txt', '/w/b.txt']);
+    expect(hunks.first.addedCount, 1);
+    expect(hunks.last.addedCount, 1);
+  });
+
   test('a modify-heavy hunk never exceeds the encoded-line cap', () {
     final oldLines = [for (var i = 0; i < 600; i++) 'old $i'];
     final newLines = [

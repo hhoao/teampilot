@@ -16,7 +16,10 @@ final class FakeApiModelCatalog extends ChangeNotifier
   Listenable get catalogUpdates => this;
 
   @override
-  List<String> modelIdsFor({required String providerId}) => modelIds;
+  List<String> modelIdsFor({
+    required String providerId,
+    AppProviderConfig? provider,
+  }) => modelIds;
 
   @override
   Future<void> ensureLoaded({

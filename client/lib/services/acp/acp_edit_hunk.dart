@@ -8,16 +8,32 @@ import '../diff/diff_model.dart';
 /// Context lines kept before the first change and after the last.
 const _acpDiffContextLines = 3;
 
-/// Turns the first ACP `ToolCallContent::Diff` into the edit card's hunk.
+/// Turns every ACP `ToolCallContent::Diff` into an edit-card hunk.
 ///
 /// ACP sends the pre-image (`oldText`, absent for a new file) and the
 /// post-image (`newText`), so the app's Myers engine computes the alignment.
 /// Encoded lines start a few rows before the first change and stop a few rows
 /// after the last, or once [kAiEditHunkMaxEncodedLines] lines are emitted
 /// (whichever comes first); the badges still count the whole file.
+///
+/// Diffs whose path is blank or that change nothing are skipped, so the
+/// result may be shorter than [diffs] (and empty).
+List<AiEditHunk> acpEditHunksFromDiffs(List<ToolDiffSnapshot> diffs) {
+  final hunks = <AiEditHunk>[];
+  for (final diff in diffs) {
+    final hunk = _acpEditHunkFromDiff(diff);
+    if (hunk != null) hunks.add(hunk);
+  }
+  return hunks;
+}
+
+/// Single-file convenience wrapper: the first hunk, or null.
 AiEditHunk? acpEditHunkFromDiffs(List<ToolDiffSnapshot> diffs) {
-  if (diffs.isEmpty) return null;
-  final diff = diffs.first;
+  final hunks = acpEditHunksFromDiffs(diffs);
+  return hunks.isEmpty ? null : hunks.first;
+}
+
+AiEditHunk? _acpEditHunkFromDiff(ToolDiffSnapshot diff) {
   final path = diff.path.trim();
   if (path.isEmpty) return null;
 

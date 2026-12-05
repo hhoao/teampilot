@@ -6,7 +6,10 @@ import 'app_provider_config.dart';
 abstract interface class AgentApiModelCatalog {
   Listenable get catalogUpdates;
 
-  List<String> modelIdsFor({required String providerId});
+  List<String> modelIdsFor({
+    required String providerId,
+    AppProviderConfig? provider,
+  });
 
   Future<void> ensureLoaded({
     required String providerId,
