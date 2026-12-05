@@ -36,4 +36,25 @@ void main() {
       'claude-official',
     );
   });
+
+  test('a whitespace-only key stays per provider', () {
+    const provider = AppProviderConfig(
+      id: 'p2',
+      cli: AgentId('claude'),
+      name: 'P2',
+      baseUrl: 'https://x.com/v1',
+      apiKey: '   ',
+    );
+    expect(
+      capability.modelCatalogSourceKey(provider: provider, providerId: 'p2'),
+      'p2',
+    );
+  });
+
+  test('a missing provider stays per provider', () {
+    expect(
+      capability.modelCatalogSourceKey(provider: null, providerId: 'p3'),
+      'p3',
+    );
+  });
 }
