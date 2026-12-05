@@ -41,6 +41,23 @@ base class CodexProviderCapability extends CatalogModelCapability
   String? get defaultOfficialProviderId => null;
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) {
+    if (provider == null) return providerId.trim();
+    if (provider.apiKey.trim().isNotEmpty) {
+      return apiModelCatalogSourceKey(
+        provider.baseUrl,
+        ApiModelCatalogProtocol.openAi,
+      );
+    }
+    return isOfficialCodexOAuthProvider(provider)
+        ? 'codex-cli'
+        : providerId.trim();
+  }
+
+  @override
   String? get sharedRowId => 'openai-official';
 
   @override
