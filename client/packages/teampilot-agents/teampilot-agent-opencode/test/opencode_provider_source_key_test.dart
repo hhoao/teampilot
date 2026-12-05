@@ -6,16 +6,30 @@ import 'package:teampilot_common/agent_id.dart';
 void main() {
   test('every provider shares the CLI catalog source', () {
     const capability = OpencodeProviderCapability();
-    const provider = AppProviderConfig(
+    const go = AppProviderConfig(
       id: 'opencode-go',
       cli: AgentId('opencode'),
       name: 'OpenCode Go',
     );
+    const zen = AppProviderConfig(
+      id: 'opencode-zen',
+      cli: AgentId('opencode'),
+      name: 'OpenCode Zen',
+    );
+    expect(
+      capability.modelCatalogSourceKey(provider: go, providerId: 'opencode-go'),
+      'opencode-cli',
+    );
     expect(
       capability.modelCatalogSourceKey(
-        provider: provider,
-        providerId: 'opencode-go',
+        provider: zen,
+        providerId: 'opencode-zen',
       ),
+      'opencode-cli',
+      reason: 'the key does not depend on the provider or its id',
+    );
+    expect(
+      capability.modelCatalogSourceKey(provider: null, providerId: 'anything'),
       'opencode-cli',
     );
   });
