@@ -687,7 +687,6 @@ class _SubmoduleGitStub extends GitService {
   bool pointerChanged = false;
   bool submoduleClean = false;
   final List<String> diffCalls = [];
-  final List<String> discardCalls = [];
 
   @override
   Future<bool> get isAvailable async => true;
@@ -748,11 +747,6 @@ class _SubmoduleGitStub extends GitService {
   }) async {
     diffCalls.add('$dir:$relativePath');
     return 'diff -- $relativePath\n';
-  }
-
-  @override
-  Future<void> discard(String dir, GitFileChange change) async {
-    discardCalls.add(change.path);
   }
 }
 ```
