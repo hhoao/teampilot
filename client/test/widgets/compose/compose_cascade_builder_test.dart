@@ -325,6 +325,49 @@ void main() {
       expect(resolve().catalogLoading, isFalse);
     });
 
+    test('providers that share a source share catalogLoading', () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('claude'), [
+          _SharedSourceCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoadingSource(
+          const AgentId('claude'),
+          'shared-source',
+          gate.future,
+        ),
+      );
+      List<ComposeCascadeProvider> resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('claude'): [
+            const AppProviderConfig(
+              id: 'a',
+              cli: AgentId('claude'),
+              name: 'A',
+            ),
+            const AppProviderConfig(
+              id: 'b',
+              cli: AgentId('claude'),
+              name: 'B',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('claude')],
+        catalogLoads: tracker,
+      ).single.providers;
+
+      final before = resolve();
+      expect(before.map((p) => p.catalogSourceKey), ['shared-source', 'shared-source']);
+      expect(before.every((p) => p.catalogLoading), isTrue);
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(resolve().every((p) => p.catalogLoading), isFalse);
+    });
+
     test('refresh completing after dispose does not notify', () async {
       final catalog = TestAgentCatalog();
       final tracker = CascadeCatalogListenable(registry: catalog);
@@ -887,6 +930,124 @@ void main() {
       expect(idleRow.enabled, isTrue);
     });
 
+    test('rows sharing a source show loading together', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specsFor() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onRefreshModels: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      expect(refreshRow(specsFor(), 'A').enabled, isTrue);
+      expect(refreshRow(specsFor(), 'B').enabled, isTrue);
+
+      refreshRow(specsFor(), 'A').onAction!();
+
+      expect(refreshRow(specsFor(), 'A').enabled, isFalse);
+      expect(refreshRow(specsFor(), 'A').label, 'Loading models…');
+      expect(
+        refreshRow(specsFor(), 'B').enabled,
+        isFalse,
+        reason: 'the sibling row reads the same source',
+      );
+      expect(refreshRow(specsFor(), 'B').label, 'Loading models…');
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specsFor(), 'B').label, 'Refresh models');
+    });
+
+    test('rows on different sources do not share loading', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id, String sourceKey) =>
+          ComposeCascadeProvider(
+            id: id,
+            name: id.toUpperCase(),
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider(id),
+            effortByModel: const {'m1': []},
+            refreshable: true,
+            sourceKey: sourceKey,
+          );
+      List<TpActionMenuSpec> specsFor() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a', 'api:x'), providerWith('b', 'api:y')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onRefreshModels: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      refreshRow(specsFor(), 'A').onAction!();
+
+      expect(refreshRow(specsFor(), 'A').enabled, isFalse);
+      expect(
+        refreshRow(specsFor(), 'B').enabled,
+        isTrue,
+        reason: 'a different source is not loading',
+      );
+      expect(refreshRow(specsFor(), 'B').label, 'Refresh models');
+
+      gate.complete();
+      await pumpEventQueue();
+    });
+
     test('submenu open tracks loading only for refreshable providers', () {
       final catalog = TestAgentCatalog();
       final tracker = CascadeCatalogListenable(registry: catalog);
@@ -941,6 +1102,62 @@ void main() {
       specFor(providerWith(refreshable: true)).onOpen!();
       expect(opened, 1);
       expect(tracker.isLoading(const AgentId('claude'), 'p1'), isTrue);
+    });
+
+    test('submenu open spins every row on the same source', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specs() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onModelsOpened: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      specs().firstWhere((s) => s.label == 'A').onOpen!();
+
+      expect(refreshRow(specs(), 'A').enabled, isFalse);
+      expect(
+        refreshRow(specs(), 'B').enabled,
+        isFalse,
+        reason: 'opening A refreshes the shared source, so B spins too',
+      );
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specs(), 'B').enabled, isTrue);
     });
   });
 
@@ -1262,6 +1479,12 @@ final class _LoadingCatalogCapability
   bool isModelCatalogLoading(String providerId) => loading;
 
   @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
+
+  @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 
@@ -1283,6 +1506,14 @@ final class _LoadingCatalogCapability
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _SharedSourceCapability extends _LoadingCatalogCapability {
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => 'shared-source';
 }
 
 final class _NoopListenable implements Listenable {
