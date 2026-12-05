@@ -141,7 +141,7 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
           else if (editTarget != null)
             EditToolCard(
               part: part,
-              hunk: editTarget.hunk,
+              hunks: editTarget.effectiveHunks,
               actions: fileActions,
               triggerColor: triggerColor,
               markdown: markdown,
