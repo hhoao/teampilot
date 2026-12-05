@@ -599,6 +599,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   final _commitController = TextEditingController();
   final _changesScrollController = ScrollController();
   var _changesListReady = false;
+  var _initializingSubmodule = false;
 
   /// Currently selected change path (IDEA-style row selection), or null when
   /// nothing is selected. Enables "Discard Selected Change" in the toolbar.
@@ -634,6 +635,10 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   Future<void> _openDiff(GitFileChange change) async {
+    if (change.isSubmodule) {
+      widget.onOpenSubmodule?.call(change.path);
+      return;
+    }
     // Match DiffViewer's default (limited context) so the first paint needs no
     // reload after mount; "show all lines" fetches the full file on demand.
     // Show working tree vs HEAD (selection model has no index split anymore).
@@ -662,6 +667,10 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   void _openFile(GitFileChange change) {
+    if (change.isSubmodule) {
+      widget.onOpenSubmodule?.call(change.path);
+      return;
+    }
     final absolutePath = _absoluteChangePath(change);
     unawaited(
       context.read<WorkbenchEditorOpener>().openFile(
@@ -673,6 +682,14 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   Future<void> _confirmDiscard(GitFileChange change) async {
+    if (change.isSubmodule) {
+      AppToast.show(
+        context,
+        message: context.l10n.git.discardSubmoduleHint,
+        variant: TpToastVariant.error,
+      );
+      return;
+    }
     final l10n = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
@@ -873,6 +890,36 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
     if (!state.isRepository) {
       if (state.isLoading) {
         return const Center(child: CircularProgressIndicator());
+      }
+      if (widget.isSubmodule) {
+        return _GitCenteredHint(
+          icon: Icons.account_tree_outlined,
+          text: l10n.git.submoduleUninitialized,
+          action: widget.onInitializeSubmodule == null
+              ? null
+              : TextButton.icon(
+                  onPressed: _initializingSubmodule
+                      ? null
+                      : () async {
+                          setState(() => _initializingSubmodule = true);
+                          try {
+                            await widget.onInitializeSubmodule!();
+                          } finally {
+                            if (mounted) {
+                              setState(() => _initializingSubmodule = false);
+                            }
+                          }
+                        },
+                  icon: _initializingSubmodule
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_outlined),
+                  label: Text(l10n.git.initializeSubmodule),
+                ),
+        );
       }
       return _GitCenteredHint(
         icon: Icons.source_outlined,
@@ -1104,6 +1151,19 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
             },
           ),
           const SizedBox(height: 12),
+          if (widget.isSubmodule && widget.parentPointerChanged)
+            BlocSelector<GitCubit, GitState, bool>(
+              selector: (state) => !state.status.hasChanges,
+              builder: (context, noChanges) => noChanges
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _GitBanner(
+                        icon: Icons.info_outline,
+                        text: l10n.git.submodulePointerChanged,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           Expanded(
             child:
                 BlocSelector<
@@ -1186,6 +1246,39 @@ class _GitCenteredHint extends StatelessWidget {
             if (action != null) ...[const SizedBox(height: 12), action!],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _GitBanner extends StatelessWidget {
+  const _GitBanner({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: cs.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TpTextStyles.of(
+                context,
+              ).xsColored(cs.onSurfaceVariant),
+            ),
+          ),
+        ],
       ),
     );
   }

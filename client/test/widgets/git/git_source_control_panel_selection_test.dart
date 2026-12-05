@@ -367,4 +367,84 @@ void main() {
 
     expect(find.text('Submodules'), findsNothing);
   });
+
+  testWidgets('tapping a submodule row opens its repository instead of a diff', (
+    tester,
+  ) async {
+    final stub = _SubmoduleGitStub()..submoduleInitialized = true;
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('changes:file:packages/sub')),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(selectedRoot.value, '/repo-a/packages/sub');
+    expect(stub.diffCalls, isEmpty);
+    expect(find.text('file.dart'), findsOneWidget);
+  });
+
+  testWidgets('shows the uninitialized hint for an uninitialized submodule', (
+    tester,
+  ) async {
+    final stub = _SubmoduleGitStub();
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Submodule not initialized'), findsOneWidget);
+    expect(find.text('Create Git repository'), findsNothing);
+  });
+
+  testWidgets('shows a pointer banner for a clean submodule', (tester) async {
+    final stub = _SubmoduleGitStub()
+      ..submoduleInitialized = true
+      ..pointerChanged = true
+      ..submoduleClean = true;
+    serviceFactory = () => stub;
+    await tester.pumpWidget(
+      wrap(
+        GitSourceControlPanel(
+          roots: const ['/repo-a'],
+          workContext: workContext,
+          workspaceId: 'ws-test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('git-submodule-chip:packages/sub')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('pointer changed in the parent repository'),
+      findsOneWidget,
+    );
+  });
 }
