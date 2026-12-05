@@ -57,6 +57,11 @@ class AntigravityModelsCacheEntry {
 /// (`-high`/`-medium`/`-low`), while the ACP adapter's `model` config id is
 /// collapsed ([AntigravityModelCatalog.collapse]) and effort stays a separate
 /// option. The catalog therefore lists collapsed ids and dedupes the tiers.
+/// Source key for the single CLI-global Antigravity catalog. The provider
+/// capability returns this same value so the menu's loading key and the
+/// service's cache key cannot drift.
+const antigravityCliModelSourceKey = 'antigravity-cli';
+
 class AntigravityModelsService {
   AntigravityModelsService({
     AgentHomeStorage? storage,
@@ -71,7 +76,7 @@ class AntigravityModelsService {
        _basePathOverride = basePath?.trim(),
        _processRunner = processRunner ?? _defaultProcessRunner;
 
-  static const _globalCacheKey = 'antigravity-cli';
+  static const _globalCacheKey = antigravityCliModelSourceKey;
 
   final AgentHomeStorage? _storage;
   final AgentWritableFileSystem? _fsOverride;

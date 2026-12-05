@@ -72,7 +72,7 @@ final class AntigravityProviderCapability extends CatalogModelCapability
   String modelCatalogSourceKey({
     required AppProviderConfig? provider,
     required String providerId,
-  }) => 'antigravity-cli';
+  }) => antigravityCliModelSourceKey;
 
   @override
   Future<ProviderCatalogSnapshot> loadFromLiveSources(

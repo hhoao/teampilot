@@ -128,5 +128,10 @@ void main() {
     expect(calls, 1);
     expect(service.modelIdsFor(providerId: 'a'), ['gemini-3.8-flash']);
     expect(service.modelIdsFor(providerId: 'b'), ['gemini-3.8-flash']);
+    expect(
+      fs.files.keys,
+      contains('/app/cache/antigravity_models/antigravity-cli.json'),
+      reason: 'the single entry is stored under the CLI-global name',
+    );
   });
 }
