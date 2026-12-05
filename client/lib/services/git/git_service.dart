@@ -180,6 +180,16 @@ class GitService {
     final x = xy[0];
     final y = xy[1];
 
+    final sub = parts[2];
+    final mode = parts[3];
+    final isSubmodule = sub.startsWith('S') || mode == '160000';
+    final submoduleCommitChanged =
+        isSubmodule && sub.length > 1 && sub[1] == 'C';
+    final submoduleWorktreeDirty =
+        isSubmodule &&
+        ((sub.length > 2 && sub[2] == 'M') ||
+            (sub.length > 3 && sub[3] == 'U'));
+
     String path;
     String? originalPath;
     if (type == '2') {
@@ -203,6 +213,9 @@ class GitService {
           originalPath: originalPath,
           kind: _kindFromCode(x),
           staged: true,
+          isSubmodule: isSubmodule,
+          submoduleCommitChanged: submoduleCommitChanged,
+          submoduleWorktreeDirty: submoduleWorktreeDirty,
         ),
       );
     }
@@ -213,6 +226,9 @@ class GitService {
           originalPath: originalPath,
           kind: _kindFromCode(y),
           staged: false,
+          isSubmodule: isSubmodule,
+          submoduleCommitChanged: submoduleCommitChanged,
+          submoduleWorktreeDirty: submoduleWorktreeDirty,
         ),
       );
     }
