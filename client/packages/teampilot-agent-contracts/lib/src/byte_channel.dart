@@ -15,6 +15,16 @@ abstract interface class ByteChannel {
   Future<void> close();
 }
 
+/// Optional capability: a [ByteChannel] backed by a local OS process.
+///
+/// Lets protocol channels surface the child process id for the Resource
+/// Manager's process-metrics sweep. In-memory, SSH, and other non-local
+/// channels simply do not implement this, so callers fall back to a null pid.
+abstract interface class ProcessBackedByteChannel {
+  /// The OS process id, or null when this channel has no measurable process.
+  int? get pid;
+}
+
 final class InMemoryByteChannel implements ByteChannel {
   final _input = StreamController<Uint8List>.broadcast();
   final _stderr = StreamController<Uint8List>.broadcast();

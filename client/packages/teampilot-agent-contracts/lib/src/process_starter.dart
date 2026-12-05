@@ -7,6 +7,9 @@ typedef ProcessIo = ({
   void Function(Uint8List data) write,
   Future<void> Function() closeInput,
   Future<void> Function() close,
+
+  /// Local OS process id, or null for starters that spawn nothing measurable.
+  int? pid,
 });
 
 abstract interface class ProcessStarter {

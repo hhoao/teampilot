@@ -56,6 +56,26 @@ void main() {
     await agent.close();
   });
 
+  test('reports the spawned process pid for a process-backed seat', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    agent.connection.onRequest(
+      'session/new',
+      (params) async => {'sessionId': 'native-1'},
+    );
+    final harness = _Harness(directory.path, agent);
+    harness.byteChannel.pid = 4242;
+    await harness.sessionRuntime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+    );
+
+    expect((harness.sessionRuntime as AcpAgentProcessPidApi).agentPid, 4242);
+    await agent.close();
+  });
+
   test('remote ACP seat plans and starts over SSH exec', () async {
     final agent = MockAgent();
     _initialize(agent);
@@ -1234,7 +1254,7 @@ final class _SingleTransport implements ByteTransport {
   }
 }
 
-final class _PairByteChannel implements ByteChannel {
+final class _PairByteChannel implements ByteChannel, ProcessBackedByteChannel {
   _PairByteChannel(this._peer) {
     _sub = _peer.incoming.listen((frame) {
       if (!_input.isClosed) {
@@ -1248,6 +1268,10 @@ final class _PairByteChannel implements ByteChannel {
   final _input = StreamController<Uint8List>.broadcast();
   final _exit = Completer<int>();
   bool _closed = false;
+
+  /// Test-controlled local process pid reported to the Resource Manager.
+  @override
+  int? pid;
 
   @override
   Stream<Uint8List> get input => _input.stream;

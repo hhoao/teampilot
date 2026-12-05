@@ -27,7 +27,8 @@ final class LocalProcessByteTransport implements ByteTransport {
   }
 }
 
-final class _ProcessByteChannel implements ByteChannel {
+final class _ProcessByteChannel
+    implements ByteChannel, ProcessBackedByteChannel {
   _ProcessByteChannel(this._process);
 
   final ProcessIo _process;
@@ -42,6 +43,9 @@ final class _ProcessByteChannel implements ByteChannel {
 
   @override
   Future<int> get exitCode => _process.exitCode;
+
+  @override
+  int? get pid => _process.pid;
 
   @override
   void write(Uint8List data) => _process.write(data);

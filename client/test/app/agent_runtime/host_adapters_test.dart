@@ -77,6 +77,8 @@ Future<void> main() async {
 
     io.write(Uint8List.fromList(utf8.encode('hello')));
     await io.closeInput();
+    expect(io.pid, isNotNull);
+    expect(io.pid, greaterThan(0));
     final output = await io.stdout.fold<List<int>>([], (bytes, chunk) {
       bytes.addAll(chunk);
       return bytes;

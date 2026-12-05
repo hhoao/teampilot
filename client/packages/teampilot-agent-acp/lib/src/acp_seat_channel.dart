@@ -102,6 +102,17 @@ final class AcpSeatChannel implements SeatChannel {
 
   Future<int> get processExitCode => _byteChannel.exitCode;
 
+  /// Local agent OS pid when the underlying byte channel is process-backed.
+  ///
+  /// Null for in-memory / SSH channels. Consumed by the Resource Manager to
+  /// register a metrics pid; it does not drive protocol behavior.
+  int? get agentPid {
+    final channel = _byteChannel;
+    return channel is ProcessBackedByteChannel
+        ? (channel as ProcessBackedByteChannel).pid
+        : null;
+  }
+
   /// Convenience accessor for the latest auth label/message.
   String? get lastAuthMessage => _authStatus?.message;
 

@@ -34,7 +34,8 @@ final class PackageAcpSessionRuntime
         AcpHistorySyncApi,
         AcpSessionReloadApi,
         AcpModelSwitchApi,
-        AcpAvailableCommandsApi {
+        AcpAvailableCommandsApi,
+        AcpAgentProcessPidApi {
   PackageAcpSessionRuntime({
     required this.runtimeOwner,
     required this.logger,
@@ -108,6 +109,13 @@ final class PackageAcpSessionRuntime
 
   @override
   Future<int>? get agentProcessExitCode => _channel?.processExitCode;
+
+  /// The local agent OS pid when the seat is process-backed, else null.
+  ///
+  /// Feeds the Resource Manager metrics registry; SSH / in-memory seats report
+  /// null so they simply show no CPU/memory.
+  @override
+  int? get agentPid => _channel?.agentPid;
 
   @override
   AcpModelState? get modelState {

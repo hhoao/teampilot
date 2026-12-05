@@ -42,6 +42,13 @@ void main() {
     expect(await channel.exitCode, 3);
   });
 
+  test('process-backed channel exposes the spawned pid', () async {
+    final starter = _FakeProcessStarter()..pid = 4242;
+    final channel = await LocalPipeTransport(starter).open(_spec);
+
+    expect((channel as ProcessBackedByteChannel).pid, 4242);
+  });
+
   test('rejects PTY requirements before starting a process', () async {
     final starter = _FakeProcessStarter();
     final transport = LocalPipeTransport(starter);
@@ -162,6 +169,7 @@ final _spec = SpawnPlan(
 final class _FakeProcessStarter implements ProcessStarter {
   late final _FakeProcessIo io;
   SpawnPlan? request;
+  int? pid;
 
   @override
   Future<ProcessIo> start({
@@ -190,6 +198,7 @@ final class _FakeProcessStarter implements ProcessStarter {
       write: io.write,
       closeInput: io.closeInput,
       close: io.close,
+      pid: pid,
     );
   }
 }

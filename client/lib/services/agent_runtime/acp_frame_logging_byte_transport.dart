@@ -26,7 +26,8 @@ final class AcpFrameLoggingByteTransport implements ByteTransport {
       _AcpFrameLoggingByteChannel(await _inner.open(plan), _logger);
 }
 
-final class _AcpFrameLoggingByteChannel implements ByteChannel {
+final class _AcpFrameLoggingByteChannel
+    implements ByteChannel, ProcessBackedByteChannel {
   _AcpFrameLoggingByteChannel(this._inner, this._logger)
     : _input = _tapLines(
         _inner.input,
@@ -69,6 +70,16 @@ final class _AcpFrameLoggingByteChannel implements ByteChannel {
 
   @override
   Future<int> get exitCode => _inner.exitCode;
+
+  /// Forwards the inner channel's process pid so the Resource Manager can still
+  /// measure a seat whose bytes are being tapped.
+  @override
+  int? get pid {
+    final inner = _inner;
+    return inner is ProcessBackedByteChannel
+        ? (inner as ProcessBackedByteChannel).pid
+        : null;
+  }
 
   @override
   void write(Uint8List data) {

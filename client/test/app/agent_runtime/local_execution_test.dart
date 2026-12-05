@@ -98,6 +98,8 @@ Future<void> main() async {
     );
     addTearDown(channel.close);
 
+    expect((channel as ProcessBackedByteChannel).pid, greaterThan(0));
+
     channel.write(Uint8List.fromList(utf8.encode('hello')));
     await channel.closeInput();
     await channel.closeInput();

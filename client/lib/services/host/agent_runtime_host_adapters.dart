@@ -75,6 +75,7 @@ final class LocalAgentProcessStarter implements ProcessStarter {
         process.kill();
         await process.exitCode;
       }(),
+      pid: process.pid,
     );
   }
 }
