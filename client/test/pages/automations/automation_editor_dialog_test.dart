@@ -289,6 +289,16 @@ Widget _host({
   );
 }
 
+/// Pins "now" to noon of the current day.
+///
+/// The expired-once tests move the picker to 23:59. Using the wall clock makes
+/// "now - 2h" land on yesterday just after midnight, so the edited target would
+/// still be in the past and the save would abort.
+DateTime _pinnedNoon() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day, 12);
+}
+
 void main() {
   setUp(setUpTestAppStorage);
   tearDown(tearDownTestAppStorage);
@@ -752,7 +762,8 @@ void main() {
     tester,
   ) async {
     final setup = testAutomationSetup();
-    final initialRunAt = DateTime.now()
+    final clock = _pinnedNoon();
+    final initialRunAt = clock
         .subtract(const Duration(hours: 2))
         .millisecondsSinceEpoch;
     await tester.runAsync(() async {
@@ -781,6 +792,7 @@ void main() {
             kind: AutomationEditorKind.scheduledMessage,
             workspaceId: 'ws1',
             sessionId: 'sess-1',
+            now: () => clock,
             initial: setup.cubit.state.automations
                 .where((a) => a.id == 'expired-rerun')
                 .first,
@@ -817,7 +829,7 @@ void main() {
         .where((a) => a.id == 'expired-rerun')
         .single;
     expect(saved.runAtMs, isNot(initialRunAt));
-    expect(saved.runAtMs, greaterThan(DateTime.now().millisecondsSinceEpoch));
+    expect(saved.runAtMs, greaterThan(clock.millisecondsSinceEpoch));
     // Time changed on a once schedule → runCount resets so it can fire again.
     expect(saved.runCount, 0);
     expect(saved.enabled, isTrue);
@@ -828,7 +840,8 @@ void main() {
     're-arming a fired once automation with an implicit run limit re-enables it',
     (tester) async {
       final setup = testAutomationSetup();
-      final initialRunAt = DateTime.now()
+      final clock = _pinnedNoon();
+      final initialRunAt = clock
           .subtract(const Duration(hours: 2))
           .millisecondsSinceEpoch;
       await tester.runAsync(() async {
@@ -857,6 +870,7 @@ void main() {
               kind: AutomationEditorKind.scheduledMessage,
               workspaceId: 'ws1',
               sessionId: 'sess-1',
+              now: () => clock,
               initial: setup.cubit.state.automations
                   .where((a) => a.id == 'fired-limit')
                   .first,
@@ -896,7 +910,7 @@ void main() {
           .single;
       expect(saved.preset, AutomationSchedulePreset.once);
       expect(saved.runAtMs, isNot(initialRunAt));
-      expect(saved.runAtMs, greaterThan(DateTime.now().millisecondsSinceEpoch));
+      expect(saved.runAtMs, greaterThan(clock.millisecondsSinceEpoch));
       expect(saved.maxRunCount, 1);
       expect(saved.runCount, 0);
       expect(saved.enabled, isTrue);
@@ -1106,6 +1120,7 @@ void main() {
     'past-time error clears when the target is moved into the future',
     (tester) async {
       final setup = testAutomationSetup();
+      final clock = _pinnedNoon();
       await tester.runAsync(() async {
         await setup.cubit.loadForWorkspace('ws1');
         await setup.cubit.save(
@@ -1114,7 +1129,7 @@ void main() {
             workspaceId: 'ws1',
             sessionId: 'sess-1',
             preset: AutomationSchedulePreset.once,
-            runAtMs: DateTime.now()
+            runAtMs: clock
                 .subtract(const Duration(hours: 2))
                 .millisecondsSinceEpoch,
           ),
@@ -1131,6 +1146,7 @@ void main() {
               kind: AutomationEditorKind.scheduledMessage,
               workspaceId: 'ws1',
               sessionId: 'sess-1',
+              now: () => clock,
               initial: setup.cubit.state.automations
                   .where((a) => a.id == 'stale-error')
                   .first,
@@ -1180,7 +1196,7 @@ void main() {
             .having(
               (a) => a.runAtMs,
               'runAtMs',
-              greaterThan(DateTime.now().millisecondsSinceEpoch),
+              greaterThan(clock.millisecondsSinceEpoch),
             )
             .having((a) => a.enabled, 'enabled', isTrue),
       );

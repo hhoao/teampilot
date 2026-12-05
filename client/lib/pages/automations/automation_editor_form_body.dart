@@ -29,6 +29,7 @@ class AutomationEditorFormBody extends StatelessWidget {
     required this.schedule,
     required this.onScheduleChanged,
     required this.calculator,
+    this.now = DateTime.now,
     required this.enabled,
     required this.onEnabledChanged,
     required this.runLimitReached,
@@ -73,6 +74,7 @@ class AutomationEditorFormBody extends StatelessWidget {
   final AutomationScheduleDraft schedule;
   final ValueChanged<AutomationScheduleDraft> onScheduleChanged;
   final AutomationScheduleCalculator calculator;
+  final DateTime Function() now;
   final bool enabled;
   final ValueChanged<bool> onEnabledChanged;
   final bool runLimitReached;
@@ -281,6 +283,7 @@ class AutomationEditorFormBody extends StatelessWidget {
         AutomationSchedulePicker(
           draft: schedule,
           calculator: calculator,
+          now: now,
           labelWidth: kAutomationEditorFormLabelWidth,
           onChanged: onScheduleChanged,
         ),

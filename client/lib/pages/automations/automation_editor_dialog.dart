@@ -48,6 +48,7 @@ class AutomationEditorDialog extends StatefulWidget {
     this.workspaceId,
     this.sessionId,
     this.defaultName,
+    this.now = DateTime.now,
     super.key,
   });
 
@@ -56,6 +57,7 @@ class AutomationEditorDialog extends StatefulWidget {
   final String? workspaceId;
   final String? sessionId;
   final String? defaultName;
+  final DateTime Function() now;
 
   static Future<Automation?> show(
     BuildContext context, {
@@ -128,7 +130,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
   bool get _runLimitReached {
     final draft = _schedule;
     if (draft.mode != AutomationScheduleMode.recurring) {
-      final resolved = resolveDraftRunAtMs(draft, now: DateTime.now());
+      final resolved = resolveDraftRunAtMs(draft, now: widget.now());
       final changed = _targetChanged(resolved);
       final runCount = changed ? 0 : (widget.initial?.runCount ?? 0);
       return runCount >= 1;
@@ -224,7 +226,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
         ? scheduleDraftFromAutomation(initial)
         : AutomationScheduleDraft.forCreate(
             timezone: resolveDeviceTimezoneIdentifier(),
-            now: DateTime.now(),
+            now: widget.now(),
           );
 
     // Command automations carry no launch identity, so there is no landing
@@ -513,7 +515,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
       maxRunCount = int.tryParse(maxRunRaw);
     }
 
-    final now = DateTime.now();
+    final now = widget.now();
     final nowMs = now.millisecondsSinceEpoch;
     final l10n = context.l10n;
     final schedule = _resolveScheduleSave(form, l10n, now);
@@ -738,6 +740,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
           key: _formKey,
           child: AutomationEditorFormBody(
             kind: widget.kind,
+            now: widget.now,
             nameController: _nameCtl,
             messageController: _messageCtl,
             sessionTitleController: _sessionTitleCtl,
