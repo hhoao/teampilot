@@ -1837,10 +1837,17 @@ Future<void> selectScheduleModeInDialog(
   await tester.pumpAndSettle();
 }
 
+/// Turns the enabled switch on, leaving an already-enabled schedule untouched.
+///
+/// Whether the switch starts on or off depends on the *wall clock* (an expired
+/// automation is loaded disabled), which the pinned test clock does not
+/// control. An unconditional tap would therefore turn an enabled schedule off
+/// when the suite runs before the pinned target time.
 Future<void> tapEnabledSwitch(WidgetTester tester) async {
   final switchFinder = find.byType(Switch).first;
   await tester.ensureVisible(switchFinder);
   await tester.pumpAndSettle();
+  if (tester.widget<Switch>(switchFinder).value) return;
   await tester.tap(switchFinder);
   await tester.pump();
 }
