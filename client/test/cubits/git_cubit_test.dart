@@ -857,6 +857,23 @@ void main() {
       await cubit.close();
     });
   });
+
+  test('tracks active listeners for LRU pinning', () {
+    final cubit = GitCubit(
+      service: _FakeGitService(
+        statusToReturn: const GitRepoStatus(isRepository: true),
+      ),
+      registry: AgentCatalog.instance,
+    );
+    addTearDown(cubit.close);
+
+    expect(cubit.hasActiveListeners, isFalse);
+    void listener() {}
+    cubit.addListener(listener);
+    expect(cubit.hasActiveListeners, isTrue);
+    cubit.removeListener(listener);
+    expect(cubit.hasActiveListeners, isFalse);
+  });
 }
 
 class _SlowGitService extends _FakeGitService {

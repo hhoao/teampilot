@@ -198,6 +198,20 @@ class GitCubit extends Cubit<GitState> {
   /// pass [Duration.zero].
   final Duration minOperationVisible;
 
+  /// Pinned while a source-control view or chip is displaying this cubit;
+  /// [GitRepoStore] skips pinned cubits when evicting its LRU cache.
+  bool get hasActiveListeners => _activeListeners.isNotEmpty;
+
+  final Set<void Function()> _activeListeners = {};
+
+  /// Registers a display owner (chip or body). The callback is only a token;
+  /// state delivery continues through `BlocBuilder`/`BlocSelector`.
+  void addListener(void Function() listener) => _activeListeners.add(listener);
+
+  /// Unregisters a display owner.
+  void removeListener(void Function() listener) =>
+      _activeListeners.remove(listener);
+
   Future<void> _holdMinVisible(DateTime started) async {
     if (minOperationVisible <= Duration.zero) return;
     final elapsed = DateTime.now().difference(started);
