@@ -66,6 +66,14 @@ final class CascadeCustomModelRequest extends CascadeSelection {
   });
 }
 
+/// Asks the menu to force-refresh one provider's model catalog in place.
+final class CascadeModelRefreshRequest extends CascadeSelection {
+  const CascadeModelRefreshRequest({
+    required super.cli,
+    required super.providerId,
+  });
+}
+
 /// Requests the per-model context-window editor for one catalog model.
 final class CascadeContextWindowEditRequest extends CascadeSelection {
   const CascadeContextWindowEditRequest({
@@ -121,6 +129,10 @@ class ComposeCascadeProvider {
   /// True while the CLI model command is running and [models] may still be
   /// empty. The menu shows a spinner instead of the empty-catalog row.
   final bool catalogLoading;
+
+  /// True when the provider's CLI can refresh its live model catalog, so the
+  /// menu may offer a manual refresh.
+  final bool refreshable;
   const ComposeCascadeProvider({
     required this.id,
     required this.name,
@@ -130,6 +142,7 @@ class ComposeCascadeProvider {
     required this.effortByModel,
     this.groups = const [],
     this.catalogLoading = false,
+    this.refreshable = false,
   });
 }
 
@@ -168,6 +181,45 @@ final class CascadeCatalogListenable extends ChangeNotifier {
   final AgentCapabilityCatalog _registry;
   final Set<ProviderCapability> _capabilities = <ProviderCapability>{};
 
+  /// In-flight refresh count per `(cli, providerId)`. A count (not a set) so
+  /// overlapping refreshes for the same provider keep the row loading until the
+  /// last one settles.
+  final Map<String, int> _loading = <String, int>{};
+  bool _disposed = false;
+
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  bool isLoading(AgentId cli, String providerId) =>
+      _loading.containsKey(_loadKey(cli, providerId));
+
+  Future<void> trackLoading(
+    AgentId cli,
+    String providerId,
+    Future<void> future,
+  ) async {
+    final key = _loadKey(cli, providerId);
+    final depth = _loading[key] ?? 0;
+    _loading[key] = depth + 1;
+    if (depth == 0) _notify();
+    try {
+      await future;
+    } finally {
+      final remaining = (_loading[key] ?? 1) - 1;
+      if (remaining > 0) {
+        _loading[key] = remaining;
+      } else {
+        _loading.remove(key);
+        _notify();
+      }
+    }
+  }
+
+  static String _loadKey(AgentId cli, String providerId) =>
+      '${cli.value}\u0000${providerId.trim()}';
+
   void attach(Iterable<AgentId> clis) {
     detach();
     for (final cli in clis) {
@@ -186,6 +238,7 @@ final class CascadeCatalogListenable extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     detach();
     super.dispose();
   }
@@ -202,6 +255,7 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
   required Map<AgentId, List<AppProviderConfig>> providersByCli,
   required List<AgentId> cliItems,
   Map<String, List<String>> liveModelsByNamespace = const {},
+  CascadeCatalogListenable? catalogLoads,
 }) {
   final groups = <ComposeCascadeCliGroup>[];
   for (final cli in cliItems) {
@@ -257,10 +311,13 @@ List<ComposeCascadeCliGroup> resolveComposeCascadeCliGroups({
                   : const <String>[],
           },
           groups: groups_,
-          catalogLoading: capability is ModelCatalogLoadingCapability
-              ? (capability as ModelCatalogLoadingCapability)
-                    .isModelCatalogLoading(p.id)
-              : false,
+          refreshable: capability is RefreshableProviderModelCapability,
+          catalogLoading:
+              (catalogLoads?.isLoading(cli, p.id) ?? false) ||
+              (capability is ModelCatalogLoadingCapability
+                  ? (capability as ModelCatalogLoadingCapability)
+                        .isModelCatalogLoading(p.id)
+                  : false),
         ),
       );
     }
@@ -314,6 +371,7 @@ Future<void> refreshComposeCascadeCatalog(
   required AgentId cli,
   required String providerId,
   required AppProviderConfig? provider,
+  bool forceRefresh = false,
 }) async {
   final registry = AgentCatalogScope.of(context);
   final capability = registry.capability<ProviderCapability>(cli);
@@ -329,6 +387,7 @@ Future<void> refreshComposeCascadeCatalog(
       providerId: providerId,
       provider: provider,
       executable: prefs?.resolveExecutable(cli),
+      forceRefresh: forceRefresh,
     );
   } on Object catch (error) {
     AppLogger.instance.d(
@@ -524,13 +583,25 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   required String customModelIdLabel,
   required String noModelsLabel,
   String modelsLoadingLabel = 'Loading models…',
+  String refreshModelsLabel = 'Refresh models',
   required String savePresetLabel,
   required String managePresetsLabel,
   String? providerConfigLabel,
   required List<ComposeCascadeCliGroup> cliGroups,
   required bool groupByCli,
-  void Function(AgentId cli, String providerId, AppProviderConfig config)?
+  CascadeCatalogListenable? catalogLoads,
+  Future<void> Function(
+    AgentId cli,
+    String providerId,
+    AppProviderConfig config,
+  )?
   onModelsOpened,
+  Future<void> Function(
+    AgentId cli,
+    String providerId,
+    AppProviderConfig config,
+  )?
+  onRefreshModels,
 
   /// Optional friendly label for a model id; ids stay the persisted value.
   String Function(AgentId cli, String providerId, String modelId)? modelLabel,
@@ -737,6 +808,34 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       ],
       if (!grouped) ...contextWindowEditRows(group, p, p.models, ''),
     ];
+    if (p.refreshable) {
+      final loading =
+          p.catalogLoading ||
+          (catalogLoads?.isLoading(group.cli, p.id) ?? false);
+      rows.addAll([
+        const TpActionMenuSpec.divider(),
+        TpActionMenuSpec.item(
+          value: CascadeModelRefreshRequest(
+            cli: group.cli,
+            providerId: p.id,
+          ),
+          label: loading ? modelsLoadingLabel : refreshModelsLabel,
+          closeOnTap: false,
+          enabled: !loading,
+          trailing: ComposeCascadeRefreshChip(loading: loading),
+          onAction: () {
+            final future = onRefreshModels?.call(
+              group.cli,
+              p.id,
+              p.config,
+            );
+            if (future != null) {
+              catalogLoads?.trackLoading(group.cli, p.id, future);
+            }
+          },
+        ),
+      ]);
+    }
     return rows;
   }
 
@@ -748,7 +847,13 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
       value: p.id,
       label: p.name,
       searchable: true,
-      onOpen: () => onModelsOpened?.call(group.cli, p.id, p.config),
+      onOpen: () {
+        // Only refreshable providers have a catalog to reload; tracking the
+        // others would flash the loading row for a provider that stays static.
+        if (!p.refreshable) return;
+        final future = onModelsOpened?.call(group.cli, p.id, p.config);
+        if (future != null) catalogLoads?.trackLoading(group.cli, p.id, future);
+      },
       children: providerChildren(group, p),
     );
   }
@@ -860,6 +965,34 @@ class _PresetCliMenuIcon extends StatelessWidget {
       size: TpActionMenuMetrics.iconSize(context),
       borderRadius: 4,
       showBorder: false,
+    );
+  }
+}
+
+/// Trailing status chip for the "refresh models" row.
+class ComposeCascadeRefreshChip extends StatelessWidget {
+  const ComposeCascadeRefreshChip({super.key, required this.loading});
+
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: 24,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: loading
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(Icons.refresh, size: 13, color: cs.onSurfaceVariant),
     );
   }
 }

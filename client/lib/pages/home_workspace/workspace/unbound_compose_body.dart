@@ -1624,6 +1624,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           cli: providerCubit.state.providersFor(cli).toList(growable: false),
       },
       cliItems: cliItems,
+      catalogLoads: _cascadeCatalog,
     );
     return buildComposeModelCascadeMenuSpecs(
       presets: presetsByRecentUse(presets),
@@ -1635,11 +1636,13 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       customModelIdLabel: l10n.compose.cascadeCustomModelId,
       noModelsLabel: l10n.compose.cascadeNoModels,
       modelsLoadingLabel: l10n.compose.cascadeModelsLoading,
+      refreshModelsLabel: l10n.compose.cascadeRefreshModels,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
       providerConfigLabel: l10n.workspace.cliProviderConfig,
       cliGroups: groups,
       groupByCli: true,
+      catalogLoads: _cascadeCatalog,
       modelLabel: (cli, providerId, modelId) => providerModelLabel(
         registry.capability<ProviderCapability>(cli),
         providerId: providerId,
@@ -1659,13 +1662,18 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       contextWindowLabel: (tokens) =>
           l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
       showEffortLevels: false,
-      onModelsOpened: (cli, providerId, config) => unawaited(
-        refreshComposeCascadeCatalog(
-          context,
-          cli: cli,
-          providerId: providerId,
-          provider: config,
-        ),
+      onModelsOpened: (cli, providerId, config) => refreshComposeCascadeCatalog(
+        context,
+        cli: cli,
+        providerId: providerId,
+        provider: config,
+      ),
+      onRefreshModels: (cli, providerId, config) => refreshComposeCascadeCatalog(
+        context,
+        cli: cli,
+        providerId: providerId,
+        provider: config,
+        forceRefresh: true,
       ),
     );
   }

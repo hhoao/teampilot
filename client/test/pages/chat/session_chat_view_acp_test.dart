@@ -55,6 +55,7 @@ import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
@@ -74,6 +75,7 @@ import '../../support/compose_field_test_utils.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import '../../support/test_agent_catalog.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
 import 'package:teampilot/l10n/l10n_compat.dart';
@@ -144,6 +146,85 @@ class _MockLayoutCubit extends Mock implements LayoutCubit {}
 
 class _MockSessionLifecycleService extends Mock
     implements SessionLifecycleService {}
+
+/// Refreshable provider-model capability used to drive the compose cascade's
+/// "Refresh models" row from the chat surface.
+class _FakeRefreshableCapability
+    implements RefreshableProviderModelCapability {
+  final ChangeNotifier updates = ChangeNotifier();
+
+  var candidates = <String>[];
+  String? lastProviderId;
+  var refreshCalls = 0;
+  Completer<void>? refreshGate;
+  bool? lastForceRefresh;
+
+  @override
+  String? get defaultOfficialProviderId => null;
+
+  @override
+  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
+      ProviderModelPickerMode.catalogWithCustomEntry;
+
+  @override
+  List<String> modelCandidates({
+    required AppProviderConfig? provider,
+    required String providerId,
+    required String currentModel,
+  }) => candidates;
+
+  @override
+  Listenable get catalogUpdates => updates;
+
+  @override
+  bool isApplicable({required String model}) => true;
+
+  @override
+  List<String> effortCandidates({
+    required String model,
+    AppProviderConfig? provider,
+  }) => const ['low'];
+
+  @override
+  Future<void> refreshModelCatalog({
+    required String providerId,
+    AppProviderConfig? provider,
+    String? executable,
+    bool forceRefresh = false,
+  }) async {
+    refreshCalls++;
+    lastProviderId = providerId;
+    lastForceRefresh = forceRefresh;
+    final gate = refreshGate;
+    if (gate != null) await gate.future;
+    candidates = ['model-a', 'model-b'];
+    updates.notifyListeners();
+  }
+
+  @override
+  List<ProviderModelGroup> modelGroups({
+    required AppProviderConfig provider,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeRefreshableDefinition implements TestCliTool {
+  _FakeRefreshableDefinition(this.capability);
+
+  final ProviderCapability capability;
+
+  @override
+  AgentId get id => const AgentId('claude');
+
+  @override
+  bool get isLaunchSupported => true;
+
+  @override
+  Iterable<AgentCapability> get capabilities => [capability];
+}
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
@@ -257,6 +338,7 @@ void main() {
   late _FailingReadFilesystem failingFs;
 
   setUpAll(() {
+    registerFallbackValue(const AgentId('claude'));
     final fbWorkspace = Workspace(workspaceId: 'ws-fb', createdAt: 0);
     final fbSession = AppSession(
       sessionId: 'fb',
@@ -352,6 +434,8 @@ void main() {
     ValueNotifier<bool>? routeActiveNotifier,
     List<AppSession> chatSessions = const [],
     SessionRepository? sessionRepository,
+    AgentCapabilityCatalog? catalog,
+    AppProviderState appProviderState = const AppProviderState(),
   }) async {
     final workspace = Workspace(
       workspaceId: 'ws-1',
@@ -390,7 +474,10 @@ void main() {
     _stubCubit(pluginCubit, const PluginState());
     _stubCubit(skillCubit, const SkillState());
     _stubCubit(sessionPreferencesCubit, SessionPreferencesState());
-    _stubCubit(appProviderCubit, const AppProviderState());
+    when(
+      () => sessionPreferencesCubit.resolveExecutable(any()),
+    ).thenReturn('claude');
+    _stubCubit(appProviderCubit, appProviderState);
     _stubCubit(expertHubCubit, const ExpertHubState());
     _stubCubit(agentAttentionCubit, const AgentAttentionState());
     _stubCubit(editorCubit, const EditorState());
@@ -469,7 +556,7 @@ void main() {
             BlocProvider<WorkbenchCubit>.value(value: workbenchCubit),
           ],
           child: AgentCatalogScope(
-            registry: AgentCatalog.instance,
+            registry: catalog ?? AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -1506,6 +1593,66 @@ void main() {
     );
     verify(() => seat.adoptExternalMessages(any())).called(greaterThan(0));
   });
+
+  testWidgets(
+    'chat cascade refresh row keeps the menu open and forces a refresh',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final capability = _FakeRefreshableCapability();
+      final catalog = TestAgentCatalog()
+        ..register(_FakeRefreshableDefinition(capability));
+
+      await pumpSession(
+        tester,
+        session: session('s-chat', cli: const AgentId('claude')),
+        catalog: catalog,
+        appProviderState: AppProviderState(
+          providersByCli: {
+            const AgentId('claude'): [
+              const AppProviderConfig(
+                id: 'deepseek-id',
+                cli: AgentId('claude'),
+                name: 'DeepSeek',
+              ),
+            ],
+          },
+        ),
+      );
+      expect(tester.takeException(), isNull);
+
+      // Open the model cascade (empty chip → "Use preset") → provider submenu.
+      await tester.tap(find.text('Use preset'));
+      await tester.pumpAndSettle();
+      expect(capability.refreshCalls, 0);
+
+      // Opening the provider submenu triggers refresh-on-open (not forced).
+      await tester.tap(find.text('DeepSeek'));
+      await tester.pumpAndSettle();
+      expect(capability.refreshCalls, 1);
+      expect(capability.lastProviderId, 'deepseek-id');
+      expect(capability.lastForceRefresh, isFalse);
+
+      // Gate the forced refresh so the loading chip is observable.
+      capability.refreshGate = Completer<void>();
+      await tester.tap(find.text('Refresh models'));
+      await tester.pump();
+
+      expect(capability.refreshCalls, 2);
+      expect(capability.lastForceRefresh, isTrue);
+      // Loading label while gated, and the provider menu is still open.
+      expect(find.text('Loading models…'), findsOneWidget);
+      expect(find.text('DeepSeek'), findsOneWidget);
+
+      capability.refreshGate!.complete();
+      capability.refreshGate = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Refresh models'), findsOneWidget);
+    },
+  );
 }
 
 Future<void> _noopRun({

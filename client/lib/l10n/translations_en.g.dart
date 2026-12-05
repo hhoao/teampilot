@@ -2512,6 +2512,9 @@ class AppLocalizations$compose$en {
 	/// en: 'Presets'
 	String get cascadePresets => 'Presets';
 
+	/// en: 'Refresh models'
+	String get cascadeRefreshModels => 'Refresh models';
+
 	/// en: 'Save current as preset…'
 	String get cascadeSavePreset => 'Save current as preset…';
 
@@ -11071,6 +11074,7 @@ extension on AppLocalizations {
 			'compose.cascadeNoModels' => 'No model catalog',
 			'compose.cascadeNoProviders' => 'No providers configured',
 			'compose.cascadePresets' => 'Presets',
+			'compose.cascadeRefreshModels' => 'Refresh models',
 			'compose.cascadeSavePreset' => 'Save current as preset…',
 			'compose.commandExperimental' => 'Experimental',
 			'compose.commandNative' => 'Native',
@@ -11358,9 +11362,9 @@ extension on AppLocalizations {
 			'fileTree.deleteItemTitle' => 'Delete',
 			'fileTree.fileCreated' => 'File created',
 			'fileTree.folderCreated' => 'Folder created',
-			'fileTree.hideFilter' => 'Hide file filter',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.hideFilter' => 'Hide file filter',
 			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
 			'fileTree.importCancelAll' => 'Cancel all',
 			'fileTree.importConflictBody' => ({required String name}) => '"${name}" already exists at the destination.',
@@ -11872,9 +11876,9 @@ extension on AppLocalizations {
 			'managedProviders.decimalError' => 'Decimal places must be a whole number.',
 			'managedProviders.decimals' => 'Decimals',
 			'managedProviders.delete' => 'Delete',
-			'managedProviders.deleteContent' => ({required Object name}) => 'Delete “${name}” and its cached usage?',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.deleteContent' => ({required Object name}) => 'Delete “${name}” and its cached usage?',
 			'managedProviders.deleteFailed' => 'Unable to delete managed provider.',
 			'managedProviders.deleteTitle' => 'Delete managed provider?',
 			'managedProviders.disable' => 'Disable',
@@ -12386,9 +12390,9 @@ extension on AppLocalizations {
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} running sessions',
 			'resource.managerTitle' => 'Resource Manager',
 			'resource.managerTooltip' => ({required int count}) => 'Resource Manager - ${count} running sessions',
-			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
 			_ => null,
 		} ?? switch (path) {
+			'resource.managerTooltipHint' => 'Running sessions across all workspaces.',
 			'rtk.bashOnlyHint' => 'Only applies to Agent Bash tool calls. Built-in Read, Grep, and Glob are not rewritten.',
 			'rtk.settingsDescription' => 'Compress Agent Bash command output before it reaches the model (requires rtk and jq on PATH).',
 			'rtk.settingsEnableTitle' => 'Enable RTK',
@@ -12900,9 +12904,9 @@ extension on AppLocalizations {
 			'ssh.penaltyRefused' => 'The server temporarily refused the connection (its anti-brute-force protection was triggered). Wait about a minute and try again.',
 			'ssh.saveToVault' => 'Save to vault',
 			'ssh.serversEmpty' => 'No SSH servers saved on this host yet.',
-			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.serversNeedsConnectionHint' => 'Listed on this host, not set up on this device',
 			'ssh.serversNotConnectedOnDevice' => 'No connection from this device yet',
 			'ssh.serversLoadError' => 'Could not load the SSH servers. Check the connection and try again.',
 			'ssh.serversNotConnected' => 'Not connected to a remote host.',
@@ -13414,9 +13418,9 @@ extension on AppLocalizations {
 			'workspace.searchReplaceAllMessage' => ({required int count}) => 'Replace ${count} occurrence(s)?',
 			'workspace.searchReplaceAllTitle' => 'Replace all?',
 			'workspace.searchReplaceHint' => 'Replace with',
-			'workspace.searchReplacedCount' => ({required int count}) => 'Replaced ${count}',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchReplacedCount' => ({required int count}) => 'Replaced ${count}',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} results in ${files} files',
 			'workspace.searchSearching' => 'Searching files…',
 			'workspace.searchShowMore' => 'Show more results',

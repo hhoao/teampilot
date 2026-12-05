@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:teampilot_common/agent_id.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,6 +35,8 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   AppProviderConfig? lastProvider;
   String? lastProviderId;
   var refreshCalls = 0;
+  Completer<void>? refreshGate;
+  bool? lastForceRefresh;
 
   @override
   String? get defaultOfficialProviderId => null;
@@ -70,6 +74,9 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
     refreshCalls++;
     lastProvider = provider;
     lastProviderId = providerId;
+    lastForceRefresh = forceRefresh;
+    final gate = refreshGate;
+    if (gate != null) await gate.future;
     candidates = ['model-a', 'model-b'];
     updates.notifyListeners();
   }
@@ -276,5 +283,115 @@ void main() {
     // Refresh landed while the menu stayed open: new candidates visible.
     expect(find.text('model-a'), findsOneWidget);
     expect(find.text('model-b'), findsOneWidget);
+  });
+
+  testWidgets('refresh row keeps the submenu open and forces a refresh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final capability = _FakeRefreshableCapability();
+    final workspace = Workspace(workspaceId: 'workspace-1', createdAt: 1);
+    final chatCubit = _MockChatCubit();
+    final appProviderCubit = _MockAppProviderCubit();
+    final cliPresetsCubit = _MockCliPresetsCubit();
+    final launchProfileCubit = _MockLaunchProfileCubit();
+    final pluginCubit = _MockPluginCubit();
+    final sessionPreferencesCubit = _MockSessionPreferencesCubit();
+    final skillCubit = _MockSkillCubit();
+    final worktreeCubit = _MockWorktreeCubit();
+
+    _stubCubit(chatCubit, ChatState(workspaces: [workspace]));
+    _stubCubit(
+      appProviderCubit,
+      AppProviderState(
+        providersByCli: {
+          const AgentId('claude'): [
+            const AppProviderConfig(
+              id: 'deepseek-id',
+              cli: AgentId('claude'),
+              name: 'DeepSeek',
+            ),
+          ],
+        },
+      ),
+    );
+    _stubCubit(cliPresetsCubit, const CliPresetsState());
+    _stubCubit(launchProfileCubit, const LaunchProfileState());
+    _stubCubit(pluginCubit, const PluginState());
+    _stubCubit(sessionPreferencesCubit, SessionPreferencesState());
+    when(
+      () => sessionPreferencesCubit.resolveExecutable(any()),
+    ).thenReturn('claude');
+    _stubCubit(skillCubit, const SkillState());
+    _stubCubit(worktreeCubit, const WorktreeState());
+    when(() => worktreeCubit.worktreesForProject(any())).thenReturn(const []);
+
+    final theme = buildDarkTheme();
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<CommandBus>(create: (_) => CommandBus()),
+        ],
+        child: MultiBlocProvider(
+          providers: [
+            RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
+            BlocProvider<ChatCubit>.value(value: chatCubit),
+            BlocProvider<AppProviderCubit>.value(value: appProviderCubit),
+            BlocProvider<CliPresetsCubit>.value(value: cliPresetsCubit),
+            BlocProvider<LaunchProfileCubit>.value(value: launchProfileCubit),
+            BlocProvider<PluginCubit>.value(value: pluginCubit),
+            BlocProvider<SessionPreferencesCubit>.value(
+              value: sessionPreferencesCubit,
+            ),
+            BlocProvider<SkillCubit>.value(value: skillCubit),
+            BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
+          ],
+          child: AgentCatalogScope(
+            registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
+            child: MaterialApp(
+              theme: theme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: appLocalizationsSupportedLocales,
+              home: TpTheme(
+                data: TpThemeData.fromColorScheme(theme.colorScheme, scale: 1),
+                child: Scaffold(
+                  body: WorkspaceChatLanding(
+                    workspace: workspace,
+                    onSubmit: (_, _) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Use preset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('claude'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DeepSeek'));
+    await tester.pumpAndSettle();
+    expect(capability.refreshCalls, 1);
+
+    capability.refreshGate = Completer<void>();
+    await tester.tap(find.text('Refresh models'));
+    await tester.pump();
+    expect(capability.refreshCalls, 2);
+    expect(capability.lastForceRefresh, isTrue);
+    expect(find.text('Loading models…'), findsOneWidget);
+    expect(find.text('DeepSeek'), findsOneWidget);
+
+    capability.refreshGate!.complete();
+    capability.refreshGate = null;
+    await tester.pumpAndSettle();
+    expect(find.text('Refresh models'), findsOneWidget);
   });
 }

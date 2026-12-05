@@ -1,8 +1,9 @@
-import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:teampilot_agent_codebuddy/teampilot_agent_codebuddy.dart';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
 import 'support/in_memory_filesystem.dart';
 
@@ -222,5 +223,52 @@ void main() {
 
     expect(calls, 1);
     expect(service.modelIdsFor(providerId: 'machine'), ['hy3']);
+  });
+
+  test('stale disk cache is visible while the live probe runs', () async {
+    await writeProviderToken('work', 'tok-1');
+    final first = CodebuddyModelsService(
+      fs: fs,
+      basePath: '/app',
+      machineHome: '/home/me',
+      opener:
+          ({
+            required executable,
+            required configDir,
+            required environment,
+            required timeout,
+          }) async => const CodebuddyModelsSnapshot(
+            modelIds: ['cached-model'],
+            defaultModelId: 'cached-model',
+          ),
+    );
+    await first.ensureLoaded(providerId: 'work');
+
+    final gate = Completer<CodebuddyModelsSnapshot>();
+    final second = CodebuddyModelsService(
+      fs: fs,
+      basePath: '/app',
+      machineHome: '/home/me',
+      cacheTtl: Duration.zero,
+      opener:
+          ({
+            required executable,
+            required configDir,
+            required environment,
+            required timeout,
+          }) => gate.future,
+    );
+    final refresh = second.ensureLoaded(providerId: 'work');
+    await pumpEventQueue();
+    expect(second.modelIdsFor(providerId: 'work'), ['cached-model']);
+
+    gate.complete(
+      const CodebuddyModelsSnapshot(
+        modelIds: ['live-model'],
+        defaultModelId: 'live-model',
+      ),
+    );
+    await refresh;
+    expect(second.modelIdsFor(providerId: 'work'), ['live-model']);
   });
 }

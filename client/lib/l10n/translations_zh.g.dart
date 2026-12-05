@@ -1041,6 +1041,7 @@ class _AppLocalizations$compose$zh extends AppLocalizations$compose$en {
 	@override String get cascadeNoModels => '暂无模型目录';
 	@override String get cascadeNoProviders => '尚未配置任何服务商';
 	@override String get cascadePresets => '预设';
+	@override String get cascadeRefreshModels => '刷新模型列表';
 	@override String get cascadeSavePreset => '保存当前为预设…';
 	@override String get commandExperimental => '实验性';
 	@override String get commandNative => '原生命令';
@@ -4797,6 +4798,7 @@ extension on AppLocalizationsZh {
 			'compose.cascadeNoModels' => '暂无模型目录',
 			'compose.cascadeNoProviders' => '尚未配置任何服务商',
 			'compose.cascadePresets' => '预设',
+			'compose.cascadeRefreshModels' => '刷新模型列表',
 			'compose.cascadeSavePreset' => '保存当前为预设…',
 			'compose.commandExperimental' => '实验性',
 			'compose.commandNative' => '原生命令',
@@ -5084,9 +5086,9 @@ extension on AppLocalizationsZh {
 			'fileTree.deleteItemTitle' => '删除',
 			'fileTree.fileCreated' => '已创建文件',
 			'fileTree.folderCreated' => '已创建文件夹',
-			'fileTree.hideFilter' => '隐藏筛选',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.hideFilter' => '隐藏筛选',
 			'fileTree.importApplyRemaining' => '应用于剩余冲突',
 			'fileTree.importCancelAll' => '全部取消',
 			'fileTree.importConflictBody' => ({required String name}) => '目标位置已存在「${name}」。',
@@ -5598,9 +5600,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.decimalError' => '小数位必须是整数。',
 			'managedProviders.decimals' => '小数位',
 			'managedProviders.delete' => '删除',
-			'managedProviders.deleteContent' => ({required Object name}) => '删除“${name}”及其缓存用量？',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.deleteContent' => ({required Object name}) => '删除“${name}”及其缓存用量？',
 			'managedProviders.deleteFailed' => '无法删除管理 Provider。',
 			'managedProviders.deleteTitle' => '删除管理 Provider？',
 			'managedProviders.disable' => '禁用',
@@ -6112,9 +6114,9 @@ extension on AppLocalizationsZh {
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} 个运行中会话',
 			'resource.managerTitle' => '资源管理器',
 			'resource.managerTooltip' => ({required int count}) => '资源管理器 - ${count} 个运行中会话',
-			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
 			_ => null,
 		} ?? switch (path) {
+			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
 			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
 			'rtk.settingsDescription' => '在命令输出进入模型前压缩 Agent Bash 结果（需本机 PATH 中有 rtk 与 jq）。',
 			'rtk.settingsEnableTitle' => '启用 RTK',
@@ -6626,9 +6628,9 @@ extension on AppLocalizationsZh {
 			'ssh.saveToVault' => '保存到保险库',
 			'ssh.serversEmpty' => '此主机上还没有保存的 SSH 服务器。',
 			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
-			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			'ssh.serversNotConnected' => '未连接远程主机。',
 			'ssh.serversTitle' => 'SSH 服务器',
@@ -7140,9 +7142,9 @@ extension on AppLocalizationsZh {
 			'workspace.searchReplaceAllMessage' => ({required int count}) => '替换 ${count} 处匹配？',
 			'workspace.searchReplaceAllTitle' => '全部替换？',
 			'workspace.searchReplaceHint' => '替换为',
-			'workspace.searchReplacedCount' => ({required int count}) => '已替换 ${count} 处',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchReplacedCount' => ({required int count}) => '已替换 ${count} 处',
 			'workspace.searchResultSummary' => ({required int matches, required int files}) => '${matches} 个结果 · ${files} 个文件',
 			'workspace.searchSearching' => '正在搜索文件…',
 			'workspace.searchShowMore' => '查看更多结果',

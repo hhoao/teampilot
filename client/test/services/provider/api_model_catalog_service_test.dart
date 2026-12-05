@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -335,5 +337,96 @@ void main() {
 
     expect(requests, 0);
     expect(service.modelIdsFor(providerId: 'oauth-provider'), isEmpty);
+  });
+
+  test('stale disk cache is visible before the live refresh completes', () async {
+    final fs = InMemoryFilesystem();
+    final storage = fakeHomeStorage();
+    final gate = Completer<http.Response>();
+    final writer = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('', 500)),
+    );
+    await writer.writeCacheForTest(
+      providerId: 'openai-test',
+      entry: ApiModelCatalogCacheEntry(
+        fetchedAtMs: DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        modelIds: const ['cached-model'],
+      ),
+    );
+
+    final reader = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) => gate.future),
+      cacheTtl: const Duration(minutes: 1),
+    );
+    final refresh = reader.ensureLoaded(
+      providerId: 'openai-test',
+      provider: const AppProviderConfig(
+        id: 'openai-test',
+        cli: AgentId('codex'),
+        name: 'OpenAI',
+        apiKey: 'secret',
+      ),
+    );
+    await pumpEventQueue();
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
+
+    gate.complete(http.Response('{"data":[{"id":"live-model"}]}', 200));
+    await refresh;
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['live-model']);
+  });
+
+  test('failed refresh keeps a disk-seeded stale cache', () async {
+    final fs = InMemoryFilesystem();
+    final storage = fakeHomeStorage();
+    final writer = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('', 500)),
+    );
+    await writer.writeCacheForTest(
+      providerId: 'openai-test',
+      entry: ApiModelCatalogCacheEntry(
+        fetchedAtMs: DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        modelIds: const ['cached-model'],
+      ),
+    );
+
+    final reader = ApiModelCatalogService(
+      storage: storage,
+      protocol: ApiModelCatalogProtocol.openAi,
+      fs: fs,
+      basePath: '/data/tp',
+      cacheDirectory: 'codex_models',
+      httpClient: MockClient((_) async => http.Response('not-json', 500)),
+      cacheTtl: const Duration(minutes: 1),
+    );
+    await reader.ensureLoaded(
+      providerId: 'openai-test',
+      provider: const AppProviderConfig(
+        id: 'openai-test',
+        cli: AgentId('codex'),
+        name: 'OpenAI',
+        apiKey: 'secret',
+      ),
+    );
+
+    expect(reader.modelIdsFor(providerId: 'openai-test'), ['cached-model']);
   });
 }
