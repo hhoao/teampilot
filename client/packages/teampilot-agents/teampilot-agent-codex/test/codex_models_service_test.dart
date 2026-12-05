@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 
@@ -32,6 +34,51 @@ void main() {
     await service.ensureLoaded(providerId: 'b');
 
     expect(calls, 1, reason: 'the probe is CLI-global');
+    expect(service.modelIdsFor(providerId: 'a'), ['m1']);
+    expect(service.modelIdsFor(providerId: 'b'), ['m1']);
+    expect(
+      fs.files.keys,
+      contains('/app/cache/codex_models/codex-cli.json'),
+      reason: 'the single entry is stored under the CLI-global name',
+    );
+    expect(
+      fs.files.keys.where(
+        (path) => path.endsWith('/a.json') || path.endsWith('/b.json'),
+      ),
+      isEmpty,
+      reason: 'no per-provider cache files',
+    );
+  });
+
+  test('concurrent loads for two provider ids dedupe to one probe', () async {
+    final gate = Completer<CodexModelsProcessResult>();
+    var calls = 0;
+    final service = CodexModelsService(
+      fs: fs,
+      basePath: '/app',
+      executable: 'codex',
+      processRunner: (executable, arguments, {environment, workingDirectory}) {
+        calls++;
+        return gate.future;
+      },
+    );
+
+    final loads = [
+      service.ensureLoaded(providerId: 'a'),
+      service.ensureLoaded(providerId: 'b'),
+    ];
+    await pumpEventQueue();
+    expect(calls, 1, reason: 'one in-flight probe serves both providers');
+
+    gate.complete(
+      const CodexModelsProcessResult(
+        exitCode: 0,
+        stdout: '{"models":[{"slug":"m1"}]}',
+        stderr: '',
+      ),
+    );
+    await Future.wait(loads);
+
     expect(service.modelIdsFor(providerId: 'a'), ['m1']);
     expect(service.modelIdsFor(providerId: 'b'), ['m1']);
   });
