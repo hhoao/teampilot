@@ -1,18 +1,19 @@
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../models/app_session.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
-import '../../utils/team/team_member_naming.dart';
 
 /// CLI brand shown on a workspace session tab.
-CliTool resolveSessionTabCli({
+AgentId resolveSessionTabCli({
   required ChatTab tab,
   required List<AppSession> sessions,
   required bool isPersonal,
   TeamProfile? team,
-  CliTool? personalFallbackCli,
+  AgentId? personalFallbackCli,
   List<CliPreset> globalPresets = const [],
 }) {
   final session = _sessionForTab(tab, sessions);
@@ -20,9 +21,11 @@ CliTool resolveSessionTabCli({
   // Simple / personal: pin from AppSession.cli. Team tabs must not prefer
   // session.cli — that field is Simple-only; use binding lock via resolver.
   if (isPersonal) {
-    return session?.cli ?? personalFallbackCli ?? CliTool.claude;
+    final pinned = session?.cli;
+    if (pinned != null) return pinned;
+    return personalFallbackCli ?? kDefaultAgentId;
   }
-  if (team == null) return CliTool.claude;
+  if (team == null) return kDefaultAgentId;
 
   // Prefer selectedMemberId as instance id (e.g. builder-0) so bindingFor
   // hits the replica lock — never rewrite to lead when the selection is a

@@ -1,15 +1,15 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/claude/team_roster_service.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../support/post_frame_test_harness.dart';
 
@@ -82,6 +82,7 @@ void main() {
       await installDemoPlugin();
 
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -95,7 +96,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       );
 
@@ -104,11 +105,11 @@ void main() {
         sessionId: 'tn-1',
         teamId: 'tn',
         cliTeamName: 'tn-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: const TeamProfile(
           id: 'tn',
           name: 'TN',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           pluginIds: ['acme/demo'],
         ),
         runtimeBundle: const ConfigBundle(pluginIds: ['acme/demo']),
@@ -120,12 +121,12 @@ void main() {
         sessionId: 'tm-1',
         teamId: 'tm',
         cliTeamName: 'tm-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         member: mixedMember,
         team: const TeamProfile(
           id: 'tm',
           name: 'TM',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           pluginIds: ['acme/demo'],
         ),

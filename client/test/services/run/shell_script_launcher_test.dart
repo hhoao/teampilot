@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -12,7 +13,7 @@ import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/host/host_interactive_shell.dart';
-import 'package:teampilot/services/host/host_interactive_shell_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/process_run_handle.dart';
 import 'package:teampilot/services/run/process_run_executor.dart';
 import 'package:teampilot/services/run/shell_script_launcher.dart';
@@ -120,6 +121,7 @@ class _FakeTerminalRunService extends WorkspaceTerminalRunService {
 class _RecordingConnector extends WorkspaceShellConnector {
   _RecordingConnector()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         transportFactory: TerminalTransportFactory(
           sshProfileRepository: SshProfileRepository(
             storage: fakeHomeStorage(),
@@ -133,6 +135,7 @@ class _RecordingConnector extends WorkspaceShellConnector {
   @override
   TerminalSession createSession(WorkspaceTerminalSessionSpec spec) {
     return TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'sh',
       validateLaunch: false,
       parseExecutable: false,
@@ -185,6 +188,7 @@ void main() {
       cwd: '/proj',
       spec: const WorkspaceTerminalWorkspaceTargetSpec('local'),
       session: TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'sh',
         validateLaunch: false,
         parseExecutable: false,

@@ -1,10 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/resource/providers/prompt_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/chat/launch/workspace/workspace_base_info_capability.dart';
 import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_targets.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('compose is empty without extras or ssh MCP', () {
@@ -24,7 +23,7 @@ void main() {
   });
 
   test('compose remote section when ssh MCP injected', () {
-    final remote = WorkspaceRemoteFolderInfo.fromTarget(
+    final remote = WorkspaceRemoteFolderInfoTarget.fromTarget(
       SessionSshMcpTarget(
         profile: const SshProfile(
           id: 'home-server',
@@ -121,7 +120,7 @@ void main() {
     () async {
       final contributions = await const ClaudeWorkspaceBaseInfo().provide(
         PromptProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           workspaceBaseInfo: WorkspaceBaseInfoPromptInputs(
             sshMcpInjected: true,
             remoteFolders: [
@@ -145,7 +144,7 @@ void main() {
     () async {
       final contributions = await const ClaudeWorkspaceBaseInfo().provide(
         PromptProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           workspaceBaseInfo: WorkspaceBaseInfoPromptInputs(
             sshMcpInjected: false,
             remoteFolders: [

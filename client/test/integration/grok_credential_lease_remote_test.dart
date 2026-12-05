@@ -1,5 +1,6 @@
 @Tags(['integration'])
 library;
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 
 import 'dart:convert';
 
@@ -32,7 +33,7 @@ void main() {
       })),
     );
     final endpoint = CredentialLeaseEndpoint(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: (_) => 'xai',
       now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
     );

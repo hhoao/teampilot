@@ -1,14 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 AgentStatusEvent? normalize({
-  required CliTool cli,
+  required AgentId cli,
   required Map<String, Object?> body,
-}) => CliToolRegistry.builtIn()
+}) => AgentCatalog.instance
     .capability<ChatInteractionCapability>(cli)
     ?.normalize(body);
 
@@ -16,7 +14,7 @@ void main() {
   group('AgentStatusNormalizer', () {
     test('Claude PermissionRequest → waiting', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PermissionRequest', 'tool_name': 'Bash'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -24,7 +22,7 @@ void main() {
 
     test('Claude AskUserQuestion PreToolUse → waiting', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PreToolUse', 'tool_name': 'AskUserQuestion'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -32,7 +30,7 @@ void main() {
 
     test('Claude ExitPlanMode PreToolUse → waiting', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {
           'hook_event_name': 'PreToolUse',
           'tool_name': 'ExitPlanMode',
@@ -52,7 +50,7 @@ void main() {
 
     test('exit_plan_mode PreToolUse → waiting (casing variants)', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PreToolUse', 'tool_name': 'exit_plan_mode'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -60,7 +58,7 @@ void main() {
 
     test('Claude Stop → done', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'Stop'},
       );
       expect(e?.state, AgentSeatAttention.done);
@@ -68,7 +66,7 @@ void main() {
 
     test('Claude UserPromptSubmit → working', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'UserPromptSubmit'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -76,7 +74,7 @@ void main() {
 
     test('Claude PostToolUse → working (clears wait)', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PostToolUse', 'tool_name': 'Bash'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -84,7 +82,7 @@ void main() {
 
     test('Claude PreToolUse (non-AskUserQuestion) → working (clears wait)', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PreToolUse', 'tool_name': 'Bash'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -92,7 +90,7 @@ void main() {
 
     test('Claude PostToolUseFailure → working (clears wait)', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'PostToolUseFailure', 'tool_name': 'Bash'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -100,7 +98,7 @@ void main() {
 
     test('Claude StopFailure → done', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'StopFailure'},
       );
       expect(e?.state, AgentSeatAttention.done);
@@ -108,7 +106,7 @@ void main() {
 
     test('ask_user_question PreToolUse → waiting (casing variants)', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {
           'hook_event_name': 'PreToolUse',
           'tool_name': 'ask_user_question',
@@ -119,7 +117,7 @@ void main() {
 
     test('flashskyai uses Claude-family rules', () {
       final e = normalize(
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         body: {'hook_event_name': 'PermissionRequest'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -127,7 +125,7 @@ void main() {
 
     test('Codex PermissionRequest → waiting', () {
       final e = normalize(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         body: {'hook_event_name': 'PermissionRequest'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -135,7 +133,7 @@ void main() {
 
     test('OpenCode permission.asked → waiting', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'permission.asked'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -143,7 +141,7 @@ void main() {
 
     test('OpenCode permission.asked parses payload for chat card', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'permission.asked',
           'request_id': 'perm-1',
@@ -176,7 +174,7 @@ void main() {
       'OpenCode permission.asked without id keeps waiting without card data',
       () {
         final e = normalize(
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
           body: {'event': 'permission.asked', 'permission': 'Run tests'},
         );
         expect(e?.state, AgentSeatAttention.waiting);
@@ -188,7 +186,7 @@ void main() {
 
     test('OpenCode question.asked → waiting', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'question.asked'},
       );
       expect(e?.state, AgentSeatAttention.waiting);
@@ -197,7 +195,7 @@ void main() {
 
     test('OpenCode question.asked parses questions for chat card', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'question.asked',
           'request_id': 'req-1',
@@ -226,7 +224,7 @@ void main() {
 
     test('opencode question.asked keeps request_id and session_id', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'question.asked',
           'questions': [
@@ -249,7 +247,7 @@ void main() {
 
     test('opencode question.asked accepts id / sessionID aliases', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'question.asked',
           'id': 'req_alias',
@@ -270,7 +268,7 @@ void main() {
 
     test('opencode question.reply_failed restores signal', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'question.reply_failed',
           'request_id': 'req_1',
@@ -286,7 +284,7 @@ void main() {
 
     test('opencode question.reply_failed without request_id skips restore', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'question.reply_failed', 'message': 'missing id'},
       );
       expect(e?.hookEventName, 'question.reply_failed');
@@ -298,7 +296,7 @@ void main() {
 
     test('opencode question.answered → working with request id', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {
           'event': 'question.answered',
           'request_id': 'req_1',
@@ -313,7 +311,7 @@ void main() {
 
     test('opencode permission.answered → working with request id', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'permission.answered', 'request_id': 'per_1'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -325,7 +323,7 @@ void main() {
       'Claude AskUserQuestion PreToolUse sets askRequestId from tool_use_id',
       () {
         final e = normalize(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           body: {
             'hook_event_name': 'PreToolUse',
             'tool_name': 'AskUserQuestion',
@@ -349,7 +347,7 @@ void main() {
 
     test('OpenCode session.idle → done', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'session.idle'},
       );
       expect(e?.state, AgentSeatAttention.done);
@@ -358,7 +356,7 @@ void main() {
     test('OpenCode background shell / subagent events are lease-only', () {
       // shell.started with a background shell → acquire lease, no attention.
       final started = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'shell.started', 'shell_id': 'sh_1'},
       );
       expect(started?.backgroundTaskStarted, isTrue);
@@ -366,14 +364,14 @@ void main() {
       expect(started?.attentionNeutral, isTrue);
 
       final ended = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'shell.ended', 'shell_id': 'sh_1'},
       );
       expect(ended?.taskNotificationToolUseId, 'sh_1');
       expect(ended?.attentionNeutral, isTrue);
 
       final childStarted = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'subagent.started', 'subagent_id': 'ses_child'},
       );
       expect(childStarted?.backgroundTaskStarted, isTrue);
@@ -381,7 +379,7 @@ void main() {
       expect(childStarted?.attentionNeutral, isTrue);
 
       final childStopped = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'subagent.stopped', 'subagent_id': 'ses_child'},
       );
       expect(childStopped?.taskNotificationToolUseId, 'ses_child');
@@ -390,7 +388,7 @@ void main() {
 
     test('opencode userMessageSubmitted → working + prompt', () {
       final e = normalize(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         body: {'event': 'userMessageSubmitted', 'prompt': '1'},
       );
       expect(e?.state, AgentSeatAttention.working);
@@ -399,7 +397,7 @@ void main() {
 
     test('Cursor preToolUse → working with tool info', () {
       final e = normalize(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         body: {
           'hook_event_name': 'preToolUse',
           'tool_name': 'Shell',
@@ -421,7 +419,7 @@ void main() {
         'beforeMCPExecution',
       ]) {
         final e = normalize(
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
           body: {'hook_event_name': event},
         );
         expect(e?.state, AgentSeatAttention.working, reason: event);
@@ -430,7 +428,7 @@ void main() {
 
     test('Cursor stop → done', () {
       final e = normalize(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         body: {'hook_event_name': 'stop'},
       );
       expect(e?.state, AgentSeatAttention.done);
@@ -440,7 +438,7 @@ void main() {
       // `subagent_id` is the payload's own key (snake_case), not a tool_use_id.
       for (final name in ['subagentStart', 'subagentStop']) {
         final e = normalize(
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
           body: {
             'hook_event_name': name,
             'subagent_id': 'sa-1',
@@ -455,7 +453,7 @@ void main() {
 
     test('Cursor subagent lifecycle falls back to subagent_type', () {
       final e = normalize(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         body: {'hook_event_name': 'subagentStart', 'subagent_type': 'search'},
       );
       expect(e?.toolAgentId, 'search');
@@ -463,14 +461,17 @@ void main() {
 
     test('Cursor unknown / empty → null', () {
       expect(
-        normalize(cli: CliTool.cursor, body: {'hook_event_name': 'weird'}),
+        normalize(
+          cli: const AgentId('cursor'),
+          body: {'hook_event_name': 'weird'},
+        ),
         isNull,
       );
-      expect(normalize(cli: CliTool.cursor, body: {}), isNull);
+      expect(normalize(cli: const AgentId('cursor'), body: {}), isNull);
     });
 
     test('corrupt / unknown → null', () {
-      expect(normalize(cli: CliTool.claude, body: {}), isNull);
+      expect(normalize(cli: const AgentId('claude'), body: {}), isNull);
     });
 
     // Why working (not null): the attention cubit tracks child ids and keeps
@@ -479,7 +480,7 @@ void main() {
     test('Codex SubagentStart and SubagentStop retain the child id', () {
       for (final name in ['SubagentStart', 'SubagentStop']) {
         final event = normalize(
-          cli: CliTool.codex,
+          cli: const AgentId('codex'),
           body: {'hook_event_name': name, 'agent_id': 'child-a'},
         );
         expect(event?.hookEventName, name);
@@ -491,7 +492,7 @@ void main() {
     test('Subagent lifecycle without agent id stays working', () {
       for (final name in ['SubagentStart', 'SubagentStop']) {
         final event = normalize(
-          cli: CliTool.codex,
+          cli: const AgentId('codex'),
           body: {'hook_event_name': name},
         );
         expect(event?.hookEventName, name);
@@ -503,7 +504,7 @@ void main() {
     test('SubagentStart / SubagentStop on Claude stay working', () {
       for (final name in ['SubagentStart', 'SubagentStop']) {
         final e = normalize(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           body: {'hook_event_name': name, 'agent_id': 'child-a'},
         );
         expect(e?.hookEventName, name);
@@ -514,7 +515,7 @@ void main() {
 
     test('extracts tool_use_id / agent_id / tool input preview', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {
           'hook_event_name': 'PreToolUse',
           'tool_name': 'Bash',
@@ -534,7 +535,7 @@ void main() {
 
     test('UserPromptSubmit sets hasExplicitPrompt', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'UserPromptSubmit'},
       );
       expect(e?.hasExplicitPrompt, isTrue);
@@ -542,7 +543,7 @@ void main() {
 
     test('Claude UserPromptSubmit 携带 prompt 原文', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'UserPromptSubmit', 'prompt': '1'},
       );
       expect(e?.prompt, '1');
@@ -550,7 +551,7 @@ void main() {
 
     test('非 UserPromptSubmit 事件 prompt 为 null', () {
       final e = normalize(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         body: {'hook_event_name': 'Stop'},
       );
       expect(e?.prompt, isNull);
@@ -563,7 +564,7 @@ void main() {
       // {...args, hook_event_name, cursor_version, workspace_roots,
       // user_email, transcript_path} 整体作为 stdin payload。
       final e = normalize(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         body: {
           'conversation_id': 'conv-1',
           'generation_id': 'gen-1',

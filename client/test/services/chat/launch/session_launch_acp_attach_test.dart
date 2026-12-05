@@ -2,18 +2,18 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
+import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/catalog/chat_data_snapshot.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
@@ -25,10 +25,13 @@ import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart'
     show SessionLifecycleService;
 import 'package:teampilot/services/chat/session/session_open_request.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('attachAcpRuntime requires session.cli instead of defaulting', () async {
@@ -47,7 +50,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -102,8 +105,8 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
-        acp: true,
+        cli: AgentId('claude'),
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -145,8 +148,8 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.codex,
-        acp: true,
+        cli: AgentId('codex'),
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -193,7 +196,7 @@ void main() {
         cliTeamName: '',
       );
       tabStore.registerSession(tab);
-      CliTool? seenTool;
+      AgentId? seenTool;
       final host = _Host(
         tabStore,
         acpStrings: (tool) {
@@ -219,8 +222,8 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.codex,
-        acp: true,
+        cli: AgentId('codex'),
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -234,7 +237,7 @@ void main() {
 
       await service.attachAcpRuntime(job, session);
 
-      expect(seenTool, CliTool.codex);
+      expect(seenTool, const AgentId('codex'));
       expect(tab.acpRuntime, isNotNull);
     },
   );
@@ -265,8 +268,8 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.codex,
-      acp: true,
+      cli: AgentId('codex'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -295,6 +298,10 @@ void main() {
     );
     tabStore.registerSession(tab);
     final runtime = _RecordingAcpRuntime();
+    // The staged team launch context supplies this cwd; it must exist for the
+    // local ACP preflight.
+    final fs = InMemoryFilesystem()
+      ..directories.add('/from-team-prepare');
     Map<String, Map<String, Object?>>? seenExtra;
     final team = TeamProfile(
       id: 'team-1',
@@ -305,11 +312,11 @@ void main() {
     final member = const TeamMemberConfig(
       id: 'lead',
       name: 'Lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final service = SessionLaunchService(
       _Host(tabStore),
-      storage: fakeHomeStorage(),
+      storage: fakeHomeStorage(filesystem: fs),
       acpRuntimeFactory: ({required logger, required tool}) => runtime,
       prepareAcpTeamConnect:
           ({
@@ -325,8 +332,8 @@ void main() {
             seenExtra = extraMcpServers;
             expect(launchTarget.kind, RuntimeKind.local);
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: 'lead',
@@ -340,7 +347,7 @@ void main() {
                   workingDirectory: '/from-team-prepare',
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -352,12 +359,12 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       sessionTeam: team.id,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          cli: CliTool.claude,
-          acp: true,
+          cli: AgentId('claude'),
+          protocol: AgentProtocol.acp,
         ),
       ],
       memberTargets: const {'lead': 'local'},
@@ -381,12 +388,12 @@ void main() {
     final handled = await service.attachMemberAcpRuntime(job, session, (
       team: team,
       member: member,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     ));
 
     expect(handled, isTrue);
-    expect(tab.memberAcpRuntimes['lead'], isNotNull);
-    expect(tab.memberAcpRuntimes['lead']!.seatMemberId, 'lead');
+    expect(tab.acpRuntimes['lead'], isNotNull);
+    expect(tab.acpRuntimes['lead']!.seatMemberId, 'lead');
     expect(tab.acpRuntime, isNull);
     expect(seenExtra?.containsKey('teammate-bus'), isTrue);
     expect(runtime.started, isTrue);
@@ -398,6 +405,48 @@ void main() {
       'teammate-bus',
     );
   });
+
+  test(
+    'attachAcpRuntime stops before spawning when the local folder is gone',
+    () async {
+      final tabStore = ChatTabStore(storage: fakeHomeStorage())
+        ..setActiveWorkspaceId('w1');
+      final tab = ChatTab(
+        info: ChatTabInfo(id: 's1', title: 'S', subtitle: ''),
+        cliTeamName: '',
+      );
+      tabStore.registerSession(tab);
+      final runtime = _RecordingAcpRuntime();
+      final service = SessionLaunchService(
+        _Host(tabStore),
+        storage: fakeHomeStorage(filesystem: InMemoryFilesystem()),
+        acpRuntimeFactory: ({required logger, required tool}) => runtime,
+        prepareAcpContribution: (session, workspace) async => const {},
+      );
+      final session = AppSession(
+        sessionId: 's1',
+        workspaceId: 'w1',
+        cli: const AgentId('claude'),
+        folders: const [WorkspaceFolder(path: '/gone-project')],
+        createdAt: 1,
+      );
+      final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
+      final job = SessionConnectJob(
+        session: session,
+        request: SessionOpenRequest(session: session, workspace: workspace),
+        generation: 1,
+        workspace: workspace,
+        reason: LaunchReason.create,
+      );
+
+      await service.attachAcpRuntime(job, session);
+
+      expect(runtime.started, isFalse);
+      final cubit = tab.acpRuntime!;
+      expect(cubit.state.error?.message, contains('/gone-project'));
+      await cubit.close();
+    },
+  );
 }
 
 class _FakeLifecycle implements SessionLifecycleService {
@@ -421,10 +470,10 @@ class _Host implements SessionLaunchHost {
   @override
   final TabMemberMaterializer memberMaterializer;
 
-  final AcpChatStrings? Function(CliTool)? acpStrings;
+  final AcpChatStrings? Function(AgentId)? acpStrings;
 
   @override
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings => acpStrings;
+  AcpChatStrings? Function(AgentId tool)? get acpChatStrings => acpStrings;
 
   @override
   SessionLifecycleService get lifecycle => _FakeLifecycle();
@@ -433,11 +482,13 @@ class _Host implements SessionLaunchHost {
   bool get isClosed => false;
 
   @override
-  ChatSessionShellFactory get shellFactory =>
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+  ChatSessionShellFactory get shellFactory => ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    executableResolver: () => '/usr/bin/claude',
+  );
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   ChatDataSnapshot stateSnapshot() => const ChatDataSnapshot(
@@ -458,6 +509,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _RecordingAcpRuntime implements AcpSessionRuntimeApi, AcpHistorySyncApi {
@@ -477,7 +532,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi, AcpHistorySyncApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -485,6 +540,7 @@ class _RecordingAcpRuntime implements AcpSessionRuntimeApi, AcpHistorySyncApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
     this.baseEnv = baseEnv;

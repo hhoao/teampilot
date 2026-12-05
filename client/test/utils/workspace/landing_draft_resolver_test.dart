@@ -1,16 +1,17 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/home_workspace/landing_prefs_store.dart';
 import 'package:teampilot/utils/workspace/landing_draft_resolver.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   final workspace = Workspace(
@@ -159,7 +160,7 @@ void main() {
     );
     const draft = LandingLaunchContext(
       isPersonal: true,
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-4',
       effort: 'high',
@@ -177,7 +178,7 @@ void main() {
       storage: fakeHomeStorage(),
       store: store,
     );
-    expect(resolved.cli, CliTool.cursor);
+    expect(resolved.cli, const AgentId('cursor'));
     expect(resolved.provider, 'cursor-account');
     expect(resolved.model, 'gpt-4');
     expect(resolved.effort, 'high');
@@ -212,7 +213,7 @@ void main() {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -224,14 +225,15 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [preset],
         presetId: 'preset-1',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'claude-official',
         model: 'opus',
         effort: 'low',
         expertKey: 'expert/a',
+        registry: AgentCatalog.instance,
       );
 
-      expect(identity.cli, CliTool.cursor);
+      expect(identity.cli, const AgentId('cursor'));
       expect(identity.provider, 'cursor-account');
       expect(identity.model, 'gpt-5.5');
       expect(identity.effort, 'high');
@@ -243,14 +245,15 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [preset],
         presetId: null,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         provider: 'openai-official',
         model: 'o3',
         effort: 'medium',
         expertKey: 'expert/b',
+        registry: AgentCatalog.instance,
       );
 
-      expect(identity.cli, CliTool.codex);
+      expect(identity.cli, const AgentId('codex'));
       expect(identity.provider, 'openai-official');
       expect(identity.model, 'o3');
       expect(identity.effort, 'medium');
@@ -262,9 +265,10 @@ void main() {
       final identity = resolveLandingSimpleLaunchIdentity(
         presets: const [],
         expertKey: 'expert/c',
+        registry: AgentCatalog.instance,
       );
 
-      expect(identity.cli, CliTool.claude);
+      expect(identity.cli, const AgentId('claude'));
       // No default official provider ids: the launch flow resolves the
       // provider from the live catalog when none is pinned.
       expect(identity.provider, isEmpty);
@@ -277,7 +281,7 @@ void main() {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -303,7 +307,7 @@ void main() {
     test('keeps custom launch without preset', () {
       const draft = LandingLaunchContext(
         isPersonal: true,
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         provider: 'openai-official',
       );
       expect(seedLandingDraftPresetDefault(draft, const [preset]), draft);
@@ -324,7 +328,7 @@ void main() {
     test('selecting preset clears custom four-tuple', () {
       const base = LandingLaunchContext(
         isPersonal: true,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'gpt',
         effort: 'high',
@@ -344,14 +348,14 @@ void main() {
 
       final next = landingDraftSelectingCustom(
         base,
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         provider: 'openai-official',
         model: 'o3',
         effort: 'medium',
       );
 
       expect(next.presetId, isNull);
-      expect(next.cli, CliTool.codex);
+      expect(next.cli, const AgentId('codex'));
       expect(next.provider, 'openai-official');
       expect(next.model, 'o3');
       expect(next.effort, 'medium');
@@ -359,11 +363,11 @@ void main() {
   });
 
   group('enrichSimpleLaunchIdentityFromPreset', () {
-    const presets = [
+    final presets = [
       CliPreset(
         id: 'cursor-composer',
         name: 'Composer 2.5',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'composer-2.5',
         createdAt: 1,
@@ -373,13 +377,14 @@ void main() {
 
     test('expands presetId-only identity into model and provider', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'cursor-composer',
       );
 
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.model, 'composer-2.5');
@@ -389,7 +394,7 @@ void main() {
 
     test('following identity takes live preset provider and model', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'cursor-composer',
         provider: 'old-account',
         model: 'old-model',
@@ -399,18 +404,19 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'cursor-account');
       expect(enriched.model, 'composer-2.5');
       expect(enriched.effort, '');
-      expect(enriched.cli, CliTool.cursor);
+      expect(enriched.cli, const AgentId('cursor'));
       expect(enriched.presetId, 'cursor-composer');
     });
 
     test('missing preset keeps pinned provider and model', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         presetId: 'gone',
         provider: 'old-account',
         model: 'old-model',
@@ -419,6 +425,7 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'old-account');
@@ -428,7 +435,7 @@ void main() {
 
     test('preset CLI mismatch keeps pinned launch fields', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         presetId: 'cursor-composer',
         provider: 'openai',
         model: 'gpt',
@@ -437,16 +444,17 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
-      expect(enriched.cli, CliTool.codex);
+      expect(enriched.cli, const AgentId('codex'));
       expect(enriched.provider, 'openai');
       expect(enriched.model, 'gpt');
     });
 
     test('empty presetId does not expand', () {
       const identity = SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'pinned',
         model: 'pinned-m',
       );
@@ -454,10 +462,133 @@ void main() {
       final enriched = enrichSimpleLaunchIdentityFromPreset(
         identity: identity,
         presets: presets,
+        registry: AgentCatalog.instance,
       );
 
       expect(enriched.provider, 'pinned');
       expect(enriched.model, 'pinned-m');
+    });
+  });
+
+  group('landing selection invariants', () {
+    test('selecting an expert switches to simple and clears the team', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        presetId: 'preset-1',
+        projectFolderPath: '/repo',
+      );
+
+      final result = landingDraftSelectingExpert(draft, 'reviewer');
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, 'reviewer');
+      expect(result.teamId, isNull);
+      expect(result.generateLaunch, isFalse);
+      expect(result.presetId, 'preset-1');
+      expect(result.projectFolderPath, '/repo');
+    });
+
+    test('selecting no expert keeps simple and clears the key', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, null);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, isNull);
+    });
+
+    test('clearing the expert in team mode keeps team mode and team id', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, null);
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+    });
+
+    test('blank expert key in team mode keeps team mode and team id', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingExpert(draft, '   ');
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+    });
+
+    test('selecting a team switches to team and clears the expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingTeam(draft, 'team-1');
+
+      expect(result.isPersonal, isFalse);
+      expect(result.teamId, 'team-1');
+      expect(result.expertKey, isNull);
+      expect(result.generateLaunch, isFalse);
+    });
+
+    test('generate launch keeps team mode and clears the expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftSelectingGenerate(draft);
+
+      expect(result.isPersonal, isFalse);
+      expect(result.generateLaunch, isTrue);
+      expect(result.expertKey, isNull);
+      expect(result.teamId, 'team-1');
+    });
+
+    test('clearing the expert keeps simple', () {
+      const draft = LandingLaunchContext(
+        isPersonal: true,
+        expertKey: 'reviewer',
+      );
+
+      final result = landingDraftClearingExpert(draft);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.expertKey, isNull);
+    });
+
+    test('clearing the team returns to simple without expert', () {
+      const draft = LandingLaunchContext(
+        isPersonal: false,
+        teamId: 'team-1',
+        generateLaunch: true,
+      );
+
+      final result = landingDraftClearingTeam(draft);
+
+      expect(result.isPersonal, isTrue);
+      expect(result.teamId, isNull);
+      expect(result.generateLaunch, isFalse);
+      expect(result.expertKey, isNull);
+    });
+
+    test('copyWith can clear teamId explicitly', () {
+      const draft = LandingLaunchContext(isPersonal: true, teamId: 'team-1');
+
+      expect(draft.copyWith(teamId: null).teamId, isNull);
     });
   });
 }

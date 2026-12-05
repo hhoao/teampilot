@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -14,10 +14,14 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'fade_expand_body.dart';
 
@@ -47,10 +47,6 @@ String previewToolCardText(String text, {int lines = kAiToolCardPreviewLines}) {
 /// truncation marker; the tool row/card collapse stays the primary gate.
 const int kAiToolPanelMaxChars = 50000;
 const String kAiToolPanelTruncationMarker = '\n… [truncated]';
-
-/// Collapsed shell cards switch to [previewToolCardText] above this size so
-/// [AiFadeExpandBody] does not layout tens of thousands of characters.
-const int kAiShellCollapsedPreviewMinChars = 2048;
 
 String capToolPanelText(String text, {int maxChars = kAiToolPanelMaxChars}) {
   if (text.length <= maxChars) return text;

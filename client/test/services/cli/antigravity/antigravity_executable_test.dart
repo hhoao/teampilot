@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/executable.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../fake_cli_installer_host.dart';
 

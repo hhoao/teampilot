@@ -1,10 +1,6 @@
-import '../../agent_status/member_agent_status_endpoint.dart';
-import '../../cli/registry/capabilities/runtime_event_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
-import '../../../models/hook_entry.dart';
-import '../../../models/hook_event.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 
 /// Contributes capability-owned runtime HookEntry values to the shared hook
 /// assembly. It never writes CLI config or scripts itself.
@@ -13,12 +9,12 @@ final class RuntimeEventHookContributionProvider
   RuntimeEventHookContributionProvider({
     required this.endpoint,
     required this.memberId,
-    CliToolRegistry? registry,
-  }) : _registry = registry ?? CliToolRegistry.builtIn();
+    required AgentCapabilityCatalog registry,
+  }) : _registry = registry;
 
   final MemberAgentStatusEndpoint endpoint;
   final String memberId;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   @override
   String get providerId => 'runtime-event';
@@ -30,7 +26,14 @@ final class RuntimeEventHookContributionProvider
     );
     if (capability == null) return const [];
     final entries = capability.managedHookEntries(
-      RuntimeEventHookContext(endpoint: endpoint, memberId: memberId),
+      RuntimeEventHookContext(
+        endpoint: endpoint,
+        memberId: memberId,
+        hookSupport: HookEventCapability.supportFor(
+          context.cli,
+          registry: _registry,
+        ),
+      ),
     );
     return [
       for (final entry in entries)
@@ -47,7 +50,13 @@ final class RuntimeEventHookContributionProvider
     ];
   }
 
-  bool _isSupported(HookEntry entry, HookProviderContext context) =>
-      HookEventCapability.supports(entry.event, context.cli) &&
-      (entry.action is! HttpHookAction || context.supportsHttp);
+  bool _isSupported(HookEntry entry, HookProviderContext context) {
+    if (entry.action is NativePluginHookAction) return true;
+    return HookEventCapability.supports(
+          entry.event,
+          context.cli,
+          registry: _registry,
+        ) &&
+        (entry.action is! HttpHookAction || context.supportsHttp);
+  }
 }

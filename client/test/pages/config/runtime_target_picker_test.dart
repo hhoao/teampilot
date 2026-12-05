@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/config/runtime_target_picker.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/storage/home_target_controller.dart';
@@ -12,6 +11,7 @@ import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/storage/targets_repository.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late HomeTargetController controller;
@@ -44,11 +44,8 @@ void main() {
     selected.clear();
     controller = HomeTargetController(
       registry: registry,
-      current: () => RuntimeTarget(
-        id: currentId,
-        label: currentId,
-        kind: runtimeKindOfId(currentId),
-      ),
+      current: () => RuntimeTarget(id: currentId,
+        label: currentId),
       switchTo: (id) async {
         selected.add(id);
         currentId = id;

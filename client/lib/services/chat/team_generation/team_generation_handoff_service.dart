@@ -1,7 +1,6 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
-import '../../agent_runtime/runtime_event.dart';
-import '../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../conversation/prompt_delivery/prompt_delivery.dart';
 import '../conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import '../conversation/prompt_delivery/prompt_delivery_store.dart';
@@ -260,10 +259,7 @@ final class TeamGenerationHandoffService {
     );
   }
 
-  CliTool _leadCli(TeamProfile team) {
-    if (team.teamMode == TeamMode.native) return team.cli;
-    return team.cli;
-  }
+  AgentId _leadCli(TeamProfile team) => team.cli;
 
   String _deliveryIdFor(TeamGenerationJob job, String workflowId) {
     final receipt = job.receipts['promptDelivery'];

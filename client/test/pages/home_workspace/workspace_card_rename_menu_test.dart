@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -11,6 +11,8 @@ import 'package:teampilot/pages/home_workspace/workspace_card.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _workspace = Workspace(
   workspaceId: 'p1',
@@ -23,6 +25,8 @@ final _workspace = Workspace(
 class _RenameRecordingCubit extends ChatCubit {
   _RenameRecordingCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -61,7 +65,10 @@ void main() {
         home: MultiRepositoryProvider(
           providers: [
             RepositoryProvider<SessionRepository>.value(
-              value: SessionRepository(storage: testHomeStorage),
+              value: SessionRepository(
+                registry: AgentCatalog.instance,
+                storage: testHomeStorage,
+              ),
             ),
           ],
           child: BlocProvider<ChatCubit>.value(

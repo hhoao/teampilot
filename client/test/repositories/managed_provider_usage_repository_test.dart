@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
+import 'package:teampilot/repositories/managed_provider_id_deletion_barrier.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -362,16 +365,127 @@ void main() {
       expect(await repo.load(), isEmpty);
     });
 
+    test('status bar preferences round-trip in provider order', () async {
+      await repo.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(
+          providerCount: 2,
+          providerIds: [' p2 ', '', 'p1', 'p2'],
+        ),
+      );
+
+      final loaded = await repo.loadData();
+
+      expect(loaded.snapshots, isEmpty);
+      expect(loaded.statusBar.providerCount, 2);
+      expect(loaded.statusBar.providerIds, ['p2', 'p1']);
+    });
+
+    test('malformed status bar preferences fall back to defaults', () async {
+      await fs.writeString(
+        path,
+        jsonEncode({
+          'snapshots': {},
+          'statusBar': {'providerCount': 0, 'providerIds': 'invalid'},
+        }),
+      );
+
+      final loaded = await repo.loadData();
+
+      expect(loaded.statusBar.providerCount, 1);
+      expect(loaded.statusBar.providerIds, isEmpty);
+    });
+
+    test('snapshot saves preserve status bar preferences', () async {
+      await repo.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(providerIds: ['p2']),
+      );
+
+      await repo.save(_snapshot('p1'));
+
+      final loaded = await repo.loadData();
+      expect(loaded.snapshots.single.providerId, 'p1');
+      expect(loaded.statusBar.providerIds, ['p2']);
+    });
+
+    test('status bar save honors the commit predicate', () async {
+      final before = await fs.readString(path);
+
+      final saved = await repo.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(providerIds: ['p1']),
+        shouldCommit: () => false,
+      );
+
+      expect(saved, isFalse);
+      expect(await fs.readString(path), before);
+    });
+
+    test('delete removes selected IDs even without a snapshot', () async {
+      await repo.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(
+          providerCount: 2,
+          providerIds: ['p1', 'p2'],
+        ),
+      );
+
+      await repo.delete('p1');
+
+      final loaded = await repo.loadData();
+      expect(loaded.snapshots, isEmpty);
+      expect(loaded.statusBar.providerCount, 2);
+      expect(loaded.statusBar.providerIds, ['p2']);
+    });
+
+    test('status bar writes serialize before provider deletion', () async {
+      final events = <String>[];
+      final releaseStatusBar = Completer<void>();
+      final barrier = ManagedProviderIdDeletionBarrier();
+      final statusBarWrite =
+          barrier.runStatusBarMutation(() async {
+            events.add('status-start');
+            await releaseStatusBar.future;
+            events.add('status-end');
+          });
+      final deletion = barrier.runDeletion(
+        ['p1'],
+        () async {
+          events.add('delete');
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(events, ['status-start']);
+
+      releaseStatusBar.complete();
+      await Future.wait([statusBarWrite, deletion]);
+
+      expect(events, ['status-start', 'status-end', 'delete']);
+    });
+
+    test('clear resets status bar preferences', () async {
+      await repo.saveStatusBarPreferences(
+        const ManagedProviderUsageStatusBarPreferences(
+          providerCount: 3,
+          providerIds: ['p1'],
+        ),
+      );
+
+      await repo.clear();
+
+      final loaded = await repo.loadData();
+      expect(loaded.statusBar.providerCount, 1);
+      expect(loaded.statusBar.providerIds, isEmpty);
+    });
+
     test(
       'concurrent saves from separate instances do not lose updates',
       () async {
+        final storage = fakeHomeStorage(filesystem: fs);
         final first = ManagedProviderUsageRepository(
-          storage: fakeHomeStorage(filesystem: fs),
+          storage: storage,
           fs: fs,
           cachePath: path,
         );
         final second = ManagedProviderUsageRepository(
-          storage: fakeHomeStorage(filesystem: fs),
+          storage: storage,
           fs: fs,
           cachePath: path,
         );

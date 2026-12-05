@@ -1,9 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/app/session_usage_services.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/usage/json_usage_store.dart';
 
@@ -12,7 +13,7 @@ import 'package:teampilot/services/usage/usage_data_worker.dart';
 
 SessionUsageEvent _event() => const SessionUsageEvent(
   requestId: 'claude:1',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   model: 'claude-sonnet-4',
   inputTokens: 10,
   outputTokens: 2,
@@ -33,6 +34,7 @@ void main() {
       filesystem: _fs(),
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: () async => const [],
       loadTeams: () async => const [],
@@ -53,6 +55,7 @@ void main() {
       filesystem: _fs(),
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: () async => const [],
       loadTeams: () async => const [],
@@ -87,7 +90,7 @@ void main() {
       sessionId: 'old',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: 1,
     );
@@ -95,7 +98,7 @@ void main() {
       sessionId: 'recent',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/home/me/proj')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
@@ -103,6 +106,7 @@ void main() {
     Future<List<TeamProfile>> teams() async => const [];
 
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: sessions,
       loadTeams: teams,
@@ -115,6 +119,7 @@ void main() {
     expect(second.targetsScanned, 1);
 
     final restarted = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: storage,
       loadSessions: sessions,
       loadTeams: teams,

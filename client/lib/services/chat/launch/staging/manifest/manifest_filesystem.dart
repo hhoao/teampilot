@@ -5,12 +5,16 @@ import 'package:path/path.dart' as p;
 import '../../../../io/filesystem.dart';
 import 'apply_plan.dart';
 import 'launch_manifest.dart';
-import 'launch_manifest_paths.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathFormatException, RootedPath;
 
 /// [Filesystem] that records mutations into [manifest] and reads through
 /// [readDelegate]. Destructive ops are staged only — [readDelegate] is never
 /// mutated (safe when it is the control-plane home catalog during off-home prep).
-class ManifestFilesystem implements Filesystem, OverlayFilesystem {
+class ManifestFilesystem
+    with FilesystemLstatFallback, PathAddressingFromContext
+    implements Filesystem, OverlayFilesystem, AgentBytesAtomicWriter {
   ManifestFilesystem({
     required this.manifest,
     required this.readDelegate,
@@ -55,7 +59,18 @@ class ManifestFilesystem implements Filesystem, OverlayFilesystem {
         pathContext.isWithin(normalizedRoot, normalizedTarget)) {
       return true;
     }
-    return isCliRuntimeHomePath(normalizedTarget, pathContext);
+    // A body the value layer cannot read on this plane cannot be a runtime
+    // home; asking the value (not the string) is the only checkable form.
+    final rooted = _rootedOnPlane(normalizedTarget);
+    return rooted != null && isCliRuntimeHomePath(rooted);
+  }
+
+  RootedPath? _rootedOnPlane(String spelled) {
+    try {
+      return RootedPath.inPlane(spelled, addressing: addressing);
+    } on PathFormatException {
+      return null;
+    }
   }
 
   String _resolvedSymlinkTarget(String target, String linkPath) {
@@ -270,6 +285,12 @@ class ManifestFilesystem implements Filesystem, OverlayFilesystem {
   @override
   Future<void> atomicWrite(String path, String content) async =>
       writeString(path, content);
+
+  /// One recorded write, not a temp file plus a rename: the manifest is
+  /// replayed as a single remote operation, and staging has no temp namespace.
+  @override
+  Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode}) =>
+      writeBytes(path, bytes);
 
   @override
   Future<List<FsDirEntry>> listDir(String path) async {

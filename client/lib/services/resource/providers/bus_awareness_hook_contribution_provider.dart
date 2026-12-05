@@ -1,7 +1,7 @@
-import '../../../models/hook_event.dart';
-import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Mixed TeamBus SessionStart awareness (Superpowers-style additionalContext).
 ///
@@ -9,7 +9,9 @@ import 'hook_contribution_provider.dart';
 /// OpenCode injects the same protocol via `teampilot-bus-awareness.js`.
 final class BusAwarenessHookContributionProvider
     implements HookContributionProvider {
-  const BusAwarenessHookContributionProvider();
+  const BusAwarenessHookContributionProvider({required this.registry});
+
+  final AgentCapabilityCatalog registry;
 
   @override
   String get providerId => 'bus-awareness';
@@ -18,12 +20,16 @@ final class BusAwarenessHookContributionProvider
   Iterable<HookContribution> provide(HookProviderContext context) {
     final member = context.member;
     if (member == null || !member.isValid) return const [];
-    if (!HookEventCapability.supports(HookEvent.sessionStart, context.cli)) {
+    if (!HookEventCapability.supports(
+      HookEvent.sessionStart,
+      context.cli,
+      registry: registry,
+    )) {
       return const [];
     }
     final entries = const HookSeatContextCompleter().busAwarenessHooks(
       member: member,
-      cli: context.cli,
+      hook: registry.capability<HookCapability>(context.cli),
     );
     return [
       for (final entry in entries)

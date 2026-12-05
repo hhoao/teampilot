@@ -1,17 +1,18 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/expert_hub_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../pages/expert_hub/expert_landing_picker_sheet.dart';
 import '../../pages/home_workspace/workspace/workspace_landing_location_fields.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';
 import '../../widgets/cli/cli_preset_dropdown_field.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 /// Launch parameters for launch-prompt automations — mirrors landing compose.
 class AutomationEditorLaunchSection extends StatelessWidget {
@@ -43,7 +44,7 @@ class AutomationEditorLaunchSection extends StatelessWidget {
   final String? presetId;
 
   /// Bound-session CLI filter for the preset picker.
-  final CliTool? cliFilter;
+  final AgentId? cliFilter;
   final String? teamId;
   final String? expertKey;
   final String targetMemberId;

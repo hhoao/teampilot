@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
@@ -12,7 +14,7 @@ import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/automation.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../pages/home_workspace/workspace/workspace_landing_selectors.dart';
 import '../../services/automation/automation_launch_session_binding.dart';
@@ -23,7 +25,6 @@ import '../../services/cli/preset_resolver.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../utils/workspace/landing_draft_resolver.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'automation_editor_form_body.dart';
 import 'automation_schedule_picker.dart';
 import 'automation_session_picker.dart';
@@ -47,6 +48,7 @@ class AutomationEditorDialog extends StatefulWidget {
     this.workspaceId,
     this.sessionId,
     this.defaultName,
+    this.now = DateTime.now,
     super.key,
   });
 
@@ -55,6 +57,7 @@ class AutomationEditorDialog extends StatefulWidget {
   final String? workspaceId;
   final String? sessionId;
   final String? defaultName;
+  final DateTime Function() now;
 
   static Future<Automation?> show(
     BuildContext context, {
@@ -127,7 +130,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
   bool get _runLimitReached {
     final draft = _schedule;
     if (draft.mode != AutomationScheduleMode.recurring) {
-      final resolved = resolveDraftRunAtMs(draft, now: DateTime.now());
+      final resolved = resolveDraftRunAtMs(draft, now: widget.now());
       final changed = _targetChanged(resolved);
       final runCount = changed ? 0 : (widget.initial?.runCount ?? 0);
       return runCount >= 1;
@@ -176,7 +179,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
       ? null
       : findBoundSession(_boundSessionId, _workspaceSessions);
 
-  CliTool? get _boundCli =>
+  AgentId? get _boundCli =>
       _isScheduledMessage ? null : bindingCliFilter(_boundSession);
 
   Automation? get _sessionMatchAutomation {
@@ -223,7 +226,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
         ? scheduleDraftFromAutomation(initial)
         : AutomationScheduleDraft.forCreate(
             timezone: resolveDeviceTimezoneIdentifier(),
-            now: DateTime.now(),
+            now: widget.now(),
           );
 
     // Command automations carry no launch identity, so there is no landing
@@ -512,7 +515,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
       maxRunCount = int.tryParse(maxRunRaw);
     }
 
-    final now = DateTime.now();
+    final now = widget.now();
     final nowMs = now.millisecondsSinceEpoch;
     final l10n = context.l10n;
     final schedule = _resolveScheduleSave(form, l10n, now);
@@ -737,6 +740,7 @@ class _AutomationEditorDialogState extends State<AutomationEditorDialog> {
           key: _formKey,
           child: AutomationEditorFormBody(
             kind: widget.kind,
+            now: widget.now,
             nameController: _nameCtl,
             messageController: _messageCtl,
             sessionTitleController: _sessionTitleCtl,

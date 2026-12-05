@@ -1,8 +1,9 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/file_tree_cubit.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/models/git_status.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/file_tree/workspace_file_tree_store.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
 import 'package:teampilot/services/git/git_service.dart';
@@ -101,10 +102,14 @@ void main() {
     tearDown(tearDownTestAppStorage);
 
     GitCubit makeCubit(String root, RuntimeContext ctx) =>
-        GitCubit(service: _FakeGitService())..setRepoRoot(root);
+        GitCubit(registry: AgentCatalog.instance, service: _FakeGitService())
+          ..setRepoRoot(root);
 
     test('cubitFor returns the same instance per (normalized) root', () {
-      final store = GitRepoStore(cubitFactory: makeCubit);
+      final store = GitRepoStore(
+        registry: AgentCatalog.instance,
+        cubitFactory: makeCubit,
+      );
       final ctx = testRuntimeContext('/home');
 
       final a1 = store.cubitFor('/work/repo', workContext: ctx);
@@ -118,7 +123,10 @@ void main() {
     });
 
     test('same root on different targets yields distinct cubits', () {
-      final store = GitRepoStore(cubitFactory: makeCubit);
+      final store = GitRepoStore(
+        registry: AgentCatalog.instance,
+        cubitFactory: makeCubit,
+      );
       final home = testRuntimeContext('/home');
       final remote = RuntimeContext(
         target: RuntimeTarget.ssh('p1', label: 'box'),
@@ -140,7 +148,11 @@ void main() {
     test(
       'LRU evicts and closes the least-recently-used cubit past the bound',
       () async {
-        final store = GitRepoStore(cubitFactory: makeCubit, maxRetained: 2);
+        final store = GitRepoStore(
+          registry: AgentCatalog.instance,
+          cubitFactory: makeCubit,
+          maxRetained: 2,
+        );
         final ctx = testRuntimeContext('/home');
 
         final a = store.cubitFor('/a', workContext: ctx);
@@ -158,7 +170,10 @@ void main() {
     );
 
     test('dispose closes every retained cubit', () {
-      final store = GitRepoStore(cubitFactory: makeCubit);
+      final store = GitRepoStore(
+        registry: AgentCatalog.instance,
+        cubitFactory: makeCubit,
+      );
       final ctx = testRuntimeContext('/home');
       final a = store.cubitFor('/a', workContext: ctx);
       final b = store.cubitFor('/b', workContext: ctx);
@@ -170,7 +185,10 @@ void main() {
     });
 
     test('refreshAll creates a cubit for each non-empty root', () {
-      final store = GitRepoStore(cubitFactory: makeCubit);
+      final store = GitRepoStore(
+        registry: AgentCatalog.instance,
+        cubitFactory: makeCubit,
+      );
       final ctx = testRuntimeContext('/home');
 
       store.refreshAll(['/a', '', '/b'], workContext: ctx);

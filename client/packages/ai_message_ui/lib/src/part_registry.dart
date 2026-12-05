@@ -2,6 +2,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/widgets.dart';
 
 import 'parts/chain_of_thought_view.dart';
+import 'parts/compaction_part_view.dart';
 import 'parts/reasoning_part_view.dart';
 import 'parts/text_part_view.dart';
 import 'parts/tool_call_part_view.dart';
@@ -67,6 +68,7 @@ class AiPartRegistry {
       AiTextPart(:final text) => AiTextPartView(text: text),
       AiToolCallPart() => AiToolCallPartView(part: part),
       AiReasoningPart() => AiReasoningPartView(part: part),
+      AiCompactionPart() => AiCompactionPartView(part: part),
     };
   }
 

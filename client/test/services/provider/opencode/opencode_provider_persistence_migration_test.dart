@@ -1,26 +1,23 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/repositories/provider_persistence/provider_persistence_strategy.dart';
-import 'package:teampilot/services/cli/opencode/provider_persistence.dart';
-import 'package:teampilot/services/provider/tool_config_generator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 AppProviderConfig _goRow() => AppProviderConfig(
   id: 'opencode-go',
-  cli: CliTool.opencode,
+  cli: AgentId('opencode'),
   name: 'OpenCode Go',
   apiKey: 'oc_sk_paid',
   baseUrl: 'https://opencode.ai/zen/go/v1',
-  defaultModel: 'deepseek-v4-flash',
   config: const {'npm': '@ai-sdk/openai-compatible'},
 );
 
 AppProviderConfig _zenRow() => const AppProviderConfig(
   id: 'opencode',
-  cli: CliTool.opencode,
+  cli: AgentId('opencode'),
   name: 'OpenCode',
-  defaultModel: 'deepseek-v4.1-flash-free',
 );
 
 Future<List<AppProviderConfig>> _reconcile(
@@ -29,6 +26,7 @@ Future<List<AppProviderConfig>> _reconcile(
 ) {
   return const OpencodeProviderPersistence().reconcileLoaded(
     ProviderPersistenceContext(
+      storage: fakeHomeStorage(filesystem: InMemoryFilesystem()),
       fs: InMemoryFilesystem(),
       basePath: '/tmp/base',
       generator: const ToolConfigGenerator(),
@@ -50,7 +48,6 @@ void main() {
     expect(merged.apiKey, 'oc_sk_paid');
     expect(merged.config['opencodeSubscription'], 'opencode-go');
     expect(merged.baseUrl, 'https://opencode.ai/zen/go/v1');
-    expect(merged.defaultModel, 'deepseek-v4-flash');
     expect(saved, hasLength(1));
   });
 
@@ -62,7 +59,6 @@ void main() {
     final merged = result.single;
     expect(merged.id, 'opencode');
     expect(merged.apiKey, 'oc_sk_paid');
-    expect(merged.defaultModel, 'deepseek-v4.1-flash-free');
     expect(merged.config['opencodeSubscription'], 'opencode-go');
   });
 

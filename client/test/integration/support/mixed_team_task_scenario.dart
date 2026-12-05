@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:teampilot/cubits/member_presence_cubit.dart';
@@ -10,6 +11,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'bus_mail_assertions.dart';
@@ -19,7 +21,7 @@ import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
 import 'mixed_team_idle_busy_assertions.dart';
 import 'mixed_team_integration_harness.dart';
-import 'package:teampilot/models/team_config.dart';
+import '../../support/member_acp_seed.dart';
 
 /// L2 mixed-team scenarios: real Claude PTY + mock gateway + bus persistence.
 abstract final class MixedTeamTaskScenario {
@@ -153,7 +155,7 @@ abstract final class MixedTeamTaskScenario {
         reason: 'worker must still be declared before materialize send',
       );
       expect(
-        tab.memberShells.containsKey(kWorkerMember.id),
+        tab.shells.containsKey(kWorkerMember.id),
         isFalse,
         reason: 'must not lazy-select/spawn worker before lead send',
       );
@@ -289,11 +291,12 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = (await repo.loadSessions()).firstWhere(
         (s) => s.sessionId == session!.sessionId,
@@ -398,11 +401,12 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = (await repo.loadSessions()).firstWhere(
         (s) => s.sessionId == session!.sessionId,
@@ -503,7 +507,10 @@ abstract final class MixedTeamTaskScenario {
       );
       final repo = harness.sessionRepository;
       if (withPresence) {
-        presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+        presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          storage: testHomeStorage,
+        );
         bindMixedTeamPresence(chatCubit: cubit, presenceCubit: presenceCubit);
       }
 
@@ -516,11 +523,12 @@ abstract final class MixedTeamTaskScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
 
       await cubit.requestOpenSession(

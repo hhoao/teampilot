@@ -1,17 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import '../../../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late Directory tmp;
@@ -28,6 +29,7 @@ void main() {
     // LocalFilesystem (mirrors the pre-migration unbound default), so repo
     // writes land on the same disk the test reads.
     repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage.forTesting(
         filesystem: fs,
@@ -46,7 +48,7 @@ void main() {
       ]);
       final source = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       // clientPinned: the source transcript lives under its own sessionId.
       final bucket = RuntimeLayout.workspaceBucketForPrimaryPath(
@@ -102,6 +104,7 @@ void main() {
       );
 
       final service = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: tmp.path,
         storage: fakeHomeStorage(),
       );

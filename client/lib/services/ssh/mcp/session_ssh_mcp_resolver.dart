@@ -1,5 +1,5 @@
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/filesystem.dart';

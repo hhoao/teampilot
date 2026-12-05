@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_apply.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_config_snapshot.dart';
 
@@ -11,7 +11,7 @@ void main() {
   const claudePresetA = CliPreset(
     id: 'preset-claude-a',
     name: 'Claude A',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'anthropic',
     model: 'claude-a',
     effort: 'high',
@@ -22,7 +22,7 @@ void main() {
   const codexPreset = CliPreset(
     id: 'preset-codex',
     name: 'Codex',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     provider: 'openai',
     model: 'gpt-5',
     effort: 'medium',
@@ -37,7 +37,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-claude-a',
         members: [
           TeamMemberConfig(
@@ -47,12 +47,12 @@ void main() {
           ),
         ],
       );
-      const bindings = [
+      final bindings = [
         SessionMemberBinding(
           rosterMemberId: 'team-lead-0',
           typeId: 'team-lead',
           taskId: 'task-1',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ];
 
@@ -76,12 +76,12 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         continueOverrides: const SessionContinueOverrides(
@@ -99,7 +99,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -134,12 +134,12 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,
@@ -148,7 +148,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -172,7 +172,7 @@ void main() {
         globalPresets: const [claudePresetA, codexPreset],
       );
 
-      expect(launchMember.cli, CliTool.claude);
+      expect(launchMember.cli, const AgentId('claude'));
       expect(launchMember.provider, isNot('openai'));
     },
   );
@@ -184,12 +184,12 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         sessionTeam: 'team',
-        members: const [
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'team-lead-0',
             typeId: 'team-lead',
             taskId: 'task-1',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         continueOverrides: const SessionContinueOverrides(
@@ -207,7 +207,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
         members: [
           TeamMemberConfig(
@@ -257,7 +257,7 @@ void main() {
 
       expect(shellMember.provider, 'anthropic');
       expect(shellMember.model, 'claude-a');
-      expect(shellMember.cli, CliTool.claude);
+      expect(shellMember.cli, const AgentId('claude'));
       expect(shellMember.id, 'team-lead-0');
     },
   );
@@ -269,7 +269,7 @@ void main() {
         id: 'team',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(
             id: 'builder',
@@ -288,7 +288,7 @@ void main() {
         rosterMemberId: 'builder-0',
         typeId: 'builder',
         taskId: 'task-b0',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final session = AppSession(
         sessionId: 's1',

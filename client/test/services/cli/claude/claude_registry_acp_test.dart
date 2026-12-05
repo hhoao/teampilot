@@ -1,19 +1,16 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/claude/claude_bootstrap_entry.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('claude registers AcpCapability that spawns the adapter', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
-    final cap = registry.capability<AcpCapability>(CliTool.claude);
+    final cap = registry.capability<AcpCapability>(const AgentId('claude'));
     expect(cap, isNotNull);
     // Resolves via PATH / ~/.local/bin when installed; bare name otherwise.
     final exe = cap!.agentExecutable('/usr/bin/claude');
@@ -21,6 +18,12 @@ void main() {
     expect(cap.launchArgCandidates(exe), [
       [exe],
     ]);
+    expect(
+      registry
+          .capability<AcpCopyStyleCapability>(const AgentId('claude'))
+          ?.copyStyle,
+      AcpCopyStyle.claudeAdapter,
+    );
   });
 
   group('bootstrap acpAuthSource', () {
@@ -38,11 +41,11 @@ void main() {
 
     test('auth source is invoked at buildEnvironment, not at registration', () {
       var calls = 0;
-      final registry = CliToolRegistry();
+      final registry = TestAgentCatalog();
       registerBuiltInCliTools(
         registry,
         bootstrap: CliBootstrap({
-          CliTool.claude: ClaudeBootstrapEntry(
+          const AgentId('claude').value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () {
               calls++;
@@ -53,7 +56,7 @@ void main() {
       );
       expect(calls, 0);
       final env = registry
-          .capability<AcpCapability>(CliTool.claude)!
+          .capability<AcpCapability>(const AgentId('claude'))!
           .buildEnvironment(sessionToolDir: '/s/tool', workingDirectory: '/w');
       expect(calls, 1);
       expect(env['CLAUDE_CONFIG_DIR'], '/s/tool');
@@ -63,7 +66,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
         ),
@@ -83,7 +86,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
           config: {
@@ -100,7 +103,7 @@ void main() {
       final auth = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'p',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'P',
           config: {
             'env': {
@@ -119,7 +122,7 @@ void main() {
       final key = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 'k',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'K',
           config: {
             'env': {'ANTHROPIC_API_KEY': ' sk-1 '},
@@ -134,7 +137,7 @@ void main() {
       final token = claudeAcpAuthForProvider(
         const AppProviderConfig(
           id: 't',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'T',
           config: {
             'env': {'ANTHROPIC_AUTH_TOKEN': 'tok-1'},
@@ -157,13 +160,13 @@ void main() {
   group('pickClaudeAcpProvider', () {
     const official = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Official',
       category: AppProviderCategory.official,
     );
     const key = AppProviderConfig(
       id: 'k',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'K',
       config: {
         'env': {'ANTHROPIC_API_KEY': ' sk-1 '},

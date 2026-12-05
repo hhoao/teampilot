@@ -1,6 +1,5 @@
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Launch-member merge order: base → optional team preset → continue overrides last.
 ///

@@ -1,30 +1,36 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
     'save after a form-side credential action keeps the created row id',
     (tester) async {
       final storage = fakeHomeStorage();
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: '/tp',
         storage: storage,
       );
       final cubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: repository,
-        basePath: '/tp',
         storage: storage,
       );
       await cubit.load();
@@ -42,8 +48,8 @@ void main() {
               GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: appLocalizationsSupportedLocales,
-            home: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            home: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: BlocProvider.value(
                 value: cubit,
                 child: Scaffold(
@@ -51,7 +57,8 @@ void main() {
                     width: 1000,
                     height: 1400,
                     child: AppProviderFormPage(
-                      cli: CliTool.codex,
+                      registry: AgentCatalog.instance,
+                      cli: const AgentId('codex'),
                       onCancel: () {},
                       onSaved: (draft) => saved = draft,
                     ),
@@ -64,21 +71,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pick the official preset so the credential action bar is shown.
-      await tester.tap(
-        find.byKey(const ValueKey('app-provider-preset-codex')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OpenAI Official').last);
-      await tester.pumpAndSettle();
-
+      // The add form opens on the CLI's first preset (OpenAI Official), which
+      // is the OAuth provider, so the credential action bar is shown already.
       // A credential action persists the draft row before credential IO.
       await tester.tap(find.text('Import from ~/.codex'));
       // The action also shows a toast; advance past its 5s auto-close timer
       // so no timer is left pending when the test tears down.
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
-      final rows = cubit.state.providersFor(CliTool.codex);
+      final rows = cubit.state.providersFor(const AgentId('codex'));
       expect(rows, hasLength(1));
       final createdId = rows.single.id;
 

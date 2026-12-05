@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../../models/workspace_icon_ref.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'workspace_icon_storage.dart';
 

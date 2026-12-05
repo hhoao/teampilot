@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,7 +6,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/progress_activity_cubit.dart';
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_preferences.dart';
 import 'package:teampilot/pages/config/toolchain_path_settings_row.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
@@ -17,6 +17,8 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeNotificationRecorder implements NotificationRecorder {
   @override
@@ -33,6 +35,7 @@ Future<SessionPreferencesCubit> _makeCubit({
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedToolchains: locatedToolchains,
   );

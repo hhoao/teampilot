@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
@@ -753,10 +753,8 @@ class _HomeShellTitleBar extends StatelessWidget {
 Future<Map<String, Object?>?> _pickRunActionResult(
   LaunchAdapterConfigurationEntry action,
 ) async {
-  final result = await FilePicker.platform.pickFiles(type: FileType.any);
-  final files = result?.files;
-  if (files == null || files.isEmpty) return null;
-  final path = files.first.path;
+  final file = await FilePicker.pickFile(type: FileType.any);
+  final path = file?.path;
   if (path == null || path.isEmpty) return null;
   return {'path': path, 'name': p.basename(path)};
 }

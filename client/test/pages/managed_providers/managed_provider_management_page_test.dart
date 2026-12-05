@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -8,15 +10,13 @@ import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/pages/managed_providers/managed_provider_management_page.dart';
 import 'package:teampilot/widgets/settings/workspace_pane_header.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
@@ -34,6 +34,8 @@ import 'package:teampilot/widgets/tp_password_input.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(
@@ -218,15 +220,19 @@ void main() {
       credentials: _NoCredentials(),
       http: _NoHttp(),
     );
-    providerCubit = ManagedProviderCubit(repository: providerRepository);
+    providerCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: providerRepository,
+    );
     usageCubit = ManagedProviderUsageCubit(coordinator: coordinator);
     appProviderCubit = AppProviderCubit(
-      repository: AppProviderRepository(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         fs: fs,
         basePath: '/tp',
         storage: testHomeStorage,
       ),
-      basePath: '/tp',
       storage: testHomeStorage,
     );
   });
@@ -279,8 +285,8 @@ void main() {
                 ),
               ),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: const Scaffold(
                 body: ManagedProviderManagementPage(embedded: true),
               ),
@@ -1692,6 +1698,7 @@ void main() {
     tester,
   ) async {
     providerCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: providerRepository,
       appProviderCubit: appProviderCubit,
     );
@@ -1730,7 +1737,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    final cursorRows = appProviderCubit.state.providersFor(CliTool.cursor);
+    final cursorRows = appProviderCubit.state.providersFor(
+      const AgentId('cursor'),
+    );
     expect(cursorRows.any((row) => row.id.startsWith('cursor-mp-')), isTrue);
     final saved = providerCubit.state.providers.first;
     expect(saved.endpointConfig.credentialSource, startsWith('cli:cursor-mp-'));
@@ -1740,6 +1749,7 @@ void main() {
     'reopened per-entry provider still shows the official login bar',
     (tester) async {
       providerCubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: providerRepository,
         appProviderCubit: appProviderCubit,
       );

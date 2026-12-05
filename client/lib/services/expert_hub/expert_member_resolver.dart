@@ -1,4 +1,4 @@
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cubits/expert_hub_cubit.dart';
 import 'builtin_member_templates.dart';
 import 'composite_expert_hub_source.dart';

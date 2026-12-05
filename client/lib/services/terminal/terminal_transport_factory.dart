@@ -1,4 +1,6 @@
 import 'package:flutter_pty_new/flutter_pty_new.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../models/connection_mode.dart';
 import '../../models/launch_target.dart';
 import '../../repositories/ssh_credential_store.dart';
@@ -61,7 +63,7 @@ class TerminalTransportFactory {
     Map<String, String>? environment,
   }) async {
     final pty = Pty.start(
-      executable,
+      CliSpawnPath(environment: environment).resolve(executable),
       arguments: arguments,
       workingDirectory: workingDirectory,
       columns: columns,

@@ -6,8 +6,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import 'support/cli_message_matrix_harness.dart';
@@ -39,7 +39,7 @@ void main() {
       if (codexPath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.codex,
+        const AgentId('codex'),
         mode: CliMatrixMode.simple,
         cliPath: codexPath,
       );

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 import 'package:teampilot/theme/workspace_topology_colors.dart';

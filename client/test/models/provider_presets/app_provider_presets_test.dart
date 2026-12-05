@@ -1,11 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/services/cli/claude/provider_presets.dart';
-import 'package:teampilot/services/cli/codex/provider_presets.dart';
-import 'package:teampilot/services/cli/flashskyai/provider_presets.dart';
-import 'package:teampilot/services/cli/opencode/provider_presets.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/provider/tool_config_generator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('CCSwitch claude and codex preset counts are preserved', () {
@@ -20,7 +17,6 @@ void main() {
     expect(deepseek.config['type'], 'api');
     expect(deepseek.config['provider_type'], 'openai');
     expect(deepseek.baseUrl, 'https://api.deepseek.com');
-    expect(deepseek.defaultModel, 'deepseek-chat');
 
     final claude = FlashskyaiProviderPresets.byId('Claude')!.template;
     expect(claude.config['type'], 'account');
@@ -45,7 +41,7 @@ void main() {
     expect(OpencodeProviderPresets.all, isNotEmpty);
     for (final preset in OpencodeProviderPresets.all) {
       final t = preset.template;
-      expect(t.cli, CliTool.opencode, reason: preset.id);
+      expect(t.cli, const AgentId('opencode'), reason: preset.id);
       // The saved id (slug of name) must equal the preset id so it survives as
       // opencode's provider key for `--model <id>/<model>`.
       expect(
@@ -63,11 +59,6 @@ void main() {
     final deepseek = OpencodeProviderPresets.byId('deepseek')!.template;
     expect(deepseek.baseUrl, 'https://api.deepseek.com');
     expect(deepseek.config.containsKey('npm'), isFalse);
-  });
-
-  test('opencode zen preset ships a default model', () {
-    final zen = OpencodeProviderPresets.byId('opencode')!.template;
-    expect(zen.defaultModel, 'deepseek-v4.1-flash-free');
   });
 
   test('codex preset TOML is valid', () {

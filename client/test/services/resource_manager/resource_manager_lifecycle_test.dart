@@ -75,4 +75,15 @@ void main() {
     );
     expect(called, isFalse);
   });
+
+  test('hosted service kill routes to the resource stop action', () async {
+    final calls = <String>[];
+    await killResourceManagerBinding(
+      bindingKey: 'service:doubao-shared-service',
+      disconnectMemberShell: (_, __) async => calls.add('member'),
+      killWorkspaceShell: (_, __) async => calls.add('shell'),
+      stopHostedService: (serviceId) async => calls.add('service:$serviceId'),
+    );
+    expect(calls, ['service:doubao-shared-service']);
+  });
 }

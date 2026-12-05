@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -206,7 +206,8 @@ class _SessionUsagePageState extends State<SessionUsagePage>
               Expanded(
                 child: BlocBuilder<SessionUsageCubit, SessionUsageState>(
                   buildWhen: _bodyChanged,
-                  builder: (context, state) => _buildBody(context, cubit, state),
+                  builder: (context, state) =>
+                      _buildBody(context, cubit, state),
                 ),
               ),
             ],
@@ -244,8 +245,8 @@ class _SessionUsagePageState extends State<SessionUsagePage>
       previous.customEndMs != current.customEndMs ||
       previous.liveEnd != current.liveEnd ||
       previous.cli != current.cli ||
-      previous.cursorAccountId != current.cursorAccountId ||
-      previous.cursorAccounts != current.cursorAccounts;
+      previous.accountId != current.accountId ||
+      previous.accounts != current.accounts;
 
   bool _summaryChanged(SessionUsageState previous, SessionUsageState current) =>
       previous.dashboard.summary != current.dashboard.summary ||
@@ -419,7 +420,7 @@ class _SessionUsagePageState extends State<SessionUsagePage>
               resetKey:
                   '${state.range.name}|${state.customStartMs ?? ''}|'
                   '${state.customEndMs ?? ''}|${state.liveEnd}|'
-                  '${state.cli?.name ?? ''}|${state.groupBy.name}|'
+                  '${state.cli?.value ?? ''}|${state.groupBy.name}|'
                   '${state.query}',
             ),
           ),

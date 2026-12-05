@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show immutable, listEquals;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +28,7 @@ import '../../../services/git/git_worktree_service.dart';
 import '../../../services/io/local_filesystem.dart';
 import '../../../widgets/home_storage_scope.dart';
 import '../../../services/search/content_search_slices.dart';
-import '../../../services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/session/session_project_grouping.dart';
 import '../../../utils/workspace/workspace_chrome_profile.dart';
@@ -41,10 +42,12 @@ import '../../../utils/session/running_session_ids.dart';
 import '../../../widgets/remote_activity_builder.dart';
 import '../../../utils/session/session_archive_filter.dart';
 import '../../../utils/session/session_list_structure.dart';
+import '../../../utils/session/session_lookup.dart';
 import '../../../utils/session/session_reorder_merge.dart';
 import '../../../utils/session/workspace_sessions.dart';
 import '../../../utils/session/workspace_tab_session_scope.dart';
 import 'project_tree_section.dart';
+import 'running_sessions_scroll.dart';
 import 'workspace_sidebar_probe.dart';
 import 'workspace_sidebar_row_metrics.dart';
 import '../../../widgets/sidebar_session_tile.dart';
@@ -98,6 +101,13 @@ const _normalConversationHeaderHeight =
     tpSegmentedControlMinHeight + _conversationHeaderBottomPadding;
 const _archiveConversationHeaderHeight =
     TpIconButton.kCompactSize + _conversationHeaderBottomPadding;
+
+/// Absolute ceiling for the "Open" sessions strip, and the share of the
+/// sidebar it may ever occupy. Without a cap a long open-tab list (startup
+/// restore especially) starves the conversation history below it — that
+/// history lives in the `Expanded` after this section and collapses to zero.
+const _runningSessionsMaxHeight = 360.0;
+const _runningSessionsViewportFraction = 0.45;
 
 /// Workspace conversation sidebar.
 class WorkspaceSidebar extends StatefulWidget {
@@ -175,16 +185,24 @@ class _WorkspaceSidebarState extends State<WorkspaceSidebar> {
                 final headerHeight = _showingArchive
                     ? _archiveConversationHeaderHeight
                     : _normalConversationHeaderHeight;
-                final maxRunningHeight =
-                    (constraints.maxHeight -
-                            _conversationSectionGap -
-                            headerHeight)
-                        .clamp(0.0, double.infinity)
-                        .toDouble();
+                final maxRunningHeight = math.min(
+                  (constraints.maxHeight -
+                          _conversationSectionGap -
+                          headerHeight)
+                      .clamp(0.0, double.infinity)
+                      .toDouble(),
+                  math.min(
+                    _runningSessionsMaxHeight,
+                    constraints.maxHeight * _runningSessionsViewportFraction,
+                  ),
+                );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ConstrainedBox(
+                      key: const ValueKey(
+                        'workspace-sidebar-running-sessions-slot',
+                      ),
                       constraints: BoxConstraints(maxHeight: maxRunningHeight),
                       child: _RunningSessionsHost(
                         workspace: widget.workspace,
@@ -488,12 +506,8 @@ class _WorkspaceSidebarState extends State<WorkspaceSidebar> {
   }
 }
 
-AppSession? _sessionById(ChatState state, String sessionId) {
-  for (final session in state.sessions) {
-    if (session.sessionId == sessionId) return session;
-  }
-  return null;
-}
+AppSession? _sessionById(ChatState state, String sessionId) =>
+    SessionLookup.byId(state.sessions, sessionId);
 
 List<AppSession> _sessionsForStructure(
   List<AppSession> sessions,
@@ -551,22 +565,15 @@ class _RunningSessionsHost extends StatelessWidget {
           child: const SizedBox.shrink(),
         );
       }
-      return ListView(
-        primary: false,
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        children: [
-          SidebarRebuildProbe(
-            key: const Key('workspace-sidebar-running-host-probe'),
-            child: _RunningSplitGroupsSection(
-              groups: splitGroups.groups,
-              knownIds: running.ids.toSet(),
-              extraSessionIds: remoteOpenIds,
-              workspace: workspace,
-              tabScopeId: tabScopeId,
-            ),
-          ),
-        ],
+      return SidebarRebuildProbe(
+        key: const Key('workspace-sidebar-running-host-probe'),
+        child: _RunningSplitGroupsSection(
+          groups: splitGroups.groups,
+          knownIds: running.ids.toSet(),
+          extraSessionIds: remoteOpenIds,
+          workspace: workspace,
+          tabScopeId: tabScopeId,
+        ),
       );
     }
     final openTabIds = context.select<WorkbenchCubit, OpenSessionTabIds>((c) {
@@ -599,24 +606,19 @@ class _RunningSessionsHost extends StatelessWidget {
         child: const SizedBox.shrink(),
       );
     }
-    return ListView(
-      primary: false,
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      children: [
-        SidebarRebuildProbe(
-          key: const Key('workspace-sidebar-running-host-probe'),
-          child: _RunningSessionsSection(
-            sessionIds: running.ids,
-            workspace: workspace,
-            tabScopeId: tabScopeId,
-            groupId: centerLayout.focusedGroupId,
-            groupLocked: centerLayout.lockedGroupIds.contains(
-              centerLayout.focusedGroupId,
-            ),
-          ),
+    return SidebarRebuildProbe(
+      key: const Key('workspace-sidebar-running-host-probe'),
+      child: _RunningSessionsSection(
+        // Newest-opened first: the strip reads top-down while the center tab
+        // bar appends rightward, so reverse the bar order for display.
+        sessionIds: running.ids.reversed.toList(),
+        workspace: workspace,
+        tabScopeId: tabScopeId,
+        groupId: centerLayout.focusedGroupId,
+        groupLocked: centerLayout.lockedGroupIds.contains(
+          centerLayout.focusedGroupId,
         ),
-      ],
+      ),
     );
   }
 }
@@ -977,7 +979,31 @@ class _RunningSessionsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final chatState = context.read<ChatCubit>().state;
+    final rows = <Widget>[
+      for (final sessionId in sessionIds)
+        if (_sessionById(chatState, sessionId) case final session?)
+          SidebarSessionTile(
+            key: ValueKey('workspace-running-session-$sessionId'),
+            session: session,
+            highlightSessionId: scopedActiveSessionId(
+              context.read<WorkbenchCubit>(),
+              tabScopeId,
+            ),
+            tapThrottleKeyPrefix: 'workspace_running_session',
+            onTap: () => openWorkspaceSessionTab(
+              context,
+              workspace,
+              session,
+              tabScopeId: tabScopeId,
+            ),
+            workbenchGroupLocked: groupLocked,
+            onToggleWorkbenchGroupLock: () => context
+                .read<WorkbenchCubit>()
+                .toggleGroupLock(tabScopeId, groupId),
+          ),
+    ];
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -987,27 +1013,16 @@ class _RunningSessionsSection extends StatelessWidget {
             style: TpTextStyles.of(context).mutedSm,
           ),
         ),
-        for (final sessionId in sessionIds)
-          if (_sessionById(chatState, sessionId) case final session?)
-            SidebarSessionTile(
-              key: ValueKey('workspace-running-session-$sessionId'),
-              session: session,
-              highlightSessionId: scopedActiveSessionId(
-                context.read<WorkbenchCubit>(),
-                tabScopeId,
-              ),
-              tapThrottleKeyPrefix: 'workspace_running_session',
-              onTap: () => openWorkspaceSessionTab(
-                context,
-                workspace,
-                session,
-                tabScopeId: tabScopeId,
-              ),
-              workbenchGroupLocked: groupLocked,
-              onToggleWorkbenchGroupLock: () => context
-                  .read<WorkbenchCubit>()
-                  .toggleGroupLock(tabScopeId, groupId),
+        // Only the rows scroll once the strip hits its max height — the
+        // section title stays pinned above the scroll view.
+        Flexible(
+          child: RunningSessionsScroll(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: rows,
             ),
+          ),
+        ),
       ],
     );
   }
@@ -1047,7 +1062,44 @@ class _RunningSplitGroupsSection extends StatelessWidget {
       for (final id in extraSessionIds)
         if (!groupedIds.contains(id)) id,
     ];
+    final body = <Widget>[
+      for (final (index, group) in groups.indexed)
+        Column(
+          key: ValueKey('workspace-running-split-${group.groupId}'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (index > 0) const SizedBox(height: 6),
+            ..._splitGroupSessionRows(
+              context: context,
+              group: group,
+              knownIds: knownIds,
+              chatState: chatState,
+              workspace: workspace,
+              tabScopeId: tabScopeId,
+              workbench: workbench,
+            ),
+          ],
+        ),
+      if (extras.isNotEmpty) ...[
+        if (groups.isNotEmpty) const SizedBox(height: 6),
+        for (final sessionId in extras.reversed)
+          if (_sessionById(chatState, sessionId) case final session?)
+            SidebarSessionTile(
+              key: ValueKey('workspace-running-session-$sessionId'),
+              session: session,
+              highlightSessionId: scopedActiveSessionId(workbench, tabScopeId),
+              tapThrottleKeyPrefix: 'workspace_running_session',
+              onTap: () => openWorkspaceSessionTab(
+                context,
+                workspace,
+                session,
+                tabScopeId: tabScopeId,
+              ),
+            ),
+      ],
+    ];
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -1057,43 +1109,16 @@ class _RunningSplitGroupsSection extends StatelessWidget {
             style: TpTextStyles.of(context).mutedSm,
           ),
         ),
-        for (final (index, group) in groups.indexed)
-          Column(
-            key: ValueKey('workspace-running-split-${group.groupId}'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (index > 0) const SizedBox(height: 6),
-              ..._splitGroupSessionRows(
-                context: context,
-                group: group,
-                knownIds: knownIds,
-                chatState: chatState,
-                workspace: workspace,
-                tabScopeId: tabScopeId,
-                workbench: workbench,
-              ),
-            ],
+        // Only the rows scroll once the strip hits its max height — the
+        // section title stays pinned above the scroll view.
+        Flexible(
+          child: RunningSessionsScroll(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: body,
+            ),
           ),
-        if (extras.isNotEmpty) ...[
-          if (groups.isNotEmpty) const SizedBox(height: 6),
-          for (final sessionId in extras)
-            if (_sessionById(chatState, sessionId) case final session?)
-              SidebarSessionTile(
-                key: ValueKey('workspace-running-session-$sessionId'),
-                session: session,
-                highlightSessionId: scopedActiveSessionId(
-                  workbench,
-                  tabScopeId,
-                ),
-                tapThrottleKeyPrefix: 'workspace_running_session',
-                onTap: () => openWorkspaceSessionTab(
-                  context,
-                  workspace,
-                  session,
-                  tabScopeId: tabScopeId,
-                ),
-              ),
-        ],
+        ),
       ],
     );
   }
@@ -1163,8 +1188,9 @@ List<Widget> _splitGroupSessionRows({
   required String tabScopeId,
   required WorkbenchCubit workbench,
 }) {
+  // Newest-opened first, matching the flat strip's reversed display order.
   final visible = <AppSession>[
-    for (final sessionId in group.sessionIds)
+    for (final sessionId in group.sessionIds.reversed)
       if (knownIds.contains(sessionId))
         if (_sessionById(chatState, sessionId) case final session?) session,
   ];

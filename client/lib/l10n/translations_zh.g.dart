@@ -124,7 +124,6 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get credentialPushOptInSubtitle => '供远程成员认证使用。';
 	@override String get credentialPushOptInTitle => '把凭证推送到此机器';
 	@override String get dangerZone => '危险操作';
-	@override String get defaultModel => '默认模型';
 	@override String get defaultNewChatSessionTitle => '新对话';
 	@override String get discoveryAutoRefreshSubtitle => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。';
 	@override String get discoveryAutoRefreshTitle => '自动刷新发现内容';
@@ -181,6 +180,17 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get model => '模型';
 	@override String get modelId => '模型 ID';
 	@override String get modelName => '模型别名/名称';
+	@override String get modelContextWindow => '上下文窗口（tokens）';
+	@override String get modelContextWindowHint => '留空则使用模型默认值。';
+	@override String modelContextWindowShort({required String tokens}) => '上下文 ${tokens}';
+	@override String get modelContextWindowEdit => '上下文窗口';
+	@override String modelContextWindowEditTitle({required String model}) => '${model} · 上下文窗口';
+	@override String get modelContextWindowDefault => '模型默认';
+	@override String get modelContextWindowUseDefault => '使用模型默认值';
+	@override String get modelContextWindowCustom => '自定义…';
+	@override String get modelEffortLabel => '思考强度';
+	@override String get moreOptions => '更多选项';
+	@override String get securityMode => '安全模式';
 	@override String get models => '模型';
 	@override String get modelsTab => '模型';
 	@override String modelsUsingProvider({required int count}) => '使用此提供商的模型： ${count}';
@@ -247,9 +257,7 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get rightToolsPanelHidden => '隐藏工具栏';
 	@override String get rightToolsPanelVisible => '显示工具栏';
 	@override String get rootSandboxEnvConfirmAction => '启用';
-	@override String rootSandboxEnvConfirmBody({required Object host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。';
 	@override String get rootSandboxEnvConfirmTitle => '确认为 root 启用 sandbox 环境变量？';
-	@override String get rootSandboxEnvOptInSubtitle => 'root 启动 Claude 时保留 skip-permissions。';
 	@override String get rootSandboxEnvOptInTitle => '为 root 注入 IS_SANDBOX';
 	@override String get runsPlaceholder => '运行历史将显示在此处。';
 	@override String get save => '保存';
@@ -263,7 +271,7 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override String get selectionAskAi => '用 AI 提问…';
 	@override String get sendPrompt => '发送提示';
 	@override String get settings => '设置';
-	@override String get settingsPageSubtitle => '管理 FlashskyAI 团队和模型设置。';
+	@override String get settingsPageSubtitle => '管理 Agent、团队、模型及工作区设置。';
 	@override String get shellChatWorkbench => 'Shell 聊天工作台';
 	@override String get shellSession => 'Shell 会话';
 	@override String get sidebarPanelHidden => '隐藏侧边栏';
@@ -354,9 +362,12 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override late final _AppLocalizations$codex$zh codex = _AppLocalizations$codex$zh._(_root);
 	@override late final _AppLocalizations$compose$zh compose = _AppLocalizations$compose$zh._(_root);
 	@override late final _AppLocalizations$connect$zh connect = _AppLocalizations$connect$zh._(_root);
+	@override late final _AppLocalizations$copilot$zh copilot = _AppLocalizations$copilot$zh._(_root);
+	@override late final _AppLocalizations$credentialLogin$zh credentialLogin = _AppLocalizations$credentialLogin$zh._(_root);
 	@override late final _AppLocalizations$cursor$zh cursor = _AppLocalizations$cursor$zh._(_root);
 	@override late final _AppLocalizations$delete$zh delete = _AppLocalizations$delete$zh._(_root);
 	@override late final _AppLocalizations$diff$zh diff = _AppLocalizations$diff$zh._(_root);
+	@override late final _AppLocalizations$doubao$zh doubao = _AppLocalizations$doubao$zh._(_root);
 	@override late final _AppLocalizations$download$zh download = _AppLocalizations$download$zh._(_root);
 	@override late final _AppLocalizations$edit$zh edit = _AppLocalizations$edit$zh._(_root);
 	@override late final _AppLocalizations$editor$zh editor = _AppLocalizations$editor$zh._(_root);
@@ -365,8 +376,10 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override late final _AppLocalizations$extension$zh extension = _AppLocalizations$extension$zh._(_root);
 	@override late final _AppLocalizations$file$zh file = _AppLocalizations$file$zh._(_root);
 	@override late final _AppLocalizations$fileTree$zh fileTree = _AppLocalizations$fileTree$zh._(_root);
+	@override late final _AppLocalizations$flashskyai$zh flashskyai = _AppLocalizations$flashskyai$zh._(_root);
 	@override late final _AppLocalizations$floating$zh floating = _AppLocalizations$floating$zh._(_root);
 	@override late final _AppLocalizations$font$zh font = _AppLocalizations$font$zh._(_root);
+	@override late final _AppLocalizations$gemini$zh gemini = _AppLocalizations$gemini$zh._(_root);
 	@override late final _AppLocalizations$git$zh git = _AppLocalizations$git$zh._(_root);
 	@override late final _AppLocalizations$gitGraph$zh gitGraph = _AppLocalizations$gitGraph$zh._(_root);
 	@override late final _AppLocalizations$github$zh github = _AppLocalizations$github$zh._(_root);
@@ -420,13 +433,17 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String chatLaunchFailed({required String cliName}) => '无法启动 ${cliName}，请确认已安装对应 CLI 后重试。';
+	@override String chatLaunchFailed({required String cliName}) => '无法启动 ${cliName}，发生未知错误，请查看日志了解详情。';
+	@override String chatWorkingDirectoryMissing({required String path}) => '工作目录不存在：${path}。请检查项目文件夹是否已被移动或删除，然后重试。';
 	@override String get chatNotLoggedIn => '代理尚未登录。请到设置 → 服务商完成登录后重试。';
+	@override String chatNotLoggedInWithLogin({required String cliName, required String loginName}) => '${cliName} 尚未登录。请到设置 → 服务商使用 ${loginName} 登录，或改用 API Key。';
 	@override String chatProcessExited({required String cliName}) => '${cliName} 意外退出';
 	@override String chatSessionOpenFailed({required String cliName}) => '无法打开 ${cliName} 会话。';
 	@override String get chatTurnFailed => '本轮对话失败';
-	@override String get launchFailedAdapter => '无法启动 Claude ACP 适配器（claude-agent-acp）。请安装后重试。';
+	@override String launchFailedAdapter({required String cliName, required String adapterName}) => '无法启动 ${cliName} ACP 适配器（${adapterName}）。请安装后重试。';
+	@override String get launchFailedGenericAdapter => '无法启动 ACP 适配器。请安装后重试。';
 	@override String get launchFailedVersion => '当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。';
+	@override String get unsupportedProtocolVersion => '该 Agent 使用的 ACP 协议版本高于 TeamPilot 当前支持的版本，请更新 TeamPilot 后重试。';
 	@override String get modelSectionAgent => 'Agent 模型';
 	@override String get modelSectionLaunch => '启动配置';
 	@override String get modelSwitchFailed => '无法切换 ACP 模型，请重试。';
@@ -457,13 +474,16 @@ class _AppLocalizations$agent$zh extends AppLocalizations$agent$en {
 	@override String get builtInCustom => '自定义…';
 	@override String get builtInNone => '默认';
 	@override String get builtInSubtitle => '指定该成员以哪种 Agent 身份协作，影响其行为与可用能力。';
-	@override String get claudeTypeHint => '例如 Explore、Plan 或自定义类型';
-	@override String get claudeTypeSubtitle => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。';
+	@override String credentialsMissingWarning({required String cliName}) => '${cliName} 的 Provider 凭据缺失，请在 Providers 设置中登录。';
 	@override String get customIdHint => '自定义 Agent 标识';
-	@override String get flashskyaiPresetSubtitle => '对应 flashskyai 的 --agent 参数，可选内置或自定义子 Agent。';
 	@override String permissionAlwaysAllowRule({required Object rule}) => '始终允许 ${rule}';
 	@override String get permissionAttentionBanner => '此智能体需要在终端中确认。';
+	@override String get permissionAllowAlways => '总是允许';
+	@override String get permissionAllowOnce => '允许一次';
+	@override String get permissionAnswerFailed => '无法提交你的决定。请重试或在终端中处理。';
+	@override String get permissionAnswerInTerminal => '在终端处理';
 	@override String get permissionOpenTerminal => '打开终端';
+	@override String get permissionReject => '拒绝';
 	@override String permissionTitle({required String cliName}) => '${cliName} 需要你的授权';
 	@override String get permissionTitleGeneric => '需要你的授权';
 }
@@ -488,9 +508,18 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String get messageCancelled => '消息已取消';
 	@override String get messageCancelledTool => '已取消工具';
 	@override String get messageCopied => '已复制';
+	@override String get messageCompactionCancelled => '上下文压缩已取消';
+	@override String get messageCompactionFailed => '上下文压缩失败';
+	@override String get messageCompactionOther => '上下文压缩';
+	@override String get messageCompactingContext => '正在压缩上下文…';
+	@override String get messageContextCompacted => '上下文已压缩';
+	@override String get messageEditingFile => '正在编辑文件';
 	@override String get messageExportMarkdown => '导出 Markdown';
 	@override String get messageIncomplete => '消息未完成';
-	@override String get messageReasoning => '推理';
+	@override String get messageImageAttachment => '图片附件';
+	@override String get messageReadingFile => '正在读取文件';
+	@override String get messageReasoning => '已思考';
+	@override String get messageReasoningInProgress => '思考中';
 	@override String get messageScrollToBottom => '滚动到底部';
 	@override String get messageShowLess => '收起';
 	@override String get messageShowMore => '显示更多';
@@ -510,9 +539,17 @@ class _AppLocalizations$ai$zh extends AppLocalizations$ai$en {
 	@override String messageThinkingSearches({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count,
 		other: '${count} 次搜索',
 	);
+	@override String get messageSearchContent => '搜索内容';
+	@override String get messageSearchContentRunning => '正在搜索内容';
+	@override String get messageTerminalCommandRan => '终端命令已运行';
+	@override String get messageTerminalCommandRunning => '正在运行终端命令';
+	@override String get messageToolInput => '输入';
+	@override String get messageToolResponse => '响应';
 	@override String get messageToolResult => '结果';
+	@override String get messageToolRunning => '正在运行工具';
 	@override String messageToolsUsed({required Object count}) => '已使用 ${count} 个工具';
 	@override String get messageUsedTool => '已使用工具';
+	@override String get messageWritingFile => '正在写入文件';
 	@override String toolFileNotFound({required String path}) => '找不到文件：${path}';
 }
 
@@ -523,18 +560,11 @@ class _AppLocalizations$antigravity$zh extends AppLocalizations$antigravity$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get credentialsActionFailed => 'Antigravity 登录失败。';
-	@override String get credentialsCancel => '取消';
-	@override String get credentialsDone => '完成';
-	@override String get credentialsLogin => '登录';
-	@override String get credentialsLoginExited => 'Antigravity 已退出。请关闭此对话框后重新登录。';
-	@override String credentialsLoginFailed({required String error}) => '无法启动登录终端：${error}';
+	@override String get displayName => 'Antigravity';
+	@override String get credentialsLoginAcpIntro => '在浏览器中打开下面的链接并完成 Google 登录。登录信息保存在本机，所有 Antigravity 会话共享。';
+	@override String get credentialsLoginAdapterMissing => '请先安装 Antigravity ACP 适配器，然后重新登录。';
 	@override String get credentialsLoginIntro => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。';
-	@override String get credentialsLoginStarting => '正在启动 Antigravity…';
-	@override String get credentialsLoginTitle => '登录 Antigravity';
-	@override String get credentialsLoginVerifyFailed => 'Antigravity 未确认登录成功（agy models 执行失败）。请完成登录后再次点击“完成”。';
-	@override String get credentialsRetry => '重试';
-	@override String get credentialsSignedIn => '已登录 Antigravity。';
+	@override String get credentialsLoginVerifyFailed => 'Antigravity 没有保存登录凭据，请重新登录。';
 }
 
 // Path: app
@@ -600,17 +630,9 @@ class _AppLocalizations$appProvider$zh extends AppLocalizations$appProvider$en {
 	@override String get advancedJson => '高级 JSON 编辑';
 	@override String get advancedOptions => '高级选项';
 	@override String get apiKeyEditHint => '留空则保留原密钥';
+	@override String get authMethod => '认证方式';
 	@override String get catalogHint => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。';
 	@override String get catalogLabel => '应用级服务商目录';
-	@override String get claudeAuthApiKey => 'ANTHROPIC_API_KEY';
-	@override String get claudeAuthField => '认证字段';
-	@override String get claudeAuthFieldHint => '选择写入 settings 的认证环境变量。';
-	@override String get claudeAuthTokenDefault => 'ANTHROPIC_AUTH_TOKEN（默认）';
-	@override String get claudeCredentialBinding => 'OAuth 凭证来源';
-	@override String get claudeCredentialBindingIsolated => '隔离副本（仅 TeamPilot）';
-	@override String get claudeCredentialBindingIsolatedHint => '在 TeamPilot 目录保存独立凭证副本；适用于不能与全局 Claude Code 共用登录的场景。';
-	@override String get claudeCredentialBindingLinked => '跟随全局（~/.claude）';
-	@override String get claudeCredentialBindingLinkedHint => '与终端里 Claude Code 共用同一份 OAuth 会话，刷新会自动保持同步。';
 	@override String get credentialLinkEmpty => '还没有存有密钥的余额条目';
 	@override String get credentialLinkMode => 'API Key 来源';
 	@override String get credentialLinkOwnKey => '使用自己的 API Key';
@@ -619,30 +641,16 @@ class _AppLocalizations$appProvider$zh extends AppLocalizations$appProvider$en {
 	@override String get enabledTools => '启用的工具';
 	@override String get import => '导入';
 	@override String get importNothing => '未发现可导入的提供商。';
-	@override String importSuccess({required int count, required int mirrored, required int skipped}) => '已导入 ${count} 个提供商，同步到 FlashskyAI ${mirrored} 个，跳过已存在 ${skipped} 个。';
+	@override String importSuccess({required int count, required int mirrored, required int skipped}) => '已导入 ${count} 个提供商，镜像 ${mirrored} 个，跳过已存在 ${skipped} 个。';
 	@override String internalIdPreview({required String id}) => '内部 id：${id}';
 	@override String get modelEnterCustom => '输入自定义模型 ID';
 	@override String get modelPickFromList => '从列表选择';
-	@override String get opencodeSubscription => '订阅';
-	@override String get opencodeSubscriptionOff => '仅免费模型。绑定 OpenCode Go 后可使用订阅模型。';
-	@override String get opencodeSubscriptionOn => '已绑定 OpenCode Go，订阅模型与免费模型均可用。';
 	@override String get presetCustom => '自定义';
 	@override String get presetLabel => '预设';
 	@override String get teamNone => '无';
 	@override String get teamToolSection => '团队默认服务商';
 	@override String get teamToolSubtitle => '选择本团队启动时，各工具使用的统一服务商。';
-	@override String get toolAntigravity => 'Antigravity';
-	@override String get toolClaude => 'Claude Code';
-	@override String get toolCodebuddy => 'CodeBuddy';
-	@override String get toolCodex => 'Codex';
-	@override String get toolCursor => 'Cursor';
-	@override String get toolFlashskyai => 'FlashskyAI';
-	@override String get toolGemini => 'Gemini CLI';
-	@override String get toolOpencode => 'OpenCode';
-	@override String get toolQoder => 'Qoder';
-	@override String get toolQoderCn => 'Qoder 国内版';
 	@override String get website => '官网';
-	@override String get toolGrok => 'Grok CLI';
 }
 
 // Path: automations
@@ -849,6 +857,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get codeBlockModeTitle => '聊天·代码块';
 	@override String get findClose => '关闭查找';
 	@override String get findHint => '在对话中查找';
+	@override String get findInChat => '在聊天中查找';
 	@override String get findMatchCase => '区分大小写';
 	@override String get findNext => '下一个匹配';
 	@override String get findNoResults => '无匹配';
@@ -857,6 +866,7 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get findUseRegex => '使用正则表达式';
 	@override String get findWholeWord => '全字匹配';
 	@override String get hintText => '为 team-lead 编写提示...';
+	@override String get jumpToUserMessage => '跳转到用户消息';
 	@override String get submitSwitchesToTerminalDescription => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。';
 	@override String get submitSwitchesToTerminalTitle => '发送后切换到终端';
 	@override String get to => '发送至：';
@@ -864,6 +874,10 @@ class _AppLocalizations$chat$zh extends AppLocalizations$chat$en {
 	@override String get userMessageModeTitle => '用户消息';
 	@override String get userMessageRailEmptyPreview => '空消息';
 	@override String userMessageRailSemanticLabel({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条';
+	@override String get userMessageJumpEmpty => '暂无用户消息';
+	@override String get userMessageJumpFilterHint => '过滤用户消息';
+	@override String get userMessageJumpNoMatch => '无匹配消息';
+	@override String get userMessageJumpTitle => '用户消息';
 }
 
 // Path: claude
@@ -873,20 +887,15 @@ class _AppLocalizations$claude$zh extends AppLocalizations$claude$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get cliExecutablePathDescription => 'Claude Code 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。';
-	@override String get cliExecutablePathDescriptionSsh => '远程 SSH 主机上 Claude Code 的绝对路径。留空则从远端 PATH 解析 claude。';
-	@override String get cliExecutablePathLabel => 'Claude Code CLI 路径';
-	@override String get launchCredentialsMissingWarning => '该 Team 绑定的 Claude Official Provider 缺少凭据，请在 Providers 设置中登录。';
-	@override String get officialCredentialsActionFailed => '凭据更新失败';
-	@override String get officialCredentialsActionSuccess => '凭据已更新';
-	@override String get officialCredentialsImportFile => '导入文件…';
-	@override String get officialCredentialsImportGlobal => '从 ~/.claude 导入';
-	@override String get officialCredentialsLogin => 'Claude 登录';
-	@override String get officialCredentialsMissing => '该 Provider 尚未保存凭据';
-	@override String get officialCredentialsReady => '凭据已就绪';
-	@override String get officialCredentialsRevoke => '退出登录';
-	@override String officialCredentialsRevokeConfirm({required String name}) => '退出登录并删除 ${name} 的已保存凭据？';
+	@override String get displayName => 'Claude Code';
+	@override String get authField => '认证字段';
+	@override String get authFieldHint => '选择写入 settings 的认证环境变量。';
+	@override late final _AppLocalizations$claude$authFieldOptions$zh authFieldOptions = _AppLocalizations$claude$authFieldOptions$zh._(_root);
 	@override String get officialCredentialsTitle => 'Claude Official 登录';
+	@override String get memberPresetSubtitle => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。';
+	@override String get memberPresetAgentTypeHint => '例如 Explore、Plan 或自定义类型';
+	@override String get rootSandboxEnvSubtitle => 'root 启动 Claude 时保留 skip-permissions。';
+	@override String rootSandboxEnvConfirmBody({required String host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。';
 }
 
 // Path: cli
@@ -906,16 +915,10 @@ class _AppLocalizations$cli$zh extends AppLocalizations$cli$en {
 	/// Section header for toolchain tools (git, node) in CLI config page
 	@override String get configToolchainGroup => '工具链';
 
-	/// Label for Cursor CLI executable path setting
-	@override String get cursorExecutablePathLabel => 'Cursor CLI 路径';
-
 	@override String get executablePathApply => '更新';
 	@override String get executablePathBrowse => '浏览…';
-	@override String get executablePathDescription => 'flashskyai 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。';
 	@override String executablePathDescriptionFor({required String cli}) => '${cli} 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。';
-	@override String get executablePathDescriptionSsh => '远程 SSH 主机上 flashskyai 的绝对路径。留空则通过 SSH 自动探测。';
 	@override String executablePathDescriptionSshFor({required String cli}) => '远程 SSH 主机上 ${cli} 的绝对路径。留空则通过 SSH 自动探测。';
-	@override String get executablePathLabel => 'flashskyai CLI 路径';
 	@override String executablePathLabelFor({required String cli}) => '${cli} CLI 路径';
 	@override String get executablePathLocate => '定位';
 	@override String executablePathLocateFailed({required String name}) => '未能在 PATH 上找到 ${name}。';
@@ -1008,18 +1011,10 @@ class _AppLocalizations$codebuddy$zh extends AppLocalizations$codebuddy$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get credentialsActionFailed => 'CodeBuddy 登录失败。';
-	@override String get credentialsCancel => '取消';
-	@override String get credentialsDone => '完成';
-	@override String get credentialsLogin => '登录';
-	@override String get credentialsLoginExited => 'CodeBuddy 已退出。请关闭此对话框后重新登录。';
-	@override String credentialsLoginFailed({required String error}) => '无法启动登录终端：${error}';
+	@override String get displayName => 'CodeBuddy';
 	@override String get credentialsLoginIntro => '在下方终端完成登录。如果出现登录方式选择，请先选择（如微信 / 企业域名）。CLI 可能会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
-	@override String get credentialsLoginStarting => '正在启动 CodeBuddy…';
-	@override String get credentialsLoginTitle => '登录 CodeBuddy';
-	@override String get credentialsRetry => '重试';
 	@override String get credentialsSendLogin => '发送 /login';
-	@override String get credentialsSignedIn => '已登录 CodeBuddy。';
+	@override String get managedProviderHint => '使用 CodeBuddy 登录态查询积分余额。';
 }
 
 // Path: codex
@@ -1029,15 +1024,7 @@ class _AppLocalizations$codex$zh extends AppLocalizations$codex$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get acpChatNotLoggedIn => 'Codex 尚未登录。请到设置 → 服务商完成 ChatGPT 登录，或改用 API Key。';
-	@override String get acpLaunchFailedAdapter => '无法启动 Codex ACP 适配器（codex-acp）。请安装后重试。';
-	@override String get credentialsActionFailed => '凭据更新失败';
-	@override String get credentialsActionSuccess => '凭据已更新';
-	@override String get credentialsImportFile => '导入 auth.json…';
-	@override String get credentialsImportGlobal => '从 ~/.codex 导入';
-	@override String get credentialsLogin => 'OpenAI 登录';
-	@override String get credentialsRevoke => '退出登录';
-	@override String credentialsRevokeConfirm({required String name}) => '退出登录并删除 ${name} 的已保存凭据？';
+	@override String get displayName => 'Codex';
 }
 
 // Path: compose
@@ -1050,9 +1037,11 @@ class _AppLocalizations$compose$zh extends AppLocalizations$compose$en {
 	@override String get cascadeCustomModelId => '自定义模型 ID…';
 	@override String get cascadeCustomModelIdTitle => '自定义模型 ID';
 	@override String get cascadeDefaultEffort => '默认';
+	@override String get cascadeModelsLoading => '正在读取模型…';
 	@override String get cascadeNoModels => '暂无模型目录';
 	@override String get cascadeNoProviders => '尚未配置任何服务商';
 	@override String get cascadePresets => '预设';
+	@override String get cascadeRefreshModels => '刷新模型列表';
 	@override String get cascadeSavePreset => '保存当前为预设…';
 	@override String get commandExperimental => '实验性';
 	@override String get commandNative => '原生命令';
@@ -1131,6 +1120,40 @@ class _AppLocalizations$connect$zh extends AppLocalizations$connect$en {
 	@override String get systemSshdDownMacos => '22 端口没有 SSH 服务在听。请在「共享」中打开远程登录，然后重试。';
 }
 
+// Path: copilot
+class _AppLocalizations$copilot$zh extends AppLocalizations$copilot$en {
+	_AppLocalizations$copilot$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get displayName => 'GitHub Copilot';
+}
+
+// Path: credentialLogin
+class _AppLocalizations$credentialLogin$zh extends AppLocalizations$credentialLogin$en {
+	_AppLocalizations$credentialLogin$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get browserPrompt => '在浏览器中打开以下链接完成登录：';
+	@override String get cancel => '取消';
+	@override String get copyLink => '复制链接';
+	@override String get done => '完成';
+	@override String exited({required String cliName}) => '${cliName} 已退出。请关闭此对话框后重新登录。';
+	@override String failed({required String error}) => '登录失败：${error}';
+	@override String get linkCopied => '已复制';
+	@override String get openBrowser => '打开浏览器';
+	@override String get relaunch => '重新启动';
+	@override String get retry => '重试';
+	@override String signedIn({required String cliName}) => '已登录 ${cliName}。';
+	@override String get signedInSimple => '已登录';
+	@override String starting({required String cliName}) => '正在启动 ${cliName}…';
+	@override String title({required String cliName}) => '登录 ${cliName}';
+	@override String get waiting => '等待浏览器确认登录…';
+}
+
 // Path: cursor
 class _AppLocalizations$cursor$zh extends AppLocalizations$cursor$en {
 	_AppLocalizations$cursor$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
@@ -1138,14 +1161,7 @@ class _AppLocalizations$cursor$zh extends AppLocalizations$cursor$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get accountUsageSession => 'Cursor 账号';
-	@override String get credentialsActionFailed => '凭据更新失败';
-	@override String get credentialsActionSuccess => '凭据已更新';
-	@override String get credentialsImportFile => '导入目录…';
-	@override String get credentialsImportGlobal => '从 ~/.cursor 导入';
-	@override String get credentialsLogin => 'Cursor 登录';
-	@override String get credentialsRevoke => '退出登录';
-	@override String credentialsRevokeConfirm({required String name}) => '退出登录并删除 ${name} 的已保存凭据？';
+	@override String get displayName => 'Cursor';
 }
 
 // Path: delete
@@ -1161,10 +1177,10 @@ class _AppLocalizations$delete$zh extends AppLocalizations$delete$en {
 	@override String get provider => '删除提供商';
 	@override String providerConfirm({required String name}) => '删除提供商 ${name}？';
 	@override String get providerTooltip => '删除提供商';
-	@override String providerWithCredentialsConfirm({required String name}) => '删除提供商 ${name}？将同时删除该 Provider 已保存的 Claude 登录凭据。';
+	@override String providerWithCredentialsConfirm({required String name}) => '删除提供商 ${name}？将同时删除该 Provider 已保存的登录凭据。';
 	@override String get team => '删除团队';
 	@override String teamConfirm({required String name}) => '删除团队 "${name}"？此操作不可撤销。';
-	@override String get teamSubtitle => '从 UI 和共享的 flashskyai 数据目录中移除该团队。此操作不可撤销。';
+	@override String get teamSubtitle => '从 TeamPilot 中移除该团队及其会话。此操作不可撤销。';
 	@override String get workspace => '删除工作区';
 	@override String workspaceConfirm({required String name}) => '删除工作区 "${name}" 及其所有会话？此操作不可撤销。';
 	@override String get workspaceSubtitle => '将删除该工作区及其下所有会话，且无法恢复。';
@@ -1186,6 +1202,8 @@ class _AppLocalizations$diff$zh extends AppLocalizations$diff$en {
 	@override String get discardEditsApplyBody => '应用此更改将丢弃 diff 中未保存的编辑。';
 	@override String get discardEditsApplyTitle => '丢弃编辑？';
 	@override String get fileReloadedAfterDiffWrite => '已从磁盘重新加载文件页。';
+	@override String foldedLines({required int count}) => '⋯ ${count} 行未变更';
+	@override String get foldUnchanged => '折叠未变更区域';
 	@override String get ignoreWhitespace => '忽略空白';
 	@override String get nextChange => '下一处更改';
 	@override String get noChanges => '没有更改';
@@ -1196,6 +1214,16 @@ class _AppLocalizations$diff$zh extends AppLocalizations$diff$en {
 	@override String get showAllLines => '显示全部';
 	@override String get viewSideBySide => '并排';
 	@override String get viewUnified => '统一';
+}
+
+// Path: doubao
+class _AppLocalizations$doubao$zh extends AppLocalizations$doubao$en {
+	_AppLocalizations$doubao$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get displayName => '豆包 CLI';
 }
 
 // Path: download
@@ -1410,6 +1438,8 @@ class _AppLocalizations$file$zh extends AppLocalizations$file$en {
 	@override String get codeBlockModeTitle => '文件预览·代码块';
 	@override String get diffToggleDiff => 'Diff';
 	@override String get diffToggleFile => '文件';
+	@override String get indentGuidesDescription => '在文件树和源代码管理变更列表中显示层级缩进线。';
+	@override String get indentGuidesTitle => '树缩进线';
 	@override String get previewHostCenter => '中间';
 	@override String get previewHostDescription => '在浮动工作区或中间工作台打开文件。';
 	@override String get previewHostFloating => '浮动';
@@ -1476,6 +1506,17 @@ class _AppLocalizations$fileTree$zh extends AppLocalizations$fileTree$en {
 	@override String get sourceMissing => '源文件不存在';
 }
 
+// Path: flashskyai
+class _AppLocalizations$flashskyai$zh extends AppLocalizations$flashskyai$en {
+	_AppLocalizations$flashskyai$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get displayName => 'FlashskyAI';
+	@override String get memberPresetSubtitle => '对应 flashskyai 的 --agent 参数，可选内置或自定义子 Agent。';
+}
+
 // Path: floating
 class _AppLocalizations$floating$zh extends AppLocalizations$floating$en {
 	_AppLocalizations$floating$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
@@ -1516,6 +1557,16 @@ class _AppLocalizations$font$zh extends AppLocalizations$font$en {
 	@override String get uiTitle => '界面字体';
 }
 
+// Path: gemini
+class _AppLocalizations$gemini$zh extends AppLocalizations$gemini$en {
+	_AppLocalizations$gemini$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get displayName => 'Gemini CLI';
+}
+
 // Path: git
 class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	_AppLocalizations$git$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
@@ -1534,6 +1585,8 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get autoFetchIntervalTitle => '自动拉取间隔（分钟）';
 	@override String get autoFetchTitle => '自动拉取远程更新';
 	@override String get changes => '要提交的变更';
+	@override String get changesHorizontalScrollDescription => '左右滚动文件名以查看完整名称，Git 状态始终固定在右侧。';
+	@override String get changesHorizontalScrollTitle => '左右滚动';
 	@override String get changesListView => '列表视图';
 	@override String get changesTreeView => '树形视图';
 	@override String get commit => '提交';
@@ -1555,6 +1608,7 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String discardFolderConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardFolderConfirmTitle => '放弃文件夹更改？';
 	@override String get discardSelected => '放弃所选更改';
+	@override String get discardSubmoduleHint => '请在子模块仓库内丢弃子模块的改动。';
 	@override String error({required String message}) => 'Git：${message}';
 
 	/// Context-menu action to exclude a folder and its changed files from the next commit.
@@ -1592,6 +1646,12 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get refreshing => '正在刷新…';
 	@override String get showDiff => '显示差异';
 	@override String get stagedChanges => '暂存的更改';
+	@override String get submodulePointerChanged => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。';
+	@override String get submodules => '子模块';
+	@override String get submoduleTooltip => '子模块——点击打开其独立仓库';
+	@override String get submoduleUninitialized => '子模块尚未初始化。运行 git submodule update --init 检出文件后即可查看改动。';
+	@override String get initializeSubmodule => '初始化子模块';
+	@override String get initializingSubmodule => '正在初始化子模块…';
 	@override String get switchBranch => '切换分支';
 	@override String get unversionedFiles => '未暂存的文件';
 }
@@ -1617,6 +1677,10 @@ class _AppLocalizations$gitGraph$zh extends AppLocalizations$gitGraph$en {
 	@override String get columnGraph => '图';
 	@override String get columnHeaderLabel => '列头';
 	@override String get columns => '列';
+	@override String get commitFileOpenInline => '内嵌';
+	@override String get commitFileOpenModeDescription => '在提交详情中点击文件时，diff 的显示位置。';
+	@override String get commitFileOpenModeTitle => '提交文件 diff';
+	@override String get commitFileOpenTab => '新标签页';
 	@override String get commits => '提交';
 	@override String get compareFilterHint => '过滤分支、标签与提交';
 	@override String get compareWith => '与…比较';
@@ -1670,6 +1734,8 @@ class _AppLocalizations$gitGraph$zh extends AppLocalizations$gitGraph$en {
 	@override String get searchModeHash => '哈希';
 	@override String get searchModeMessage => '消息';
 	@override String get selectCommit => '选择一个提交查看详情';
+	@override String get showAsList => '以列表查看';
+	@override String get showAsTree => '以树形式查看';
 	@override String get showColumnHeader => '显示列头';
 	@override String get stash => '贮藏';
 	@override String get stashApply => '应用';
@@ -1719,18 +1785,10 @@ class _AppLocalizations$grok$zh extends AppLocalizations$grok$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get credentialsActionFailed => 'Grok 操作失败';
-	@override String get credentialsCancel => '取消';
-	@override String get credentialsDone => '完成';
-	@override String get credentialsLogin => '登录';
-	@override String get credentialsLoginExited => 'Grok CLI 已退出。请关闭此对话框后重新登录。';
-	@override String credentialsLoginFailed({required String error}) => '无法启动登录终端：${error}';
+	@override String get displayName => 'Grok CLI';
 	@override String get credentialsLoginIntro => '在下方终端完成设备登录。Grok 会显示验证码并打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
-	@override String get credentialsLoginStarting => '正在启动 Grok CLI…';
-	@override String get credentialsLoginTitle => '登录 Grok';
-	@override String get credentialsRelaunch => '重新启动';
-	@override String get credentialsSignedIn => '已登录';
-	@override String get credentialsImportGlobal => '导入已有登录';
+	@override String get managedProviderGrokXLabel => 'Grok / Cursor / X';
+	@override String get managedProviderGrokXHint => '使用 Cursor 登录态查询合一后的周额度和预付费。';
 }
 
 // Path: home
@@ -2013,6 +2071,13 @@ class _AppLocalizations$log$zh extends AppLocalizations$log$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get installJobCopy => '复制';
+	@override String get installJobEmpty => '暂无输出。';
+	@override String get installJobPaused => '已暂停';
+	@override String get installJobResume => '跟随';
+	@override String get installJobTitle => '安装日志';
+	@override String get installJobUnavailable => '日志不可用——文件已被清理。';
+	@override String get installJobViewLog => '查看日志';
 	@override String get viewerAcpFrames => 'ACP 协议帧日志（默认关闭）';
 	@override String get viewerActionsMenu => '更多操作';
 	@override String get viewerAllCopied => '已复制全部过滤后的日志';
@@ -2085,10 +2150,9 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get credentialSecretHint => '填入 Provider 的 API Key 或 Token';
 	@override String get credentialSource => '凭据来源';
 	@override String get credentialSourceHelper => 'secret 读表单；cli:… 读 CLI 登录。';
-	@override String get credentialSourceHint => 'secret 或 cli:cursor-mp-<entry>';
+	@override String get credentialSourceHint => 'secret 或 cli:<agent>-mp-<entry>';
 	@override String get credentialTemplate => '凭据拼接模板';
 	@override String get credentialTemplateHelper => '拼成最终凭据值，常用于 Cookie；用花括号填变量。';
-	@override String get credentialTemplateHint => '例如 WorkosCursorSessionToken=user::token';
 	@override String get credentials => '凭据';
 	@override String get credentialsSectionSubtitle => '凭据来源及写入请求的方式。';
 	@override String get credentialsSectionTitle => '凭据来源与请求写入';
@@ -2157,27 +2221,11 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get querySectionSubtitle => '用量 API 与 JSON 解析。';
 	@override String get querySectionTitle => '用量 API 与 JSON 解析';
 	@override String get queryUnsupported => '不支持查询';
-	@override String get quickPresetClaudeCode => 'Claude Code';
-	@override String get quickPresetClaudeCodeHint => '登录或导入，或手填相同字段。';
-	@override String get quickPresetCodebuddy => 'CodeBuddy';
-	@override String get quickPresetCodebuddyHint => '使用 CodeBuddy 登录态查询积分余额。';
-	@override String get quickPresetCodex => 'Codex';
-	@override String get quickPresetCodexHint => '登录或导入，或手填相同字段。';
-	@override String get quickPresetCursor => 'Cursor';
-	@override String get quickPresetCursorHint => '登录或导入，或手填相同字段。';
-	@override String get quickPresetGrokX => 'Grok / Cursor / X';
-	@override String get quickPresetGrokXHint => '使用 Cursor 登录态查询合一后的周额度和预付费。';
 	@override String get quickPresetCustom => '自定义';
 	@override String get quickPresetCustomHint => '从零配置接口、凭据与显示格式。';
 	@override String get quickPresetDeepSeek => 'DeepSeek';
 	@override String get quickPresetDeepSeekHint => '已配余额接口，需填密钥。';
 	@override String get quickPresetHint => '使用安全默认值开始；查询前请补充凭据。';
-	@override String get quickPresetOpencodeGo => 'OpenCode Go';
-	@override String get quickPresetOpencodeGoHint => 'Zen Go 订阅用量预设，需填 API 密钥。';
-	@override String get quickPresetQoder => 'Qoder';
-	@override String get quickPresetQoderCn => 'Qoder CN';
-	@override String get quickPresetQoderCnHint => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。';
-	@override String get quickPresetQoderHint => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。';
 	@override String get quickPresetTitle => '快速预设';
 	@override String get referenceSyntaxHelper => '\$ — 从 HTTP 响应的 JSON 里读数\n\$ 表示整段响应，\$.字段名 用点号一层层往下取。\n例：\$.data、\$.balance_infos[0].total_balance、\$.rate_limit.used_percent\n\n用于「响应根路径」和额度窗口里的 used / total / remaining / resetsAt 等字段。\n\n花括号 — 往请求里填动态值（不是读响应）\n花括号内写变量名，发送时替换为凭据里的值。\n• accessToken — 访问令牌\n• accountId — 账号 ID\n• jwt.sub — JWT 的 sub\n\n用于请求头、Cookie、凭据模板。cli:… 登录后才有这些值。';
 	@override String get refreshFailed => '无法刷新 Provider 用量。';
@@ -2201,6 +2249,7 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get sectionConfiguredBadge => '已配置';
 	@override String get showPercent => '显示百分比';
 	@override String get stale => '已过期';
+	@override String get statusBarCount => '状态栏显示数量';
 	@override String get subtitle => '独立于 CLI Provider 配置查看余额和配额。';
 	@override String get templateVariablesSeeAlsoCredentials => '花括号用法详见「凭据来源与请求写入」ℹ️';
 	@override String get templateVariablesSeeAlsoQuery => '花括号用法详见「用量 API 与 JSON 解析」ℹ️';
@@ -2265,7 +2314,7 @@ class _AppLocalizations$mcp$zh extends AppLocalizations$mcp$en {
 	@override String get formTagsLabel => '标签（逗号分隔）';
 	@override String get import => '从本机导入';
 	@override String get importDone => 'MCP 目录已更新';
-	@override String get importEmpty => '在 ~/.claude.json 与 ~/.flashskyai.json 中未找到 MCP';
+	@override String get importEmpty => '在受支持的 CLI 配置文件中未找到 MCP 服务器。';
 	@override String get importExisting => '导入已有';
 	@override String get importOverwrite => '覆盖冲突项';
 	@override String importSummary({required int added, required int conflicts}) => '新增 ${added} 个，冲突 ${conflicts} 个';
@@ -2280,7 +2329,7 @@ class _AppLocalizations$mcp$zh extends AppLocalizations$mcp$en {
 	@override String get oAuthCallbackUrlHint => '登录后粘贴完整 URL（含 ?code=）';
 	@override String get oAuthCallbackUrlLabel => '回调地址';
 	@override String get oAuthConnectAction => '连接';
-	@override String get oAuthConnectHint => '在浏览器中完成 MCP 提供商登录。令牌按 Claude Code 格式写入应用配置目录（等同终端 /mcp → Authenticate）。';
+	@override String get oAuthConnectHint => '在浏览器中完成 MCP 提供商登录。令牌保存在 TeamPilot 的应用配置目录中。';
 	@override String get oAuthConnectSuccess => 'MCP OAuth 已连接';
 	@override String oAuthConnectTitle({required String name}) => '连接 ${name}';
 	@override String get oAuthDiscovering => '正在发现授权服务器…';
@@ -2370,7 +2419,6 @@ class _AppLocalizations$member$zh extends AppLocalizations$member$en {
 	@override String get launchOrder => '成员启动顺序';
 	@override String get name => '成员名称';
 	@override String get nameSubtitle => '仅作界面展示用。若要指明职责与边界，请编辑下方的职责。';
-	@override String get officialClaudeModelHint => '使用 Claude 账号默认模型；请在 Providers 设置中管理 Official 登录。';
 	@override String get personaEmptyNoExpert => '选择专家后可查看人设内容。';
 	@override String get playbook => '工作手册';
 	@override String get playbookEmpty => '该专家未填写工作手册';
@@ -2534,19 +2582,12 @@ class _AppLocalizations$opencode$zh extends AppLocalizations$opencode$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get credentialsActionFailed => '凭据更新失败';
-	@override String get credentialsActionSuccess => '凭据已更新';
-	@override String get credentialsImportFile => '导入 auth.json…';
-	@override String get credentialsImportGlobal => '从 opencode 凭据导入';
-	@override String get credentialsLogin => 'Provider 登录';
-	@override String get credentialsRevoke => '退出登录';
-	@override String credentialsRevokeConfirm({required String name}) => '退出登录并删除 ${name} 的已保存凭据？';
-	@override String get permissionAllowAlways => '总是允许';
-	@override String get permissionAllowOnce => '允许一次';
-	@override String get permissionAnswerFailed => '无法提交你的决定。请重试或在终端中处理。';
-	@override String get permissionAnswerInTerminal => '在终端处理';
-	@override String get permissionReject => '拒绝';
-	@override String get permissionTitle => 'OpenCode 需要你的授权';
+	@override String get displayName => 'OpenCode';
+	@override String get subscription => '订阅';
+	@override String get subscriptionOff => '仅免费模型。绑定 OpenCode Go 后可使用订阅模型。';
+	@override String get subscriptionOn => '已绑定 OpenCode Go，订阅模型与免费模型均可用。';
+	@override String get managedProviderGoLabel => 'OpenCode Go';
+	@override String get managedProviderGoHint => 'Zen Go 订阅用量预设，需填 API 密钥。';
 }
 
 // Path: plugin
@@ -2614,7 +2655,7 @@ class _AppLocalizations$plugins$zh extends AppLocalizations$plugins$en {
 	@override String get noInstalledHint => '在 Marketplaces 选项卡添加 marketplace，然后在 Discovery 中安装。';
 	@override String get searchPlaceholder => '搜索插件';
 	@override String get sidebarLabel => '插件';
-	@override String get subtitle => '管理 Claude Code 风格插件包';
+	@override String get subtitle => '管理插件包';
 	@override String get title => '插件';
 	@override String uninstallConfirm({required String name, required int n}) => '确认卸载 ${name}？将影响 ${n} 个团队。';
 	@override String get uninstallImpactList => '受影响的团队：';
@@ -2631,6 +2672,14 @@ class _AppLocalizations$provider$zh extends AppLocalizations$provider$en {
 
 	// Translations
 	@override String get provider => '提供商';
+	@override String get credentialBinding => 'OAuth 凭证来源';
+	@override String get credentialBindingIsolated => '隔离副本（仅 TeamPilot）';
+	@override String credentialBindingIsolatedHint({required String cliName}) => '在 TeamPilot 目录保存独立凭证副本；适用于不能与全局 ${cliName} 共用登录的场景。';
+	@override String credentialBindingLinked({required String credentialDirectory}) => '跟随全局（~/${credentialDirectory}）';
+	@override String credentialBindingLinkedHint({required String cliName}) => '与终端里的 ${cliName} 共用同一份 OAuth 会话，刷新会自动保持同步。';
+	@override String get credentialsActionFailed => '凭据更新失败';
+	@override String credentialsActionFailedWithName({required String agentName}) => '${agentName} 操作失败';
+	@override String get credentialsActionSuccess => '凭据已更新';
 	@override String get credentialsAuthenticated => '已认证';
 	@override String get credentialsBrowserOpened => '已打开浏览器进行授权';
 	@override String get credentialsDeviceCodeHint => '请在浏览器中输入此一次性验证码（15 分钟内有效）';
@@ -2645,22 +2694,35 @@ class _AppLocalizations$provider$zh extends AppLocalizations$provider$en {
 	@override String get credentialsFailureProviderNotFound => '未找到 Provider';
 	@override String credentialsFailureRequiredFileMissing({required String path}) => '缺少必需文件：${path}';
 	@override String get credentialsFailureRevokeFailed => '无法退出登录或删除凭据';
+	@override String credentialsRevokeConfirm({required String name}) => '退出登录并删除 ${name} 的已保存凭据？';
 	@override String get credentialsFailureServiceUnavailable => '凭据服务不可用';
 	@override String credentialsFailureSourceMissing({required String path}) => '未找到凭据文件：${path}';
 	@override String credentialsFailureSourceUnreadable({required String path}) => '无法读取凭据文件：${path}';
 	@override String get credentialsFailureStatusRefreshFailed => '凭据已更新但状态刷新失败';
 	@override String get credentialsFailureUnsupported => '不支持此凭据操作';
 	@override String get credentialsFailureVerifyFailed => '凭据已写入但校验失败';
+	@override String get credentialsImportDirectory => '导入目录…';
+	@override String get credentialsImportExisting => '导入已有登录';
+	@override String get credentialsImportFile => '导入文件…';
+	@override String credentialsImportNamedFile({required String fileName}) => '导入 ${fileName}…';
+	@override String credentialsImportFrom({required String path}) => '从 ${path} 导入';
+	@override String get credentialsLogin => '登录';
+	@override String credentialsLoginWith({required String loginName}) => '${loginName} 登录';
+	@override String credentialsSignInFailed({required String agentName}) => '${agentName} 登录失败。';
+	@override String credentialsSignedIn({required String cliName}) => '已登录 ${cliName}。';
+	@override String get credentialsSignedInSimple => '已登录';
+	@override String get credentialsRevoke => '退出登录';
 	@override String get credentialsReopenBrowser => '重新打开浏览器';
 	@override String get credentialsUnauthenticated => '未认证';
+	@override String get contextWindow => '上下文窗口（tokens）';
+	@override String get contextWindowHint => '留空以使用模型默认值。';
 	@override String detailSubtitle({required String type, required int count}) => '${type} 提供商 · ${count} 个模型';
 	@override String get effortLevel => '推理力度';
 	@override String get list => '提供商列表';
 	@override String listModelCount({required int count}) => '${count} 个模型';
-	@override String get modelBackgroundTier => '用于后台/快速任务（Claude haiku 档）';
+	@override String get modelBackgroundTier => '用于后台/快速任务';
 	@override String get name => '提供商名称';
 	@override String get type => '提供商类型';
-	@override String get typeHint => 'openai, claude 或自定义';
 }
 
 // Path: qoder
@@ -2670,19 +2732,11 @@ class _AppLocalizations$qoder$zh extends AppLocalizations$qoder$en {
 	final AppLocalizationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get contextWindow => '上下文窗口（tokens）';
-	@override String get contextWindowHint => '留空则使用模型默认值。';
-	@override String get credentialsActionFailed => 'Qoder 操作失败';
-	@override String get credentialsCancel => '取消';
-	@override String get credentialsDone => '完成';
-	@override String get credentialsLogin => '登录';
-	@override String get credentialsLoginExited => 'Qoder CLI 已退出。请关闭此对话框后重新登录。';
-	@override String credentialsLoginFailed({required String error}) => '无法启动登录终端：${error}';
+	@override String get displayName => 'Qoder';
+	@override String get displayNameCn => 'Qoder 国内版';
 	@override String get credentialsLoginIntro => '在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
-	@override String get credentialsLoginStarting => '正在启动 Qoder CLI…';
-	@override String get credentialsLoginTitle => '登录 Qoder';
-	@override String get credentialsRelaunch => '重新启动';
-	@override String get credentialsSignedIn => '已登录';
+	@override String get managedProviderHint => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。';
+	@override String get managedProviderCnHint => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。';
 }
 
 // Path: remote
@@ -2920,6 +2974,14 @@ class _AppLocalizations$session$zh extends AppLocalizations$session$en {
 	@override String remoteProvisionPreparingOnHost({required String host}) => '正在准备远程环境（${host}）';
 	@override String remoteProvisionTitle({required String member, required String host}) => '正在准备 ${member}（${host}）';
 	@override String get retryButton => '重试';
+	@override String get sendFailureConnect => '无法启动智能体';
+	@override String get sendFailureDelivery => '无法投递这条消息';
+	@override String get sendFailureFailed => '发送未完成';
+	@override String get sendFailureInterrupted => '应用中断了这次发送';
+	@override String get sendFailureJournalWrite => '无法记录这条消息';
+	@override String get sendFailureRetry => '重试';
+	@override String get sendFailureSessionOpen => '无法打开这个会话';
+	@override String get sendFailureWorktree => '无法创建 worktree';
 	@override String get sortCreatedDesc => '创建时间';
 	@override String get sortManual => '手动排序';
 	@override String get sortRecentlyUpdated => '最近更新';
@@ -2941,6 +3003,7 @@ class _AppLocalizations$sessionUsage$zh extends AppLocalizations$sessionUsage$en
 
 	// Translations
 	@override String get accountAll => '全部账号';
+	@override String accountUsageSession({required String cliName}) => '${cliName} 账号';
 	@override String get autoScan => '自动扫描会话日志';
 	@override String autoScanHint({required int minutes}) => '打开本页时立即扫描，之后每 ${minutes} 分钟在后台扫描。';
 	@override String cacheHit({required String percent}) => '命中率 ${percent}';
@@ -2966,7 +3029,7 @@ class _AppLocalizations$sessionUsage$zh extends AppLocalizations$sessionUsage$en
 	@override String get costUnpriced => '未定价';
 	@override String get dataSource => '数据来源';
 	@override String get dismiss => '关闭';
-	@override String get emptyBody => '运行一次 Claude、Codex 或 OpenCode 会话后点击同步。也可以先清除筛选条件。';
+	@override String get emptyBody => '运行一次 Agent 会话后点击同步。也可以先清除筛选条件。';
 	@override String get emptyTitle => '还没有 Token 用量';
 	@override String get endTime => '结束时间';
 	@override String get groupBy => '分组';
@@ -2995,7 +3058,7 @@ class _AppLocalizations$sessionUsage$zh extends AppLocalizations$sessionUsage$en
 	@override String get maintenanceCompact => '压缩事件';
 	@override String get maintenanceCompactHint => '合并被覆盖的历史修订，保留当前事件。';
 	@override String get maintenanceCompacted => '用量存储已压缩。';
-	@override String get maintenanceEntry => '存储与 Cursor 维护';
+	@override String get maintenanceEntry => '用量存储维护';
 	@override String get maintenanceFailed => '用量存储压缩失败。';
 	@override String get maintenanceFull => '全量重扫';
 	@override String get maintenanceFullDone => '全量用量重扫完成。';
@@ -3306,6 +3369,8 @@ class _AppLocalizations$ssh$zh extends AppLocalizations$ssh$en {
 	@override String get penaltyRefused => '服务器暂时拒绝了连接（触发了防暴力破解保护），请等待约一分钟后重试。';
 	@override String get saveToVault => '保存到保险库';
 	@override String get serversEmpty => '此主机上还没有保存的 SSH 服务器。';
+	@override String get serversNeedsConnectionHint => '本机清单中存在，但尚未在这台设备上建立连接';
+	@override String get serversNotConnectedOnDevice => '尚未在这台设备上建立连接';
 	@override String get serversLoadError => '无法加载 SSH 服务器，请检查连接后重试。';
 	@override String get serversNotConnected => '未连接远程主机。';
 	@override String get serversTitle => 'SSH 服务器';
@@ -3411,9 +3476,9 @@ class _AppLocalizations$team$zh extends AppLocalizations$team$en {
 	@override String get defaultPresetNone => '无';
 	@override String get defaultPresetSubtitle => '可选的默认预设，未单独设置的成员将继承此配置。';
 	@override String get description => '团队描述';
-	@override String get descriptionHint => '可选，写入 Claude roster 的 description 字段';
+	@override String get descriptionHint => '可选，写入团队上下文及受支持的 CLI roster';
 	@override String get effortLevel => '推理力度';
-	@override String get effortLevelSubtitle => '团队默认力度（Claude effortLevel / Codex model_reasoning_effort）。';
+	@override String get effortLevelSubtitle => '团队默认推理力度。';
 	@override String get extensionEffectiveOff => '本团队未启用';
 	@override String get extensionEffectiveOn => '本团队已启用';
 	@override String get extensionFollowGlobal => '跟随全局';
@@ -3489,8 +3554,6 @@ class _AppLocalizations$team$zh extends AppLocalizations$team$en {
 	@override String get leadBadge => 'Leader';
 	@override String get leadDelegateOnlySubtitle => '开启后将禁止队长使用一些工具。';
 	@override String get leadDelegateOnlyTitle => '队长仅规划分派';
-	@override String get leadNameRequired => 'FlashskyAI 团队委托要求此成员名称必须为 team-lead。';
-	@override String get leadNotice => 'FlashskyAI 团队委托要求此成员名称必须为 team-lead。';
 	@override String get loop => '阶段循环';
 	@override String get loopDefault => '默认';
 	@override String get loopFalse => 'false — 每阶段确认';
@@ -3580,6 +3643,9 @@ class _AppLocalizations$terminal$zh extends AppLocalizations$terminal$en {
 	// Translations
 	@override String get clear => '清除终端';
 	@override String get copySelectHint => '按住 Shift 选择复制';
+	@override String get defaultShellAuto => '自动（系统默认）';
+	@override String get defaultShellDescription => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。';
+	@override String get defaultShellTitle => '默认终端';
 
 	/// Shown when a dragged file lives on a different machine than the terminal it was dropped on.
 	@override String get dropCrossMachineRejected => '无法将本地文件拖入远程终端';
@@ -3766,7 +3832,6 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get additionalDirectories => '附加目录';
 	@override String get advancedSettings => '高级配置';
 	@override String get advancedSettingsSubtitle => 'Agent 预设与本成员的额外 CLI 参数。';
-	@override String get agentBuiltInSubtitle => '当前 CLI 为 flashskyai 时，对应其 --agent 参数。';
 	@override String get agentExtraArgs => '额外 CLI 参数';
 	@override String get agentExtraArgsSubtitle => '附加在本工作区 Agent 启动时的 CLI 参数。';
 	@override String get agentPromptPresetDeveloper => '开发';
@@ -3778,7 +3843,7 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get agentPromptPresetReviewer => '审查';
 	@override String get agentPromptPresetReviewerText => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。';
 	@override String get agentPromptSubtitle => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。';
-	@override String get chatLandingAttach => '附加文件';
+	@override String get chatLandingAttach => '添加文件';
 	@override String get chatLandingBackToWorkbench => '返回工作台';
 	@override String get chatLandingConnectApps => '连应用';
 	@override String get chatLandingCustomLaunch => '自定义…';
@@ -3790,6 +3855,10 @@ class _AppLocalizations$workspace$zh extends AppLocalizations$workspace$en {
 	@override String get chatLandingSelectProject => '选择项目 >';
 	@override String get chatLandingSelectWorkspace => '选择工作空间 >';
 	@override String get chatLandingSelectWorktree => '选择 worktree >';
+	@override String get chatLandingAutoCreateWorktree => '自动创建工作树';
+	@override String get chatLandingCreatingWorktree => '正在创建 worktree';
+	@override String get chatLandingStartingTask => '正在启动任务';
+	@override String get chatLandingWorktreeCreated => '已创建 worktree';
 	@override String get chatLandingSkills => '技能';
 	@override String get chatLandingTeamLaunchBlocked => '请先在团队设置中配置团队与成员的模型预设，再发送消息。';
 	@override String get chatLandingUsePreset => '使用预设';
@@ -3979,6 +4048,17 @@ class _AppLocalizations$worktree$zh extends AppLocalizations$worktree$en {
 	@override String showMore({required Object count}) => '显示更多 ${count} 个';
 }
 
+// Path: claude.authFieldOptions
+class _AppLocalizations$claude$authFieldOptions$zh extends AppLocalizations$claude$authFieldOptions$en {
+	_AppLocalizations$claude$authFieldOptions$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get ANTHROPIC_API_KEY => 'ANTHROPIC_API_KEY';
+	@override String get ANTHROPIC_AUTH_TOKEN => 'ANTHROPIC_AUTH_TOKEN（默认）';
+}
+
 /// The flat map containing all translations for locale <zh>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -4072,7 +4152,6 @@ extension on AppLocalizationsZh {
 			'credentialPushOptInSubtitle' => '供远程成员认证使用。',
 			'credentialPushOptInTitle' => '把凭证推送到此机器',
 			'dangerZone' => '危险操作',
-			'defaultModel' => '默认模型',
 			'defaultNewChatSessionTitle' => '新对话',
 			'discoveryAutoRefreshSubtitle' => '开启后，打开发现页时若缓存超过 24 小时将自动检查更新；手动刷新始终有效。',
 			'discoveryAutoRefreshTitle' => '自动刷新发现内容',
@@ -4129,6 +4208,17 @@ extension on AppLocalizationsZh {
 			'model' => '模型',
 			'modelId' => '模型 ID',
 			'modelName' => '模型别名/名称',
+			'modelContextWindow' => '上下文窗口（tokens）',
+			'modelContextWindowHint' => '留空则使用模型默认值。',
+			'modelContextWindowShort' => ({required String tokens}) => '上下文 ${tokens}',
+			'modelContextWindowEdit' => '上下文窗口',
+			'modelContextWindowEditTitle' => ({required String model}) => '${model} · 上下文窗口',
+			'modelContextWindowDefault' => '模型默认',
+			'modelContextWindowUseDefault' => '使用模型默认值',
+			'modelContextWindowCustom' => '自定义…',
+			'modelEffortLabel' => '思考强度',
+			'moreOptions' => '更多选项',
+			'securityMode' => '安全模式',
 			'models' => '模型',
 			'modelsTab' => '模型',
 			'modelsUsingProvider' => ({required int count}) => '使用此提供商的模型： ${count}',
@@ -4193,9 +4283,7 @@ extension on AppLocalizationsZh {
 			'rightToolsPanelHidden' => '隐藏工具栏',
 			'rightToolsPanelVisible' => '显示工具栏',
 			'rootSandboxEnvConfirmAction' => '启用',
-			'rootSandboxEnvConfirmBody' => ({required Object host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。',
 			'rootSandboxEnvConfirmTitle' => '确认为 root 启用 sandbox 环境变量？',
-			'rootSandboxEnvOptInSubtitle' => 'root 启动 Claude 时保留 skip-permissions。',
 			'rootSandboxEnvOptInTitle' => '为 root 注入 IS_SANDBOX',
 			'runsPlaceholder' => '运行历史将显示在此处。',
 			'save' => '保存',
@@ -4209,7 +4297,7 @@ extension on AppLocalizationsZh {
 			'selectionAskAi' => '用 AI 提问…',
 			'sendPrompt' => '发送提示',
 			'settings' => '设置',
-			'settingsPageSubtitle' => '管理 FlashskyAI 团队和模型设置。',
+			'settingsPageSubtitle' => '管理 Agent、团队、模型及工作区设置。',
 			'shellChatWorkbench' => 'Shell 聊天工作台',
 			'shellSession' => 'Shell 会话',
 			'sidebarPanelHidden' => '隐藏侧边栏',
@@ -4272,13 +4360,17 @@ extension on AppLocalizationsZh {
 			'workflowCardRunMissing' => '未找到该调用的 Workflow 运行记录',
 			'workspaces' => '工作区',
 			'askUserQuestionBubbleAsked' => ({required int count}) => '已询问 ${count} 个问题',
-			'acp.chatLaunchFailed' => ({required String cliName}) => '无法启动 ${cliName}，请确认已安装对应 CLI 后重试。',
+			'acp.chatLaunchFailed' => ({required String cliName}) => '无法启动 ${cliName}，发生未知错误，请查看日志了解详情。',
+			'acp.chatWorkingDirectoryMissing' => ({required String path}) => '工作目录不存在：${path}。请检查项目文件夹是否已被移动或删除，然后重试。',
 			'acp.chatNotLoggedIn' => '代理尚未登录。请到设置 → 服务商完成登录后重试。',
+			'acp.chatNotLoggedInWithLogin' => ({required String cliName, required String loginName}) => '${cliName} 尚未登录。请到设置 → 服务商使用 ${loginName} 登录，或改用 API Key。',
 			'acp.chatProcessExited' => ({required String cliName}) => '${cliName} 意外退出',
 			'acp.chatSessionOpenFailed' => ({required String cliName}) => '无法打开 ${cliName} 会话。',
 			'acp.chatTurnFailed' => '本轮对话失败',
-			'acp.launchFailedAdapter' => '无法启动 Claude ACP 适配器（claude-agent-acp）。请安装后重试。',
+			'acp.launchFailedAdapter' => ({required String cliName, required String adapterName}) => '无法启动 ${cliName} ACP 适配器（${adapterName}）。请安装后重试。',
+			'acp.launchFailedGenericAdapter' => '无法启动 ACP 适配器。请安装后重试。',
 			'acp.launchFailedVersion' => '当前 CLI 版本不支持 ACP 聊天模式，请更新后再试。',
+			'acp.unsupportedProtocolVersion' => '该 Agent 使用的 ACP 协议版本高于 TeamPilot 当前支持的版本，请更新 TeamPilot 后重试。',
 			'acp.modelSectionAgent' => 'Agent 模型',
 			'acp.modelSectionLaunch' => '启动配置',
 			'acp.modelSwitchFailed' => '无法切换 ACP 模型，请重试。',
@@ -4300,13 +4392,16 @@ extension on AppLocalizationsZh {
 			'agent.builtInCustom' => '自定义…',
 			'agent.builtInNone' => '默认',
 			'agent.builtInSubtitle' => '指定该成员以哪种 Agent 身份协作，影响其行为与可用能力。',
-			'agent.claudeTypeHint' => '例如 Explore、Plan 或自定义类型',
-			'agent.claudeTypeSubtitle' => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。',
+			'agent.credentialsMissingWarning' => ({required String cliName}) => '${cliName} 的 Provider 凭据缺失，请在 Providers 设置中登录。',
 			'agent.customIdHint' => '自定义 Agent 标识',
-			'agent.flashskyaiPresetSubtitle' => '对应 flashskyai 的 --agent 参数，可选内置或自定义子 Agent。',
 			'agent.permissionAlwaysAllowRule' => ({required Object rule}) => '始终允许 ${rule}',
 			'agent.permissionAttentionBanner' => '此智能体需要在终端中确认。',
+			'agent.permissionAllowAlways' => '总是允许',
+			'agent.permissionAllowOnce' => '允许一次',
+			'agent.permissionAnswerFailed' => '无法提交你的决定。请重试或在终端中处理。',
+			'agent.permissionAnswerInTerminal' => '在终端处理',
 			'agent.permissionOpenTerminal' => '打开终端',
+			'agent.permissionReject' => '拒绝',
 			'agent.permissionTitle' => ({required String cliName}) => '${cliName} 需要你的授权',
 			'agent.permissionTitleGeneric' => '需要你的授权',
 			'ai.featureCliLabel' => 'CLI',
@@ -4322,9 +4417,18 @@ extension on AppLocalizationsZh {
 			'ai.messageCancelled' => '消息已取消',
 			'ai.messageCancelledTool' => '已取消工具',
 			'ai.messageCopied' => '已复制',
+			'ai.messageCompactionCancelled' => '上下文压缩已取消',
+			'ai.messageCompactionFailed' => '上下文压缩失败',
+			'ai.messageCompactionOther' => '上下文压缩',
+			'ai.messageCompactingContext' => '正在压缩上下文…',
+			'ai.messageContextCompacted' => '上下文已压缩',
+			'ai.messageEditingFile' => '正在编辑文件',
 			'ai.messageExportMarkdown' => '导出 Markdown',
 			'ai.messageIncomplete' => '消息未完成',
-			'ai.messageReasoning' => '推理',
+			'ai.messageImageAttachment' => '图片附件',
+			'ai.messageReadingFile' => '正在读取文件',
+			'ai.messageReasoning' => '已思考',
+			'ai.messageReasoningInProgress' => '思考中',
 			'ai.messageScrollToBottom' => '滚动到底部',
 			'ai.messageShowLess' => '收起',
 			'ai.messageShowMore' => '显示更多',
@@ -4336,22 +4440,23 @@ extension on AppLocalizationsZh {
 			'ai.messageThinkingProcessSteps' => ({required int count}) => '思考过程 · ${count} 步',
 			'ai.messageThinkingProcessSummarySeparator' => '，',
 			'ai.messageThinkingSearches' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '${count} 次搜索', ), 
+			'ai.messageSearchContent' => '搜索内容',
+			'ai.messageSearchContentRunning' => '正在搜索内容',
+			'ai.messageTerminalCommandRan' => '终端命令已运行',
+			'ai.messageTerminalCommandRunning' => '正在运行终端命令',
+			'ai.messageToolInput' => '输入',
+			'ai.messageToolResponse' => '响应',
 			'ai.messageToolResult' => '结果',
+			'ai.messageToolRunning' => '正在运行工具',
 			'ai.messageToolsUsed' => ({required Object count}) => '已使用 ${count} 个工具',
 			'ai.messageUsedTool' => '已使用工具',
+			'ai.messageWritingFile' => '正在写入文件',
 			'ai.toolFileNotFound' => ({required String path}) => '找不到文件：${path}',
-			'antigravity.credentialsActionFailed' => 'Antigravity 登录失败。',
-			'antigravity.credentialsCancel' => '取消',
-			'antigravity.credentialsDone' => '完成',
-			'antigravity.credentialsLogin' => '登录',
-			'antigravity.credentialsLoginExited' => 'Antigravity 已退出。请关闭此对话框后重新登录。',
-			'antigravity.credentialsLoginFailed' => ({required String error}) => '无法启动登录终端：${error}',
+			'antigravity.displayName' => 'Antigravity',
+			'antigravity.credentialsLoginAcpIntro' => '在浏览器中打开下面的链接并完成 Google 登录。登录信息保存在本机，所有 Antigravity 会话共享。',
+			'antigravity.credentialsLoginAdapterMissing' => '请先安装 Antigravity ACP 适配器，然后重新登录。',
 			'antigravity.credentialsLoginIntro' => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。',
-			'antigravity.credentialsLoginStarting' => '正在启动 Antigravity…',
-			'antigravity.credentialsLoginTitle' => '登录 Antigravity',
-			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 未确认登录成功（agy models 执行失败）。请完成登录后再次点击“完成”。',
-			'antigravity.credentialsRetry' => '重试',
-			'antigravity.credentialsSignedIn' => '已登录 Antigravity。',
+			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 没有保存登录凭据，请重新登录。',
 			'app.dropdownSearchHint' => '搜索…',
 			'app.dropdownSearchNoResults' => '未找到结果',
 			'app.rail' => '应用导航栏',
@@ -4399,17 +4504,9 @@ extension on AppLocalizationsZh {
 			'appProvider.advancedJson' => '高级 JSON 编辑',
 			'appProvider.advancedOptions' => '高级选项',
 			'appProvider.apiKeyEditHint' => '留空则保留原密钥',
+			'appProvider.authMethod' => '认证方式',
 			'appProvider.catalogHint' => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。',
 			'appProvider.catalogLabel' => '应用级服务商目录',
-			'appProvider.claudeAuthApiKey' => 'ANTHROPIC_API_KEY',
-			'appProvider.claudeAuthField' => '认证字段',
-			'appProvider.claudeAuthFieldHint' => '选择写入 settings 的认证环境变量。',
-			'appProvider.claudeAuthTokenDefault' => 'ANTHROPIC_AUTH_TOKEN（默认）',
-			'appProvider.claudeCredentialBinding' => 'OAuth 凭证来源',
-			'appProvider.claudeCredentialBindingIsolated' => '隔离副本（仅 TeamPilot）',
-			'appProvider.claudeCredentialBindingIsolatedHint' => '在 TeamPilot 目录保存独立凭证副本；适用于不能与全局 Claude Code 共用登录的场景。',
-			'appProvider.claudeCredentialBindingLinked' => '跟随全局（~/.claude）',
-			'appProvider.claudeCredentialBindingLinkedHint' => '与终端里 Claude Code 共用同一份 OAuth 会话，刷新会自动保持同步。',
 			'appProvider.credentialLinkEmpty' => '还没有存有密钥的余额条目',
 			'appProvider.credentialLinkMode' => 'API Key 来源',
 			'appProvider.credentialLinkOwnKey' => '使用自己的 API Key',
@@ -4418,30 +4515,16 @@ extension on AppLocalizationsZh {
 			'appProvider.enabledTools' => '启用的工具',
 			'appProvider.import' => '导入',
 			'appProvider.importNothing' => '未发现可导入的提供商。',
-			'appProvider.importSuccess' => ({required int count, required int mirrored, required int skipped}) => '已导入 ${count} 个提供商，同步到 FlashskyAI ${mirrored} 个，跳过已存在 ${skipped} 个。',
+			'appProvider.importSuccess' => ({required int count, required int mirrored, required int skipped}) => '已导入 ${count} 个提供商，镜像 ${mirrored} 个，跳过已存在 ${skipped} 个。',
 			'appProvider.internalIdPreview' => ({required String id}) => '内部 id：${id}',
 			'appProvider.modelEnterCustom' => '输入自定义模型 ID',
 			'appProvider.modelPickFromList' => '从列表选择',
-			'appProvider.opencodeSubscription' => '订阅',
-			'appProvider.opencodeSubscriptionOff' => '仅免费模型。绑定 OpenCode Go 后可使用订阅模型。',
-			'appProvider.opencodeSubscriptionOn' => '已绑定 OpenCode Go，订阅模型与免费模型均可用。',
 			'appProvider.presetCustom' => '自定义',
 			'appProvider.presetLabel' => '预设',
 			'appProvider.teamNone' => '无',
 			'appProvider.teamToolSection' => '团队默认服务商',
 			'appProvider.teamToolSubtitle' => '选择本团队启动时，各工具使用的统一服务商。',
-			'appProvider.toolAntigravity' => 'Antigravity',
-			'appProvider.toolClaude' => 'Claude Code',
-			'appProvider.toolCodebuddy' => 'CodeBuddy',
-			'appProvider.toolCodex' => 'Codex',
-			'appProvider.toolCursor' => 'Cursor',
-			'appProvider.toolFlashskyai' => 'FlashskyAI',
-			'appProvider.toolGemini' => 'Gemini CLI',
-			'appProvider.toolOpencode' => 'OpenCode',
-			'appProvider.toolQoder' => 'Qoder',
-			'appProvider.toolQoderCn' => 'Qoder 国内版',
 			'appProvider.website' => '官网',
-			'appProvider.toolGrok' => 'Grok CLI',
 			'automations.boundSession' => '绑定会话',
 			'automations.boundSessionPending' => '首次运行后自动绑定会话',
 			'automations.boundSessionUnavailable' => '会话不可用，请切换或解绑',
@@ -4496,11 +4579,11 @@ extension on AppLocalizationsZh {
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => '管理全部定时任务',
 			'automations.manageSessionContextMenu' => '管理定时消息',
+			_ => null,
+		} ?? switch (path) {
 			'automations.maxRunCount' => '运行次数上限',
 			'automations.maxRunCountHint' => '留空表示无限制',
 			'automations.message' => '消息',
-			_ => null,
-		} ?? switch (path) {
 			'automations.name' => '名称',
 			'automations.kNew' => '新建自动化',
 			'automations.nextRun' => ({required String time}) => '下次运行：${time}',
@@ -4600,6 +4683,7 @@ extension on AppLocalizationsZh {
 			'chat.codeBlockModeTitle' => '聊天·代码块',
 			'chat.findClose' => '关闭查找',
 			'chat.findHint' => '在对话中查找',
+			'chat.findInChat' => '在聊天中查找',
 			'chat.findMatchCase' => '区分大小写',
 			'chat.findNext' => '下一个匹配',
 			'chat.findNoResults' => '无匹配',
@@ -4608,6 +4692,7 @@ extension on AppLocalizationsZh {
 			'chat.findUseRegex' => '使用正则表达式',
 			'chat.findWholeWord' => '全字匹配',
 			'chat.hintText' => '为 team-lead 编写提示...',
+			'chat.jumpToUserMessage' => '跳转到用户消息',
 			'chat.submitSwitchesToTerminalDescription' => '关闭（默认）时，在聊天页发送（新建或继续）后仍留在聊天视图，终端在后台运行。开启后，发送后切换到终端。',
 			'chat.submitSwitchesToTerminalTitle' => '发送后切换到终端',
 			'chat.to' => '发送至：',
@@ -4615,32 +4700,28 @@ extension on AppLocalizationsZh {
 			'chat.userMessageModeTitle' => '用户消息',
 			'chat.userMessageRailEmptyPreview' => '空消息',
 			'chat.userMessageRailSemanticLabel' => ({required int index, required int total}) => '用户消息第 ${index} 条，共 ${total} 条',
-			'claude.cliExecutablePathDescription' => 'Claude Code 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。',
-			'claude.cliExecutablePathDescriptionSsh' => '远程 SSH 主机上 Claude Code 的绝对路径。留空则从远端 PATH 解析 claude。',
-			'claude.cliExecutablePathLabel' => 'Claude Code CLI 路径',
-			'claude.launchCredentialsMissingWarning' => '该 Team 绑定的 Claude Official Provider 缺少凭据，请在 Providers 设置中登录。',
-			'claude.officialCredentialsActionFailed' => '凭据更新失败',
-			'claude.officialCredentialsActionSuccess' => '凭据已更新',
-			'claude.officialCredentialsImportFile' => '导入文件…',
-			'claude.officialCredentialsImportGlobal' => '从 ~/.claude 导入',
-			'claude.officialCredentialsLogin' => 'Claude 登录',
-			'claude.officialCredentialsMissing' => '该 Provider 尚未保存凭据',
-			'claude.officialCredentialsReady' => '凭据已就绪',
-			'claude.officialCredentialsRevoke' => '退出登录',
-			'claude.officialCredentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
+			'chat.userMessageJumpEmpty' => '暂无用户消息',
+			'chat.userMessageJumpFilterHint' => '过滤用户消息',
+			'chat.userMessageJumpNoMatch' => '无匹配消息',
+			'chat.userMessageJumpTitle' => '用户消息',
+			'claude.displayName' => 'Claude Code',
+			'claude.authField' => '认证字段',
+			'claude.authFieldHint' => '选择写入 settings 的认证环境变量。',
+			'claude.authFieldOptions.ANTHROPIC_API_KEY' => 'ANTHROPIC_API_KEY',
+			'claude.authFieldOptions.ANTHROPIC_AUTH_TOKEN' => 'ANTHROPIC_AUTH_TOKEN（默认）',
 			'claude.officialCredentialsTitle' => 'Claude Official 登录',
+			'claude.memberPresetSubtitle' => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。',
+			'claude.memberPresetAgentTypeHint' => '例如 Explore、Plan 或自定义类型',
+			'claude.rootSandboxEnvSubtitle' => 'root 启动 Claude 时保留 skip-permissions。',
+			'claude.rootSandboxEnvConfirmBody' => ({required String host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。',
 			'cli.config' => 'CLI',
 			'cli.configAiCliGroup' => 'AI CLI',
 			'cli.configPageSubtitle' => '配置 AI 代理 CLI 可执行文件路径，并安装缺失的工具。',
 			'cli.configToolchainGroup' => '工具链',
-			'cli.cursorExecutablePathLabel' => 'Cursor CLI 路径',
 			'cli.executablePathApply' => '更新',
 			'cli.executablePathBrowse' => '浏览…',
-			'cli.executablePathDescription' => 'flashskyai 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。',
 			'cli.executablePathDescriptionFor' => ({required String cli}) => '${cli} 可执行文件的绝对路径。留空则使用 PATH 中查找到的版本。',
-			'cli.executablePathDescriptionSsh' => '远程 SSH 主机上 flashskyai 的绝对路径。留空则通过 SSH 自动探测。',
 			'cli.executablePathDescriptionSshFor' => ({required String cli}) => '远程 SSH 主机上 ${cli} 的绝对路径。留空则通过 SSH 自动探测。',
-			'cli.executablePathLabel' => 'flashskyai CLI 路径',
 			'cli.executablePathLabelFor' => ({required String cli}) => '${cli} CLI 路径',
 			'cli.executablePathLocate' => '定位',
 			'cli.executablePathLocateFailed' => ({required String name}) => '未能在 PATH 上找到 ${name}。',
@@ -4712,33 +4793,19 @@ extension on AppLocalizationsZh {
 			'clone.repositoryUrlHint' => 'https://github.com/owner/repo.git',
 			'clone.repositoryUrlInvalid' => '请输入有效的 git URL（https://、git@、git://、ssh://）',
 			'clone.repositoryUrlLabel' => '仓库 URL',
-			'codebuddy.credentialsActionFailed' => 'CodeBuddy 登录失败。',
-			'codebuddy.credentialsCancel' => '取消',
-			'codebuddy.credentialsDone' => '完成',
-			'codebuddy.credentialsLogin' => '登录',
-			'codebuddy.credentialsLoginExited' => 'CodeBuddy 已退出。请关闭此对话框后重新登录。',
-			'codebuddy.credentialsLoginFailed' => ({required String error}) => '无法启动登录终端：${error}',
+			'codebuddy.displayName' => 'CodeBuddy',
 			'codebuddy.credentialsLoginIntro' => '在下方终端完成登录。如果出现登录方式选择，请先选择（如微信 / 企业域名）。CLI 可能会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
-			'codebuddy.credentialsLoginStarting' => '正在启动 CodeBuddy…',
-			'codebuddy.credentialsLoginTitle' => '登录 CodeBuddy',
-			'codebuddy.credentialsRetry' => '重试',
 			'codebuddy.credentialsSendLogin' => '发送 /login',
-			'codebuddy.credentialsSignedIn' => '已登录 CodeBuddy。',
-			'codex.acpChatNotLoggedIn' => 'Codex 尚未登录。请到设置 → 服务商完成 ChatGPT 登录，或改用 API Key。',
-			'codex.acpLaunchFailedAdapter' => '无法启动 Codex ACP 适配器（codex-acp）。请安装后重试。',
-			'codex.credentialsActionFailed' => '凭据更新失败',
-			'codex.credentialsActionSuccess' => '凭据已更新',
-			'codex.credentialsImportFile' => '导入 auth.json…',
-			'codex.credentialsImportGlobal' => '从 ~/.codex 导入',
-			'codex.credentialsLogin' => 'OpenAI 登录',
-			'codex.credentialsRevoke' => '退出登录',
-			'codex.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
+			'codebuddy.managedProviderHint' => '使用 CodeBuddy 登录态查询积分余额。',
+			'codex.displayName' => 'Codex',
 			'compose.cascadeCustomModelId' => '自定义模型 ID…',
 			'compose.cascadeCustomModelIdTitle' => '自定义模型 ID',
 			'compose.cascadeDefaultEffort' => '默认',
+			'compose.cascadeModelsLoading' => '正在读取模型…',
 			'compose.cascadeNoModels' => '暂无模型目录',
 			'compose.cascadeNoProviders' => '尚未配置任何服务商',
 			'compose.cascadePresets' => '预设',
+			'compose.cascadeRefreshModels' => '刷新模型列表',
 			'compose.cascadeSavePreset' => '保存当前为预设…',
 			'compose.commandExperimental' => '实验性',
 			'compose.commandNative' => '原生命令',
@@ -4806,24 +4873,33 @@ extension on AppLocalizationsZh {
 			'connect.sshdRetry' => '重试',
 			'connect.systemSshdDownLinux' => '22 端口没有 SSH 服务在听。请启动 OpenSSH 的 sshd，然后重试。',
 			'connect.systemSshdDownMacos' => '22 端口没有 SSH 服务在听。请在「共享」中打开远程登录，然后重试。',
-			'cursor.accountUsageSession' => 'Cursor 账号',
-			'cursor.credentialsActionFailed' => '凭据更新失败',
-			'cursor.credentialsActionSuccess' => '凭据已更新',
-			'cursor.credentialsImportFile' => '导入目录…',
-			'cursor.credentialsImportGlobal' => '从 ~/.cursor 导入',
-			'cursor.credentialsLogin' => 'Cursor 登录',
-			'cursor.credentialsRevoke' => '退出登录',
-			'cursor.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
+			'copilot.displayName' => 'GitHub Copilot',
+			'credentialLogin.browserPrompt' => '在浏览器中打开以下链接完成登录：',
+			'credentialLogin.cancel' => '取消',
+			'credentialLogin.copyLink' => '复制链接',
+			'credentialLogin.done' => '完成',
+			'credentialLogin.exited' => ({required String cliName}) => '${cliName} 已退出。请关闭此对话框后重新登录。',
+			'credentialLogin.failed' => ({required String error}) => '登录失败：${error}',
+			'credentialLogin.linkCopied' => '已复制',
+			'credentialLogin.openBrowser' => '打开浏览器',
+			'credentialLogin.relaunch' => '重新启动',
+			'credentialLogin.retry' => '重试',
+			'credentialLogin.signedIn' => ({required String cliName}) => '已登录 ${cliName}。',
+			'credentialLogin.signedInSimple' => '已登录',
+			'credentialLogin.starting' => ({required String cliName}) => '正在启动 ${cliName}…',
+			'credentialLogin.title' => ({required String cliName}) => '登录 ${cliName}',
+			'credentialLogin.waiting' => '等待浏览器确认登录…',
+			'cursor.displayName' => 'Cursor',
 			'delete.delete' => '删除',
 			'delete.conversation' => '删除对话',
 			'delete.conversationConfirm' => ({required String name}) => '删除对话 "${name}"？此操作不可撤销。',
 			'delete.provider' => '删除提供商',
 			'delete.providerConfirm' => ({required String name}) => '删除提供商 ${name}？',
 			'delete.providerTooltip' => '删除提供商',
-			'delete.providerWithCredentialsConfirm' => ({required String name}) => '删除提供商 ${name}？将同时删除该 Provider 已保存的 Claude 登录凭据。',
+			'delete.providerWithCredentialsConfirm' => ({required String name}) => '删除提供商 ${name}？将同时删除该 Provider 已保存的登录凭据。',
 			'delete.team' => '删除团队',
 			'delete.teamConfirm' => ({required String name}) => '删除团队 "${name}"？此操作不可撤销。',
-			'delete.teamSubtitle' => '从 UI 和共享的 flashskyai 数据目录中移除该团队。此操作不可撤销。',
+			'delete.teamSubtitle' => '从 TeamPilot 中移除该团队及其会话。此操作不可撤销。',
 			'delete.workspace' => '删除工作区',
 			'delete.workspaceConfirm' => ({required String name}) => '删除工作区 "${name}" 及其所有会话？此操作不可撤销。',
 			'delete.workspaceSubtitle' => '将删除该工作区及其下所有会话，且无法恢复。',
@@ -4836,6 +4912,8 @@ extension on AppLocalizationsZh {
 			'diff.discardEditsApplyBody' => '应用此更改将丢弃 diff 中未保存的编辑。',
 			'diff.discardEditsApplyTitle' => '丢弃编辑？',
 			'diff.fileReloadedAfterDiffWrite' => '已从磁盘重新加载文件页。',
+			'diff.foldedLines' => ({required int count}) => '⋯ ${count} 行未变更',
+			'diff.foldUnchanged' => '折叠未变更区域',
 			'diff.ignoreWhitespace' => '忽略空白',
 			'diff.nextChange' => '下一处更改',
 			'diff.noChanges' => '没有更改',
@@ -4846,6 +4924,7 @@ extension on AppLocalizationsZh {
 			'diff.showAllLines' => '显示全部',
 			'diff.viewSideBySide' => '并排',
 			'diff.viewUnified' => '统一',
+			'doubao.displayName' => '豆包 CLI',
 			'download.sourcesEnabledSources' => '已启用源',
 			'download.sourcesIdentity' => '直连（官方）',
 			'download.sourcesMirrorBaseUrl' => '镜像基础 URL',
@@ -4997,6 +5076,8 @@ extension on AppLocalizationsZh {
 			'file.codeBlockModeTitle' => '文件预览·代码块',
 			'file.diffToggleDiff' => 'Diff',
 			'file.diffToggleFile' => '文件',
+			'file.indentGuidesDescription' => '在文件树和源代码管理变更列表中显示层级缩进线。',
+			'file.indentGuidesTitle' => '树缩进线',
 			'file.previewHostCenter' => '中间',
 			'file.previewHostDescription' => '在浮动工作区或中间工作台打开文件。',
 			'file.previewHostFloating' => '浮动',
@@ -5012,9 +5093,9 @@ extension on AppLocalizationsZh {
 			'fileTree.deleteItemTitle' => '删除',
 			'fileTree.fileCreated' => '已创建文件',
 			'fileTree.folderCreated' => '已创建文件夹',
-			'fileTree.hideFilter' => '隐藏筛选',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.hideFilter' => '隐藏筛选',
 			'fileTree.importApplyRemaining' => '应用于剩余冲突',
 			'fileTree.importCancelAll' => '全部取消',
 			'fileTree.importConflictBody' => ({required String name}) => '目标位置已存在「${name}」。',
@@ -5052,6 +5133,8 @@ extension on AppLocalizationsZh {
 			'fileTree.revealFailed' => '无法在文件树中定位该文件',
 			'fileTree.showFilter' => '显示筛选',
 			'fileTree.sourceMissing' => '源文件不存在',
+			'flashskyai.displayName' => 'FlashskyAI',
+			'flashskyai.memberPresetSubtitle' => '对应 flashskyai 的 --agent 参数，可选内置或自定义子 Agent。',
 			'floating.previewTabsDescription' => '文件与 diff 预览在浮动面板中共享一个可替换的标签页，固定后保留。',
 			'floating.previewTabsTitle' => '单个预览标签页',
 			'floating.restoreTerminalSessionsDescription' => '重启后保留浮动终端标签，首次打开该标签时才重新连接。',
@@ -5074,6 +5157,7 @@ extension on AppLocalizationsZh {
 			'font.searchHint' => '搜索字体',
 			'font.uiDescription' => '界面文字。系统跟随操作系统默认字体。重启后生效。',
 			'font.uiTitle' => '界面字体',
+			'gemini.displayName' => 'Gemini CLI',
 			'git.aheadBehind' => ({required int ahead, required int behind}) => '↑${ahead} ↓${behind}',
 			'git.amend' => '修正',
 			'git.amendCommit' => '修改提交',
@@ -5085,6 +5169,8 @@ extension on AppLocalizationsZh {
 			'git.autoFetchIntervalTitle' => '自动拉取间隔（分钟）',
 			'git.autoFetchTitle' => '自动拉取远程更新',
 			'git.changes' => '要提交的变更',
+			'git.changesHorizontalScrollDescription' => '左右滚动文件名以查看完整名称，Git 状态始终固定在右侧。',
+			'git.changesHorizontalScrollTitle' => '左右滚动',
 			'git.changesListView' => '列表视图',
 			'git.changesTreeView' => '树形视图',
 			'git.commit' => '提交',
@@ -5106,6 +5192,7 @@ extension on AppLocalizationsZh {
 			'git.discardFolderConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardFolderConfirmTitle' => '放弃文件夹更改？',
 			'git.discardSelected' => '放弃所选更改',
+			'git.discardSubmoduleHint' => '请在子模块仓库内丢弃子模块的改动。',
 			'git.error' => ({required String message}) => 'Git：${message}',
 			'git.excludeFolderFromCommit' => '从本次提交排除文件夹',
 			'git.excludeFromCommit' => '排除出本次提交',
@@ -5133,6 +5220,12 @@ extension on AppLocalizationsZh {
 			'git.refreshing' => '正在刷新…',
 			'git.showDiff' => '显示差异',
 			'git.stagedChanges' => '暂存的更改',
+			'git.submodulePointerChanged' => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。',
+			'git.submodules' => '子模块',
+			'git.submoduleTooltip' => '子模块——点击打开其独立仓库',
+			'git.submoduleUninitialized' => '子模块尚未初始化。运行 git submodule update --init 检出文件后即可查看改动。',
+			'git.initializeSubmodule' => '初始化子模块',
+			'git.initializingSubmodule' => '正在初始化子模块…',
 			'git.switchBranch' => '切换分支',
 			'git.unversionedFiles' => '未暂存的文件',
 			'gitGraph.allBranches' => '所有分支',
@@ -5149,6 +5242,10 @@ extension on AppLocalizationsZh {
 			'gitGraph.columnGraph' => '图',
 			'gitGraph.columnHeaderLabel' => '列头',
 			'gitGraph.columns' => '列',
+			'gitGraph.commitFileOpenInline' => '内嵌',
+			'gitGraph.commitFileOpenModeDescription' => '在提交详情中点击文件时，diff 的显示位置。',
+			'gitGraph.commitFileOpenModeTitle' => '提交文件 diff',
+			'gitGraph.commitFileOpenTab' => '新标签页',
 			'gitGraph.commits' => '提交',
 			'gitGraph.compareFilterHint' => '过滤分支、标签与提交',
 			'gitGraph.compareWith' => '与…比较',
@@ -5202,6 +5299,8 @@ extension on AppLocalizationsZh {
 			'gitGraph.searchModeHash' => '哈希',
 			'gitGraph.searchModeMessage' => '消息',
 			'gitGraph.selectCommit' => '选择一个提交查看详情',
+			'gitGraph.showAsList' => '以列表查看',
+			'gitGraph.showAsTree' => '以树形式查看',
 			'gitGraph.showColumnHeader' => '显示列头',
 			'gitGraph.stash' => '贮藏',
 			'gitGraph.stashApply' => '应用',
@@ -5233,18 +5332,10 @@ extension on AppLocalizationsZh {
 			'github.signIn' => '使用 GitHub 登录',
 			'github.switchAccount' => '切换账号',
 			'github.waitingCodeHint' => '如有提示，请在 GitHub 上输入此验证码',
-			'grok.credentialsActionFailed' => 'Grok 操作失败',
-			'grok.credentialsCancel' => '取消',
-			'grok.credentialsDone' => '完成',
-			'grok.credentialsLogin' => '登录',
-			'grok.credentialsLoginExited' => 'Grok CLI 已退出。请关闭此对话框后重新登录。',
-			'grok.credentialsLoginFailed' => ({required String error}) => '无法启动登录终端：${error}',
+			'grok.displayName' => 'Grok CLI',
 			'grok.credentialsLoginIntro' => '在下方终端完成设备登录。Grok 会显示验证码并打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
-			'grok.credentialsLoginStarting' => '正在启动 Grok CLI…',
-			'grok.credentialsLoginTitle' => '登录 Grok',
-			'grok.credentialsRelaunch' => '重新启动',
-			'grok.credentialsSignedIn' => '已登录',
-			'grok.credentialsImportGlobal' => '导入已有登录',
+			'grok.managedProviderGrokXLabel' => 'Grok / Cursor / X',
+			'grok.managedProviderGrokXHint' => '使用 Cursor 登录态查询合一后的周额度和预付费。',
 			'home.connectionCancelRetry' => '取消重试',
 			'home.connectionErrorAuth' => '认证失败',
 			'home.connectionErrorHostKey' => '主机身份已变更 — 请重新配对或确认新密钥',
@@ -5442,6 +5533,13 @@ extension on AppLocalizationsZh {
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
 			'llm.configPathSessionCardDescriptionSsh' => 'SSH 远端主机上 llm_config.json 的绝对路径。留空则使用远端 CLI 安装目录旁的默认路径。',
 			'llm.configSubtitle' => '提供商和模型',
+			'log.installJobCopy' => '复制',
+			'log.installJobEmpty' => '暂无输出。',
+			'log.installJobPaused' => '已暂停',
+			'log.installJobResume' => '跟随',
+			'log.installJobTitle' => '安装日志',
+			'log.installJobUnavailable' => '日志不可用——文件已被清理。',
+			'log.installJobViewLog' => '查看日志',
 			'log.viewerAcpFrames' => 'ACP 协议帧日志（默认关闭）',
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
@@ -5505,11 +5603,12 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialSecretHint' => '填入 Provider 的 API Key 或 Token',
 			'managedProviders.credentialSource' => '凭据来源',
 			'managedProviders.credentialSourceHelper' => 'secret 读表单；cli:… 读 CLI 登录。',
-			'managedProviders.credentialSourceHint' => 'secret 或 cli:cursor-mp-<entry>',
+			'managedProviders.credentialSourceHint' => 'secret 或 cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => '凭据拼接模板',
 			'managedProviders.credentialTemplateHelper' => '拼成最终凭据值，常用于 Cookie；用花括号填变量。',
-			'managedProviders.credentialTemplateHint' => '例如 WorkosCursorSessionToken=user::token',
 			'managedProviders.credentials' => '凭据',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialsSectionSubtitle' => '凭据来源及写入请求的方式。',
 			'managedProviders.credentialsSectionTitle' => '凭据来源与请求写入',
 			'managedProviders.currency' => '货币',
@@ -5527,8 +5626,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.displaySectionTitle' => '余额与额度显示',
 			'managedProviders.dynamicCurrencyHelper' => '货币从响应映射读取。',
 			'managedProviders.edit' => '编辑',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.editTitle' => '编辑管理 Provider',
 			'managedProviders.emptyHint' => '添加 Provider 以独立跟踪余额和配额。',
 			'managedProviders.emptyTitle' => '暂无管理 Provider',
@@ -5579,27 +5676,11 @@ extension on AppLocalizationsZh {
 			'managedProviders.querySectionSubtitle' => '用量 API 与 JSON 解析。',
 			'managedProviders.querySectionTitle' => '用量 API 与 JSON 解析',
 			'managedProviders.queryUnsupported' => '不支持查询',
-			'managedProviders.quickPresetClaudeCode' => 'Claude Code',
-			'managedProviders.quickPresetClaudeCodeHint' => '登录或导入，或手填相同字段。',
-			'managedProviders.quickPresetCodebuddy' => 'CodeBuddy',
-			'managedProviders.quickPresetCodebuddyHint' => '使用 CodeBuddy 登录态查询积分余额。',
-			'managedProviders.quickPresetCodex' => 'Codex',
-			'managedProviders.quickPresetCodexHint' => '登录或导入，或手填相同字段。',
-			'managedProviders.quickPresetCursor' => 'Cursor',
-			'managedProviders.quickPresetCursorHint' => '登录或导入，或手填相同字段。',
-			'managedProviders.quickPresetGrokX' => 'Grok / Cursor / X',
-			'managedProviders.quickPresetGrokXHint' => '使用 Cursor 登录态查询合一后的周额度和预付费。',
 			'managedProviders.quickPresetCustom' => '自定义',
 			'managedProviders.quickPresetCustomHint' => '从零配置接口、凭据与显示格式。',
 			'managedProviders.quickPresetDeepSeek' => 'DeepSeek',
 			'managedProviders.quickPresetDeepSeekHint' => '已配余额接口，需填密钥。',
 			'managedProviders.quickPresetHint' => '使用安全默认值开始；查询前请补充凭据。',
-			'managedProviders.quickPresetOpencodeGo' => 'OpenCode Go',
-			'managedProviders.quickPresetOpencodeGoHint' => 'Zen Go 订阅用量预设，需填 API 密钥。',
-			'managedProviders.quickPresetQoder' => 'Qoder',
-			'managedProviders.quickPresetQoderCn' => 'Qoder CN',
-			'managedProviders.quickPresetQoderCnHint' => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。',
-			'managedProviders.quickPresetQoderHint' => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。',
 			'managedProviders.quickPresetTitle' => '快速预设',
 			'managedProviders.referenceSyntaxHelper' => '\$ — 从 HTTP 响应的 JSON 里读数\n\$ 表示整段响应，\$.字段名 用点号一层层往下取。\n例：\$.data、\$.balance_infos[0].total_balance、\$.rate_limit.used_percent\n\n用于「响应根路径」和额度窗口里的 used / total / remaining / resetsAt 等字段。\n\n花括号 — 往请求里填动态值（不是读响应）\n花括号内写变量名，发送时替换为凭据里的值。\n• accessToken — 访问令牌\n• accountId — 账号 ID\n• jwt.sub — JWT 的 sub\n\n用于请求头、Cookie、凭据模板。cli:… 登录后才有这些值。',
 			'managedProviders.refreshFailed' => '无法刷新 Provider 用量。',
@@ -5623,6 +5704,7 @@ extension on AppLocalizationsZh {
 			'managedProviders.sectionConfiguredBadge' => '已配置',
 			'managedProviders.showPercent' => '显示百分比',
 			'managedProviders.stale' => '已过期',
+			'managedProviders.statusBarCount' => '状态栏显示数量',
 			'managedProviders.subtitle' => '独立于 CLI Provider 配置查看余额和配额。',
 			'managedProviders.templateVariablesSeeAlsoCredentials' => '花括号用法详见「凭据来源与请求写入」ℹ️',
 			'managedProviders.templateVariablesSeeAlsoQuery' => '花括号用法详见「用量 API 与 JSON 解析」ℹ️',
@@ -5678,7 +5760,7 @@ extension on AppLocalizationsZh {
 			'mcp.formTagsLabel' => '标签（逗号分隔）',
 			'mcp.import' => '从本机导入',
 			'mcp.importDone' => 'MCP 目录已更新',
-			'mcp.importEmpty' => '在 ~/.claude.json 与 ~/.flashskyai.json 中未找到 MCP',
+			'mcp.importEmpty' => '在受支持的 CLI 配置文件中未找到 MCP 服务器。',
 			'mcp.importExisting' => '导入已有',
 			'mcp.importOverwrite' => '覆盖冲突项',
 			'mcp.importSummary' => ({required int added, required int conflicts}) => '新增 ${added} 个，冲突 ${conflicts} 个',
@@ -5693,7 +5775,7 @@ extension on AppLocalizationsZh {
 			'mcp.oAuthCallbackUrlHint' => '登录后粘贴完整 URL（含 ?code=）',
 			'mcp.oAuthCallbackUrlLabel' => '回调地址',
 			'mcp.oAuthConnectAction' => '连接',
-			'mcp.oAuthConnectHint' => '在浏览器中完成 MCP 提供商登录。令牌按 Claude Code 格式写入应用配置目录（等同终端 /mcp → Authenticate）。',
+			'mcp.oAuthConnectHint' => '在浏览器中完成 MCP 提供商登录。令牌保存在 TeamPilot 的应用配置目录中。',
 			'mcp.oAuthConnectSuccess' => 'MCP OAuth 已连接',
 			'mcp.oAuthConnectTitle' => ({required String name}) => '连接 ${name}',
 			'mcp.oAuthDiscovering' => '正在发现授权服务器…',
@@ -5774,7 +5856,6 @@ extension on AppLocalizationsZh {
 			'member.launchOrder' => '成员启动顺序',
 			'member.name' => '成员名称',
 			'member.nameSubtitle' => '仅作界面展示用。若要指明职责与边界，请编辑下方的职责。',
-			'member.officialClaudeModelHint' => '使用 Claude 账号默认模型；请在 Providers 设置中管理 Official 登录。',
 			'member.personaEmptyNoExpert' => '选择专家后可查看人设内容。',
 			'member.playbook' => '工作手册',
 			'member.playbookEmpty' => '该专家未填写工作手册',
@@ -5891,19 +5972,12 @@ extension on AppLocalizationsZh {
 			'onboarding.title' => '首次设置',
 			'onboarding.workHomeSubtitle' => '先连接本机 Termux 或远程 SSH，再检测 AI CLI。',
 			'onboarding.workHomeTitle' => '选择工作环境',
-			'opencode.credentialsActionFailed' => '凭据更新失败',
-			'opencode.credentialsActionSuccess' => '凭据已更新',
-			'opencode.credentialsImportFile' => '导入 auth.json…',
-			'opencode.credentialsImportGlobal' => '从 opencode 凭据导入',
-			'opencode.credentialsLogin' => 'Provider 登录',
-			'opencode.credentialsRevoke' => '退出登录',
-			'opencode.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
-			'opencode.permissionAllowAlways' => '总是允许',
-			'opencode.permissionAllowOnce' => '允许一次',
-			'opencode.permissionAnswerFailed' => '无法提交你的决定。请重试或在终端中处理。',
-			'opencode.permissionAnswerInTerminal' => '在终端处理',
-			'opencode.permissionReject' => '拒绝',
-			'opencode.permissionTitle' => 'OpenCode 需要你的授权',
+			'opencode.displayName' => 'OpenCode',
+			'opencode.subscription' => '订阅',
+			'opencode.subscriptionOff' => '仅免费模型。绑定 OpenCode Go 后可使用订阅模型。',
+			'opencode.subscriptionOn' => '已绑定 OpenCode Go，订阅模型与免费模型均可用。',
+			'opencode.managedProviderGoLabel' => 'OpenCode Go',
+			'opencode.managedProviderGoHint' => 'Zen Go 订阅用量预设，需填 API 密钥。',
 			'plugin.cliSupportFully' => ({required String cli}) => '${cli}：完全支持',
 			'plugin.cliSupportNotApplicable' => ({required String cli}) => '${cli}：不适用',
 			'plugin.cliSupportPartial' => ({required String cli, required String dropped}) => '${cli}：部分支持（丢弃 ${dropped}）',
@@ -5953,7 +6027,7 @@ extension on AppLocalizationsZh {
 			'plugins.noInstalledHint' => '在 Marketplaces 选项卡添加 marketplace，然后在 Discovery 中安装。',
 			'plugins.searchPlaceholder' => '搜索插件',
 			'plugins.sidebarLabel' => '插件',
-			'plugins.subtitle' => '管理 Claude Code 风格插件包',
+			'plugins.subtitle' => '管理插件包',
 			'plugins.title' => '插件',
 			'plugins.uninstallConfirm' => ({required String name, required int n}) => '确认卸载 ${name}？将影响 ${n} 个团队。',
 			'plugins.uninstallImpactList' => '受影响的团队：',
@@ -5961,6 +6035,14 @@ extension on AppLocalizationsZh {
 			'plugins.updateAll' => ({required int count}) => '全部更新 (${count})',
 			'plugins.updateAvailable' => '有新版本',
 			'provider.provider' => '提供商',
+			'provider.credentialBinding' => 'OAuth 凭证来源',
+			'provider.credentialBindingIsolated' => '隔离副本（仅 TeamPilot）',
+			'provider.credentialBindingIsolatedHint' => ({required String cliName}) => '在 TeamPilot 目录保存独立凭证副本；适用于不能与全局 ${cliName} 共用登录的场景。',
+			'provider.credentialBindingLinked' => ({required String credentialDirectory}) => '跟随全局（~/${credentialDirectory}）',
+			'provider.credentialBindingLinkedHint' => ({required String cliName}) => '与终端里的 ${cliName} 共用同一份 OAuth 会话，刷新会自动保持同步。',
+			'provider.credentialsActionFailed' => '凭据更新失败',
+			'provider.credentialsActionFailedWithName' => ({required String agentName}) => '${agentName} 操作失败',
+			'provider.credentialsActionSuccess' => '凭据已更新',
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
@@ -5975,35 +6057,40 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureProviderNotFound' => '未找到 Provider',
 			'provider.credentialsFailureRequiredFileMissing' => ({required String path}) => '缺少必需文件：${path}',
 			'provider.credentialsFailureRevokeFailed' => '无法退出登录或删除凭据',
+			'provider.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
 			'provider.credentialsFailureServiceUnavailable' => '凭据服务不可用',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
+			'provider.credentialsImportDirectory' => '导入目录…',
+			'provider.credentialsImportExisting' => '导入已有登录',
+			'provider.credentialsImportFile' => '导入文件…',
+			'provider.credentialsImportNamedFile' => ({required String fileName}) => '导入 ${fileName}…',
+			'provider.credentialsImportFrom' => ({required String path}) => '从 ${path} 导入',
+			'provider.credentialsLogin' => '登录',
+			'provider.credentialsLoginWith' => ({required String loginName}) => '${loginName} 登录',
+			'provider.credentialsSignInFailed' => ({required String agentName}) => '${agentName} 登录失败。',
+			'provider.credentialsSignedIn' => ({required String cliName}) => '已登录 ${cliName}。',
+			'provider.credentialsSignedInSimple' => '已登录',
+			'provider.credentialsRevoke' => '退出登录',
 			'provider.credentialsReopenBrowser' => '重新打开浏览器',
 			'provider.credentialsUnauthenticated' => '未认证',
+			'provider.contextWindow' => '上下文窗口（tokens）',
+			'provider.contextWindowHint' => '留空以使用模型默认值。',
 			'provider.detailSubtitle' => ({required String type, required int count}) => '${type} 提供商 · ${count} 个模型',
 			'provider.effortLevel' => '推理力度',
 			'provider.list' => '提供商列表',
 			'provider.listModelCount' => ({required int count}) => '${count} 个模型',
-			'provider.modelBackgroundTier' => '用于后台/快速任务（Claude haiku 档）',
+			'provider.modelBackgroundTier' => '用于后台/快速任务',
 			'provider.name' => '提供商名称',
 			'provider.type' => '提供商类型',
-			'provider.typeHint' => 'openai, claude 或自定义',
-			'qoder.contextWindow' => '上下文窗口（tokens）',
-			'qoder.contextWindowHint' => '留空则使用模型默认值。',
-			'qoder.credentialsActionFailed' => 'Qoder 操作失败',
-			'qoder.credentialsCancel' => '取消',
-			'qoder.credentialsDone' => '完成',
-			'qoder.credentialsLogin' => '登录',
-			'qoder.credentialsLoginExited' => 'Qoder CLI 已退出。请关闭此对话框后重新登录。',
-			'qoder.credentialsLoginFailed' => ({required String error}) => '无法启动登录终端：${error}',
+			'qoder.displayName' => 'Qoder',
+			'qoder.displayNameCn' => 'Qoder 国内版',
 			'qoder.credentialsLoginIntro' => '在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
-			'qoder.credentialsLoginStarting' => '正在启动 Qoder CLI…',
-			'qoder.credentialsLoginTitle' => '登录 Qoder',
-			'qoder.credentialsRelaunch' => '重新启动',
-			'qoder.credentialsSignedIn' => '已登录',
+			'qoder.managedProviderHint' => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。',
+			'qoder.managedProviderCnHint' => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。',
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP 适配器',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}：${message}',
 			'remote.cliMachineReadinessInstallHint' => '对每个缺失的 CLI 点击安装，或在目标设置中指定手动路径。',
@@ -6034,6 +6121,8 @@ extension on AppLocalizationsZh {
 			'resource.managerMetricsError' => '无法刷新进程指标。',
 			'resource.managerPanelTitle' => '资源管理器 - 会话',
 			'resource.managerRefresh' => '刷新',
+			_ => null,
+		} ?? switch (path) {
 			'resource.managerSpace' => '空间',
 			'resource.managerSpaceBeta' => 'Beta',
 			'resource.managerSpaceNotScanned' => '不会扫描工作区磁盘占用。',
@@ -6041,8 +6130,6 @@ extension on AppLocalizationsZh {
 			'resource.managerTerminalsCount' => ({required int count}) => '${count} 个运行中会话',
 			'resource.managerTitle' => '资源管理器',
 			'resource.managerTooltip' => ({required int count}) => '资源管理器 - ${count} 个运行中会话',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerTooltipHint' => '跨所有工作区的运行中会话。',
 			'rtk.bashOnlyHint' => '仅作用于 Agent 的 Bash 工具调用；内置 Read、Grep、Glob 不会自动改写。',
 			'rtk.settingsDescription' => '在命令输出进入模型前压缩 Agent Bash 结果（需本机 PATH 中有 rtk 与 jq）。',
@@ -6195,6 +6282,14 @@ extension on AppLocalizationsZh {
 			'session.remoteProvisionPreparingOnHost' => ({required String host}) => '正在准备远程环境（${host}）',
 			'session.remoteProvisionTitle' => ({required String member, required String host}) => '正在准备 ${member}（${host}）',
 			'session.retryButton' => '重试',
+			'session.sendFailureConnect' => '无法启动智能体',
+			'session.sendFailureDelivery' => '无法投递这条消息',
+			'session.sendFailureFailed' => '发送未完成',
+			'session.sendFailureInterrupted' => '应用中断了这次发送',
+			'session.sendFailureJournalWrite' => '无法记录这条消息',
+			'session.sendFailureRetry' => '重试',
+			'session.sendFailureSessionOpen' => '无法打开这个会话',
+			'session.sendFailureWorktree' => '无法创建 worktree',
 			'session.sortCreatedDesc' => '创建时间',
 			'session.sortManual' => '手动排序',
 			'session.sortRecentlyUpdated' => '最近更新',
@@ -6207,6 +6302,7 @@ extension on AppLocalizationsZh {
 			'session.workbenchViewChat' => '聊天',
 			'session.workbenchViewTerminal' => '终端',
 			'sessionUsage.accountAll' => '全部账号',
+			'sessionUsage.accountUsageSession' => ({required String cliName}) => '${cliName} 账号',
 			'sessionUsage.autoScan' => '自动扫描会话日志',
 			'sessionUsage.autoScanHint' => ({required int minutes}) => '打开本页时立即扫描，之后每 ${minutes} 分钟在后台扫描。',
 			'sessionUsage.cacheHit' => ({required String percent}) => '命中率 ${percent}',
@@ -6232,7 +6328,7 @@ extension on AppLocalizationsZh {
 			'sessionUsage.costUnpriced' => '未定价',
 			'sessionUsage.dataSource' => '数据来源',
 			'sessionUsage.dismiss' => '关闭',
-			'sessionUsage.emptyBody' => '运行一次 Claude、Codex 或 OpenCode 会话后点击同步。也可以先清除筛选条件。',
+			'sessionUsage.emptyBody' => '运行一次 Agent 会话后点击同步。也可以先清除筛选条件。',
 			'sessionUsage.emptyTitle' => '还没有 Token 用量',
 			'sessionUsage.endTime' => '结束时间',
 			'sessionUsage.groupBy' => '分组',
@@ -6261,7 +6357,7 @@ extension on AppLocalizationsZh {
 			'sessionUsage.maintenanceCompact' => '压缩事件',
 			'sessionUsage.maintenanceCompactHint' => '合并被覆盖的历史修订，保留当前事件。',
 			'sessionUsage.maintenanceCompacted' => '用量存储已压缩。',
-			'sessionUsage.maintenanceEntry' => '存储与 Cursor 维护',
+			'sessionUsage.maintenanceEntry' => '用量存储维护',
 			'sessionUsage.maintenanceFailed' => '用量存储压缩失败。',
 			'sessionUsage.maintenanceFull' => '全量重扫',
 			'sessionUsage.maintenanceFullDone' => '全量用量重扫完成。',
@@ -6539,12 +6635,16 @@ extension on AppLocalizationsZh {
 			'ssh.hostsOpenTerminal' => '打开终端',
 			'ssh.hostsOpenTerminalNoWorkspace' => '请先打开一个工作区再启动终端。',
 			'ssh.hostsPanelTitle' => '远程主机',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.hostsPillConnecting' => '连接中…',
 			'ssh.hostsRowKind' => 'SSH 主机',
 			'ssh.migrateToVault' => '迁移到保险库',
 			'ssh.penaltyRefused' => '服务器暂时拒绝了连接（触发了防暴力破解保护），请等待约一分钟后重试。',
 			'ssh.saveToVault' => '保存到保险库',
 			'ssh.serversEmpty' => '此主机上还没有保存的 SSH 服务器。',
+			'ssh.serversNeedsConnectionHint' => '本机清单中存在，但尚未在这台设备上建立连接',
+			'ssh.serversNotConnectedOnDevice' => '尚未在这台设备上建立连接',
 			'ssh.serversLoadError' => '无法加载 SSH 服务器，请检查连接后重试。',
 			'ssh.serversNotConnected' => '未连接远程主机。',
 			'ssh.serversTitle' => 'SSH 服务器',
@@ -6555,8 +6655,6 @@ extension on AppLocalizationsZh {
 			'sshProfile.delete' => '删除',
 			'sshProfile.disconnect' => '断开',
 			'sshProfile.edit' => '编辑',
-			_ => null,
-		} ?? switch (path) {
 			'sshProfile.formAuthChangeBody' => '保存后会清除该目标另一种认证方式已保存的凭据。',
 			'sshProfile.formAuthChangeConfirm' => '切换并保存',
 			'sshProfile.formAuthChangeTitle' => '切换认证方式？',
@@ -6634,9 +6732,9 @@ extension on AppLocalizationsZh {
 			'team.defaultPresetNone' => '无',
 			'team.defaultPresetSubtitle' => '可选的默认预设，未单独设置的成员将继承此配置。',
 			'team.description' => '团队描述',
-			'team.descriptionHint' => '可选，写入 Claude roster 的 description 字段',
+			'team.descriptionHint' => '可选，写入团队上下文及受支持的 CLI roster',
 			'team.effortLevel' => '推理力度',
-			'team.effortLevelSubtitle' => '团队默认力度（Claude effortLevel / Codex model_reasoning_effort）。',
+			'team.effortLevelSubtitle' => '团队默认推理力度。',
 			'team.extensionEffectiveOff' => '本团队未启用',
 			'team.extensionEffectiveOn' => '本团队已启用',
 			'team.extensionFollowGlobal' => '跟随全局',
@@ -6712,8 +6810,6 @@ extension on AppLocalizationsZh {
 			'team.leadBadge' => 'Leader',
 			'team.leadDelegateOnlySubtitle' => '开启后将禁止队长使用一些工具。',
 			'team.leadDelegateOnlyTitle' => '队长仅规划分派',
-			'team.leadNameRequired' => 'FlashskyAI 团队委托要求此成员名称必须为 team-lead。',
-			'team.leadNotice' => 'FlashskyAI 团队委托要求此成员名称必须为 team-lead。',
 			'team.loop' => '阶段循环',
 			'team.loopDefault' => '默认',
 			'team.loopFalse' => 'false — 每阶段确认',
@@ -6785,6 +6881,9 @@ extension on AppLocalizationsZh {
 			'teamHub.title' => '团队中心',
 			'terminal.clear' => '清除终端',
 			'terminal.copySelectHint' => '按住 Shift 选择复制',
+			'terminal.defaultShellAuto' => '自动（系统默认）',
+			'terminal.defaultShellDescription' => '新建终端和本地 CLI 安装使用这个 shell；自动表示跟随系统默认。',
+			'terminal.defaultShellTitle' => '默认终端',
 			'terminal.dropCrossMachineRejected' => '无法将本地文件拖入远程终端',
 			'terminal.exportScrollback' => '导出滚动缓冲…',
 			'terminal.find' => '在终端中查找',
@@ -6914,7 +7013,6 @@ extension on AppLocalizationsZh {
 			'workspace.additionalDirectories' => '附加目录',
 			'workspace.advancedSettings' => '高级配置',
 			'workspace.advancedSettingsSubtitle' => 'Agent 预设与本成员的额外 CLI 参数。',
-			'workspace.agentBuiltInSubtitle' => '当前 CLI 为 flashskyai 时，对应其 --agent 参数。',
 			'workspace.agentExtraArgs' => '额外 CLI 参数',
 			'workspace.agentExtraArgsSubtitle' => '附加在本工作区 Agent 启动时的 CLI 参数。',
 			'workspace.agentPromptPresetDeveloper' => '开发',
@@ -6926,7 +7024,7 @@ extension on AppLocalizationsZh {
 			'workspace.agentPromptPresetReviewer' => '审查',
 			'workspace.agentPromptPresetReviewerText' => '只做代码审查，除非被要求否则不要改文件。\n每条意见需包含：文件路径、行号、问题、建议改法。',
 			'workspace.agentPromptSubtitle' => '编写系统提示词，定义 Agent 在本工作区中的职责与行为边界。',
-			'workspace.chatLandingAttach' => '附加文件',
+			'workspace.chatLandingAttach' => '添加文件',
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
 			'workspace.chatLandingCustomLaunch' => '自定义…',
@@ -6938,6 +7036,10 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectProject' => '选择项目 >',
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
+			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
+			'workspace.chatLandingStartingTask' => '正在启动任务',
+			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',
 			'workspace.chatLandingSkills' => '技能',
 			'workspace.chatLandingTeamLaunchBlocked' => '请先在团队设置中配置团队与成员的模型预设，再发送消息。',
 			'workspace.chatLandingUsePreset' => '使用预设',
@@ -7047,6 +7149,8 @@ extension on AppLocalizationsZh {
 			'workspace.searchNoResults' => '没有匹配结果',
 			'workspace.searchPanel' => '搜索',
 			'workspace.searchQueryHint' => '搜索文件',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchRecentSessions' => '最近会话',
 			'workspace.searchRegex' => '正则',
 			'workspace.searchReplace' => '替换',
@@ -7069,8 +7173,6 @@ extension on AppLocalizationsZh {
 			'workspace.skillsAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
 			'workspace.skillsManage' => '管理 Skills',
 			'workspace.targetSubtitle' => '该工作区的目录所在并运行的机器。会话在此 target 上启动；切换不会移动文件。',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.targetTitle' => '工作区所在机器',
 			'workspace.terminal' => '终端',
 			'workspace.terminalClose' => '关闭终端面板',

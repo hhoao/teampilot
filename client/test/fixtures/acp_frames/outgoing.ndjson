@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":50,"method":"session/load","params":{"sessionId":"00000000-0000-4000-8000-000000000000","cwd":"/home/dev/git/hhoa/teampilot","mcpServers":[]}}

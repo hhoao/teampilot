@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 
-import '../agent_status/ask_user_question.dart';
-import 'edit_codecs/tool_args.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// Parses TaskCreate / TaskUpdate / TodoWrite into [AiTaskToolTarget].
 class TranscriptAiTaskToolResolver implements AiTaskToolResolver {
@@ -67,9 +66,11 @@ class TranscriptAiTaskToolResolver implements AiTaskToolResolver {
   AiTaskUpdateTarget _update(AiToolCallPart part) {
     final args = toolCallArgsMap(part) ?? const <String, Object?>{};
     final result = part.result;
+    final taskId = _stringify(args['taskId']).trim();
     return AiTaskUpdateTarget(
       toolLabel: part.toolName,
-      taskId: _stringify(args['taskId']).trim(),
+      taskId: taskId,
+      subject: contentById[taskId] ?? '',
       status: aiTaskStatusFromString(_stringify(args['status'])),
       argsText: _stringify(part.args ?? args),
       resultText: result == null ? null : _stringify(result),

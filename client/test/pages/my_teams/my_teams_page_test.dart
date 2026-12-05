@@ -1,13 +1,15 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/my_teams/my_teams_page.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/hub_publish/hub_publish_record_store.dart';
@@ -15,6 +17,7 @@ import 'package:teampilot/services/hub_publish/hub_publish_record_store.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _roster = [
   TeamRosterSlot(id: 'lead', expertKey: 'teampilot/builtin/team-lead'),
@@ -23,6 +26,7 @@ const _roster = [
 
 class _SpyLaunchProfileCubit extends LaunchProfileCubit {
   _SpyLaunchProfileCubit({
+    required super.cliToolRegistry,
     required super.storage,
     required super.repository,
     required super.sessionRepository,
@@ -40,7 +44,7 @@ class _SpyLaunchProfileCubit extends LaunchProfileCubit {
 TeamProfile _teamAlpha() => TeamProfile(
   id: 'team-alpha',
   name: 'Alpha Squad',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.native,
   roster: _roster,
   createdAt: DateTime(2026, 1, 15).millisecondsSinceEpoch,
@@ -49,7 +53,7 @@ TeamProfile _teamAlpha() => TeamProfile(
 TeamProfile _teamBeta() => TeamProfile(
   id: 'team-beta',
   name: 'Beta Crew',
-  cli: CliTool.flashskyai,
+  cli: AgentId('flashskyai'),
   teamMode: TeamMode.mixed,
   roster: const [
     TeamRosterSlot(id: 'lead', expertKey: 'teampilot/builtin/team-lead'),
@@ -59,11 +63,15 @@ TeamProfile _teamBeta() => TeamProfile(
 
 _SpyLaunchProfileCubit _loadedCubit() {
   final cubit = _SpyLaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('my_teams_page_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
   );
   cubit.emit(
@@ -103,6 +111,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -140,6 +150,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -172,6 +184,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(
@@ -204,6 +218,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp.router(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           routerConfig: GoRouter(
@@ -260,6 +276,8 @@ void main() {
       RepositoryProvider<HomeStorage>.value(
         value: testHomeStorage,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: BlocProvider<LaunchProfileCubit>.value(

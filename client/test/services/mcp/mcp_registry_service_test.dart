@@ -2,27 +2,22 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/mcp/mcp_registry_service.dart';
 import 'package:teampilot/services/mcp/mcp_registry_config_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/models/mcp_registry_source.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
 import 'package:path/path.dart' as p;
+
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
 
 HomeStorage _storageFor(Directory root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -38,9 +33,7 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('mcp_registry_');
     layout = RuntimeLayout(teampilotRoot: root.path, fs: LocalFilesystem());
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: _storageFor(root)),
-    );
+    AgentCatalog.instance.configure(storage: _storageFor(root));
   });
 
   tearDown(() async {
@@ -88,6 +81,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -138,6 +132,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -210,6 +205,7 @@ void main() {
     );
 
     await McpRegistryService(
+      cliRegistry: AgentCatalog.instance,
       layout: layout,
       storage: _storageFor(root),
     ).writeForSession(
@@ -251,6 +247,7 @@ void main() {
 
       const endpoint = 'http://127.0.0.1:4242/mcp';
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSession(
@@ -282,6 +279,7 @@ void main() {
     'empty simple MCP input is a no-op without loading catalog settings',
     () async {
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
         registryConfigService: _FailingMcpRegistryConfigService(),
@@ -295,6 +293,7 @@ void main() {
 
   test('plugin-only MCP input skips catalog and Smithery providers', () async {
     await McpRegistryService(
+      cliRegistry: AgentCatalog.instance,
       layout: layout,
       storage: _storageFor(root),
       registryConfigService: _FailingMcpRegistryConfigService(),
@@ -321,14 +320,14 @@ void main() {
         layout: layout,
         storage: _storageFor(root),
         registryConfigService: config,
-        cliRegistry: CliToolRegistry()..register(_CursorTestTool(writer)),
+        cliRegistry: TestAgentCatalog()..register(_CursorTestTool(writer)),
       );
 
       await service.writeForSession(
         workspaceId: 'workspace-empty-snapshot',
         sessionId: 'session-empty-snapshot',
         teamId: teamId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         memberId: 'member-empty-snapshot',
         extraServers: const {
           'extra': {'type': 'stdio', 'command': 'extra-command'},
@@ -357,6 +356,7 @@ void main() {
       );
 
       await McpRegistryService(
+        cliRegistry: AgentCatalog.instance,
         layout: layout,
         storage: _storageFor(root),
       ).writeForSimpleSession(
@@ -397,19 +397,19 @@ final class _CountingMcpRegistryConfigService extends McpRegistryConfigService {
   }
 }
 
-final class _CursorTestTool implements CliToolDefinition {
+final class _CursorTestTool implements TestCliTool {
   const _CursorTestTool(this.writer);
 
   final McpCapability writer;
 
   @override
-  CliTool get id => CliTool.cursor;
+  AgentId get id => const AgentId('cursor');
 
   @override
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [writer];
+  Iterable<AgentCapability> get capabilities => [writer];
 }
 
 final class _RecordingMcpCapability implements McpCapability {
@@ -417,29 +417,35 @@ final class _RecordingMcpCapability implements McpCapability {
   int mergeCalls = 0;
 
   @override
-  Future<void> write({
-    required Filesystem fs,
+  Future<ApplyPlan> planConfig({
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
     writeCalls++;
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'recording-mcp',
+    ).build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
-    required Filesystem fs,
+  Future<ApplyPlan?> planAppCredentials({
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
   }) async {
     mergeCalls++;
+    return null;
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }

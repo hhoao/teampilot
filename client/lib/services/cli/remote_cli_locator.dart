@@ -1,29 +1,28 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 
-import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
-import '../../utils/logging/logger.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh/ssh_client_factory.dart';
 import '../ssh/ssh_storage_io.dart';
-import 'cli_tool_locator.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
-import 'registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
-export 'registry/capabilities/cli_executable_capability.dart'
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show SshCommandResult, SshCommandRunner, CliExecutableCapability;
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show DefaultRemoteCliLocator;
 
 /// Resolves the absolute path of a CLI on a remote work machine (P3c). Per-target
 /// manual override wins; otherwise the CLI's [CliExecutableCapability] probes
 /// over the injected [SshCommandRunner]. Generalizes the former
 /// flashskyai-only `RemoteFlashskyaiCliLocator` across all 5 CLIs.
 class RemoteCliLocator {
-  RemoteCliLocator({CliToolRegistry? registry})
-    : _registry = registry ?? CliToolRegistry.builtIn();
+  RemoteCliLocator({required AgentCapabilityCatalog registry})
+    : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<String?> resolve({
-    required CliTool cli,
+    required AgentId cli,
     required SshCommandRunner run,
     String manualPathOverride = '',
   }) async {
@@ -61,111 +60,5 @@ class RemoteCliLocator {
             : '',
       );
     };
-  }
-}
-
-/// Default probe: optional [extraWellKnownProbes] first, then `command -v`,
-/// then bash/zsh login shells so the remote PATH matches an interactive
-/// terminal. Parameterized by the CLI's [executableName].
-final class DefaultRemoteCliLocator {
-  const DefaultRemoteCliLocator(
-    this.executableName, {
-    this.extraWellKnownProbes = const [],
-  });
-
-  final String executableName;
-
-  /// Tried before `command -v` (official install dirs that beat PATH).
-  final List<String> extraWellKnownProbes;
-
-  Future<String?> locate(SshCommandRunner run) async {
-    final failures = _ProbeFailures();
-    for (final extra in extraWellKnownProbes) {
-      final located = await _tryCommand(run, extra, failures);
-      if (located != null) return located;
-    }
-    final probe = 'command -v $executableName';
-    final direct = await _tryCommand(run, probe, failures);
-    if (direct != null) return direct;
-    for (final shell in const ['bash', 'zsh']) {
-      for (final flags in const ['-ilc', '-lc']) {
-        final located = await _tryCommand(
-          run,
-          '$shell $flags \'$probe\'',
-          failures,
-        );
-        if (located != null) return located;
-      }
-    }
-    final localBin = await _tryCommand(
-      run,
-      _wellKnownLocalBinProbe(executableName),
-      failures,
-    );
-    if (localBin != null) return localBin;
-    final termux = await _tryCommand(
-      run,
-      _termuxPrefixBinProbe(executableName),
-      failures,
-    );
-    if (termux != null) return termux;
-    // Individual probe exceptions are expected when the CLI is missing or the
-    // remote refuses exec; collapse them into one line so a discovery pass over
-    // many CLIs does not flood the log with identical stack traces.
-    failures.logSummary(executableName);
-    return null;
-  }
-
-  /// TeamPilot remote npm installs default to prefix `~/.local` → `~/.local/bin`.
-  static String _wellKnownLocalBinProbe(String executableName) =>
-      'sh -c \'test -x "\$HOME/.local/bin/$executableName" && '
-      'printf "%s\\n" "\$HOME/.local/bin/$executableName"\'';
-
-  /// Termux packages live under `$PREFIX/bin` (often missing from sparse SSH PATH).
-  static String _termuxPrefixBinProbe(String executableName) =>
-      'sh -c \''
-      'export PATH="\${PREFIX:+\$PREFIX/bin:}\$PATH"; '
-      'if [ -z "\${PREFIX:-}" ] && [ -d /data/data/com.termux/files/usr/bin ]; then '
-      'export PATH="/data/data/com.termux/files/usr/bin:\$PATH"; fi; '
-      'command -v $executableName'
-      '\'';
-
-  static Future<String?> _tryCommand(
-    SshCommandRunner run,
-    String command,
-    _ProbeFailures failures,
-  ) async {
-    try {
-      final result = await run(command);
-      if (result.exitCode != 0) return null;
-      return CliToolLocator.parseFirstStdoutLine(result.stdout);
-    } on Object catch (error, stackTrace) {
-      failures.record(error, stackTrace);
-      return null;
-    }
-  }
-}
-
-/// Aggregates probe exceptions for one [DefaultRemoteCliLocator.locate] pass so
-/// the whole lookup emits a single warning instead of one per failed command.
-class _ProbeFailures {
-  int _count = 0;
-  Object? _firstError;
-  StackTrace? _firstStackTrace;
-
-  void record(Object error, StackTrace stackTrace) {
-    _count++;
-    _firstError ??= error;
-    _firstStackTrace ??= stackTrace;
-  }
-
-  void logSummary(String executableName) {
-    if (_count == 0) return;
-    appLogger.w(
-      'Remote CLI lookup failed for "$executableName" after '
-      '$_count probe(s), first: $_firstError',
-      error: _firstError,
-      stackTrace: _firstStackTrace,
-    );
   }
 }

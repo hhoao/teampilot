@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 /// Whether a provider change can affect the live model catalog.
@@ -36,7 +36,7 @@ class ProviderModelPickerField extends StatefulWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerId;
   final AppProviderConfig? provider;
   final String value;
@@ -89,7 +89,7 @@ class _ProviderModelPickerFieldState extends State<ProviderModelPickerField> {
 
   void _attachCatalogRefresh({bool forceRefresh = false}) {
     if (!mounted) return;
-    final capability = CliToolRegistryScope.of(
+    final capability = AgentCatalogScope.of(
       context,
     ).capability<ProviderCapability>(widget.cli);
     if (capability is! RefreshableProviderModelCapability) return;
@@ -126,7 +126,7 @@ class _ProviderModelPickerFieldState extends State<ProviderModelPickerField> {
 
   @override
   Widget build(BuildContext context) {
-    final capability = CliToolRegistryScope.of(
+    final capability = AgentCatalogScope.of(
       context,
     ).capability<ProviderCapability>(widget.cli);
     if (capability == null || widget.provider == null) {

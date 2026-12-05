@@ -1,39 +1,36 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/acp_adapter_discovery.dart';
-import 'package:teampilot/services/cli/antigravity/antigravity_tool.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/acp_settings.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   test('locateLocal returns only absolute Claude/Codex adapter hits', () async {
-    final discovery = AcpAdapterDiscovery(registry: CliToolRegistry.builtIn());
+    final discovery = AcpAdapterDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateLocal(
       environment: const {'PATH': '/opt/bin', 'HOME': '/home/u'},
       fileExists: (p) => p == '/opt/bin/claude-agent-acp',
       isWindows: false,
     );
-    expect(located[CliTool.claude], '/opt/bin/claude-agent-acp');
-    expect(located.containsKey(CliTool.codex), isFalse);
-    expect(located.containsKey(CliTool.cursor), isFalse);
+    expect(located[const AgentId('claude')], '/opt/bin/claude-agent-acp');
+    expect(located.containsKey(const AgentId('codex')), isFalse);
+    expect(located.containsKey(const AgentId('cursor')), isFalse);
   });
 
   test('locateLocal prefers a managed adapter installed path', () async {
-    final registry = CliToolRegistry()
-      ..register(
-        AntigravityCliTool(
-          acpSettings: AntigravityAcpSettings(
-            installer: const _FakeAdapterInstaller(
-              installedPath:
-                  '/data/toolchain/antigravity-acp/agy_acp_server.par',
-            ),
+    final registry = TestAgentCatalog()
+      ..registerCapabilities(const AgentId('antigravity'), [
+        ...const AntigravityCliTool().capabilities,
+        AntigravityAcpSettings(
+          installer: const _FakeAdapterInstaller(
+            installedPath: '/data/toolchain/antigravity-acp/agy_acp_server.par',
           ),
         ),
-      );
+      ]);
     final discovery = AcpAdapterDiscovery(registry: registry);
     final located = await discovery.locateLocal(
       environment: const {'PATH': '/opt/bin', 'HOME': '/home/u'},
@@ -42,13 +39,13 @@ void main() {
       isWindows: false,
     );
     expect(
-      located[CliTool.antigravity],
+      located[const AgentId('antigravity')],
       '/data/toolchain/antigravity-acp/agy_acp_server.par',
     );
   });
 
   test('locateRemote maps only separate-adapter CLIs via the probe', () async {
-    final discovery = AcpAdapterDiscovery(registry: CliToolRegistry.builtIn());
+    final discovery = AcpAdapterDiscovery(registry: AgentCatalog.instance);
     final located = await discovery.locateRemote(
       run: (command) async {
         if (command.contains('claude-agent-acp')) {
@@ -61,9 +58,12 @@ void main() {
       },
     );
 
-    expect(located[CliTool.claude], '/home/u/.local/bin/claude-agent-acp');
-    expect(located.containsKey(CliTool.codex), isFalse);
-    expect(located.containsKey(CliTool.cursor), isFalse);
+    expect(
+      located[const AgentId('claude')],
+      '/home/u/.local/bin/claude-agent-acp',
+    );
+    expect(located.containsKey(const AgentId('codex')), isFalse);
+    expect(located.containsKey(const AgentId('cursor')), isFalse);
   });
 }
 
@@ -89,6 +89,9 @@ class _FakeAdapterInstaller implements AcpAdapterInstaller {
 
   @override
   Future<String?> latestVersion() async => '1.0.0';
+
+  @override
+  Future<String?> installedVersion() async => null;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async =>

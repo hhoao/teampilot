@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../models/workspace_project_config.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
-import '../services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Reads and writes `{workspaceDir}/project-config.json`.
 class WorkspaceProjectConfigRepository {

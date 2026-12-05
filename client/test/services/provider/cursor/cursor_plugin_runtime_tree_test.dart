@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_plugin_runtime_tree.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/plugin/plugin_capability.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../models/catalog/catalog_types.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../catalog/catalog_error_sanitizer.dart';
 
 /// Fetches raw text for a URI (injected so tests can fake the network).

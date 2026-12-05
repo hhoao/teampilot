@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/cli_invocation.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('splits a wsl command into executable and prefix args', () {
@@ -114,16 +114,17 @@ void main() {
 
   test('assembled launch arguments convert workspace paths for WSL', () {
     final args = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       CliLaunchContext(
         team: const TeamProfile(
           id: 'team',
           name: 'agent',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
         member: const TeamMemberConfig(id: 'member', name: 'member'),
         workingDirectory: r'C:\Users\hhoa\git\agent',
         additionalDirectories: const [r'D:\data'],
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       ),
     );
 

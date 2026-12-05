@@ -1,16 +1,10 @@
-import '../../models/team_config.dart';
-import '../io/filesystem.dart';
-import '../chat/launch/staging/manifest/launch_manifest_paths.dart';
-import 'materialization_manifest.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show CredentialFile;
 
-/// One locally-generated credential file destined for `providers/{tool}/` on the
-/// work machine. [relativePath] is relative to that tool dir; [content] may embed
-/// absolute paths (e.g. a key file location) that must be rebased to the remote.
-class CredentialFile {
-  const CredentialFile({required this.relativePath, required this.content});
-  final String relativePath;
-  final String content;
-}
+import 'package:teampilot_common/agent_id.dart';
+import '../io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'materialization_manifest.dart';
 
 /// Materializes locally-generated credentials onto a remote work machine
 /// (P3c §3.4), **per-target opt-in, default off**. Credentials are still
@@ -25,7 +19,7 @@ class RemoteCredentialMaterializer {
   final MaterializationManifest manifest;
 
   Future<void> materialize({
-    required CliTool cli,
+    required AgentId cli,
     required Filesystem workFs,
     required String machineRoot,
     required String localRoot,

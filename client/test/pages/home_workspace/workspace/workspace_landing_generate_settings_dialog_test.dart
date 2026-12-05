@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -7,33 +8,38 @@ import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_generate_settings_dialog.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_settings_store.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _providerId = 'test-provider';
 const _modelId = 'test-model';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(
-      const AppProviderState(
+      AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          AgentId('claude'): [
             AppProviderConfig(
               id: _providerId,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'Test provider',
             ),
           ],
@@ -44,7 +50,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
 }
 
 final _generatorSetting = AiFeatureSetting(
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   providerId: _providerId,
   model: _modelId,
 );
@@ -52,7 +58,7 @@ final _generatorSetting = AiFeatureSetting(
 final _modelPool = [
   GenerateModelPoolEntry(
     id: 'pool-entry',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: _providerId,
     model: _modelId,
   ),
@@ -79,8 +85,8 @@ Widget buildGenerateSettingsTestHost() {
         BlocProvider<AppProviderCubit>(create: (_) => appProviderCubit),
         BlocProvider<CliPresetsCubit>(create: (_) => presetsCubit),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
@@ -129,20 +135,20 @@ void main() {
   tearDown(tearDownTestAppStorage);
 
   test('native team launchable excludes non-native clis like codex', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final nativeIds = {
       for (final definition in registry.nativeTeamLaunchable) definition.id,
     };
 
-    expect(nativeIds, contains(CliTool.claude));
-    expect(nativeIds, isNot(contains(CliTool.codex)));
-    expect(nativeIds, isNot(contains(CliTool.cursor)));
+    expect(nativeIds, contains(const AgentId('claude')));
+    expect(nativeIds, isNot(contains(const AgentId('codex'))));
+    expect(nativeIds, isNot(contains(const AgentId('cursor'))));
   });
 
   test(
     'generator may use any launchable cli even when native team is locked',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
       final launchable = {
         for (final definition in registry.launchable) definition.id,
       };
@@ -152,7 +158,7 @@ void main() {
 
       // Product rule: pool is native-filtered; generator is not.
       expect(launchable.difference(native), isNotEmpty);
-      expect(launchable, contains(CliTool.codex));
+      expect(launchable, contains(const AgentId('codex')));
     },
   );
 

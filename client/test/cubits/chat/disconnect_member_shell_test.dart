@@ -2,19 +2,20 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/fake_terminal_session.dart';
 import '../../support/fixed_resume_lifecycle_service.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Materializes a roster from the built-in expert catalog (test-local snapshot).
 TeamProfile _withBuiltinMembers(TeamProfile team) =>
@@ -40,6 +41,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('disconnect_member_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -50,17 +52,23 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final sessionB = (await repo.createSession(
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -115,8 +123,8 @@ void main() {
       );
       shellA.connect(workingDirectory: '/work');
       shellB.connect(workingDirectory: '/work');
-      tabA.memberShells[memberId] = shellA;
-      tabB.memberShells[memberId] = shellB;
+      tabA.attachShell(memberId, shellA);
+      tabB.attachShell(memberId, shellB);
       tabA.selectedMemberId = memberId;
       tabB.selectedMemberId = memberId;
 
@@ -137,7 +145,7 @@ void main() {
 
       expect(shellB.isRunning, isFalse);
       expect(shellA.isRunning, isTrue);
-      expect(tabB.memberShells.containsKey(memberId), isTrue);
+      expect(tabB.shells.containsKey(memberId), isTrue);
       expect(
         podNotifications,
         greaterThan(0),

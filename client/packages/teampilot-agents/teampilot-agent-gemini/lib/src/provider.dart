@@ -1,0 +1,181 @@
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:flutter/foundation.dart';
+
+/// Gemini CLI has no model-listing command, and its ACP `session/new` does not
+/// return `availableModels` (only `--model` selection), so there is no live
+/// source to probe. The picker is custom-entry only.
+final class _GeminiCatalogSource implements ModelCatalogSource {
+  const _GeminiCatalogSource();
+
+  @override
+  List<String> modelsFor({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => const [];
+}
+
+/// Gemini provider minimal stack: static model catalog, passthrough form, no
+/// credential concepts (no CLI login flow in this phase). [materializeSessionHome]
+/// only writes the isolated GEMINI_CONFIG_DIR; the API key reaches the CLI
+/// process through the ACP environment (GeminiAcpCapability).
+final class GeminiProviderCapability extends CatalogModelCapability
+    with PassthroughProviderFormDefaults
+    implements ProviderCapability {
+  const GeminiProviderCapability();
+
+  // ---- ProviderCatalogCapability ----
+  @override
+  AgentId get catalogCli => const AgentId('gemini');
+
+  @override
+  String? get defaultOfficialProviderId => 'google';
+
+  @override
+  Future<ProviderCatalogSnapshot> loadFromLiveSources(
+    ProviderCatalogLoadContext context,
+  ) async => const ProviderCatalogSnapshot();
+
+  // ---- ProviderDisplayCapability ----
+  @override
+  bool get hasModelPanel => false;
+  @override
+  bool get showModelCount => false;
+  @override
+  bool get supportsDelegate => false;
+  @override
+  bool get supportsOAuthCredentials => false;
+  @override
+  bool get usesLlmConfigJsonPreview => false;
+
+  // ---- ProviderFormCapability ----
+  @override
+  List<AppProviderPreset> get presets => [
+    AppProviderPreset(
+      id: 'google',
+      label: 'Google AI Studio',
+      template: AppProviderConfig(
+        id: 'google',
+        cli: AgentId('gemini'),
+        name: 'Google AI Studio',
+        websiteUrl: 'https://ai.google.dev',
+        apiKeyUrl: 'https://aistudio.google.com/apikey',
+        category: AppProviderCategory.official,
+        icon: 'gemini',
+      ),
+    ),
+  ];
+
+  @override
+  Map<String, Object?> defaultConfig() => const {};
+
+  @override
+  String defaultApiKeyField() => 'api_key';
+
+  // ---- ProviderModelCapability (static catalog) ----
+  @override
+  bool get supportsModelTiers => false;
+
+  @override
+  List<ModelCatalogSource> get catalogSources => const [_GeminiCatalogSource()];
+
+  @override
+  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
+      ProviderModelPickerMode.catalogWithCustomEntry;
+
+  // ---- ProviderModelCapability: live-catalog no-op (static catalog) ----
+  @override
+  Listenable get catalogUpdates => _emptyCatalogUpdates;
+
+  @override
+  Future<void> refreshModelCatalog({
+    required String providerId,
+    AppProviderConfig? provider,
+    String? executable,
+    bool forceRefresh = false,
+  }) async {}
+
+  // ---- ProviderCredentialCapability (no CLI login flow this phase) ----
+  @override
+  bool appliesTo(AppProviderConfig provider) => false;
+
+  @override
+  List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) =>
+      const [];
+
+  @override
+  Future<CredentialProbe> probe(AppProviderConfig provider) async =>
+      CredentialProbe(
+        providerId: provider.id,
+        status: CredentialStatus.missing,
+        credentialPath: '',
+      );
+
+  @override
+  Future<CredentialActionResult> execute({
+    required String providerId,
+    required ProviderCredentialActionKind kind,
+    ProviderCredentialActionInput input = const ProviderCredentialActionInput(),
+  }) async => CredentialActionResult.unsupported();
+
+  @override
+  bool hidesApiKeyFields(AppProviderConfig provider) => false;
+
+  // ---- CredentialBindingCapability (no concept: isolated) ----
+  @override
+  bool get supportsCredentialBinding => false;
+
+  @override
+  CredentialBindingKind defaultBinding(AppProviderConfig provider) =>
+      CredentialBindingKind.isolated;
+
+  @override
+  Map<String, Object?> withBinding(
+    Map<String, Object?> config,
+    CredentialBindingKind binding,
+  ) => withCredentialBinding(config, binding);
+
+  // ---- CredentialExportCapability ----
+  @override
+  Future<CredentialFile?> exportCredential({
+    required AgentWritableFileSystem fs,
+    required String basePath,
+    required String home,
+    required AppProviderConfig provider,
+  }) async => null;
+
+  // ---- CliEffortCapability ----
+  @override
+  EffortPickerPlacement teamPickerPlacement() => EffortPickerPlacement.hidden;
+
+  @override
+  EffortPickerPlacement memberPickerPlacement({AppProviderConfig? provider}) =>
+      EffortPickerPlacement.hidden;
+
+  @override
+  EffortPickerPlacement providerPickerPlacement(AppProviderConfig provider) =>
+      EffortPickerPlacement.hidden;
+
+  @override
+  bool isApplicable({required String model}) => false;
+
+  @override
+  List<String> effortCandidates({
+    required String model,
+    AppProviderConfig? provider,
+  }) => const [];
+
+  @override
+  String defaultEffort({required String model, AppProviderConfig? provider}) =>
+      '';
+}
+
+final _emptyCatalogUpdates = _EmptyListenable();
+
+final class _EmptyListenable implements Listenable {
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
+}

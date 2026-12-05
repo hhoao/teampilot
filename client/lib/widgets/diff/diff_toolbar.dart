@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
@@ -23,6 +23,9 @@ class DiffToolbar extends StatelessWidget {
     this.fullContext = false,
     required this.onFullContextChanged,
     this.showFullContext = false,
+    this.foldUnchanged = false,
+    required this.onFoldUnchangedChanged,
+    this.showFoldUnchanged = false,
     this.onOpenSource,
     this.onSwitchToFile,
     this.title,
@@ -43,6 +46,12 @@ class DiffToolbar extends StatelessWidget {
   final bool fullContext;
   final ValueChanged<bool> onFullContextChanged;
   final bool showFullContext;
+
+  /// When true, long unchanged runs collapse to one placeholder line. Off by
+  /// default so the diff opens showing every line.
+  final bool foldUnchanged;
+  final ValueChanged<bool> onFoldUnchangedChanged;
+  final bool showFoldUnchanged;
 
   /// Opens the underlying file in the editor. Hidden when null or when
   /// [onSwitchToFile] is set (the File|Diff pill replaces it).
@@ -105,6 +114,14 @@ class DiffToolbar extends StatelessWidget {
               compact: true,
               color: iconColor,
               onTap: onOpenSource,
+            ),
+          if (showFoldUnchanged)
+            _DiffToolbarIconToggle(
+              icon: Icons.unfold_less,
+              tooltip: l10n.diff.foldUnchanged,
+              selected: foldUnchanged,
+              color: iconColor,
+              onChanged: onFoldUnchangedChanged,
             ),
           if (showFullContext)
             _DiffToolbarIconToggle(

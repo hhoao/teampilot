@@ -54,7 +54,7 @@ Future<ImportPlan> _buildPlan(
 }
 
 /// Delegates to [delegate] but throws on [rename] when [failRename] is true.
-class RenameFailingFilesystem implements Filesystem {
+class RenameFailingFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   RenameFailingFilesystem(this.delegate, {this.failRename = true});
@@ -150,7 +150,7 @@ class RenameFailingFilesystem implements Filesystem {
 }
 
 /// Delegates to [delegate] but throws on [copyFile].
-class CopyFailingFilesystem implements Filesystem {
+class CopyFailingFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   CopyFailingFilesystem(this.delegate);

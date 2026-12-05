@@ -1,9 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -11,7 +12,6 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -28,7 +28,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work/project')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     createdAt: 1,
     updatedAt: 1,
   );
@@ -65,7 +65,9 @@ void main() {
     locator = _ScriptedLocator();
     final fs = LocalFilesystem();
     final loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -76,7 +78,7 @@ void main() {
       ),
       locator: locator,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _SessionMapAdapter(() => messagesBySession),
       ),
       // Frozen token: live softReload must not see in-memory fixture edits.
@@ -154,12 +156,15 @@ class _SessionMapAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
 
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     if (!emitBundle) return null;
     final sessionId = ctx.sessionId?.trim() ?? '';

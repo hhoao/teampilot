@@ -44,10 +44,10 @@ void main() {
         // running. UI member selection (e.g. the harness settle loop) can
         // lazily restore a disconnected shell stub via `ensureMemberTerminalForView`,
         // so assert the reclaim semantics (marked reclaimed + no live PTY)
-        // instead of an empty `memberShells` map.
+        // instead of an empty `shells` map.
         await waitUntil(
           () {
-            final shell = tab.memberShells[kWorkerMember.id];
+            final shell = tab.shells[kWorkerMember.id];
             return tab.reclaimedMemberIds.contains(kWorkerMember.id) &&
                 (shell == null || (!shell.isRunning && !shell.isConnecting));
           },
@@ -62,7 +62,7 @@ void main() {
         );
         expect(tab.reclaimedMemberIds, contains(kWorkerMember.id));
         expect(
-          tab.memberShells.containsKey(kLeadMember.id),
+          tab.shells.containsKey(kLeadMember.id),
           isTrue,
           reason: 'the lead terminal is protected from idle reclaim',
         );

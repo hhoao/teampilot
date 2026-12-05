@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test('clearWorkingIfWorking removes a working seat', () {

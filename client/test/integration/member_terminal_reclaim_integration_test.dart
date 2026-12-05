@@ -14,6 +14,7 @@ import '../support/post_frame_test_harness.dart';
 import 'support/integration_test_setup.dart';
 import 'support/session_idle_busy_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Integration coverage for lazy spawn + idle reclaim. The reclaim threshold
 /// is configured to 2 seconds so the tests run fast (see SessionPreferences
@@ -30,9 +31,15 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_reclaim_mixed_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -66,7 +73,7 @@ void main() {
         final bus = tab.teamBus!;
 
         // Worker is running + idle at prompt (not lead, not displayed, no unread).
-        expect(tab.memberShells.containsKey('worker-1'), isTrue);
+        expect(tab.shells.containsKey('worker-1'), isTrue);
         expect(bus.memberById('worker-1')!.lifecycle, MemberLifecycle.running);
 
         // Seed the idle timer, then wait past the 2s threshold.
@@ -76,7 +83,7 @@ void main() {
         await drainPendingAsyncWork();
 
         expect(
-          tab.memberShells.containsKey('worker-1'),
+          tab.shells.containsKey('worker-1'),
           isFalse,
           reason: 'idle worker terminal should be reclaimed',
         );
@@ -109,7 +116,7 @@ void main() {
         await postFrame.flush();
 
         expect(
-          tab.memberShells.containsKey('worker-1'),
+          tab.shells.containsKey('worker-1'),
           isTrue,
           reason: 'message must re-create the reclaimed worker shell',
         );
@@ -135,7 +142,7 @@ void main() {
       await drainPendingAsyncWork();
 
       expect(
-        tab.memberShells.containsKey('team-lead'),
+        tab.shells.containsKey('team-lead'),
         isTrue,
         reason: 'the lead terminal is protected from idle reclaim',
       );
@@ -150,9 +157,15 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_reclaim_simple_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -196,7 +209,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final tab = cubit.activeTab!;
-        expect(tab.memberShells, isNotEmpty);
+        expect(tab.shells, isNotEmpty);
 
         cubit.debugTickReclaimWatch();
         await Future<void>.delayed(const Duration(milliseconds: 2500));
@@ -204,7 +217,7 @@ void main() {
         await drainPendingAsyncWork();
 
         expect(
-          tab.memberShells,
+          tab.shells,
           isEmpty,
           reason: 'idle simple terminal should be reclaimed',
         );
@@ -218,7 +231,7 @@ void main() {
         await postFrame.flush();
 
         expect(
-          tab.memberShells,
+          tab.shells,
           isNotEmpty,
           reason:
               'reconnect must re-create the reclaimed simple terminal shell',

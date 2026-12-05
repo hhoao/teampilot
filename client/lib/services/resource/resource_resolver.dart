@@ -1,13 +1,12 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../catalog/providers/managed_catalog_skill_provider.dart';
 import '../storage/home_storage.dart';
 import 'assemblers/skill_assembler.dart';
 import 'providers/catalog_skill_contribution_provider.dart';
 import 'providers/plugin_skill_contribution_provider.dart';
-import 'providers/skill_contribution_provider.dart';
-import 'resource_kind.dart';
-import 'resource_scope.dart';
-import 'skill_link_name.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Compatibility facade for the pre-contribution resource resolver API.
 ///
@@ -24,7 +23,7 @@ class ResourceResolver {
   /// Delegates one neutral skill assembly for a launch.
   Future<SkillAssemblyResult> assemble({
     required ResourceScope scope,
-    required CliTool cli,
+    required AgentId cli,
     required ResourceCatalog catalog,
   }) {
     final providers = <SkillContributionProvider>[
@@ -43,7 +42,7 @@ class ResourceResolver {
   Future<EffectiveResourceSet> resolve({
     required ResourceScope scope,
     required ResourceCatalog catalog,
-    CliTool cli = CliTool.claude,
+    AgentId cli = kDefaultAgentId,
   }) async {
     final assembled = await assemble(scope: scope, cli: cli, catalog: catalog);
     final refs = <ResourceRef>[];

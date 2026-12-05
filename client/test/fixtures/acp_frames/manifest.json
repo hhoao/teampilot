@@ -1,0 +1,53 @@
+{
+  "source": "ACP frames captured by AcpFrameLogger",
+  "perShape": 1,
+  "sanitized": true,
+  "logs": [
+    "app_2026-12-03.log",
+    "app_2026-12-03_1796235109951.log",
+    "app_2026-12-03_1796235352823.log",
+    "app_2026-12-03_1796235535458.log",
+    "app_2026-12-03_1796235718227.log",
+    "app_2026-12-04.log",
+    "latest.log"
+  ],
+  "raw": {
+    "logLines": 10999,
+    "incoming": 10986,
+    "outgoing": 13,
+    "malformed": 0
+  },
+  "incoming": {
+    "frames": 20,
+    "unique": 899,
+    "shapes": {
+      "tool_call|pending|execute|content": 202,
+      "agent_thought_chunk|-|-|-": 198,
+      "tool_call_update|completed|-|-": 198,
+      "tool_call_update|completed|-|content": 93,
+      "tool_call|pending|edit|diff": 56,
+      "session_info_update|-|-|-": 41,
+      "available_commands_update|-|-|-": 28,
+      "tool_call|pending|other|-": 20,
+      "method:response": 13,
+      "method:_codebuddy.ai/checkpoint": 13,
+      "tool_call|pending|other|content": 13,
+      "tool_call|pending|read|-": 8,
+      "tool_call_update|completed|-|terminal": 4,
+      "user_message_chunk|-|-|-": 4,
+      "tool_call_update|cancelled|-|-": 3,
+      "method:_codebuddy.ai/artifact": 1,
+      "method:_codebuddy.ai/command": 1,
+      "agent_message_chunk|-|-|-": 1,
+      "tool_call_update|failed|-|content": 1,
+      "usage_update|-|-|-": 1
+    }
+  },
+  "outgoing": {
+    "frames": 1,
+    "unique": 13,
+    "shapes": {
+      "method:session/load": 13
+    }
+  }
+}

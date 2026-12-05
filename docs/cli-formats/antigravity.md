@@ -3,7 +3,8 @@
 **日期:** 2026-11-02
 **来源:** 设计 [2026-10-28-antigravity-acp-cli-design](../superpowers/specs/2026-10-28-antigravity-acp-cli-design.md)、
 代码 `client/lib/services/cli/antigravity/**`、`client/lib/services/acp/**`、
-ACP 探针（adapter `1.4.3`）。
+ACP 探针（adapter 基线 `1.5.2`，在线版本由 ACP registry 发现）。
+**更新:** 2026-12-03（registry 版本发现）。
 
 > 与 [claude.md](claude.md)/[cursor.md](cursor.md) 家族的根本差异：TeamPilot **不启动 PTY**，
 > 也不解析 CLI 原生 transcript。所有聊天、权限、状态、历史回放与用量都走**应用自有 ACP 栈**
@@ -15,7 +16,7 @@ ACP 探针（adapter `1.4.3`）。
 |---|---|
 | `CliTransportCapability` | `supported: {acp}`（`launchesAcpOnly == true`） |
 | ACP 可执行文件 | 独立 adapter `agy_acp_server.par`（Windows `agy_acp_server.exe`），不是 `agy` 本身 |
-| adapter 安装 | 置顶版本 `1.4.3`，`<appData>/toolchain/antigravity-acp/1.4.3/`（sha256 校验 + 解压 + 原子移动） |
+| adapter 安装 | registry 发现最新版本（`cdn.agentclientprotocol.com`，1h 缓存）；离线兜底置顶 `1.5.2`，`<appData>/toolchain/antigravity-acp/<version>/`（sha256 校验 + 解压 + 原子移动） |
 | `agy` 本体 | 仅用于安装/登录/`agy models`/headless 一次性运行；不参与聊天启动 |
 | 无 PTY | 无终端渲染、无 `TerminalObservationContributor`、无 PTY 回退（`requiresPtyFallback = false`） |
 | 原生团队 | 不支持（`supportsNativeTeam = false`）；仅 mixed 团队本地席位经 ACP 接入 |
@@ -163,8 +164,8 @@ Phase 1 只用它取 `result.response` 文本，**尚不落盘/汇总**。
 | 模型绑定 | 旧构建忽略 `session/new` 的 model/mode 元数据 | spawn 前用 `AGY_ACP_DEFAULT_MODEL`；运行中用 `session/set_config_option` |
 | 账号隔离 | token 在 OS keyring，进程级共享 | 多个 official 行共享同一 Google 账号；按 provider 隔离留待后续 |
 | Headless 凭证供给 | 隔离 HOME 不物化 API key / ADC 配置 | 已显式记录的能力缺口（OAuth 依赖 keyring；key/ADC 需调用方自带 env） |
-| adapter 版本 | ACP release 滞后 `agy` | 置顶 `1.4.3`；不从 registry 静默升级 |
-| 平台面 | Android / SSH ACP 不支持 | Phase 1 仅桌面本地；远程安装返回结构化失败 |
+| adapter 版本 | ACP release 滞后 `agy` | 在线读 registry；离线用 `1.5.2` 常量；只提示新版本，不自动升级 |
+| 平台面 | Android ACP 不支持 | Phase 1 仅桌面本地；SSH 目标可下载安装 adapter，但 ACP 会话仍限本地 |
 | Phase 2 历史 | 不解析 `brain/.../transcript.jsonl` | 历史以 ACP transcript 为准 |
 
 ## 8. 验证
@@ -182,3 +183,5 @@ dart run tool/run_tests.dart test/services/cli/antigravity test/services/cli/reg
 dart run tool/run_tests.dart --tags integration \
   test/integration/antigravity_acp_local_smoke_test.dart
 ```
+
+该集成测试会真实访问 ACP registry，需要联网；离线时自动 skip，不阻塞本地验证。

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -53,6 +54,7 @@ class _FakeTransport implements TerminalTransport {
 
 TerminalSession _sessionWithFakeTransport(_FakeTransport handle) {
   return TerminalSession(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executable: _ptyTestExecutable,
     transportStarter:
         (

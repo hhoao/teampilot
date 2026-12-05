@@ -1,5 +1,5 @@
-import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_workspace_warm_tier.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 const cursorTestTeamId = 'team-a';
 const cursorTestSessionId = 'sess';

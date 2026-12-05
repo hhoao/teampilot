@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -16,6 +16,8 @@ abstract final class GitFileContextMenu {
     required VoidCallback onStage,
     required VoidCallback onUnstage,
     required VoidCallback onDiscard,
+    bool discardEnabled = true,
+    String? discardTooltip,
   }) async {
     final l10n = context.l10n;
     final specs = <TpActionMenuSpec>[
@@ -41,6 +43,8 @@ abstract final class GitFileContextMenu {
         icon: Icons.undo,
         label: l10n.git.discard,
         destructive: true,
+        enabled: discardEnabled,
+        tooltip: discardTooltip,
       ),
       const TpActionMenuSpec.divider(),
       TpActionMenuSpec.item(

@@ -1,26 +1,31 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/onboarding/steps/onboarding_cli_row.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child) {
   final theme = ThemeData(useMaterial3: true);
-  return MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: appLocalizationsSupportedLocales,
-    theme: theme,
-    home: TpTheme(
-      data: TpThemeData.fromColorScheme(
-        theme.colorScheme,
-        scale: 1.0,
-        controlScale: AppTypographyScale.standard.multiplier,
+  return AgentCatalogScope(
+    registry: AgentCatalog.instance,
+    child: MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appLocalizationsSupportedLocales,
+      theme: theme,
+      home: TpTheme(
+        data: TpThemeData.fromColorScheme(
+          theme.colorScheme,
+          scale: 1.0,
+          controlScale: AppTypographyScale.standard.multiplier,
+        ),
+        child: Scaffold(body: child),
       ),
-      child: Scaffold(body: child),
     ),
   );
 }
@@ -35,8 +40,8 @@ Future<void> _pumpRow(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  final registry = CliToolRegistry.builtIn();
-  final definition = registry.tryGet(CliTool.claude)!;
+  final registry = AgentCatalog.instance;
+  final definition = registry.tryGet(const AgentId('claude'))!;
   final controller = TextEditingController(text: detectedPath ?? '');
   final busy = ValueNotifier<bool>(false);
   addTearDown(busy.dispose);
@@ -88,11 +93,11 @@ void main() {
     await _pumpRow(tester, const Size(390, 800));
 
     expect(
-      find.byKey(AppKeys.cliExecutablePathFieldFor(CliTool.claude)),
+      find.byKey(AppKeys.cliExecutablePathFieldFor(const AgentId('claude'))),
       findsOneWidget,
     );
     expect(
-      find.byKey(AppKeys.cliInstallButtonFor(CliTool.claude)),
+      find.byKey(AppKeys.cliInstallButtonFor(const AgentId('claude'))),
       findsOneWidget,
     );
   });

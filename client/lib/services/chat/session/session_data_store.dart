@@ -1,13 +1,12 @@
+import '../launch/session/launch_acp_policy.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../../models/workspace_folder.dart';
 import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/session_member_binding.dart';
-import '../../../models/workspace_icon_ref.dart';
-import '../../../models/team_config.dart'
-    show CliTool, TeamMemberConfig, TeamProfile;
 import '../../../repositories/launch_profile_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../catalog/workspace_catalog.dart' show ChatDataSnapshot;
@@ -301,16 +300,13 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? workingDirectory,
     String? fixedSessionId,
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   }) async {
     return (await repo.createSession(
       workspaceId,
@@ -322,10 +318,7 @@ class SessionDataStore {
       fixedSessionId: fixedSessionId,
       members: members,
       memberTargets: memberTargets,
-      seedClaudeMemberAcp: seedClaudeMemberAcp,
-      seedCodexMemberAcp: seedCodexMemberAcp,
-      seedCursorMemberAcp: seedCursorMemberAcp,
-      seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+      memberAcpSeed: memberAcpSeed,
     )).session;
   }
 
@@ -473,7 +466,7 @@ class SessionDataStore {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -483,7 +476,7 @@ class SessionDataStore {
     final workspace = await repo.createWorkspace(folders, display: display);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null

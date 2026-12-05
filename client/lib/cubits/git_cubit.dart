@@ -6,9 +6,10 @@ import 'dart:io';
 import '../models/ai_feature_setting.dart';
 import '../models/git_operation.dart';
 import '../models/git_status.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/ai_generation/commit_message_prompt.dart';
 import '../services/ai_generation/headless_ai_service.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/git/git_changes_visible_rows.dart';
 import '../services/git/git_service.dart';
 import '../services/io/local_filesystem.dart';
@@ -161,6 +162,7 @@ class GitCubit extends Cubit<GitState> {
   GitCubit({
     required GitService service,
     HeadlessAiService? headless,
+    required AgentCapabilityCatalog registry,
     HomeStorage? storage,
     this.onHeadChanged,
     this.minOperationVisible = const Duration(milliseconds: 300),
@@ -180,6 +182,7 @@ class GitCubit extends Cubit<GitState> {
                      paths: AppPaths(Directory.systemTemp.path),
                    ),
                  ),
+             registry: registry,
            ),
        super(const GitState());
 
@@ -194,6 +197,20 @@ class GitCubit extends Cubit<GitState> {
   /// user explicitly triggered still shows its spinner (IDEA-style). Tests
   /// pass [Duration.zero].
   final Duration minOperationVisible;
+
+  /// Pinned while a source-control view or chip is displaying this cubit;
+  /// [GitRepoStore] skips pinned cubits when evicting its LRU cache.
+  bool get hasActiveListeners => _activeListeners.isNotEmpty;
+
+  final Set<void Function()> _activeListeners = {};
+
+  /// Registers a display owner (chip or body). The callback is only a token;
+  /// state delivery continues through `BlocBuilder`/`BlocSelector`.
+  void addListener(void Function() listener) => _activeListeners.add(listener);
+
+  /// Unregisters a display owner.
+  void removeListener(void Function() listener) =>
+      _activeListeners.remove(listener);
 
   Future<void> _holdMinVisible(DateTime started) async {
     if (minOperationVisible <= Duration.zero) return;
@@ -344,8 +361,12 @@ class GitCubit extends Cubit<GitState> {
       }
       final status = await _service.status(dir);
       if (isClosed || state.repoRoot != dir) return;
+      // A folder that just became a repository (e.g. a submodule initialized
+      // from the panel) re-seeds its default folder expansion, exactly like a
+      // first load; the earlier empty status had nothing to expand.
+      final becameRepository = !state.isRepository && status.isRepository;
       var expanded = state.expandedFolderPaths;
-      if (!_treeExpansionInitialized) {
+      if (!_treeExpansionInitialized || becameRepository) {
         expanded = gitChangesDefaultExpandedFolders([
           ...status.staged,
           ...status.unstaged,
@@ -562,6 +583,13 @@ class GitCubit extends Cubit<GitState> {
     if (dir.isEmpty) return Future<bool>.value(false);
     return _mutate(GitOperation.init, () => _service.init(dir));
   }
+
+  /// Initializes the submodule at [relativePath] in the current root, then
+  /// refreshes the parent status.
+  Future<bool> initSubmodule(String relativePath) => _mutate(
+    GitOperation.init,
+    () => _service.initSubmodule(state.repoRoot, relativePath),
+  );
 
   Future<void> discard(GitFileChange change) => _mutate(
     GitOperation.discard,

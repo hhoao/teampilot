@@ -8,16 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/connect_shell_result.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_reclaim_policy.dart';
@@ -26,11 +27,13 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/session_open_request.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
 import '../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 /// Mixed-team ACP idle-reclaim + restore, wired across the real reclaim watch
 /// and the launch-service discard/attach seams.
@@ -49,7 +52,7 @@ void main() {
     final session = _mixedSession();
     final team = _mixedTeam();
     final member = _worker();
-    final resolved = (team: team, member: member, cli: CliTool.claude);
+    final resolved = (team: team, member: member, cli: const AgentId('claude'));
     final job = _restoreJob(session, team, member);
     harness.tab.persistedSession = session;
 
@@ -60,7 +63,7 @@ void main() {
       resolved,
     );
     expect(handled, isTrue);
-    final firstCubit = harness.tab.memberAcpRuntimes['worker-1'];
+    final firstCubit = harness.tab.acpRuntimes['worker-1'];
     expect(firstCubit, isNotNull);
 
     // Run a turn to completion so the seat idles at the prompt.
@@ -76,7 +79,7 @@ void main() {
     watch.tick();
 
     expect(
-      harness.tab.memberAcpRuntimes.containsKey('worker-1'),
+      harness.tab.acpRuntimes.containsKey('worker-1'),
       isFalse,
       reason: 'the idle hidden ACP seat must be discarded',
     );
@@ -91,7 +94,7 @@ void main() {
       session,
       resolved,
     );
-    final secondCubit = harness.tab.memberAcpRuntimes['worker-1'];
+    final secondCubit = harness.tab.acpRuntimes['worker-1'];
     expect(reattached, isTrue);
     expect(secondCubit, isNotNull);
     expect(identical(secondCubit, firstCubit), isFalse);
@@ -145,8 +148,8 @@ class _Harness {
             agentStatus,
           }) async {
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-worker'},
                   resume: false,
                   taskId: member.id,
@@ -160,7 +163,7 @@ class _Harness {
                   workingDirectory: workingDirectory,
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -185,23 +188,26 @@ TeamProfile _mixedTeam() => const TeamProfile(
   teamMode: TeamMode.mixed,
   members: [
     TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-    TeamMemberConfig(id: 'worker-1', name: 'Worker', cli: CliTool.claude),
+    TeamMemberConfig(id: 'worker-1', name: 'Worker', cli: AgentId('claude')),
   ],
 );
 
-TeamMemberConfig _worker() =>
-    const TeamMemberConfig(id: 'worker-1', name: 'Worker', cli: CliTool.claude);
+TeamMemberConfig _worker() => const TeamMemberConfig(
+  id: 'worker-1',
+  name: 'Worker',
+  cli: AgentId('claude'),
+);
 
 AppSession _mixedSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'worker-1',
       taskId: 'task-worker',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
     ),
   ],
   memberTargets: const {'worker-1': 'local'},
@@ -244,11 +250,13 @@ class _Host implements SessionLaunchHost {
   bool get isClosed => false;
 
   @override
-  ChatSessionShellFactory get shellFactory =>
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+  ChatSessionShellFactory get shellFactory => ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    executableResolver: () => '/usr/bin/claude',
+  );
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   void updateTabRunning(String tabId) {}
@@ -264,6 +272,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
@@ -273,7 +285,7 @@ class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -281,6 +293,7 @@ class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override

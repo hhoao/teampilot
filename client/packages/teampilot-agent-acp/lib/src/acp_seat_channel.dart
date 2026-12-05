@@ -1,0 +1,545 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:acpd/acpd.dart' as acpd;
+import 'package:meta/meta.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
+
+import 'acp_auth.dart';
+import 'acp_event_decoder.dart';
+import 'acp_permission.dart';
+import 'acp_protocol_config.dart';
+
+part 'acp_seat_channel_content.dart';
+part 'acp_seat_channel_interaction.dart';
+part 'acp_seat_channel_subagent_rfd.dart';
+part 'acp_seat_channel_switch.dart';
+
+/// Seat-facing side of one ACP session, including protocol-neutral session
+/// metadata and explicit history reconciliation.
+final class AcpSeatChannel implements SeatChannel {
+  AcpSeatChannel(this._byteChannel, this._config, this._context) {
+    _controller = StreamController<SeatSignal>.broadcast(
+      onListen: _onSignalsListen,
+      onCancel: _onSignalsCancel,
+    );
+    _eventsController = StreamController<SeatContentEvent>.broadcast(
+      onListen: _onEventsListen,
+      onCancel: _onEventsCancel,
+    );
+    _authController = StreamController<AcpAuthStatus>.broadcast();
+    _permissions = AcpPermissionManager(
+      securityPolicy: _context.securityPolicy,
+      timeout: _config.permissionTimeout,
+      sessionId: () => _sessionId,
+      isClosed: () => _closed,
+      emit: emit,
+      encodeResponse: (outcome) =>
+          _config.encodePermissionResponse?.call(outcome) ??
+          encodeAcpPermission(outcome),
+    );
+  }
+
+  final ByteChannel _byteChannel;
+  final AcpProtocolConfig _config;
+  final ProtocolSessionContext _context;
+
+  late final StreamController<SeatSignal> _controller;
+  late final StreamController<SeatContentEvent> _eventsController;
+  late final StreamController<AcpAuthStatus> _authController;
+  late final acpd.ClientConnection _connection;
+  String _sessionId = '';
+  bool _closed = false;
+  int _signalListenerCount = 0;
+  int _eventListenerCount = 0;
+  int _eventCursor = 0;
+  final _pendingSignals = <SeatSignal>[];
+  final _pendingEvents = <SeatContentEvent>[];
+  final _toolSnapshots = <String, ToolCallSnapshot>{};
+  final _nativeEventFingerprints = <String, String>{};
+  final _nativeContentEvents = <String, SeatContentEvent>{};
+
+  /// Child session ids announced by the subagents RFD. Their content stays on
+  /// the side transcript; only lifecycle frames are translated.
+  final _subagentSessionIds = <String>{};
+
+  late final AcpPermissionManager _permissions;
+  final _promptHandles = <String, acpd.RequestHandle<acpd.PromptResponse>>{};
+  final _acknowledgedDeliveries = <String>{};
+  final _finishedDeliveries = <String>{};
+  final _cancelTimers = <String, Timer>{};
+  final _clientHolds = <String, _PendingClientHold>{};
+  final _bootstrapUpdates = <acpd.SessionUpdateNotification>[];
+  final _historyToolSnapshots = <String, ToolCallSnapshot>{};
+  List<SeatContentEvent>? _historyBuffer;
+  List<ConfigOptionSnapshot> _configOptions = const [];
+  List<AvailableCommandSnapshot> _availableCommands = const [];
+  AcpAuthStatus? _authStatus;
+  String? _activeDeliveryId;
+  bool _discardContentAfterCancel = false;
+  bool _suppressBootstrapUpdates = false;
+  /// Replay markers: null before any, true inside the window, false after end.
+  bool? _replayMarkerWindow;
+  bool _loadHistorySupported = false;
+
+  /// Latest configuration options exactly as mapped by the event decoder.
+  List<ConfigOptionSnapshot> get configOptions => _configOptions;
+
+  /// The advertised model selector, or null when the agent has none.
+  ConfigOptionSnapshot? get modelState => _modelConfigOption(_configOptions);
+
+  /// Last non-empty command list advertised by the agent.
+  List<AvailableCommandSnapshot> get availableCommands => _availableCommands;
+
+  /// Applies [policy] to permission requests that arrive after this call.
+  void setPermissionPolicy(LaunchSecurityPolicy policy) {
+    _permissions.setSecurityPolicy(policy);
+  }
+
+  /// Complete raw auth state, retained across the handshake/session boundary.
+  AcpAuthStatus? get lastAuthStatus => _authStatus;
+
+  Stream<AcpAuthStatus> get authStatusChanges => _authController.stream;
+
+  Future<int> get processExitCode => _byteChannel.exitCode;
+
+  /// Local agent OS pid when the underlying byte channel is process-backed.
+  ///
+  /// Null for in-memory / SSH channels. Consumed by the Resource Manager to
+  /// register a metrics pid; it does not drive protocol behavior.
+  int? get agentPid {
+    final channel = _byteChannel;
+    return channel is ProcessBackedByteChannel
+        ? (channel as ProcessBackedByteChannel).pid
+        : null;
+  }
+
+  /// Convenience accessor for the latest auth label/message.
+  String? get lastAuthMessage => _authStatus?.message;
+
+  /// Full latest `_auth/status_update` params, including unknown fields.
+  Object? get lastAuthNotificationPayload => _authStatus?.payload;
+
+  @internal
+  void attachConnection(acpd.ClientConnection connection) {
+    _connection = connection;
+    unawaited(
+      connection.closed.then((_) {
+        if (!_closed) {
+          emit(const ConnectionLostSignal(message: 'ACP connection closed'));
+        }
+      }, onError: (Object _) {}),
+    );
+    unawaited(
+      _byteChannel.exitCode.then((_) {
+        if (!_closed) emit(const SeatClosedSignal());
+      }, onError: (Object _) {}),
+    );
+  }
+
+  @internal
+  void setLoadHistorySupported(bool supported) {
+    _loadHistorySupported = supported;
+  }
+
+  /// Binds load/resume before the request is sent so bootstrap replay can be
+  /// recognized even though the session is not ready yet.
+  @internal
+  void prepareSession(
+    String sessionId, {
+    required bool suppressBootstrapUpdates,
+  }) {
+    _sessionId = sessionId;
+    _suppressBootstrapUpdates = suppressBootstrapUpdates;
+    _replayMarkerWindow = null;
+  }
+
+  @internal
+  void markReady(
+    String sessionId, {
+    List<acpd.SessionConfigOption> configOptions = const [],
+  }) {
+    _sessionId = sessionId;
+    _applyConfigOptions(configOptions);
+    emit(SeatReadySignal(nativeSessionId: sessionId));
+    final early = List<acpd.SessionUpdateNotification>.of(_bootstrapUpdates);
+    _bootstrapUpdates.clear();
+    for (final notification in early) {
+      if (notification.sessionId == sessionId) {
+        handleSessionUpdate(notification);
+      }
+    }
+  }
+
+  /// Switches the advertised model selector through ACP and applies the
+  /// authoritative option list returned by the agent.
+  Future<void> setModel(
+    String modelId, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final model = modelState;
+    if (_closed || _sessionId.isEmpty) {
+      throw StateError('Cannot switch model without an open ACP session.');
+    }
+    if (model == null) {
+      throw StateError('The ACP agent does not advertise a model option.');
+    }
+    if (!model.options.any((option) => option.value == modelId)) {
+      throw ArgumentError.value(
+        modelId,
+        'modelId',
+        'is not an advertised model',
+      );
+    }
+    final response = await _connection.client.setSessionConfigOption(
+      acpd.SetValueIdConfigOption(
+        sessionId: _sessionId,
+        configId: model.id,
+        value: modelId,
+      ),
+      timeout: timeout,
+    );
+    _applyConfigOptions(response.configOptions);
+  }
+
+  void _applyConfigOptions(List<acpd.SessionConfigOption> options) {
+    final previous = _configOptions;
+    _configOptions = List<ConfigOptionSnapshot>.unmodifiable(
+      decodeAcpConfigOptions(options),
+    );
+    if (previous != _configOptions &&
+        (_configOptions.isNotEmpty || previous.isNotEmpty)) {
+      _emitContent(
+        _withSourceCursor(
+          SeatContentEvent(payload: ConfigOptionsUpdated(_configOptions)),
+        ),
+      );
+    }
+  }
+
+  /// Replays session/load into a returned transcript without publishing its
+  /// content events. Config and command metadata remain live.
+  Future<List<SeatContentEvent>> loadHistory({
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (_closed ||
+        _sessionId.isEmpty ||
+        !_loadHistorySupported ||
+        !_config.supportsInPlaceSessionLoad) {
+      return const [];
+    }
+    if (_promptHandles.isNotEmpty) {
+      throw StateError(
+        'Cannot load ACP history while a prompt turn is in flight.',
+      );
+    }
+    if (_historyBuffer != null) return const [];
+    final buffer = <SeatContentEvent>[];
+    _historyBuffer = buffer;
+    _historyToolSnapshots.clear();
+    try {
+      final response = await _connection.client.loadSession(
+        acpd.LoadSessionRequest(
+          sessionId: _sessionId,
+          cwd: _config.sessionCwd,
+          additionalDirectories: _config.additionalDirectories,
+          mcpServers: _config.mcpServers,
+          meta: _config.sessionMeta,
+        ),
+        timeout: timeout,
+      );
+      if (!_closed) _applyConfigOptions(response.configOptions);
+      return List<SeatContentEvent>.unmodifiable(buffer);
+    } finally {
+      _historyBuffer = null;
+      _historyToolSnapshots.clear();
+    }
+  }
+
+  /// Retains raw auth before or after session binding. Status notifications are
+  /// reporting-only; actual auth_required RPC failures drive recovery.
+  @internal
+  void handleAuthNotification(Object? params) {
+    if (_closed) return;
+    final status = parseAcpAuthStatus(params);
+    if (status == null) return;
+    _authStatus = status;
+    if (!_authController.isClosed) _authController.add(status);
+  }
+
+  @internal
+  void handleSessionUpdate(acpd.SessionUpdateNotification notification) {
+    if (_closed) return;
+    if (notification.sessionId != _sessionId) {
+      if (_sessionId.isEmpty) _bootstrapUpdates.add(notification);
+      return;
+    }
+    final collecting = _historyBuffer != null;
+    final metadata = _isMetadataUpdate(notification.update);
+    final marker = _config.decodeHistoryReplayMarker?.call(
+      notification.update.meta,
+    );
+    if (!collecting && marker != null) _replayMarkerWindow = marker;
+    if (_replaySuppressing && !collecting && !metadata) return;
+    if (!collecting && _discardContentAfterCancel) return;
+    if (collecting && notification.update is acpd.ConfigOptionSessionUpdate) {
+      _applyConfigOptions(
+        (notification.update as acpd.ConfigOptionSessionUpdate).configOptions,
+      );
+      return;
+    }
+    final deliveryId = _activeDeliveryId;
+    if (!collecting && deliveryId != null) {
+      final handle = _promptHandles[deliveryId];
+      if (handle != null) _ensureTurnStarted(deliveryId, handle);
+    }
+
+    _publishContent(notification);
+  }
+
+  /// Publishes a rewritten `session/update` that standard ACP decoding cannot
+  /// represent (agent-private child-agent lifecycle). The runtime interprets
+  /// it through the usual client-notification path.
+  @internal
+  void handlePrivateSessionUpdate(
+    Map<String, Object?> params,
+    Map<String, Object?> update,
+  ) {
+    if (_closed || params['sessionId'] != _sessionId) return;
+    if (_replaySuppressing && _historyBuffer == null) return;
+    if (_discardContentAfterCancel) return;
+    _publishDecoded([
+      SeatContentEvent(
+        payload: ClientNotification(method: 'session/update', params: update),
+      ),
+    ], collecting: _historyBuffer != null);
+  }
+
+  @internal
+  void handleClientNotification(String method, Object? params) {
+    if (_closed || _discardContentAfterCancel || params is! Map) return;
+    final events = _config.decodeClientNotification?.call(
+      method,
+      Map<String, Object?>.from(params),
+    );
+    if (events != null) _publishDecoded(events);
+  }
+
+  @internal
+  Object? handleClientNotificationRequest(String method, Object? params) {
+    if (params is Map) handleClientNotification(method, params);
+    return _config.encodeClientNotificationAck?.call(
+          method,
+          params is Map ? Map<String, Object?>.from(params) : const {},
+        ) ??
+        const {
+          'outcome': {'outcome': 'cancelled'},
+        };
+  }
+
+  void emit(SeatSignal signal) {
+    if (_controller.isClosed) return;
+    if (_signalListenerCount > 0) {
+      _controller.add(signal);
+    } else {
+      _pendingSignals.add(signal);
+    }
+  }
+
+  @override
+  Stream<SeatSignal> get signals => _controller.stream;
+
+  @override
+  Stream<SeatContentEvent> get events => _eventsController.stream;
+
+  @override
+  Future<SeatSubmissionResult> submit(SeatSubmission submission) async {
+    if (_sessionId.isEmpty) {
+      return const SeatSubmissionResult(
+        status: SeatSubmissionStatus.failed,
+        message: 'ACP session is not open',
+      );
+    }
+    final handle = _connection.client.promptCancellable(
+      acpd.PromptRequest.text(_sessionId, submission.text),
+      timeout: _config.promptTimeout,
+    );
+    _promptHandles[submission.deliveryId] = handle;
+    _activeDeliveryId = submission.deliveryId;
+    _discardContentAfterCancel = false;
+    _suppressBootstrapUpdates = false;
+    _replayMarkerWindow = null;
+    // Acknowledgment and turn start are driven by the first real
+    // session/update for this delivery (or by terminal completion below).
+    // submit only reports that the request was handed to the transport.
+    unawaited(_finishTurn(submission.deliveryId, handle));
+    return SeatSubmissionResult(
+      status: SeatSubmissionStatus.submitted,
+      nativeRequestId: handle.id.toString(),
+    );
+  }
+
+  void _ensureTurnStarted(
+    String deliveryId,
+    acpd.RequestHandle<acpd.PromptResponse> handle,
+  ) {
+    if (_acknowledgedDeliveries.contains(deliveryId)) return;
+    _acknowledgedDeliveries.add(deliveryId);
+    emit(
+      PromptAcknowledgedSignal(
+        deliveryId: deliveryId,
+        nativeRequestId: handle.id.toString(),
+      ),
+    );
+    emit(TurnStartedSignal(deliveryId: deliveryId));
+  }
+
+  Future<void> _finishTurn(
+    String deliveryId,
+    acpd.RequestHandle<acpd.PromptResponse> handle,
+  ) async {
+    if (_finishedDeliveries.contains(deliveryId)) return;
+    late final SeatSignal terminal;
+    AuthRequiredSignal? authRequired;
+    try {
+      final response = await handle.future;
+      final metaError = _config.translateStopMeta?.call(
+        response.stopReason.toJson(),
+        response.meta,
+      );
+      terminal = metaError != null
+          ? TurnFailedSignal(deliveryId: deliveryId, message: metaError)
+          : response.stopReason == acpd.StopReason.cancelled
+          ? TurnCancelledSignal(deliveryId: deliveryId)
+          : TurnCompletedSignal(
+              deliveryId: deliveryId,
+              stopReason: response.stopReason.toJson(),
+            );
+    } on acpd.RpcError catch (error) {
+      if (error.code == acpd.ErrorCode.authRequired.code) {
+        authRequired = AuthRequiredSignal(message: error.message);
+        final translated = _config.translateStopError?.call(
+          error,
+          suppressAbort: _discardContentAfterCancel,
+        );
+        terminal = translated == '__acp_stop_cancelled__'
+            ? TurnCancelledSignal(deliveryId: deliveryId)
+            : TurnFailedSignal(
+                deliveryId: deliveryId,
+                message: translated ?? error.message,
+              );
+      } else if (error.code == acpd.ErrorCode.requestCancelled.code) {
+        terminal = TurnCancelledSignal(deliveryId: deliveryId);
+      } else {
+        final translated = _config.translateStopError?.call(
+          error,
+          suppressAbort: _discardContentAfterCancel,
+        );
+        terminal = translated == '__acp_stop_cancelled__'
+            ? TurnCancelledSignal(deliveryId: deliveryId)
+            : TurnFailedSignal(
+                deliveryId: deliveryId,
+                message: translated ?? error.message,
+              );
+      }
+    } on Object catch (error) {
+      terminal = TurnFailedSignal(
+        deliveryId: deliveryId,
+        message: error.toString(),
+      );
+    }
+
+    if (authRequired == null &&
+        terminal is TurnFailedSignal &&
+        (_config.isAuthRequiredStop?.call(terminal.message) ?? false)) {
+      authRequired = const AuthRequiredSignal(
+        message: 'ACP authentication required',
+      );
+    }
+
+    // No session/update arrived: acknowledge and start immediately before
+    // the terminal signal so the runtime never sees a completion it did not
+    // start.
+    _finishedDeliveries.add(deliveryId);
+    _cancelTimers.remove(deliveryId)?.cancel();
+    _ensureTurnStarted(deliveryId, handle);
+    if (terminal is TurnCancelledSignal && _activeDeliveryId == deliveryId) {
+      _discardContentAfterCancel = true;
+    }
+    if (authRequired != null) emit(authRequired);
+    emit(terminal);
+    // A permission may still be held when the turn ends; never leave the seat
+    // UI or the ACP agent blocked on it.
+    _permissions.cancelAll();
+    _promptHandles.remove(deliveryId);
+    _acknowledgedDeliveries.remove(deliveryId);
+    if (_activeDeliveryId == deliveryId) _activeDeliveryId = null;
+  }
+
+  @override
+  Future<void> cancel(SeatCancelRequest request) async {
+    final handle = _promptHandles[request.deliveryId];
+    if (handle == null || _cancelTimers.containsKey(request.deliveryId)) return;
+    _discardContentAfterCancel = true;
+    _permissions.cancelAll();
+    _resolveClientHold(
+      request.deliveryId,
+      _cancelledResponse(request.deliveryId),
+    );
+    if (_activeDeliveryId == request.deliveryId && _sessionId.isNotEmpty) {
+      _connection.client.cancel(_sessionId);
+    }
+    _cancelTimers[request.deliveryId] = Timer(_config.cancelStopGrace, () {
+      _cancelTimers.remove(request.deliveryId);
+      if (!_finishedDeliveries.contains(request.deliveryId)) handle.cancel();
+    });
+  }
+
+  @override
+  Future<void> respond(SeatInteractionResponse response) async {
+    if (_clientHolds.containsKey(response.interactionId)) {
+      _resolveClientHold(response.interactionId, response);
+    } else {
+      _permissions.resolve(response.interactionId, response);
+    }
+  }
+
+  @internal
+  Future<Object?> handlePermission(Object? params) =>
+      _permissions.handle(params);
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _permissions.cancelAll();
+    for (final timer in _cancelTimers.values) {
+      timer.cancel();
+    }
+    _cancelTimers.clear();
+    for (final id in List<String>.of(_clientHolds.keys)) {
+      _resolveClientHold(id, _cancelledResponse(id));
+    }
+    for (final handle in _promptHandles.values) {
+      handle.cancel();
+    }
+    _promptHandles.clear();
+    _acknowledgedDeliveries.clear();
+    _finishedDeliveries.clear();
+    _activeDeliveryId = null;
+    _toolSnapshots.clear();
+    _nativeEventFingerprints.clear();
+    _nativeContentEvents.clear();
+    _subagentSessionIds.clear();
+    _bootstrapUpdates.clear();
+    _historyToolSnapshots.clear();
+    _historyBuffer = null;
+    try {
+      await _connection.close();
+    } finally {
+      unawaited(_controller.close());
+      unawaited(_eventsController.close());
+      unawaited(_authController.close());
+    }
+  }
+}

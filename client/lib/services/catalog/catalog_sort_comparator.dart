@@ -1,4 +1,4 @@
-import 'package:teampilot/models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class CatalogSortComparator {
   const CatalogSortComparator._();

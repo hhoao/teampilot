@@ -1,7 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../markdown/compiled_markdown_chrome.dart';
+import '../parts/collapsible_body.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'tool_chrome_header.dart';
@@ -66,8 +67,10 @@ class _TodoListCardState extends State<_TodoListCard> {
               onToggle: () => setState(() => _open = !_open),
             ),
           ),
-          if (_open && widget.items.isNotEmpty)
-            Padding(
+          AiCollapsibleBody(
+            open: _open && widget.items.isNotEmpty,
+            alignment: Alignment.topLeft,
+            child: Padding(
               padding: const EdgeInsets.only(left: 24, top: 6, bottom: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,6 +104,7 @@ class _TodoListCardState extends State<_TodoListCard> {
                 ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -117,7 +121,7 @@ class _TaskCreateCard extends StatefulWidget {
 }
 
 class _TaskCreateCardState extends State<_TaskCreateCard> {
-  bool _open = true;
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
@@ -147,8 +151,10 @@ class _TaskCreateCardState extends State<_TaskCreateCard> {
               onToggle: () => setState(() => _open = !_open),
             ),
           ),
-          if (_open)
-            Padding(
+          AiCollapsibleBody(
+            open: _open,
+            alignment: Alignment.topLeft,
+            child: Padding(
               padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,6 +172,7 @@ class _TaskCreateCardState extends State<_TaskCreateCard> {
                 ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -182,7 +189,7 @@ class _TaskUpdateCard extends StatefulWidget {
 }
 
 class _TaskUpdateCardState extends State<_TaskUpdateCard> {
-  bool _open = true;
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
@@ -191,9 +198,13 @@ class _TaskUpdateCardState extends State<_TaskUpdateCard> {
     final triggerColor = aiTheme.resolveToolTrigger(scheme);
     final strings = AiMessageStrings.of(context);
     final target = widget.target;
-    final label = target.taskId.isEmpty
+    final subject = target.subject.trim();
+    final detail = subject.isNotEmpty
+        ? subject
+        : (target.taskId.isEmpty ? '' : 'T${target.taskId}');
+    final label = detail.isEmpty
         ? target.toolLabel
-        : '${target.toolLabel} · T${target.taskId}';
+        : '${target.toolLabel} · $detail';
     final resultText = target.resultText?.trim() ?? '';
 
     return Padding(
@@ -203,7 +214,7 @@ class _TaskUpdateCardState extends State<_TaskUpdateCard> {
         children: [
           SelectionContainer.disabled(
             child: AiToolChromeHeader(
-              icon: Icons.sync_alt_rounded,
+              icon: _taskStatusIcon(target.status),
               color: triggerColor,
               label: label,
               pill: strings.taskStatusLabel(target.status),
@@ -212,8 +223,10 @@ class _TaskUpdateCardState extends State<_TaskUpdateCard> {
               onToggle: () => setState(() => _open = !_open),
             ),
           ),
-          if (_open)
-            Padding(
+          AiCollapsibleBody(
+            open: _open,
+            alignment: Alignment.topLeft,
+            child: Padding(
               padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,6 +239,7 @@ class _TaskUpdateCardState extends State<_TaskUpdateCard> {
                 ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -245,18 +259,16 @@ class _TodoStatusIcon extends StatelessWidget {
       width: box,
       height: box,
       child: Center(
-        child: Icon(
-          switch (status) {
-            AiTaskStatus.pending => Icons.radio_button_unchecked,
-            AiTaskStatus.inProgress => Icons.arrow_forward,
-            AiTaskStatus.completed => Icons.check_circle_outline,
-            AiTaskStatus.cancelled => Icons.cancel_outlined,
-            AiTaskStatus.unknown => Icons.help_outline,
-          },
-          size: 14,
-          color: color,
-        ),
+        child: Icon(_taskStatusIcon(status), size: 14, color: color),
       ),
     );
   }
 }
+
+IconData _taskStatusIcon(AiTaskStatus status) => switch (status) {
+  AiTaskStatus.pending => Icons.radio_button_unchecked,
+  AiTaskStatus.inProgress => Icons.arrow_forward,
+  AiTaskStatus.completed => Icons.check_circle_outline,
+  AiTaskStatus.cancelled => Icons.cancel_outlined,
+  AiTaskStatus.unknown => Icons.help_outline,
+};

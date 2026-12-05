@@ -1,17 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/cli/cli_preset_dropdown_field.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void _noop(String? _) {}
 
@@ -29,7 +30,7 @@ CliPresetsCubit _cubit() {
         CliPreset(
           id: 'p-claude',
           name: 'Claude preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'sonnet',
           createdAt: 1,
@@ -38,7 +39,7 @@ CliPresetsCubit _cubit() {
         CliPreset(
           id: 'p-codex',
           name: 'Codex preset',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'openai',
           model: 'o3',
           createdAt: 1,
@@ -56,10 +57,7 @@ Widget _host(CliPresetsCubit cubit, Widget child) => MaterialApp(
   home: Scaffold(
     body: BlocProvider<CliPresetsCubit>.value(
       value: cubit,
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
-        child: child,
-      ),
+      child: AgentCatalogScope(registry: AgentCatalog.instance, child: child),
     ),
   ),
 );
@@ -92,7 +90,7 @@ void main() {
         cubit,
         const CliPresetDropdownField(
           selectedPresetId: 'p-claude',
-          cliFilter: CliTool.codex,
+          cliFilter: AgentId('codex'),
           onChanged: _noop,
         ),
       ),
@@ -120,7 +118,7 @@ void main() {
         cubit,
         const CliPresetDropdownField(
           selectedPresetId: 'p-claude',
-          cliFilter: CliTool.gemini,
+          cliFilter: AgentId('gemini'),
           emptyHint: 'No presets available for this CLI.',
           onChanged: _noop,
         ),

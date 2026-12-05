@@ -1,9 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_slash_catalog.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_trigger_query.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
 
 void main() {
   group('detectComposeTrigger', () {

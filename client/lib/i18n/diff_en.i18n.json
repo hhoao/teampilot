@@ -8,6 +8,8 @@
   "discardEditsApplyBody": "Applying this change discards unsaved edits in the diff.",
   "discardEditsApplyTitle": "Discard edits?",
   "fileReloadedAfterDiffWrite": "File tab reloaded from disk.",
+  "foldedLines": "⋯ {count: int} unchanged lines",
+  "foldUnchanged": "Fold unchanged lines",
   "ignoreWhitespace": "Ignore whitespace",
   "nextChange": "Next change",
   "noChanges": "No changes",

@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/app_provider_cubit.dart';
@@ -10,22 +11,23 @@ import '../../cubits/chat_cubit.dart';
 import '../../cubits/content_search/content_search_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/file_tree_cubit.dart';
+import '../../cubits/layout_cubit.dart';
 import '../../cubits/mailbox_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
+import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/workspace_tools_cubit.dart';
 import '../../utils/session/workspace_tab_session_scope.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/member_instance.dart';
-import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../models/workspace_topology.dart';
 import '../../pages/home_workspace/workspace/member_detail_dialog.dart';
 import '../../pages/home_workspace/workspace/member_config_directory_opener.dart';
 import '../../services/cli/member_config/member_config_inspector.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../services/search/content_replacer.dart';
 import '../../services/search/content_search_runner.dart';
 import '../../services/search/content_search_slices.dart';
@@ -34,7 +36,6 @@ import '../../services/storage/home_target_controller.dart';
 import '../../services/storage/runtime_context.dart';
 import '../../services/workspace/workspace_tools_scope.dart';
 import '../../utils/debounce/debounce.dart';
-import '../../utils/team/team_member_naming.dart';
 import '../git/git_source_control_panel.dart';
 import 'board_panel.dart';
 import 'file_tree_panel.dart';
@@ -570,11 +571,15 @@ class _RightToolsToolViewsState extends State<RightToolsToolViews> {
           id: RightToolIds.fileTree,
           icon: Icons.folder_outlined,
           label: l10n.fileTree.fileTree,
-          child: FileTreePanel(
-            key: const ValueKey('workspace-file-tree'),
-            cubit: widget.fileTreeCubit,
-            workContext: widget.workContext,
-            workspaceId: widget.workspaceId,
+          child: BlocSelector<LayoutCubit, LayoutState, bool>(
+            selector: (state) => state.preferences.treeIndentGuidesVisible,
+            builder: (context, visible) => FileTreePanel(
+              key: const ValueKey('workspace-file-tree'),
+              cubit: widget.fileTreeCubit,
+              workContext: widget.workContext,
+              workspaceId: widget.workspaceId,
+              treeIndentGuidesVisible: visible,
+            ),
           ),
         ),
       );
@@ -586,10 +591,25 @@ class _RightToolsToolViewsState extends State<RightToolsToolViews> {
           id: RightToolIds.git,
           icon: Icons.account_tree_outlined,
           label: l10n.sourceControl,
-          child: GitSourceControlPanel(
-            roots: widget.scope.roots,
-            workContext: widget.workContext,
-            workspaceId: widget.workspaceId,
+          child: BlocSelector<LayoutCubit, LayoutState, bool>(
+            selector: (state) => state.preferences.treeIndentGuidesVisible,
+            builder: (context, visible) =>
+                BlocSelector<
+                  SessionPreferencesCubit,
+                  SessionPreferencesState,
+                  bool
+                >(
+                  selector: (state) =>
+                      state.preferences.gitChangesHorizontalScrollEnabled,
+                  builder: (context, horizontalScrollEnabled) =>
+                      GitSourceControlPanel(
+                        roots: widget.scope.roots,
+                        workContext: widget.workContext,
+                        workspaceId: widget.workspaceId,
+                        treeIndentGuidesVisible: visible,
+                        horizontalScrollEnabled: horizontalScrollEnabled,
+                      ),
+                ),
           ),
         ),
       );
@@ -708,7 +728,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
   @override
   Widget build(BuildContext context) {
     final providersByCli = context
-        .select<AppProviderCubit, Map<CliTool, List<AppProviderConfig>>>(
+        .select<AppProviderCubit, Map<AgentId, List<AppProviderConfig>>>(
           (c) => c.state.providersByCli,
         );
     return MembersPanel(
@@ -819,6 +839,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
       usesPosixPaths: chatCubit.lifecycle.storage.usesPosixPaths,
     );
     final globalPresets = context.read<CliPresetsCubit>().state.presets;
+    final registry = AgentCatalogScope.of(context);
     final workContext = await chatCubit.lifecycle.launchWorkContext(
       launchCtx,
       memberId: member.id,
@@ -827,6 +848,7 @@ class _ScopedMembersPanelState extends State<_ScopedMembersPanel> {
         ? cached!
         : (await MemberConfigInspector(
                 storage: chatCubit.lifecycle.storage,
+                registry: registry,
               ).inspect(
                 workspaceId: widget.workspaceId,
                 sessionId: activeTab?.sessionId ?? '',

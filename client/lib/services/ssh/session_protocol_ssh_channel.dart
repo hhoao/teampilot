@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../session_protocol/session_channel.dart';
 import '../storage/home_storage.dart';

@@ -5,7 +5,7 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/team_bus/remote/remote_bus_mount.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_storage_types.dart';
@@ -23,27 +23,27 @@ void main() {
       'closeMemberRemotePlane only tears down the requested member mount',
       () async {
         final tab = _tab();
-        tab.memberRemoteBusMounts['a'] = RemoteBusMount.testing(
+        tab.attachBusMount('a', RemoteBusMount.testing(
           httpBusPort: 1,
           rawSocketPort: 2,
           tunnelFactory: () => FakeReverseTunnel(port: 51001),
           storageFs: LocalFilesystem(),
           remoteRun: (cmd) async => '',
           arch: 'linux-x64',
-        );
-        tab.memberRemoteBusMounts['b'] = RemoteBusMount.testing(
+        ));
+        tab.attachBusMount('b', RemoteBusMount.testing(
           httpBusPort: 3,
           rawSocketPort: 4,
           tunnelFactory: () => FakeReverseTunnel(port: 51002),
           storageFs: LocalFilesystem(),
           remoteRun: (cmd) async => '',
           arch: 'linux-x64',
-        );
+        ));
 
         await tab.closeMemberRemotePlane('a');
 
-        expect(tab.memberRemoteBusMounts.containsKey('a'), isFalse);
-        expect(tab.memberRemoteBusMounts.containsKey('b'), isTrue);
+        expect(tab.busMounts.containsKey('a'), isFalse);
+        expect(tab.busMounts.containsKey('b'), isTrue);
       },
     );
 
@@ -52,7 +52,7 @@ void main() {
       () async {
         final tab = _tab();
         final transport = _CloseRecordingMemberTransport();
-        tab.memberSshSessions['a'] = SshMemberSession.testing(
+        tab.attachSshSession('a', SshMemberSession.testing(
           profile: const SshProfile(
             id: 'p1',
             name: 'Test',
@@ -60,11 +60,11 @@ void main() {
             username: 'tester',
           ),
           transport: transport,
-        );
+        ));
 
         await tab.closeMemberRemotePlane('a');
 
-        expect(tab.memberSshSessions, isEmpty);
+        expect(tab.sshSessions, isEmpty);
         expect(transport.closeCount, 1);
       },
     );

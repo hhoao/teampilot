@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../session/chat_tab.dart';
 import '../../session/session_continue_overrides_controller.dart';
 import '../../session/session_data_store.dart';
@@ -8,11 +9,10 @@ import '../../session/tab_port.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/logging/logger.dart';
 import 'session_preset_follow_sync.dart';
-import 'shell_launch_spec.dart';
+import 'seat_launch_config.dart';
 
 /// Session-row persistence performed during a seat connect.
 ///
@@ -50,11 +50,15 @@ class SessionPersistenceWriter {
     required AppSession session,
     required bool isPersonal,
     required String memberId,
-    CliTool? lockedCli,
+    AgentId? lockedCli,
   }) async {
     final presets = _environment.lifecycle.globalPresets;
     final patched = isPersonal
-        ? staleFollowingSimpleSession(session: session, presets: presets)
+        ? staleFollowingSimpleSession(
+            session: session,
+            presets: presets,
+            registry: _environment.lifecycle.cliToolRegistry,
+          )
         : staleFollowingTeamSession(
             session: session,
             memberId: memberId,
@@ -93,7 +97,7 @@ class SessionPersistenceWriter {
   Future<void> persistNativeSessionId({
     required AppSession session,
     required SessionMemberBinding? binding,
-    required LaunchPlan plan,
+    required SeatLaunchConfig plan,
     SessionRepository? repo,
   }) async {
     final id = plan.nativeSessionIdToPersist?.trim() ?? '';

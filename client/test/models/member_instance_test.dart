@@ -1,14 +1,15 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/member_instance.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/team_config/runtime_roster_cache.dart';
 
 TeamProfile team(List<TeamMemberConfig> members) => TeamProfile(
   id: 'team-1',
   name: 'T',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   members: members,
 );

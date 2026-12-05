@@ -1,7 +1,8 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-abstract class TerminalTransport {
+abstract class TerminalTransport implements AgentTerminalTransport {
   Stream<Uint8List> get output;
   Future<int> get done;
 

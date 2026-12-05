@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
@@ -8,27 +9,25 @@ import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/expert_hub/expert_landing_picker_sheet.dart';
 import 'package:teampilot/pages/home_workspace/home_workspace_team_tab.dart';
 import 'package:teampilot/pages/team_config/team_config_section.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import '../../support/stub_member_roster_service.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSource extends CompositeExpertHubSource {
   _FakeSource(this.members)
@@ -96,7 +95,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         roster: [
           TeamRosterSlot(id: TeamMemberNaming.teamLeadName, expertKey: leadKey),
         ],
@@ -106,11 +105,15 @@ void main() {
       );
 
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('home_team_add_member_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       )..attachCatalog(ExpertHubCatalog(source: _BuiltinExpertSource()));
       addTearDown(launchCubit.close);
@@ -140,7 +143,11 @@ void main() {
       );
       addTearDown(cliPresetsCubit.close);
 
-      final providerCubit = AppProviderCubit(storage: testHomeStorage);
+      final providerCubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: testHomeStorage,
+        repository: testAppProviderRepository(storage: testHomeStorage),
+      );
       addTearDown(providerCubit.close);
 
       await tester.pumpWidget(
@@ -152,8 +159,8 @@ void main() {
             BlocProvider.value(value: cliPresetsCubit),
             BlocProvider.value(value: providerCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: appLocalizationsSupportedLocales,

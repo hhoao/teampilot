@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
 import '../../../utils/logging/logger.dart';
 import 'rewind_work_gate.dart';
 import 'seat_rewind_policy.dart';
@@ -14,8 +14,8 @@ import 'seat_rewind_store.dart';
 abstract interface class PtyCheckpointHost {
   AppSession? ptySessionFor(String sessionId);
   bool ptyIsAcp(AppSession session, String memberId);
-  CliTool ptyCliFor(AppSession session, String memberId);
-  String? ptyNativeSessionId(AppSession session, String memberId, CliTool cli);
+  AgentId ptyCliFor(AppSession session, String memberId);
+  String? ptyNativeSessionId(AppSession session, String memberId, AgentId cli);
   List<AiMessage>? ptySeatMessages(String sessionId, String historyMemberId);
   List<AiMessage>? ptyLoaderMessages(String sessionId, String historyMemberId);
   Future<void> ptyReloadSeat(String sessionId, String historyMemberId);

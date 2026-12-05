@@ -1,14 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test('PTY security stays full-access-only for every CLI', () {
-    final registry = CliToolRegistry.builtIn();
-    for (final cli in CliTool.values) {
+    final registry = AgentCatalog.instance;
+    for (final cli in builtInAgentIds) {
       final capability = registry.launchSecurityFor(cli);
       expect(capability.supportsUserConfiguration, isFalse);
       expect(capability.supportedPolicies, {LaunchSecurityPolicy.fullAccess});
@@ -20,8 +18,8 @@ void main() {
   });
 
   test('ACP-capable CLIs expose ask+fullAccess; others stay fullAccess', () {
-    final registry = CliToolRegistry.builtIn();
-    for (final cli in CliTool.values) {
+    final registry = AgentCatalog.instance;
+    for (final cli in builtInAgentIds) {
       final capability = registry.launchSecurityFor(cli);
       final hasAcp = registry.capability<AcpCapability>(cli) != null;
       if (hasAcp) {

@@ -1,9 +1,11 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_list_entry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('fromSession keeps list fields and folder metadata', () {
@@ -55,42 +57,61 @@ void main() {
         sessionId: 's1',
         workspaceId: 'w1',
         display: 'ACP',
-        cli: CliTool.claude,
-        acp: true,
+        cli: AgentId('claude'),
+        protocol: AgentProtocol.acp,
         createdAt: 10,
       );
       final acpEntry = SessionListEntry.fromSession(acp);
-      expect(acpEntry.acp, isTrue);
-      expect(acpEntry.cli, CliTool.claude);
+      expect(acpEntry.isAcp, isTrue);
+      expect(acpEntry.cli, const AgentId('claude'));
 
       final acpStub = acpEntry.toListSession('w1');
-      expect(acpStub.acp, isTrue);
-      expect(acpStub.cli, CliTool.claude);
+      expect(acpStub.isAcp, isTrue);
+      expect(acpStub.cli, const AgentId('claude'));
       expect(isAcpChatSession(acpStub), isTrue);
 
       final roundTripped = SessionListEntry.fromJson(acpEntry.toJson());
-      expect(roundTripped.acp, isTrue);
-      expect(roundTripped.cli, CliTool.claude);
+      expect(roundTripped.isAcp, isTrue);
+      expect(roundTripped.cli, const AgentId('claude'));
       expect(isAcpChatSession(roundTripped.toListSession('w1')), isTrue);
 
       final pty = AppSession(
         sessionId: 's2',
         workspaceId: 'w1',
         display: 'PTY',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         createdAt: 11,
       );
       final ptyEntry = SessionListEntry.fromSession(pty);
-      expect(ptyEntry.acp, isFalse);
-      expect(ptyEntry.toJson()['acp'], isFalse);
+      expect(ptyEntry.isAcp, isFalse);
+      expect(ptyEntry.toJson()['protocol'], 'tui');
 
       final legacy = SessionListEntry.fromJson({
         'sessionId': 's3',
         'display': 'legacy',
         'createdAt': 1,
       });
-      expect(legacy.acp, isFalse);
+      expect(legacy.isAcp, isFalse);
       expect(legacy.cli, isNull);
     },
   );
+
+  test('legacy boolean acp key resolves for index rows', () {
+    final legacyAcp = SessionListEntry.fromJson({
+      'sessionId': 's1',
+      'cli': 'gemini',
+      'acp': true,
+      'createdAt': 1,
+    });
+    expect(legacyAcp.isAcp, isTrue);
+    expect(legacyAcp.toListSession('w1').isAcp, isTrue);
+
+    final legacyPty = SessionListEntry.fromJson({
+      'sessionId': 's2',
+      'cli': 'gemini',
+      'acp': false,
+      'createdAt': 1,
+    });
+    expect(legacyPty.isAcp, isFalse);
+  });
 }

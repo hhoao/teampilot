@@ -1,8 +1,5 @@
-import '../../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../hook/hook_library_resolver.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
 
 /// Reads enabled user-library hook definitions into neutral contributions.
 final class HookLibraryContributionProvider
@@ -57,32 +54,3 @@ final class HookLibraryContributionProvider
   }
 }
 
-/// Adapts entries already resolved from the user library (for example by a
-/// launch staging facade) without resolving or materializing them again.
-final class UserHookContributionProvider implements HookContributionProvider {
-  UserHookContributionProvider({
-    required Iterable<HookEntry> entries,
-    this.originKind = ResourceOriginKind.workspace,
-    this.providerId = 'user-library',
-  }) : entries = List.unmodifiable(entries);
-
-  final List<HookEntry> entries;
-  final ResourceOriginKind originKind;
-
-  @override
-  final String providerId;
-
-  @override
-  Iterable<HookContribution> provide(HookProviderContext context) => [
-    for (final entry in entries)
-      HookContribution(
-        sourceId: entry.id,
-        entry: entry,
-        origin: ContributionOrigin(
-          providerId: providerId,
-          kind: originKind,
-          sourceId: entry.id,
-        ),
-      ),
-  ];
-}

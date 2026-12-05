@@ -1,9 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/catalog/workspace_catalog.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
@@ -11,8 +12,10 @@ import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/workspace_index_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../support/post_frame_test_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +40,10 @@ void main() {
   WorkspaceCatalog buildCatalog() {
     final catalog = WorkspaceCatalog(
       // 本组测试不触 repo
-      SessionRepository(storage: HomeStorage(testHomeStorage.context)),
+      SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: HomeStorage(testHomeStorage.context),
+      ),
       usesPosixPaths: false,
     );
     catalog.ingest(
@@ -115,6 +121,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_create_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );
@@ -140,6 +147,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_dedup_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -161,6 +169,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_rename_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );
@@ -198,6 +207,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_team_pins_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -209,7 +219,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       );
       expect(
         catalog
@@ -229,6 +239,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('catalog_mix_');
       addTearDown(() => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: HomeStorage(testHomeStorage.context),
       );
@@ -272,6 +283,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('catalog_rename_ts_');
     addTearDown(() => deleteTempDirBestEffort(tmp));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: HomeStorage(testHomeStorage.context),
     );

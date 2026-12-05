@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_heatmap_card.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _now = DateTime(2026, 10, 28, 12).millisecondsSinceEpoch;
 final _today = DateTime(2026, 10, 28);

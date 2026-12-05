@@ -10,9 +10,8 @@ import 'package:teampilot/services/chat/session/session_open_request.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -23,11 +22,13 @@ import 'package:teampilot/services/chat/launch/launch_factory.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_coordinator.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_workspace_index.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   test('personal SSH reconnect delegates one existing-tab intent', () async {
@@ -139,11 +140,11 @@ void main() {
       final selected = service.shellForLaunch(job, session, (
         team: null,
         member: const TeamMemberConfig(id: 'session-1', name: 'Personal'),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       ));
 
       expect(selected, same(shell));
-      expect(tab.memberShells, isEmpty);
+      expect(tab.shells, isEmpty);
     },
   );
 
@@ -170,7 +171,7 @@ void main() {
         cliTeamName: '',
       )..persistedSession = session;
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
-      tab.memberShells[session.sessionId] = shell;
+      tab.attachShell(session.sessionId, shell);
       addTearDown(shell.dispose);
       final host = _ReconnectHost(
         lifecycle: _SshProfileLifecycle(
@@ -196,7 +197,7 @@ void main() {
       final selected = service.shellForLaunch(job, session, (
         team: null,
         member: const TeamMemberConfig(id: 'session-1', name: 'Personal'),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       ));
 
       expect(selected, same(shell));
@@ -227,11 +228,11 @@ void main() {
       ],
       createdAt: 1,
     );
-    final memberShells = <String, TerminalSession>{};
+    final shells = <String, TerminalSession>{};
     for (final member in members) {
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
       shell.connect(workingDirectory: '/work');
-      memberShells[member.id] = shell;
+      shells[member.id] = shell;
       addTearDown(shell.dispose);
     }
     final host = _ReconnectHost(
@@ -261,7 +262,7 @@ void main() {
             session: session,
           ),
         ],
-        memberShells: {session.sessionId: memberShells},
+        shells: {session.sessionId: shells},
       ),
     );
 
@@ -304,11 +305,11 @@ void main() {
       members: const [],
       createdAt: 1,
     );
-    final memberShells = <String, TerminalSession>{};
+    final shells = <String, TerminalSession>{};
     for (final id in ['team-lead', 'builder-0', 'builder-1']) {
       final shell = FakeTerminalSession(fs: InMemoryFilesystem());
       shell.connect(workingDirectory: '/work');
-      memberShells[id] = shell;
+      shells[id] = shell;
       addTearDown(shell.dispose);
     }
     final host = _ReconnectHost(
@@ -338,7 +339,7 @@ void main() {
             session: session,
           ),
         ],
-        memberShells: {session.sessionId: memberShells},
+        shells: {session.sessionId: shells},
       ),
     );
 
@@ -422,24 +423,24 @@ class _FakeReconnectSeats implements SshReconnectSeatPort {
   _FakeReconnectSeats({
     required this.openSessions,
     Map<String, TerminalSession>? resumeShells,
-    Map<String, Map<String, TerminalSession>>? memberShells,
+    Map<String, Map<String, TerminalSession>>? shells,
   }) : _resumeShells = resumeShells ?? const {},
-       _memberShells = memberShells ?? const {};
+       _shells = shells ?? const {};
 
   @override
   final Iterable<SshReconnectOpenSession> openSessions;
   final Map<String, TerminalSession> _resumeShells;
-  final Map<String, Map<String, TerminalSession>> _memberShells;
+  final Map<String, Map<String, TerminalSession>> _shells;
 
   @override
   TerminalSession? memberShell(String sessionId, String memberId) =>
-      _memberShells[sessionId]?[memberId];
+      _shells[sessionId]?[memberId];
 
   @override
   TerminalSession? personalResumeShell(String sessionId, AppSession session) {
     final resume = _resumeShells[sessionId];
     if (resume != null && !resume.isDisposed) return resume;
-    final byId = _memberShells[sessionId]?[session.sessionId];
+    final byId = _shells[sessionId]?[session.sessionId];
     if (byId != null && !byId.isDisposed) return byId;
     return null;
   }
@@ -488,6 +489,7 @@ class _ReconnectHost implements SessionLaunchHost {
 
   @override
   final ChatSessionShellFactory shellFactory = ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
   );
 
@@ -503,10 +505,15 @@ class _ReconnectHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _SshProfileLifecycle extends SessionLifecycleService {
-  _SshProfileLifecycle(this.target) : super(storage: fakeHomeStorage());
+  _SshProfileLifecycle(this.target)
+    : super(cliToolRegistry: AgentCatalog.instance, storage: fakeHomeStorage());
 
   final RuntimeTarget target;
 

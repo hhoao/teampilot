@@ -1,6 +1,6 @@
 part of 'chat_cubit.dart';
 
-final class _CubitSeatProcess implements SeatProcess {
+final class _CubitSeatProcess implements SeatProcess, SeatSessionSwitcher {
   _CubitSeatProcess(this._cubit, this._session, this._memberId);
 
   final ChatCubit _cubit;
@@ -9,6 +9,9 @@ final class _CubitSeatProcess implements SeatProcess {
 
   @override
   bool get turnInFlight {
+    if (_cubit.debugForcedTurnInFlight.contains(_session.sessionId)) {
+      return true;
+    }
     final activity = _cubit.state.sessionActivities[_session.sessionId];
     return activity?.isInTurn == true ||
         activity?.isBusy == true ||
@@ -40,11 +43,11 @@ final class _CubitSeatProcess implements SeatProcess {
       shell = displayedPersonalResumeShell(
         sessionId: _session.sessionId,
         resumeSession: tab?.resumeSession,
-        memberShells: tab?.memberShells ?? const {},
+        shells: tab?.shells ?? const {},
       );
       shell?.disconnect();
     } else {
-      shell = tab?.memberShells[_memberId];
+      shell = tab?.shells[_memberId];
       _cubit.disconnectMemberShell(_session.sessionId, _memberId);
     }
     final deadline = DateTime.now().add(const Duration(seconds: 15));
@@ -101,6 +104,43 @@ final class _CubitSeatProcess implements SeatProcess {
     }
     await _cubit.ensureMemberTerminalForView(_session.sessionId, _memberId);
   }
+
+  @override
+  bool get canSwitchSession {
+    final cubit = _acpRuntimeForSeat();
+    if (cubit == null) {
+      // No live runtime (never attached, or reclaimed while idle) means there
+      // is no process to keep: the rewind has to relaunch either way.
+      appLogger.d('[rewind] seat cannot switch: no live ACP runtime');
+      return false;
+    }
+    final blocker = cubit.reloadSessionBlocker;
+    if (blocker != null) {
+      appLogger.d('[rewind] seat cannot switch: $blocker');
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> switchSession(String nativeSessionId) async {
+    final cubit = _acpRuntimeForSeat();
+    if (cubit == null) return false;
+    return cubit.reloadSession(nativeSessionId);
+  }
+
+  /// The live ACP cubit for this seat, or null for PTY seats and reclaimed
+  /// runtimes. Only ACP seats can switch their agent session in place.
+  AcpChatRuntimeCubit? _acpRuntimeForSeat() {
+    final tab = _cubit._tabStore.getOpenTabBySessionId(_session.sessionId);
+    if (tab == null) return null;
+    // Same source `discardPersonalAcpRuntime` trusts: the tab's persisted row
+    // carries the protocol, while a rewind host may hold a stale snapshot.
+    final session = tab.persistedSession ?? _session;
+    if (isAcpChatSession(session)) return tab.acpRuntime;
+    if (isAcpChatSeat(session, _memberId)) return tab.acpRuntimes[_memberId];
+    return null;
+  }
 }
 
 final class _CubitForkSessionCreator implements ForkSessionCreator {
@@ -117,7 +157,7 @@ final class _CubitForkSessionCreator implements ForkSessionCreator {
   @override
   Future<String> createPersonal({
     required String workspaceId,
-    required CliTool cli,
+    required AgentId cli,
     required String display,
     required String? workingDirectory,
     required String? nativeSessionId,

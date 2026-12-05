@@ -1,8 +1,7 @@
 import 'package:uuid/uuid.dart';
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/managed_provider.dart';
-import '../../models/ssh_profile.dart';
 import '../../models/vault_entry.dart';
 import 'vault_service.dart';
 
@@ -39,7 +38,7 @@ class VaultCaptureException implements Exception {
 /// Finds the vault entry that owns [ownerKind]/[ownerId].
 ///
 /// Also the recovery path for owners whose catalog record cannot carry a
-/// `vaultEntryId` — the home-plane `SshServerProfile` projection — because the
+/// `vaultEntryId` — the home-plane catalog never carries it — because the
 /// secret stays on the device that saved it, keyed by the owner.
 Future<VaultEntry?> findVaultOwnerEntry(
   VaultService vault, {

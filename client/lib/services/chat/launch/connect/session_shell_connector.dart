@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../session/chat_tab_store.dart';
@@ -8,9 +9,10 @@ import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
 import '../../../../models/member_remote_provision_progress.dart';
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show ExecutionTransport;
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../../repositories/session_repository.dart';
@@ -19,23 +21,21 @@ import '../../../../models/install_job/install_cancel_policy.dart';
 import '../../../../models/install_job/install_job_key.dart';
 import '../../../../models/install_job/install_job_scope.dart';
 import '../../../../models/install_job/install_job_spec.dart';
-import '../../../cli/installer_types.dart';
 import '../../../cli/preset_resolver.dart';
 import 'connect_shell_result.dart';
+import 'launch_command_builder.dart';
 import '../session/session_persistence_writer.dart';
 import 'session_shell_connect_port.dart';
 import '../../team_bus/mcp/member_bus_mcp_transport_resolver.dart';
-import '../session/shell_launch_spec.dart';
+import '../session/seat_launch_config.dart';
 import '../session/remote_ssh_launch_constraints.dart';
 import '../../../ssh/ssh_member_session.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
 import '../../../agent_status/member_agent_status_endpoint_resolver.dart';
-import '../../team_bus/member_bus_idle_endpoint.dart';
-import '../../team_bus/remote/member_bus_mcp_config.dart';
-import '../../team_bus/mcp/teammate_bus_mcp_config.dart';
 import '../../team_bus/remote/remote_member_bus_setup.dart';
 import '../../../terminal/terminal_session.dart';
 import '../../../terminal/terminal_theme_for_launch.dart';
+import '../../../agent_runtime/production_seat_connector.dart';
+import '../../../agent_runtime/production_tui_session_runtime.dart';
 import '../../../../utils/logging/logger.dart';
 
 export '../../runtime/runtime_extra_mcp_servers.dart';
@@ -72,10 +72,12 @@ class SessionShellConnector implements SessionShellConnectPort {
     required bool Function() isLocalNative,
     Uuid? uuid,
     TermuxWorkOpsBlockResolver? termuxWorkOpsBlockFor,
+    PackageTuiRuntimeOwner? packageRuntimeOwner,
   }) : _persister = persister,
        _isLocalNative = isLocalNative,
        _uuid = uuid ?? const Uuid(),
-       _termuxWorkOpsBlockFor = termuxWorkOpsBlockFor;
+       _termuxWorkOpsBlockFor = termuxWorkOpsBlockFor,
+       _packageRuntimeOwner = packageRuntimeOwner;
 
   final SessionLaunchHost _host;
   final SessionShellConnectorDelegate _delegate;
@@ -87,6 +89,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   final bool Function() _isLocalNative;
   final Uuid _uuid;
   final TermuxWorkOpsBlockResolver? _termuxWorkOpsBlockFor;
+  final PackageTuiRuntimeOwner? _packageRuntimeOwner;
 
   ChatTabStore get _tabStore => _host.tabStore;
 
@@ -305,8 +308,8 @@ class SessionShellConnector implements SessionShellConnectPort {
           );
       RemoteBusBinding? remoteBinding;
       String? remoteCliPath;
-      ShellLaunchSpec shellLaunch;
-      final launchWarnings = <String>[];
+      PreparedSeatLaunch launch;
+      final launchWarnings = <SessionHomeWarning>[];
       MemberAgentStatusEndpoint? agentStatus;
       late final Map<String, Map<String, Object?>> extraMcpServers;
 
@@ -357,7 +360,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           isPersonal: true,
           memberId: activeSession.sessionId,
         );
-        shellLaunch = connectResult.shellLaunch;
+        launch = connectResult.launch;
         remoteCliPath = connectResult.remoteCliPath;
         launchWarnings.addAll(connectResult.warnings);
       } else {
@@ -377,7 +380,11 @@ class SessionShellConnector implements SessionShellConnectPort {
               setup: setup,
             );
           } else {
-            launchWarnings.add('remote_bus_binding_unavailable');
+            launchWarnings.add(
+              const SessionHomeWarning.unavailable(
+                diagnosticCode: 'remote_bus_binding_unavailable',
+              ),
+            );
           }
         }
         agentStatus = await _resolveAgentStatusForSeat(
@@ -458,7 +465,7 @@ class SessionShellConnector implements SessionShellConnectPort {
           memberId: preflightMemberId,
           lockedCli: launchCli,
         );
-        shellLaunch = connectResult.shellLaunch;
+        launch = connectResult.launch;
         remoteCliPath = connectResult.remoteCliPath;
         launchWarnings.addAll(connectResult.warnings);
       }
@@ -497,8 +504,8 @@ class SessionShellConnector implements SessionShellConnectPort {
         final injectRootSandboxEnv = await _host.isWorkspaceRootSandboxEnvOptIn(
           activeSession.workspaceId,
         );
-        shellLaunch = await applyRemoteSshLaunchConstraints(
-          spec: shellLaunch,
+        launch = await applyRemoteSshLaunchConstraints(
+          launch: launch,
           memberTarget: launchTarget,
           memberSession: memberSshSession,
           profile: _host.shellFactory.profileFor(launchTarget),
@@ -517,10 +524,8 @@ class SessionShellConnector implements SessionShellConnectPort {
       }
 
       // After SSH constraints may transform the security policy for root.
-      final skipPermissions = shellLaunch
-          .launchContext
-          .launchSecurityPolicy
-          .requiresDangerousExecution;
+      final skipPermissions =
+          launch.launchContext.launchSecurityPolicy.requiresDangerousExecution;
       _registerAgentStatusSeat(
         sessionId: activeSession.sessionId,
         memberId: agentStatusSeatMemberId,
@@ -529,7 +534,7 @@ class SessionShellConnector implements SessionShellConnectPort {
         agentStatus: agentStatus,
       );
 
-      final plan = shellLaunch.plan;
+      final plan = launch.config;
       appLogger.d(
         '[session-launch] launch plan ready '
         'session=${tab.sessionId} member=$memberLabel '
@@ -541,7 +546,10 @@ class SessionShellConnector implements SessionShellConnectPort {
         tab.memberConfigDirs[member.id] = configDir;
         tab.memberToolConfigDir = configDir;
       }
-      _host.emitLaunchWarnings([...launchWarnings, ...plan.warnings]);
+      _host.emitLaunchWarnings([
+        ...launchWarnings,
+        ...plan.warnings,
+      ], agentId: launchCli);
       await _persister.persistNativeSessionId(
         session: activeSession,
         binding: binding,
@@ -575,14 +583,86 @@ class SessionShellConnector implements SessionShellConnectPort {
       if (launchTheme != null) {
         applyShellTerminalThemeForLaunch(shell, launchTheme);
       }
-      shell.connect(
+      final tuiSeatKey = agentStatusSeatMemberId;
+      await tab.detachTuiRuntime(tuiSeatKey)?.close();
+      final remoteTui = usesSshTransport(launchTarget.kind);
+      final usePackageTui =
+          _packageRuntimeOwner != null &&
+          configDir.isNotEmpty &&
+          _host.cliRegistry.capability<TerminalBehaviorCapability>(launchCli)
+              is PackageTuiExecutionCapability;
+      final tuiRuntime = usePackageTui
+          ? (ProductionTuiSessionRuntime(
+              runtimeOwner: _packageRuntimeOwner,
+              shell: shell,
+              agentId: launchCli,
+              sessionId: activeSession.sessionId,
+              memberId: tuiSeatKey,
+              configDirectory: configDir,
+              transport: remoteTui
+                  ? ExecutionTransport.sshPty
+                  : ExecutionTransport.localPty,
+              securityPolicy: launch.launchContext.launchSecurityPolicy,
+              resumeSessionId: plan.resumeSessionId,
+            )..prepare())
+          : null;
+      var connectStarted = false;
+      var connectFinished = false;
+      void onProcessStarted() {
+        if (connectStarted) return;
+        connectStarted = true;
+        if (team != null && member != null) {
+          _delegate.cancelLifecycleConnectRetry(tab.sessionId, member.id);
+          tab.teamBus?.markMemberRunning(member.id);
+          _host.memberMaterializer.markMemberReady(tab.sessionId, member.id);
+        } else if (isPersonal) {
+          final personalMemberId = tab.selectedMemberId.trim();
+          if (personalMemberId.isNotEmpty) {
+            _host.memberMaterializer.markMemberReady(
+              tab.sessionId,
+              personalMemberId,
+            );
+          }
+        }
+        _host.clearLaunchError(tab.sessionId);
+        _host.updateTabRunning(tab.sessionId);
+        final r = repo ?? _host.sessionRepository;
+        if (r != null && !activeSession.sessionId.startsWith('local-')) {
+          unawaited(
+            _persister
+                .persistSessionStarted(activeSession.sessionId, repo: r)
+                .onError(
+                  (e, st) => appLogger.w(
+                    '[session] persist after start failed: $e',
+                    error: e,
+                    stackTrace: st,
+                  ),
+                ),
+          );
+        }
+      }
+
+      void finishConnect() {
+        if (connectFinished) return;
+        connectFinished = true;
+        _host.finishSessionConnect(tab.sessionId);
+      }
+
+      final launchCommand = LaunchCommandBuilder.prepareTuiLaunchCommand(
+        executionCapabilities: _host.executionCapabilities,
+        cliRegistry: _host.cliRegistry,
+        executable: shell.executable,
+        launchContext: launch.launchContext,
         workingDirectory: memberWork.workingDirectory,
-        additionalDirectories: memberWork.addDirs,
         executableOverride: remoteCliPath,
         fixedSessionId: plan.createSessionId,
         resumeSessionId: plan.resumeSessionId,
-        shellLaunch: shellLaunch,
         extraEnvironment: plan.env.isEmpty ? null : plan.env,
+        parseExecutable: shell.parseExecutable,
+      );
+      shell.connect(
+        workingDirectory: memberWork.workingDirectory,
+        launchCommand: launchCommand,
         busUserInputRouting: team != null && member != null
             ? _host.teamBus.busUserInputRouting(tab, team, member)
             : null,
@@ -614,6 +694,10 @@ class SessionShellConnector implements SessionShellConnectPort {
           _host.failSessionConnect(tab.sessionId, message);
         },
         onProcessExited: () {
+          final current = tab.detachTuiRuntime(tuiSeatKey);
+          if (identical(current, tuiRuntime)) {
+            unawaited(tuiRuntime?.close() ?? Future<void>.value());
+          }
           _host.clearAgentStatusSeat(
             sessionId: activeSession.sessionId,
             memberId: agentStatusSeatMemberId,
@@ -621,38 +705,31 @@ class SessionShellConnector implements SessionShellConnectPort {
           _host.updateTabRunning(tab.sessionId);
         },
         onProcessStarted: () {
-          if (team != null && member != null) {
-            _delegate.cancelLifecycleConnectRetry(tab.sessionId, member.id);
-            tab.teamBus?.markMemberRunning(member.id);
-            _host.memberMaterializer.markMemberReady(tab.sessionId, member.id);
-          } else if (isPersonal) {
-            final personalMemberId = tab.selectedMemberId.trim();
-            if (personalMemberId.isNotEmpty) {
-              _host.memberMaterializer.markMemberReady(
-                tab.sessionId,
-                personalMemberId,
-              );
-            }
-          }
-          _host.clearLaunchError(tab.sessionId);
-          _host.updateTabRunning(tab.sessionId);
-          _host.finishSessionConnect(tab.sessionId);
-          final r = repo ?? _host.sessionRepository;
-          if (r != null && !activeSession.sessionId.startsWith('local-')) {
-            unawaited(
-              _persister
-                  .persistSessionStarted(activeSession.sessionId, repo: r)
-                  .onError(
-                    (e, st) => appLogger.w(
-                      '[session] persist after start failed: $e',
-                      error: e,
-                      stackTrace: st,
-                    ),
-                  ),
-            );
-          }
+          onProcessStarted();
+          if (tuiRuntime == null) finishConnect();
         },
       );
+      if (tuiRuntime != null) {
+        final spawn = shell.preparedSpawn;
+        if (spawn == null) {
+          await tuiRuntime.close();
+          return ConnectShellResult.attached;
+        }
+        tab.attachTuiRuntime(tuiSeatKey, tuiRuntime);
+        try {
+          await tuiRuntime.start(spawn);
+          if (!shell.isConnected) {
+            throw StateError('TUI process exited before package seat startup');
+          }
+          onProcessStarted();
+          finishConnect();
+        } on Object {
+          tab.detachTuiRuntime(tuiSeatKey);
+          await tuiRuntime.close();
+          shell.disconnect();
+          rethrow;
+        }
+      }
       remoteMemberKeyForRollback = null;
       return ConnectShellResult.attached;
     } on Object catch (e, st) {
@@ -743,21 +820,13 @@ class SessionShellConnector implements SessionShellConnectPort {
     return tab.persistedSession;
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
-  _prepareConnectWithProvisionUi({
+  Future<PreparedSeatConnect> _prepareConnectWithProvisionUi({
     required ChatTab tab,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
-    Function(void Function(CliInstallProgress progress)? onProgress)
+    required Future<PreparedSeatConnect> Function(
+      void Function(CliInstallProgress progress)? onProgress,
+    )
     prepare,
   }) async {
     final hostLabel = _provisionHostLabel(launchTarget);
@@ -773,14 +842,9 @@ class SessionShellConnector implements SessionShellConnectPort {
       _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, latest);
     }
 
-    Future<
-      ({
-        ShellLaunchSpec shellLaunch,
-        List<String> warnings,
-        String remoteCliPath,
-      })
-    >
-    runPrepare(void Function(CliInstallProgress progress)? onProgress) async {
+    Future<PreparedSeatConnect> runPrepare(
+      void Function(CliInstallProgress progress)? onProgress,
+    ) async {
       try {
         final result = await prepare(onProgress);
         _host.setMemberRemoteProvisionProgress(tab.sessionId, memberId, null);
@@ -878,7 +942,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   Future<RemoteBusBinding> _bindMixedRemoteBus({
     required ChatTab tab,
     required String memberId,
-    required CliTool launchCli,
+    required AgentId launchCli,
     required RuntimeTarget launchTarget,
     required SshMemberSession memberSshSession,
     required RemoteMemberBusSetupPort setup,
@@ -933,7 +997,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     required Map<String, Map<String, Object?>> extra,
     required AppSession session,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     required RuntimeKind launchKind,
     required RemoteBusBinding? mixedRemoteBinding,
     required MemberAgentStatusEndpoint? agentStatus,
@@ -962,10 +1026,10 @@ class SessionShellConnector implements SessionShellConnectPort {
     required String sessionId,
     required String memberId,
     required RuntimeTarget launchTarget,
-    required CliTool launchCli,
+    required AgentId launchCli,
     required SshMemberSession? memberSshSession,
     required RemoteBusBinding? mixedRemoteBinding,
-    required List<String> launchWarnings,
+    required List<SessionHomeWarning> launchWarnings,
   }) async {
     final gateway = _host.teammateBusMcpGateway;
     // Local seats stamp the gateway /agent-status URL; start listeners even
@@ -987,7 +1051,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         '[agent-status] status-only SSH tunnel skipped '
         'session=$sessionId member=$memberId reason=no_ssh_session',
       );
-      launchWarnings.add('agent_status_tunnel_unavailable');
+      launchWarnings.add(
+        const SessionHomeWarning.unavailable(
+          diagnosticCode: 'agent_status_tunnel_unavailable',
+        ),
+      );
       return null;
     }
 
@@ -997,7 +1065,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         launchTarget.id,
       );
       final arch = archFromUname(await memberSshSession.run('uname -m'));
-      final setup = _host.remoteBusSetup ?? RemoteMemberBusSetup();
+      final setup =
+          _host.remoteBusSetup ??
+          RemoteMemberBusSetup(
+            executionCapabilities: _host.executionCapabilities,
+          );
       final binding = await setup.mountAndBindStatusOnly(
         tab: tab,
         memberId: memberId,
@@ -1020,7 +1092,11 @@ class SessionShellConnector implements SessionShellConnectPort {
         error: e,
         stackTrace: st,
       );
-      launchWarnings.add('agent_status_tunnel_failed');
+      launchWarnings.add(
+        const SessionHomeWarning.unavailable(
+          diagnosticCode: 'agent_status_tunnel_failed',
+        ),
+      );
       return null;
     }
   }
@@ -1028,7 +1104,7 @@ class SessionShellConnector implements SessionShellConnectPort {
   void _registerAgentStatusSeat({
     required String sessionId,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     required bool skipPermissions,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {
@@ -1061,7 +1137,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     await tab.closeMemberRemotePlane(memberKey);
 
     final session = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[memberKey] = session;
+    tab.attachSshSession(memberKey, session);
     return session;
   }
 
@@ -1076,7 +1152,7 @@ class SessionShellConnector implements SessionShellConnectPort {
     final label = launchTarget.label.trim();
     if (label.isNotEmpty &&
         label != launchTarget.id &&
-        !label.startsWith('ssh:')) {
+        RuntimeTargetId.decode(label) is! SshTargetId) {
       return label;
     }
     return '';

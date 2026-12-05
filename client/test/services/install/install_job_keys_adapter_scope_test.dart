@@ -4,21 +4,29 @@ import 'package:teampilot/services/install/install_job_keys.dart';
 
 void main() {
   test('adapter keys default to local scope and differ per profile', () {
-    final local = InstallJobKeys.claudeAcpAdapter();
+    final local = InstallJobKeys.acpAdapter('adapter:claude-agent-acp');
     expect(local.scope, const InstallJobScopeLocal());
 
-    final a = InstallJobKeys.claudeAcpAdapter(
+    final a = InstallJobKeys.acpAdapter(
+      'adapter:claude-agent-acp',
       scope: const InstallJobScopeSsh('p1'),
     );
-    final b = InstallJobKeys.claudeAcpAdapter(
+    final b = InstallJobKeys.acpAdapter(
+      'adapter:claude-agent-acp',
       scope: const InstallJobScopeSsh('p2'),
     );
     expect(a == b, isFalse);
     expect(a == local, isFalse);
     expect(
-      InstallJobKeys.codexAcpAdapter(scope: const InstallJobScopeSsh('p1')),
+      InstallJobKeys.acpAdapter(
+        'adapter:codex-acp',
+        scope: const InstallJobScopeSsh('p1'),
+      ),
       isNot(
-        InstallJobKeys.claudeAcpAdapter(scope: const InstallJobScopeSsh('p1')),
+        InstallJobKeys.acpAdapter(
+          'adapter:claude-agent-acp',
+          scope: const InstallJobScopeSsh('p1'),
+        ),
       ),
     );
   });

@@ -1,14 +1,15 @@
 import 'dart:async';
 
-import '../../../models/runtime_target.dart';
-import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'session_launch_service.dart';
 import '../../../repositories/ssh_credential_store.dart';
 import '../../../repositories/ssh_known_host_repository.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import '../../agent_runtime/production_agent_runtime.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../expert_hub/expert_capability_resolver.dart';
 import '../../expert_hub/local_expert_store.dart';
 import 'workspace/remote_app_data_materializer.dart';
@@ -23,6 +24,7 @@ import 'staging/session_runtime_plan_builder.dart';
 import 'staging/manifest/manifest_executor.dart';
 import 'workspace/workspace_provision_coordinator.dart';
 import 'workspace/workspace_provisioner.dart';
+import 'connect/acp_launch_environment.dart';
 import 'connect/member_connect_stage.dart';
 import 'connect/session_connect_executor.dart';
 import 'connect/launch_flow_host_adapter.dart';
@@ -42,7 +44,8 @@ import 'session/team_config_launch_validator.dart';
 
 SessionConnectOrchestrator buildSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
+  required AgentExecutionCapabilities executionCapabilities,
   required SshClientFactory sshClientFactory,
   required SshProfile? Function(String profileId) profileById,
   required Future<RuntimeContext> Function(RuntimeTarget target)
@@ -55,13 +58,14 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
   required Future<void> Function(String targetId, String cliValue, String path)
   setCliPathOverride,
   required LocalCredentialsLoader loadLocalCredentials,
-  required Future<String> Function(CliTool cli) localCliPath,
+  required Future<String> Function(AgentId cli) localCliPath,
   required SessionRuntimePlanBuilder runtimePlanBuilder,
   RemoteResourceLinker? linkResources,
   RemoteRelayProvisioner? provisionRelay,
 }) {
   final provisioner = WorkspaceProvisioner(
     registry: registry,
+    executionCapabilities: executionCapabilities,
     sshClientFactory: sshClientFactory,
     profileById: profileById,
     contextForTarget: contextForTarget,
@@ -102,7 +106,8 @@ SessionConnectOrchestrator buildSessionConnectOrchestrator({
 SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
   required SessionLifecycleService lifecycle,
   required HomeStorage storage,
-  required Future<String> Function(CliTool cli) localCliPath,
+  required AgentCapabilityCatalog registry,
+  required Future<String> Function(AgentId cli) localCliPath,
   SessionRuntimePlanBuilder? runtimePlanBuilder,
   SshClientFactory? sshClientFactory,
   SshProfile? Function(String profileId)? profileById,
@@ -139,7 +144,8 @@ SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
 
   return buildSessionConnectOrchestrator(
     lifecycle: lifecycle,
-    registry: CliToolRegistry.builtIn(),
+    registry: registry,
+    executionCapabilities: registry.executionCapabilities,
     sshClientFactory:
         sshClientFactory ??
         SshClientFactory(
@@ -166,6 +172,8 @@ SessionConnectOrchestrator buildDefaultSessionConnectOrchestrator({
 SessionLaunchService buildSessionLaunchService({
   required SessionLaunchHost host,
   required HomeStorage storage,
+  ProductionAgentRuntimeOwner? packageRuntimeOwner,
+  AcpRuntimeFactory? acpRuntimeFactory,
   TermuxWorkOpsBlockResolver? termuxWorkOpsBlockFor,
   void Function(
     String workspaceId,
@@ -176,6 +184,7 @@ SessionLaunchService buildSessionLaunchService({
   onSessionTabOpened,
   RewindWorkGate? rewindGate,
   SeatRewindPolicy? rewindPolicy,
+  TerminalResourceHost? terminalResources,
 }) {
   final dataStore = host.dataStore;
   final postFrame = host.postFrameScheduler;
@@ -184,10 +193,13 @@ SessionLaunchService buildSessionLaunchService({
   final service = SessionLaunchService(
     host,
     storage: storage,
+    packageRuntimeOwner: packageRuntimeOwner,
+    acpRuntimeFactory: acpRuntimeFactory,
     onSessionTabOpened: onSessionTabOpened,
     generations: generations,
     rewindGate: rewindGate,
     rewindPolicy: rewindPolicy,
+    terminalResources: terminalResources,
   );
   final persistence = SessionPersistenceWriter(
     repository: host,
@@ -203,6 +215,7 @@ SessionLaunchService buildSessionLaunchService({
     persister: persistence,
     isLocalNative: () => storage.context.mode == StorageBackendMode.native,
     termuxWorkOpsBlockFor: termuxWorkOpsBlockFor,
+    packageRuntimeOwner: packageRuntimeOwner,
   );
   final executor = SessionConnectExecutor(
     preparation: service,
@@ -307,7 +320,18 @@ SessionLaunchService buildSessionLaunchService({
       host: host,
       state: () => host.stateSnapshot(),
     ),
-    teamConfigValidator: TeamConfigLaunchValidator(storage: storage),
+    teamConfigValidator: TeamConfigLaunchValidator(
+      isOfficialProvider: (cli, providerId) async {
+        final id = providerId.trim();
+        if (id.isEmpty) return false;
+        final provider = await host.cliRegistry.hostEnvironment
+            .providerCatalogOf(storage)
+            .findById(cli, id);
+        return provider != null &&
+            (provider.isOfficial ||
+                provider.category == AppProviderCategory.official);
+      },
+    ),
   );
   return service;
 }

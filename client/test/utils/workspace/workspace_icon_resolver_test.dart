@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/models/workspace_icon_ref.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/workspace/workspace_geometry_catalog.dart';
 import 'package:teampilot/utils/workspace/workspace_icon_resolver.dart';
 

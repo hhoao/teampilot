@@ -2,7 +2,7 @@ import '../../session/session_open_request.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../../utils/logging/logger.dart';
 import '../session/session_launch_coordinator.dart';

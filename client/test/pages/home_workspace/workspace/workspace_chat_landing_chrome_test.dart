@@ -1,5 +1,5 @@
 import 'package:extended_text_field/extended_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,8 +17,8 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_selectors.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
@@ -28,6 +28,7 @@ import 'package:teampilot/widgets/compose/compose_permission_chip.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/compose_field_test_utils.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 
@@ -102,8 +103,8 @@ void main() {
             BlocProvider<SkillCubit>.value(value: skillCubit),
             BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -16,13 +16,15 @@ import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/right_tools/file_tree_panel.dart';
 import 'package:teampilot/widgets/right_tools/right_tools_lifecycle.dart';
+import 'package:teampilot/widgets/tree_indent_guides.dart';
 import '../../support/test_runtime_context.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 // Same enhanced fake as Task 1 (stat honors notFound; ensureDir/writeString
 // mutate state so create flows are observable).
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FakeFilesystem(Map<String, List<FsDirEntry>> dirs) : _dirs = dirs;
@@ -31,7 +33,8 @@ class _FakeFilesystem implements Filesystem {
   final Set<String> _files = {};
 
   @override
-  final p.Context pathContext = p.Context();
+  // The fixture maps are POSIX-keyed; keep the fake plane POSIX on every host.
+  final p.Context pathContext = p.Context(style: p.Style.posix);
 
   @override
   Future<FsStat> stat(String path) async {
@@ -128,6 +131,7 @@ class _FakeFilesystem implements Filesystem {
 Widget _panel({
   required FileTreeCubit cubit,
   required RuntimeContext workContext,
+  bool treeIndentGuidesVisible = true,
 }) {
   final theme = ThemeData(useMaterial3: true);
   return MaterialApp(
@@ -156,6 +160,7 @@ Widget _panel({
                   cubit: cubit,
                   workContext: workContext,
                   workspaceId: 'ws1',
+                  treeIndentGuidesVisible: treeIndentGuidesVisible,
                 ),
               ),
             ),
@@ -208,6 +213,69 @@ Future<void> _runOnDesktop(
 void main() {
   setUp(setUpTestAppStorage);
   tearDown(tearDownTestAppStorage);
+
+  testWidgets('nested file tree rows honor the indent guides preference', (
+    tester,
+  ) async {
+    final cubit = FileTreeCubit(
+      fs: _FakeFilesystem({
+        '/proj': [
+          const FsDirEntry(name: 'aempty', isDirectory: true),
+          const FsDirEntry(name: 'lib', isDirectory: true),
+        ],
+        '/proj/aempty': [],
+        '/proj/lib': [const FsDirEntry(name: 'src', isDirectory: true)],
+        '/proj/lib/src': [
+          const FsDirEntry(name: 'deep.dart', isDirectory: false),
+          const FsDirEntry(name: 'last.dart', isDirectory: false),
+        ],
+      }),
+    );
+    addTearDown(cubit.close);
+    await cubit.setRoot('/proj');
+    cubit.toggleExpand('/proj/aempty');
+    await tester.pump();
+    cubit.toggleExpand('/proj/lib');
+    await tester.pump();
+    cubit.toggleExpand('/proj/lib/src');
+    await tester.pump();
+    await tester.pump();
+
+    Finder guideFor(String name) => find.ancestor(
+      of: find.text(name),
+      matching: find.byType(TreeIndentGuides),
+    );
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: _panel(cubit: cubit, workContext: testRuntimeContext('/home')),
+      ),
+    );
+    await tester.pump();
+    expect(guideFor('deep.dart'), findsOneWidget);
+    expect(guideFor('last.dart'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('(empty)'),
+        matching: find.byType(TreeIndentGuides),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: _panel(
+          cubit: cubit,
+          workContext: testRuntimeContext('/home'),
+          treeIndentGuidesVisible: false,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(guideFor('deep.dart'), findsNothing);
+    expect(guideFor('last.dart'), findsNothing);
+  });
 
   testWidgets('blank-area right-click shows blank menu (single root)', (
     tester,

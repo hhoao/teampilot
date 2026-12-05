@@ -13,8 +13,7 @@ import 'turn_mount_keep_alive.dart';
 /// Builds one node-aligned slice of [message] (parts `[range.start, range.end)`).
 ///
 /// Only [VirtualThreadViewport.chunkMessageBuilder] callers receive sliced
-/// messages; the legacy [VirtualThreadViewport.messageBuilder] always gets the
-/// whole message.
+/// messages; [VirtualThreadViewport.entryBuilder] always gets the whole entry.
 typedef ChunkMessageBuilder =
     Widget Function(BuildContext context, AiMessage message, AiPartRange range);
 
@@ -31,9 +30,9 @@ const int kRetainJumpGap = 6;
 
 class VirtualThreadViewport extends StatefulWidget {
   const VirtualThreadViewport({
-    required this.messages,
+    required this.entries,
     required this.scrollController,
-    required this.messageBuilder,
+    required this.entryBuilder,
     this.header,
     this.overscan = 3,
     this.estimateHeight = 200,
@@ -61,11 +60,11 @@ class VirtualThreadViewport extends StatefulWidget {
     this.retainMountedTurns = false,
 
     /// After the first mount window, grow in chunks until every turn in
-    /// [messages] is mounted (pagination already bounds the data window).
+    /// [entries] is mounted (pagination already bounds the data window).
     this.fillDataWindow = false,
 
     /// When set, oversized assistant messages are mounted as node-aligned slices
-    /// and rendered through this builder instead of [messageBuilder].
+    /// and rendered through this builder instead of [entryBuilder].
     this.chunkMessageBuilder,
 
     /// When false, [fillDataWindow] stops growing the mount window. Hosts pass
@@ -76,7 +75,7 @@ class VirtualThreadViewport extends StatefulWidget {
     /// pinned to the end.
     this.allowFill = true,
 
-    /// Cut point for [buildMessageChunks] — nodes per slice.
+    /// Cut point for [buildEntryChunks] — nodes per slice.
     this.chunkTargetNodes = kChunkTargetNodes,
 
 
@@ -84,7 +83,7 @@ class VirtualThreadViewport extends StatefulWidget {
     this.clock,
 
     /// When [revealEpoch] changes and [revealMessageId] is non-null and present
-    /// in [messages], compute the pixel offset of its turn and call
+    /// in [entries], compute the pixel offset of its turn and call
     /// [onRevealOffset] post-frame (estimate-based until that turn is measured).
     /// Host jumps the scroll controller; the normal measurement-correction path
     /// then refines.
@@ -98,9 +97,9 @@ class VirtualThreadViewport extends StatefulWidget {
     super.key,
   });
 
-  final List<AiMessage> messages;
+  final List<TranscriptEntry> entries;
   final ScrollController scrollController;
-  final Widget Function(BuildContext context, AiMessage message) messageBuilder;
+  final Widget Function(BuildContext context, TranscriptEntry entry) entryBuilder;
   final Widget? header;
   final int overscan;
   final double estimateHeight;
@@ -135,7 +134,7 @@ class VirtualThreadViewport extends StatefulWidget {
   final ValueChanged<TurnVisibleRange>? onVisibleRange;
 
   /// Host-controlled cache key. When it changes (with the same message list
-  /// instance), cached `messageBuilder` outputs are invalidated so the builder
+  /// instance), cached `entryBuilder` outputs are invalidated so the builder
   /// re-runs — needed when the host's builder depends on external state such as
   /// a highlight id.
   final Object? buildKey;
@@ -160,7 +159,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   Map<String, ThreadTurn> _turnById = const {};
   Map<String, double> _estimateByChunkId = const {};
   final Map<String, String> _identityByTurnId = {};
-  Map<String, AiMessage> _messageById = const {};
+  Map<String, TranscriptEntry> _entryById = const {};
 
   int _firstIndex = 0;
   int _lastIndex = -1;
@@ -269,7 +268,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         (oldWidget.chunkMessageBuilder == null) !=
             (widget.chunkMessageBuilder == null) ||
         granularityChanged;
-    if (!identical(oldWidget.messages, widget.messages) || chunkModeChanged) {
+    if (!identical(oldWidget.entries, widget.entries) || chunkModeChanged) {
       final previousChunks = _chunks;
       final previousTurns = _turns;
       final prevFirst = _firstIndex;
@@ -308,7 +307,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           final turnIndex = _chunks.indexWhere(
-            (c) => c.messageIds.contains(targetId),
+            (c) => c.entryIds.contains(targetId),
           );
           if (turnIndex < 0) return;
           onOffset(_headerHeight + _cache.offsetBefore(_chunks, turnIndex));
@@ -332,13 +331,21 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   }) {
     _turns = reuseTurnsIfSameMembership(
       previous: previous,
-      messages: widget.messages,
+      entries: widget.entries,
     );
-    // Snapshot the previous message map BEFORE overwriting _messageById so we
-    // can detect which message objects changed (reference-comparison — AiMessage
-    // is immutable, so a new object for the same id means content changed).
-    final prevMessagesById = _messageById;
-    _messageById = {for (final m in widget.messages) m.id: m};
+    // Host builders often close over tip/lastId chrome. Membership changes
+    // (append/prepend) can restyle neighbors without changing message content;
+    // invalidate only the affected turns plus the tip boundary instead of the
+    // whole cache (clearing every cached body re-ran entryBuilder for all
+    // mounted turns on each appended message).
+    if (!identical(_turns, previous)) {
+      _invalidateChangedTurnBodies(previous);
+    }
+    // Snapshot the previous entry map BEFORE overwriting it so we can detect
+    // which entry objects changed (reference-comparison — entries are immutable,
+    // so a new object for the same id means content changed).
+    final prevEntriesById = _entryById;
+    _entryById = {for (final e in widget.entries) e.id: e};
     final liveIds = <String>{};
     // Turns whose content identity changed; their chunk heights are invalidated
     // once the new chunk list exists (only ranges that actually moved).
@@ -362,16 +369,16 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       // IDs. Also fall through to recompute when any message reference changed
       // (content edits replace the AiMessage object for a given id).
       if (identical(turn, prev) && turn.id != tipId) {
-        var allMessagesSame = true;
-        for (final id in turn.messageIds) {
-          if (!identical(_messageById[id], prevMessagesById[id])) {
-            allMessagesSame = false;
+        var allEntriesSame = true;
+        for (final id in turn.entryIds) {
+          if (!identical(_entryById[id], prevEntriesById[id])) {
+            allEntriesSame = false;
             break;
           }
         }
-        if (allMessagesSame) continue;
+        if (allEntriesSame) continue;
       }
-      final identity = turnContentIdentity(turn, widget.messages);
+      final identity = turnContentIdentity(turn, widget.entries);
       final previousIdentity = _identityByTurnId[turn.id];
       if (previousIdentity != null && previousIdentity != identity) {
         staleTurnIds.add(turn.id);
@@ -381,14 +388,6 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     _identityByTurnId.removeWhere((id, _) => !liveIds.contains(id));
     _turnById = {for (final t in _turns) t.id: t};
     _rebuildChunks();
-    // Host builders often close over tip/lastId chrome. Membership changes
-    // (append/prepend) can restyle neighbors without changing message content;
-    // invalidate only the affected turns plus the tip boundary instead of the
-    // whole cache (clearing every cached body re-ran messageBuilder for all
-    // mounted turns on each appended message).
-    if (!identical(_turns, previous)) {
-      _invalidateChangedTurnBodies(previous);
-    }
     if (staleTurnIds.isEmpty) return;
     // Streaming appends grow the last slice's range but leave earlier slices
     // untouched. Invalidate only chunks whose range moved; pure content edits
@@ -413,8 +412,8 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   void _rebuildChunks() {
     _chunks = widget.chunkMessageBuilder == null
         ? buildTurnChunks(_turns)
-        : buildMessageChunks(
-            widget.messages,
+        : buildEntryChunks(
+            widget.entries,
             targetNodes: widget.chunkTargetNodes,
             cache: _messageChunks,
           );
@@ -431,25 +430,25 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   /// Removes cached chunk bodies whose turn membership changed, plus the tip
   /// boundary. Unchanged turns keep their cached [Widget]s and skip
-  /// [VirtualThreadViewport.messageBuilder] entirely.
+  /// [VirtualThreadViewport.entryBuilder] entirely.
   void _invalidateChangedTurnBodies(List<ThreadTurn> previous) {
     final prevById = <String, ThreadTurn>{for (final t in previous) t.id: t};
     final stale = <String>{};
     for (final turn in _turns) {
       final prev = prevById[turn.id];
-      if (prev == null || prev.messageIds.length != turn.messageIds.length) {
+      if (prev == null || prev.entryIds.length != turn.entryIds.length) {
         stale.add(turn.id);
         continue;
       }
-      for (var i = 0; i < turn.messageIds.length; i++) {
-        if (prev.messageIds[i] != turn.messageIds[i]) {
+      for (var i = 0; i < turn.entryIds.length; i++) {
+        if (prev.entryIds[i] != turn.entryIds[i]) {
           stale.add(turn.id);
           break;
         }
       }
     }
     if (_turns.isEmpty) return;
-    // Tip boundary: the host's messageBuilder closes over tip/lastId chrome
+    // Tip boundary: the host's entryBuilder closes over tip/lastId chrome
     // (action bar reveal, tighten-for-running), so the last two turns restyle
     // even when their membership is unchanged — e.g. a new user turn appended
     // after the previous tip.
@@ -1047,7 +1046,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   Widget _turnBody(ThreadChunk chunk) {
     final highlightInChunk =
-        widget.buildKey != null && chunk.messageIds.contains(widget.buildKey);
+        widget.buildKey != null && chunk.entryIds.contains(widget.buildKey);
     final identity = Object.hash(
       _identityByTurnId[chunk.turnId] ?? _rememberTurnIdentity(chunk.turnId),
       highlightInChunk ? widget.buildKey : null,
@@ -1059,17 +1058,16 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       return cached.child;
     }
     final children = <Widget>[];
-    final slicedMessageId = chunk.messageId;
     final chunkBuilder = widget.chunkMessageBuilder;
-    if (slicedMessageId != null && chunkBuilder != null) {
-      final message = _messageById[slicedMessageId];
-      if (message != null) {
-        children.add(chunkBuilder(context, message, chunk.partRange));
+    if (chunk.messageId != null && chunkBuilder != null) {
+      final entry = _entryById[chunk.entryIds.first];
+      if (entry is MessageEntry) {
+        children.add(chunkBuilder(context, entry.message, chunk.partRange));
       }
     } else {
-      for (final id in chunk.messageIds) {
-        if (_messageById[id] case final message?) {
-          children.add(widget.messageBuilder(context, message));
+      for (final id in chunk.entryIds) {
+        if (_entryById[id] case final entry?) {
+          children.add(widget.entryBuilder(context, entry));
         }
       }
     }
@@ -1094,7 +1092,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   String _rememberTurnIdentity(String turnId) {
     final turn = _turnById[turnId];
     final identity =
-        turn == null ? '' : turnContentIdentity(turn, widget.messages);
+        turn == null ? '' : turnContentIdentity(turn, widget.entries);
     _identityByTurnId[turnId] = identity;
     return identity;
   }

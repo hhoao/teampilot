@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../models/session_group.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
-import '../services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../utils/logging/logger_utils.dart';
 
 /// Reads and writes `{workspaceDir}/session-groups.json` — manual sidebar

@@ -1,14 +1,29 @@
-import 'dart:async';
 import 'dart:isolate';
 
-import '../../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
+
 import 'ssh_profile_worker.dart';
 
+/// Serializable start payload for a profile worker isolate.
+final class SshWorkerStart {
+  const SshWorkerStart({required this.profileId});
+
+  final String profileId;
+}
+
 /// Starts the worker actor inside the spawned profile isolate.
-void sshProfileWorkerMain(SshWorkerBootstrap bootstrap) {
+///
+/// [SshProfileWorker.start] publishes its own ready handshake through [send],
+/// which is the same host port the generic launcher watches for readiness.
+@pragma('vm:entry-point')
+void sshProfileWorkerMain(WorkerBootstrap<SshWorkerStart> bootstrap) {
   final worker = SshProfileWorker(
-    bootstrap: bootstrap,
-    send: bootstrap.uiPort.send,
+    bootstrap: SshWorkerBootstrap(
+      profileId: bootstrap.start.profileId,
+      uiPort: bootstrap.hostPort,
+    ),
+    send: bootstrap.hostPort.send,
   );
   worker.start();
 }
@@ -21,6 +36,14 @@ class SshWorkerLaunch {
     required this.messages,
     required this.close,
   });
+
+  /// Adapts the generic worker handle to the SSH worker's domain shape.
+  factory SshWorkerLaunch.fromHandle(WorkerHandle handle) => SshWorkerLaunch(
+    workerIdentity: handle.identity,
+    commands: handle.commands,
+    messages: handle.events,
+    close: handle.close,
+  );
 
   final Object workerIdentity;
   final SendPort commands;
@@ -53,116 +76,35 @@ class IsolateSshWorkerLauncher implements SshWorkerLauncher {
     required int generation,
     required String debugName,
   }) async {
-    final events = ReceivePort();
-    final messages = StreamController<Object?>.broadcast();
-    final commandPort = Completer<SendPort>();
-    final exited = Completer<void>();
-    final eventSubscription = events.listen((Object? message) {
-      if (message == _workerExitedSignal) {
-        if (!exited.isCompleted) exited.complete();
-        unawaited(messages.close());
-        return;
-      }
-      final port = _readyCommandPort(message);
-      if (port != null && !commandPort.isCompleted) {
-        commandPort.complete(port);
-        return;
-      }
-      if (!messages.isClosed) messages.add(message);
-    });
-
-    Isolate? isolate;
-    try {
-      isolate = await Isolate.spawn<SshWorkerBootstrap>(
-        sshProfileWorkerMain,
-        SshWorkerBootstrap(profileId: profile.id, uiPort: events.sendPort),
-        debugName: debugName,
-      );
-      isolate.addOnExitListener(events.sendPort, response: _workerExitedSignal);
-      final commands = await commandPort.future.timeout(startupTimeout);
-      return SshWorkerLaunch(
-        workerIdentity: isolate,
-        commands: commands,
-        messages: messages.stream,
-        close: () => _closeIsolateLaunch(
-          isolate: isolate!,
-          events: events,
-          messages: messages,
-          eventSubscription: eventSubscription,
-          exited: exited.future,
+    final handle =
+        await IsolateWorkerLauncher(
+          startupTimeout: startupTimeout,
           shutdownTimeout: shutdownTimeout,
-        ),
-      );
-    } on Object {
-      isolate?.kill(priority: Isolate.immediate);
-      await eventSubscription.cancel();
-      events.close();
-      await messages.close();
-      rethrow;
-    }
+        ).spawn<SshWorkerStart>(
+          debugName: debugName,
+          main: sshProfileWorkerMain,
+          start: SshWorkerStart(profileId: profile.id),
+        );
+    return SshWorkerLaunch.fromHandle(handle);
   }
 }
 
 /// In-process launcher used by tests and the explicit
 /// `SSH_WORKER_CAPTURE_MODE=direct` capture mode.
 class DirectSshWorkerLauncher implements SshWorkerLauncher {
+  const DirectSshWorkerLauncher();
+
   @override
   Future<SshWorkerLaunch> spawn({
     required SshProfile profile,
     required int generation,
     required String debugName,
   }) async {
-    final events = ReceivePort();
-    final messages = StreamController<Object?>.broadcast();
-    final commandPort = Completer<SendPort>();
-    final subscription = events.listen((Object? message) {
-      final port = _readyCommandPort(message);
-      if (port != null && !commandPort.isCompleted) {
-        commandPort.complete(port);
-        return;
-      }
-      messages.add(message);
-    });
-    sshProfileWorkerMain(
-      SshWorkerBootstrap(profileId: profile.id, uiPort: events.sendPort),
+    final handle = await const DirectWorkerLauncher().spawn<SshWorkerStart>(
+      debugName: debugName,
+      main: sshProfileWorkerMain,
+      start: SshWorkerStart(profileId: profile.id),
     );
-    final commands = await commandPort.future;
-    return SshWorkerLaunch(
-      workerIdentity: Object(),
-      commands: commands,
-      messages: messages.stream,
-      close: () async {
-        await subscription.cancel();
-        events.close();
-        await messages.close();
-      },
-    );
+    return SshWorkerLaunch.fromHandle(handle);
   }
 }
-
-SendPort? _readyCommandPort(Object? message) {
-  if (message is! Map || message['type'] != 'ready') return null;
-  final commandPort = message['commandPort'];
-  return commandPort is SendPort ? commandPort : null;
-}
-
-Future<void> _closeIsolateLaunch({
-  required Isolate isolate,
-  required ReceivePort events,
-  required StreamController<Object?> messages,
-  required StreamSubscription<dynamic> eventSubscription,
-  required Future<void> exited,
-  required Duration shutdownTimeout,
-}) async {
-  try {
-    await exited.timeout(shutdownTimeout);
-  } on TimeoutException {
-    isolate.kill(priority: Isolate.immediate);
-  } finally {
-    await eventSubscription.cancel();
-    events.close();
-    await messages.close();
-  }
-}
-
-const _workerExitedSignal = '__teampilot_ssh_worker_exited__';

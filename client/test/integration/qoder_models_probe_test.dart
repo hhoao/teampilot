@@ -1,10 +1,11 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/qoder/provider/qoder_models_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 void main() {

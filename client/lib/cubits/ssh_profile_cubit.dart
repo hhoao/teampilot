@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:collection/collection.dart';
@@ -5,8 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 
-import '../models/ssh_profile.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/ssh_credential_store.dart';
 import '../repositories/ssh_profile_repository.dart';
 import '../services/cli/remote_cli_path_cache.dart';
@@ -51,8 +51,8 @@ class SshProfileState extends Equatable {
 }
 
 typedef RemoteCliPathsLocator =
-    Future<Map<CliTool, String>> Function(SshProfile profile);
-typedef RemoteCliPathHandler = Future<void> Function(CliTool cli, String path);
+    Future<Map<AgentId, String>> Function(SshProfile profile);
+typedef RemoteCliPathHandler = Future<void> Function(AgentId cli, String path);
 
 class SshProfileCubit extends Cubit<SshProfileState> {
   SshProfileCubit({

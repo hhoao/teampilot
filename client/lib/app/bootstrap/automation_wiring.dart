@@ -5,9 +5,7 @@ import 'package:collection/collection.dart';
 import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import '../../models/cli_preset.dart';
-import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/session_repository.dart';
 import '../../services/automation/automation_bus_gateway.dart';
@@ -20,10 +18,10 @@ import '../../services/automation/automation_scheduler.dart';
 import '../../services/catalog/catalog_mutation_bus.dart';
 import '../../services/catalog/catalog_runtime.dart';
 import '../../services/catalog/modules/automation_catalog_module.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/run/process_run_executor.dart';
 import '../../services/run/run_target_resolver.dart';
 import '../../services/storage/home_storage.dart';
-import '../../services/storage/workspace_layout.dart';
 
 /// The app-lifetime automation graph driven by the shell.
 typedef AutomationWiring = ({
@@ -63,6 +61,7 @@ AutomationWiring wireAutomationRuntime({
   required ChatCubit Function() chatCubit,
   required SessionRepository Function() sessionRepository,
   required SessionPreferencesCubit sessionPreferences,
+  required AgentCapabilityCatalog registry,
   required TeamProfile? Function(String teamId) teamById,
   required CliPreset? Function(String presetId) resolveCliPreset,
   required RuntimeTarget Function() homeTarget,
@@ -95,10 +94,12 @@ AutomationWiring wireAutomationRuntime({
     repository: repository,
     scheduleCalculator: scheduleCalculator,
     sessionRepository: sessions,
+    registry: registry,
     busGateway: TabTeamBusGateway(
       memberMaterializer: chat.memberMaterializer,
       sessionRuntime: chat.sessionRuntime,
       tabStore: chat.tabStore,
+      chat: chat,
       activatePersonalAcp: chat.retrySessionLaunch,
       activateMemberSeat: chat.ensureMemberTerminalForView,
     ),
@@ -110,9 +111,7 @@ AutomationWiring wireAutomationRuntime({
     teamById: teamById,
     resolveCliPreset: resolveCliPreset,
     sessionById: (sessionId, workspaceId) => chat.state.sessions
-        .where(
-          (s) => s.sessionId == sessionId && s.workspaceId == workspaceId,
-        )
+        .where((s) => s.sessionId == sessionId && s.workspaceId == workspaceId)
         .firstOrNull,
     applySessionTitle: chat.applySessionTitle,
     acpDefaultFor: sessionPreferences.acpDefaultFor,

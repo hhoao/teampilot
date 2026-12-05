@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -11,6 +11,7 @@ import 'package:teampilot/services/notification/notification_recorder.dart';
 import 'package:teampilot/widgets/notification/notification_center_panel.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeNotificationRecorder implements NotificationRecorder {
   @override

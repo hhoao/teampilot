@@ -4,9 +4,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
-import '../models/discoverable_team.dart';
-import '../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/skill_registry_source.dart';
 import '../models/unified_skill_entry.dart';
 import '../repositories/skill_repository.dart';

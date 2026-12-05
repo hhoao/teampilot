@@ -4,19 +4,23 @@ import 'dart:math' as math;
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/failed_message_record.dart';
 import '../../models/pending_branch_edit.dart';
+import '../../models/session_live_status.dart';
+import '../../models/transcript/transcript_anchor.dart';
+import '../../models/transcript/transcript_composer.dart';
+import '../../models/transcript/transcript_overlay.dart';
 import '../../services/chat/rewind/edit/edit_operation.dart';
 import '../../services/chat/rewind/edit/seat_edit_coordinator.dart';
 import '../../services/chat/rewind/seat_branches.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../utils/chat/chat_timestamp_format.dart';
-import '../../widgets/session_working_spinner.dart';
 import 'chat_message_action_menu.dart';
 import 'edit_retry_button.dart';
 import 'chat_message_edit_panel.dart';
@@ -25,25 +29,10 @@ import 'chat_reveal_controller.dart';
 import 'history_scroll_cursor_lock.dart';
 import 'session_history_live_chrome.dart';
 import 'session_history_scroll_to_bottom_button.dart';
+import 'session_live_status_row.dart';
+import 'transcript_block_registry.dart';
 
-/// Finder key for the in-thread starting/running assistant placeholder.
-const Key kSessionHistoryRunningFooterKey = ValueKey(
-  'session-history-running-footer',
-);
-
-/// Synthetic tip message while continue is awaiting the assistant turn.
-const AiMessage kSessionHistoryRunningPlaceholder = AiMessage(
-  id: 'pending:running',
-  role: AiRole.assistant,
-  status: AiMessageStatus.incomplete,
-  parts: [],
-);
-
-/// Synthetic user bubble for a landing create+send that is still connecting.
-///
-/// Rendered only from [SessionHistoryThread.pendingUserText]; never enters the
-/// runtime or the history store.
-const String kSessionHistoryPendingLandingUserId = 'pending:landing';
+export 'session_live_status_row.dart' show kSessionHistoryRunningFooterKey;
 
 /// Whether [chrome] means a turn is actively producing output (as opposed to
 /// idle history review or a background task that outlived the turn).
@@ -71,14 +60,15 @@ bool _endsWithThinking(AiMessage message) {
 class SessionHistoryThread extends StatefulWidget {
   const SessionHistoryThread({
     required this.runtime,
+    this.userAttachmentWorkspaceRoot = '',
+    this.userAttachmentUsesPosixPaths = true,
+    this.onOpenUserImage,
     required this.hasOlder,
     required this.isLoadingOlder,
     this.onLoadOlder,
     this.liveChrome = SessionHistoryLiveChrome.none,
     this.backgroundLabel,
     this.provisioningLabel,
-    this.pendingDeliveryStatuses = const {},
-    this.onRetryFailedMessage,
     this.highlightMessageId,
     this.revealRequest,
     this.visibleOwnerId,
@@ -94,11 +84,19 @@ class SessionHistoryThread extends StatefulWidget {
     this.seatEdit,
     this.onOptimisticLanded,
     this.turnInFlight = false,
-    this.pendingUserText = '',
+    this.sends = const SendState(),
+    this.sendStatus = const NoSessionLiveStatus(),
+    this.blockRegistry = const TranscriptBlockRegistry({}),
+    this.onFindRequested,
+    this.onJumpToUserRequested,
+    this.hasLoadedUserMessages,
     super.key,
   });
 
   final AiThreadRuntime runtime;
+  final String userAttachmentWorkspaceRoot;
+  final bool userAttachmentUsesPosixPaths;
+  final ValueChanged<AiUserMessageImage>? onOpenUserImage;
   final bool hasOlder;
   final bool isLoadingOlder;
   final Future<void> Function()? onLoadOlder;
@@ -116,15 +114,30 @@ class SessionHistoryThread extends StatefulWidget {
   /// [liveChrome]. Null keeps the existing Starting… / Running… copy.
   final String? provisioningLabel;
 
-  /// Transient first prompt of a landing create+send, painted as a user bubble
-  /// until the runtime owns that turn (ACP `sendPrompt` / PTY pending).
-  ///
-  /// Memory-only: the bubble is synthesized per build and never written to the
-  /// runtime, the history store, or disk. Empty for every non-landing path.
-  final String pendingUserText;
+  /// Send transactions projected as user bubbles at the tail until the runtime
+  /// owns a turn with the same text.
+  final SendState sends;
 
-  final Map<String, FailedMessageStatus> pendingDeliveryStatuses;
-  final ValueChanged<String>? onRetryFailedMessage;
+  /// Resolved live footer status. [NoSessionLiveStatus] falls back to
+  /// [liveChrome] / [provisioningLabel] for non-send paths.
+  final SessionLiveStatus sendStatus;
+
+  /// Renders non-message transcript blocks by [BlockEntry.kind].
+  final TranscriptBlockRegistry blockRegistry;
+
+  /// Opens the chat find bar from the transcript right-click menu. Null hides
+  /// the "Find in chat" menu item.
+  final VoidCallback? onFindRequested;
+
+  /// Opens the user-message jump dialog from the transcript right-click menu.
+  /// Null hides the item.
+  final VoidCallback? onJumpToUserRequested;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// runtime-window gate for the jump item so menu visibility matches the
+  /// dialog, which also reads the full loaded transcript. Null falls back to
+  /// [runtime].messages.
+  final bool? hasLoadedUserMessages;
 
   /// Message id whose bubble gets a highlight ring (chat find current match).
   final String? highlightMessageId;
@@ -370,10 +383,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       widget.onForkFrom != null,
       widget.onEditUserMessage != null,
     ];
-    for (final id in turn.messageIds) {
+    for (final id in turn.entryIds) {
       if (id == _edit.editingMessageId) keys.add('editing:$id');
-      // A failed-delivery flip must refresh the "Retry" menu item.
-      keys.add(widget.pendingDeliveryStatuses[id]);
       final version = widget.branches.turnOf(id);
       if (version != null) {
         keys.add(Object.hash(version.commit, version.index, version.count));
@@ -392,17 +403,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     final submit = widget.onEditUserMessage;
     if (submit == null) return Future<bool>.value(false);
     _editBaselineIds = _messages.map((message) => message.id).toSet();
-    return submit(
-      message.id,
-      text,
-      reopenEditor: reopenEditorOnFailure,
-    );
+    return submit(message.id, text, reopenEditor: reopenEditorOnFailure);
   }
 
-  Future<void> _openMobileEdit(
-    BuildContext context,
-    AiMessage message,
-  ) async {
+  Future<void> _openMobileEdit(BuildContext context, AiMessage message) async {
     if (!mounted) return;
     final rewindEnabled =
         AiMessageInteractionScope.maybeRewindEnabled(context) ??
@@ -549,10 +553,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
         _scheduleStickFrames();
       }
     }
-    if (oldWidget.pendingUserText != widget.pendingUserText &&
-        widget.pendingUserText.trim().isNotEmpty &&
+    if (oldWidget.sends != widget.sends &&
+        widget.sends.visible.isNotEmpty &&
         _stickToEnd) {
-      // Landing bubble arrives after mount (tab opens first): keep it pinned.
+      // A send bubble arrives after mount (tab opens first): keep it pinned.
       _scheduleStickFrames();
     }
     if (oldWidget.revealRequest != widget.revealRequest) {
@@ -815,6 +819,29 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     );
   }
 
+  void _publishVisibleOwner(TurnVisibleRange range) {
+    final notifier = widget.visibleOwnerId;
+    if (notifier == null) return;
+    final next = range.lastIndex < range.firstIndex
+        ? null
+        : owningUserTurnId(_displayEntries, range.firstIndex);
+    if (notifier.value == next) return;
+    void apply() {
+      if (!mounted) return;
+      if (widget.visibleOwnerId != notifier) return;
+      if (notifier.value == next) return;
+      notifier.value = next;
+    }
+
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      apply();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+  }
+
   /// Applies (or defers) a measure correction reported by the viewport: the
   /// content above the offset changed height by [delta] once a chunk was
   /// measured.
@@ -874,245 +901,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     } finally {
       _applyingCorrection = false;
     }
-  }
-
-  void _publishVisibleOwner(TurnVisibleRange range) {
-    final notifier = widget.visibleOwnerId;
-    if (notifier == null) return;
-    final next = range.lastIndex < range.firstIndex
-        ? null
-        : owningUserTurnId(_displayMessages, range.firstIndex);
-    if (notifier.value == next) return;
-    void apply() {
-      if (!mounted) return;
-      if (widget.visibleOwnerId != notifier) return;
-      if (notifier.value == next) return;
-      notifier.value = next;
-    }
-
-    final phase = SchedulerBinding.instance.schedulerPhase;
-    if (phase == SchedulerPhase.idle ||
-        phase == SchedulerPhase.postFrameCallbacks) {
-      apply();
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => apply());
-  }
-
-  /// Builds one rendered slice of [ai].
-  ///
-  /// [range] covers every part for a whole message (legacy `messageBuilder`
-  /// call and single-chunk turns) and a node-aligned slice when the viewport
-  /// mounts an oversized turn as chunks. Slice chrome (chat-find ring, live
-  /// thinking tail) keys off the first/last slice so it paints once.
-  Widget _buildAiMessage(
-    BuildContext context,
-    AiMessage ai,
-    AiPartRange range,
-  ) {
-    // Viewport chunk bodies are built outside [build], so the locals it used
-    // to close over are re-derived here.
-    final mobile = _mobile;
-    final displayMessages = _displayMessages;
-    final lastId = displayMessages.isEmpty ? null : displayMessages.last.id;
-    final realTipId = _messages.isEmpty ? null : _messages.last.id;
-    final aiTheme = AiMessageTheme.of(context);
-    final forkLabel = context.l10n.forkFromHere;
-    final editLabel = context.l10n.edit.userMessage;
-    final editSendLabel = context.l10n.edit.send;
-    final editCancelLabel = context.l10n.edit.cancel;
-    final previousVersionLabel = context.l10n.branchPrevious;
-    final nextVersionLabel = context.l10n.branchNext;
-    if (ai.id == kSessionHistoryRunningPlaceholder.id) {
-      return SelectionContainer.disabled(
-        child: _buildRunningInMessage(context),
-      );
-    }
-    // While Running is appended as the tip turn, keep the real tip's
-    // bottom gap tight so Running sits under it like in-turn chrome.
-    final tightenForRunning =
-        widget.liveChrome.isActive &&
-        displayMessages.length >= 2 &&
-        displayMessages.last.id == kSessionHistoryRunningPlaceholder.id &&
-        ai.id == displayMessages[displayMessages.length - 2].id;
-    final deliveryStatus = widget.pendingDeliveryStatuses[ai.id];
-    final deliveryFailed = deliveryStatus == FailedMessageStatus.failed;
-    // Keep the live thinking tail expanded (reasoning followed by tool calls)
-    // while the turn streams, so the newest reasoning line stays visible. Once
-    // assistant prose starts, the turn ends, or history is opened cold, fold
-    // back to the summary row.
-    final isFirstSlice = range.startsAtMessageStart;
-    final isLastSlice = range.end >= ai.parts.length && range.endOffset < 0;
-    final wholeMessage = isFirstSlice && isLastSlice;
-    final liveThinkingTail =
-        ai.id == realTipId &&
-        _liveTurnActive(widget.liveChrome) &&
-        _endsWithThinking(ai) &&
-        isLastSlice;
-    final version =
-        ai.role == AiRole.user ? widget.branches.turnOf(ai.id) : null;
-    final editing = ai.role == AiRole.user && _edit.editingMessageId == ai.id;
-    final showsVersion = version != null && version.count > 1;
-    final previous = version?.previous;
-    final next = version?.next;
-    final timestampText = formatChatTimestamp(
-      ai.createdAt,
-      locale: Localizations.localeOf(context).languageCode,
-    );
-    // A failed or stopped resend leaves one red retry at the left of the
-    // bubble, centred on it. The transaction itself is not rendered. The
-    // desktop inline editor keeps the draft, so it shows nothing.
-    final editOperation = _edit.operation;
-    final showEditRetry =
-        editOperation != null &&
-        editOperation.messageId == ai.id &&
-        editOperation.phase.allowsRetry &&
-        _edit.editingMessageId != ai.id;
-    final messageChild = AiMessageView(
-      key: ValueKey(
-        editing
-            ? '${ai.id}:edit:${_edit.operation?.id}@${range.start}+${range.startOffset}'
-            : '${ai.id}@${range.start}+${range.startOffset}',
-      ),
-      message: ai,
-      partRange: wholeMessage ? null : range,
-      timestampText: timestampText,
-      actionBarHoverEnabled: _hoverEffectsEnabled,
-      actionBarReveal:
-          deliveryFailed || ai.id == lastId || showsVersion
-          ? AiActionBarReveal.always
-          : AiActionBarReveal.hover,
-      onRetryDelivery:
-          deliveryFailed && widget.onRetryFailedMessage != null
-          ? () => widget.onRetryFailedMessage!(ai.id)
-          : null,
-      chainOfThoughtAutoExpand:
-          liveThinkingTail && aiTheme.cotExpandLatestOnOpen,
-      onFork: version == null || widget.onForkFrom == null
-          ? null
-          : () => widget.onForkFrom!(version.commit),
-      forkLabel: forkLabel,
-      editing: !mobile && editing,
-      onEdit:
-          version == null ||
-              widget.onEditUserMessage == null ||
-              !_isPureText(ai)
-          ? null
-          : mobile
-          ? () => unawaited(_openMobileEdit(context, ai))
-          : () => _edit.openEditor(ai.id),
-      editLabel: editLabel,
-      onSubmitEdit: (text) => _submitEdit(
-        ai,
-        text,
-        reopenEditorOnFailure: true,
-      ),
-      onCancelEdit: _edit.cancelEditor,
-      onPickEditAttachments: widget.onPickEditAttachments,
-      editSendLabel: editSendLabel,
-      editCancelLabel: editCancelLabel,
-      editInitialText: _edit.editingMessageId == ai.id ? _edit.draft : null,
-      versionIndex: showsVersion ? version.index : null,
-      versionCount: showsVersion ? version.count : null,
-      onPreviousVersion:
-          showsVersion && previous != null && widget.onSwitchVersion != null
-          ? () => widget.onSwitchVersion!(previous)
-          : null,
-      onNextVersion:
-          showsVersion && next != null && widget.onSwitchVersion != null
-          ? () => widget.onSwitchVersion!(next)
-          : null,
-      previousVersionLabel: previousVersionLabel,
-      nextVersionLabel: nextVersionLabel,
-      rewindForkEnabled: !widget.turnInFlight,
-      leadingAction: showEditRetry
-          ? EditRetryButton(onRetry: () => unawaited(_edit.retry()))
-          : null,
-    );
-    var result = tightenForRunning
-        ? Theme(
-            data: _tightenedTipTheme(context, aiTheme),
-            child: messageChild,
-          )
-        : messageChild;
-    // Chat find current match: ring the bubble so the jump target is obvious
-    // even when it is off-center; a sliced message rings once, on the first.
-    if (isFirstSlice && ai.id == widget.highlightMessageId) {
-      final cs = Theme.of(context).colorScheme;
-      result = Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: cs.primary, width: 1.5),
-        ),
-        child: result,
-      );
-    }
-    final mobileEditingId = mobile ? _edit.editingMessageId : null;
-    if (mobileEditingId != null) {
-      if (mobileEditingId != ai.id) {
-        result = IgnorePointer(
-          key: ValueKey('chat-message-dim:${ai.id}'),
-          ignoring: true,
-          child: Opacity(opacity: 0.28, child: result),
-        );
-      }
-      return result;
-    }
-    if (!mobile) return result;
-
-    final canEdit =
-        ai.role == AiRole.user &&
-        _isPureText(ai) &&
-        version != null &&
-        widget.onEditUserMessage != null;
-    final handlers = ChatMessageActionHandlers(
-      onRetry:
-          deliveryFailed && widget.onRetryFailedMessage != null
-          ? () => widget.onRetryFailedMessage!(ai.id)
-          : null,
-      onEdit: canEdit
-          ? () => unawaited(_openMobileEdit(context, ai))
-          : null,
-      onFork: version != null && widget.onForkFrom != null
-          ? () => widget.onForkFrom!(version.commit)
-          : null,
-      onPreviousVersion:
-          showsVersion && previous != null && widget.onSwitchVersion != null
-          ? () => widget.onSwitchVersion!(previous)
-          : null,
-      onNextVersion:
-          showsVersion && next != null && widget.onSwitchVersion != null
-          ? () => widget.onSwitchVersion!(next)
-          : null,
-    );
-    result = SelectionContainer.disabled(
-      child: GestureDetector(
-        key: ValueKey('chat-message-gestures:${ai.id}'),
-        behavior: HitTestBehavior.translucent,
-        onLongPressStart: (details) {
-          unawaited(
-            showChatMessageActionMenu(
-              context,
-              globalPosition: details.globalPosition,
-              message: ai,
-              deliveryFailed: deliveryFailed,
-              showsVersion: showsVersion,
-              rewindEnabled:
-                  AiMessageInteractionScope.maybeRewindEnabled(context) ??
-                  !widget.turnInFlight,
-              handlers: handlers,
-            ),
-          );
-        },
-        onTap: canEdit
-            ? () => unawaited(_openMobileEdit(context, ai))
-            : null,
-        child: result,
-      ),
-    );
-    return result;
   }
 
   /// Shuts the open fill gate ([VirtualThreadViewport.allowFill]) and restarts
@@ -1255,11 +1043,6 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// stays active for the remaining frames so late above-viewport
   /// measurements cannot correct the restored offset away (their corrections
   /// are dropped while [_anchorRestoreActive]).
-  ///
-  /// While the open fill gate is still shut the remaining frames are parked
-  /// instead of consumed: with the gate shut the extent stops growing, so the
-  /// chunks above the anchor are only measured once the fill opens. [_armFill]
-  /// restarts the chain then, so the holdoff window starts with the fill.
   void _scheduleAnchorRestore(double anchor) {
     final generation = ++_stickGeneration;
     // A bare post-frame chain does not schedule frames; without this the
@@ -1601,125 +1384,267 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
     }
   }
 
-  Widget _buildRunningInMessage(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isBackground =
-        widget.liveChrome == SessionHistoryLiveChrome.background;
-    final backgroundLabel = widget.backgroundLabel?.trim() ?? '';
-    final label = widget.provisioningLabel ?? switch (widget.liveChrome) {
-      SessionHistoryLiveChrome.starting => context.l10n.session.historyStarting,
-      SessionHistoryLiveChrome.background =>
-        backgroundLabel.isEmpty
-            ? context.l10n.session.historyBackgroundRunning
-            : '${context.l10n.session.historyBackgroundRunning} · '
-                  '$backgroundLabel',
-      SessionHistoryLiveChrome.running ||
-      SessionHistoryLiveChrome.none => context.l10n.session.historyRunning,
-    };
-    // Column width is applied around [VirtualThreadViewport]; keep left-aligned
-    // like assistant text. Tip message already uses tightened messageSpacing.
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        key: kSessionHistoryRunningFooterKey,
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Background work is not a turn: show the breathing hourglass
-            // instead of the running spinner so the two states stay
-            // distinguishable — yet the footer still reads as alive.
-            if (isBackground)
-              SessionBackgroundWorkMarker(
-                size: 14,
-                color: scheme.onSurfaceVariant,
-              )
-            else
-              TpIndeterminateSpinner(
-                size: 14,
-                strokeWidth: 2,
-                color: scheme.onSurfaceVariant,
-              ),
-            const SizedBox(width: 10),
-            // The background label can be an arbitrary tool description, so
-            // clip it instead of overflowing the footer row.
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TpTextStyles.of(
-                  context,
-                ).smColored(scheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  static const String _kLiveStatusBlockId = 'block:live.status';
+  static const String _kSendWorktreeBlockId = 'send-worktree';
 
-  /// Appends the transient landing bubble while it is not in [messages] yet.
-  ///
-  /// Matching by role + text (not id) keeps the swap seamless: the ACP queued
-  /// prompt and the hydrated PTY pending reuse the user's own words, so the
-  /// synthetic bubble drops itself the frame the real turn lands.
-  List<AiMessage> _withPendingLandingUser(List<AiMessage> messages) {
-    final text = widget.pendingUserText.trim();
-    if (text.isEmpty) return messages;
-    final alreadyPresent = messages.any(
-      (m) =>
-          m.role == AiRole.user &&
-          m.parts.any((p) => p is AiTextPart && p.text.trim() == text),
-    );
-    if (alreadyPresent) return messages;
-    return [
-      ...messages,
-      AiMessage(
-        id: kSessionHistoryPendingLandingUserId,
-        role: AiRole.user,
-        parts: [AiTextPart(text: text)],
-      ),
-    ];
-  }
+  /// Memoizes [_displayEntries] so an unchanged transcript keeps one list
+  /// instance — the viewport skips turn rebuilds on `identical(entries)`.
+  List<TranscriptEntry>? _displayCache;
+  Object? _displayCacheKey;
 
-  List<AiMessage> get _displayMessages {
+  /// History messages with the pending-edit rewrite applied (if any).
+  List<AiMessage> _baseMessages() {
     final pending = _pendingEdit;
-    if (pending != null) {
-      final index = _messages.indexWhere(
-        (message) => message.id == pending.messageId,
-      );
-      final edited = index >= 0
-          ? _messages[index].copyWith(parts: [AiTextPart(text: pending.text)])
-          : AiMessage(
-              id: pending.messageId,
-              role: AiRole.user,
-              parts: [AiTextPart(text: pending.text)],
-            );
-      // The edited bubble shows its new text immediately and everything the
-      // old branch had below it becomes the running row, so the thread does
-      // not repaint the restored branch and then the new one.
-      return [
-        ..._messages.take(index < 0 ? _messages.length : index),
-        edited,
-        kSessionHistoryRunningPlaceholder,
-      ];
-    }
-    final messages = _withPendingLandingUser(_messages);
-    if (!widget.liveChrome.isActive) return messages;
-    if (messages.any((m) => m.id == kSessionHistoryRunningPlaceholder.id)) {
-      return messages;
-    }
-    return [...messages, kSessionHistoryRunningPlaceholder];
+    if (pending == null) return _messages;
+    final index = _messages.indexWhere(
+      (message) => message.id == pending.messageId,
+    );
+    final edited = index >= 0
+        ? _messages[index].copyWith(parts: [AiTextPart(text: pending.text)])
+        : AiMessage(
+            id: pending.messageId,
+            role: AiRole.user,
+            parts: [AiTextPart(text: pending.text)],
+          );
+    // The edited bubble shows its new text immediately; the live-status
+    // resolver adds the running row, so the thread does not repaint the restored
+    // branch and then the new one.
+    return [..._messages.take(index < 0 ? _messages.length : index), edited];
   }
 
-  bool get _mobile =>
-      widget.mobilePerformanceMode ?? (Platform.isAndroid || Platform.isIOS);
+  /// The single ordered transcript the viewport renders: persisted history plus
+  /// ephemeral overlays (landing prompt, worktree prelude, live indicators).
+  ///
+  /// All placement lives in [TranscriptComposer]; [_computeDisplayEntries] only
+  /// describes what each overlay is and where its anchor says it belongs.
+  List<TranscriptEntry> get _displayEntries {
+    final pending = _pendingEdit;
+    final key = (
+      identityHashCode(_messages),
+      pending?.messageId,
+      pending?.text,
+      widget.sends,
+      widget.sendStatus.identity,
+      widget.liveChrome,
+      widget.provisioningLabel,
+      widget.backgroundLabel,
+    );
+    final cached = _displayCache;
+    if (cached != null && _displayCacheKey == key) return cached;
+    final result = _computeDisplayEntries();
+    _displayCacheKey = key;
+    _displayCache = result;
+    return result;
+  }
+
+  List<TranscriptEntry> _computeDisplayEntries() {
+    final base = _baseMessages();
+    final overlays = <TranscriptOverlay>[];
+
+    // Send transactions are user bubbles at the tail until the runtime owns
+    // the same turn: ACP by transaction id, PTY by text inside the send's time
+    // window. Matching all history by text alone would hide a legitimate
+    // repeat of the same prompt.
+    var sendOrder = 1;
+    for (final tx in widget.sends.visible) {
+      if (_hasLandedSend(base, tx)) continue;
+      if (tx.phase == SendPhase.failed) {
+        overlays.add(
+          TranscriptOverlay(
+            entry: BlockEntry(
+              id: 'send-failure-${tx.id}',
+              kind: kTranscriptSendFailureKind,
+              payload: tx,
+              // The viewport caches a block body by its identity; a retried
+              // row re-fails with a new code and must rebuild the card.
+              identity:
+                  '${tx.phase.name}|${tx.failure?.code.name ?? ''}|${tx.failure?.raw ?? ''}',
+            ),
+            anchor: const TranscriptTailAnchor(),
+            order: sendOrder++,
+          ),
+        );
+        continue;
+      }
+      overlays.add(
+        TranscriptOverlay(
+          entry: MessageEntry(
+            AiMessage(
+              id: tx.id,
+              role: AiRole.user,
+              parts: [AiTextPart(text: tx.intent.text)],
+            ),
+          ),
+          anchor: const TranscriptTailAnchor(),
+          order: sendOrder++,
+        ),
+      );
+    }
+
+    // The head transaction owns the worktree step. It is the single progress
+    // line while the worktree is being prepared (including the window before
+    // the pipeline reports its first step), then hands over to the launch
+    // status. Showing both at once read as two competing states.
+    final head = widget.sends.head;
+    final plannedWorktree = head?.intent.autoWorktree != null;
+    final rawStep = head?.worktree ?? const SendWorktreeStep();
+    final worktreePreparing =
+        plannedWorktree &&
+        head?.phase != SendPhase.failed &&
+        (rawStep.phase == SendWorktreePhase.none ||
+            rawStep.phase == SendWorktreePhase.creating);
+    final step = worktreePreparing
+        ? const SendWorktreeStep(phase: SendWorktreePhase.creating)
+        : rawStep;
+    final showWorktreeRow = step.phase != SendWorktreePhase.none;
+    if (showWorktreeRow) {
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kSendWorktreeBlockId,
+            kind: kTranscriptWorktreeStepKind,
+            payload: step,
+            identity: '${step.phase.name}|${step.log}',
+          ),
+          anchor: step.phase == SendWorktreePhase.created
+              ? const TranscriptTopAnchor()
+              : const TranscriptTailAnchor(),
+          // While creating this is a status under the pending bubble; once
+          // created it becomes a system message at the top of the turn.
+          order: step.phase == SendWorktreePhase.creating ? 20 : 0,
+        ),
+      );
+    }
+
+    // Landed sends that created a worktree keep that step as a system message
+    // pinned above the conversation records.
+    var historyOrder = 0;
+    for (final tx in widget.sends.transactions) {
+      if (tx.phase != SendPhase.landed ||
+          tx.worktree.phase != SendWorktreePhase.created) {
+        continue;
+      }
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: 'send-worktree-landed-${tx.id}',
+            kind: kTranscriptWorktreeStepKind,
+            payload: tx.worktree,
+            identity: '${tx.worktree.phase.name}|${tx.worktree.log}',
+          ),
+          anchor: const TranscriptTopAnchor(),
+          order: historyOrder++,
+        ),
+      );
+    }
+
+    // Every status source collapses into one tail block. The send resolver owns
+    // precedence when a transaction is live; otherwise the legacy chrome /
+    // provisioning fallback resolves for non-send paths. A failed head always
+    // suppresses the footer, even when the caller's status is the "none"
+    // sentinel that also means "fall through".
+    final failedHead = widget.sends.head?.phase == SendPhase.failed;
+    final liveStatus = widget.sendStatus is NoSessionLiveStatus
+        ? (failedHead
+              ? const NoSessionLiveStatus()
+              : resolveSessionLiveStatus(
+                  liveChrome: widget.liveChrome,
+                  provisioningLabel: widget.provisioningLabel,
+                  backgroundLabel: widget.backgroundLabel,
+                  pendingEdit: _pendingEdit != null,
+                ))
+        : widget.sendStatus;
+    // While the worktree step is running it already owns the progress line;
+    // stacking the generic launch status under it reads as two states at once.
+    final worktreeOwnsProgress = step.phase == SendWorktreePhase.creating;
+    final redundantLaunchStatus =
+        worktreeOwnsProgress &&
+        (liveStatus is SessionStartingStatus ||
+            liveStatus is SessionProvisioningStatus);
+    if (liveStatus is! NoSessionLiveStatus && !redundantLaunchStatus) {
+      overlays.add(
+        TranscriptOverlay(
+          entry: BlockEntry(
+            id: _kLiveStatusBlockId,
+            kind: kTranscriptLiveStatusKind,
+            payload: liveStatus,
+            identity: liveStatus.identity,
+          ),
+          anchor: const TranscriptTailAnchor(),
+          order: 30,
+        ),
+      );
+    }
+
+    return const TranscriptComposer().compose(
+      history: [for (final m in base) MessageEntry(m)],
+      overlays: overlays,
+    );
+  }
+
+  /// Whether [messages] already carries the transaction's turn: ACP writes the
+  /// transaction id onto the optimistic user message, PTY only the same text
+  /// shortly after the send started.
+  bool _hasLandedSend(List<AiMessage> messages, SendTransaction tx) {
+    final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+    final text = tx.intent.text.trim();
+    return messages.any((m) {
+      if (m.role != AiRole.user) return false;
+      if (m.id == tx.id) return true;
+      final createdAt = m.createdAt;
+      // An unknown timestamp cannot be proven stale; only a timestamp before
+      // the send's window disqualifies the text match.
+      if (createdAt != null && createdAt.isBefore(cutoff)) return false;
+      return m.parts.whereType<AiTextPart>().any((p) => p.text.trim() == text);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final mobile = _mobile;
-    final displayMessages = _displayMessages;
+    final mobile =
+        widget.mobilePerformanceMode ?? (Platform.isAndroid || Platform.isIOS);
+    final displayEntries = _displayEntries;
+    final displayMessages = [
+      for (final entry in displayEntries)
+        if (entry is MessageEntry) entry.message,
+    ];
+    final lastId = displayEntries.isEmpty
+        ? null
+        : switch (displayEntries.last) {
+            MessageEntry(:final message) => message.id,
+            final entry => entry.id,
+          };
+    final liveStatusBlockLast =
+        displayEntries.isNotEmpty &&
+        displayEntries.last is BlockEntry &&
+        (displayEntries.last as BlockEntry).kind == kTranscriptLiveStatusKind;
+    final lastMessageId = displayMessages.isEmpty
+        ? null
+        : displayMessages.last.id;
+    final forkLabel = context.l10n.forkFromHere;
+    final editLabel = context.l10n.edit.userMessage;
+    final editSendLabel = context.l10n.edit.send;
+    final editCancelLabel = context.l10n.edit.cancel;
+    final previousVersionLabel = context.l10n.branchPrevious;
+    final nextVersionLabel = context.l10n.branchNext;
+    final menuExtras = <TpActionMenuSpec>[
+      if (widget.onFindRequested != null)
+        TpActionMenuSpec.item(
+          icon: Icons.search,
+          label: context.l10n.chat.findInChat,
+          onAction: widget.onFindRequested,
+        ),
+      if (widget.onJumpToUserRequested != null &&
+          (widget.hasLoadedUserMessages ??
+              widget.runtime.messages.any((m) => m.role == AiRole.user)))
+        TpActionMenuSpec.item(
+          icon: Icons.format_list_bulleted,
+          label: context.l10n.chat.jumpToUserMessage,
+          onAction: widget.onJumpToUserRequested,
+        ),
+    ];
+    // Last *real* message (excludes the running footer appended to the tip).
+    final realTipId = _messages.isEmpty ? null : _messages.last.id;
     final aiTheme = AiMessageTheme.of(context);
 
     final Widget? header = widget.hasOlder
@@ -1738,6 +1663,207 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
             ),
           )
         : null;
+
+    Widget buildEntry(
+      BuildContext context,
+      TranscriptEntry entry, {
+      AiPartRange? range,
+    }) {
+      if (entry is BlockEntry) {
+        if (entry.kind == kTranscriptLiveStatusKind) {
+          return SessionLiveStatusRow(
+            status: entry.payload as SessionLiveStatus,
+          );
+        }
+        return widget.blockRegistry.build(context, entry);
+      }
+      final ai = (entry as MessageEntry).message;
+      final isFirstSlice = range == null || range.startsAtMessageStart;
+      final isLastSlice =
+          range == null ||
+          (range.end >= ai.parts.length && range.endOffset < 0);
+      // Whole messages keep their plain ids; only real slices are suffixed, so
+      // the mobile dim/gesture wrappers never collide across slices.
+      final sliceSuffix = isFirstSlice && isLastSlice
+          ? ''
+          : '@${range!.start}+${range.startOffset}';
+      // While a live status sits at the tail, keep the
+      // tip message's bottom gap tight so the status
+      // reads as the turn's chrome.
+      final tightenForRunning = liveStatusBlockLast && ai.id == lastMessageId;
+      // Keep the live thinking tail expanded (reasoning
+      // followed by tool calls) while the turn streams, so
+      // the newest reasoning line stays visible. Once
+      // assistant prose starts, the turn ends, or history
+      // is opened cold, fold back to the summary row.
+      final liveThinkingTail =
+          ai.id == realTipId &&
+          _liveTurnActive(widget.liveChrome) &&
+          _endsWithThinking(ai) &&
+          isLastSlice;
+      // The live tip message: tool calls still marked
+      // incomplete read as running (spinner + in-progress
+      // label) until their result lands.
+      final liveTurn = ai.id == realTipId && _liveTurnActive(widget.liveChrome);
+      final version = ai.role == AiRole.user
+          ? widget.branches.turnOf(ai.id)
+          : null;
+      final editing = ai.role == AiRole.user && _edit.editingMessageId == ai.id;
+      final showsVersion = version != null && version.count > 1;
+      final previous = version?.previous;
+      final next = version?.next;
+      final timestampText = formatChatTimestamp(
+        ai.createdAt,
+        locale: Localizations.localeOf(context).languageCode,
+      );
+      // A failed or stopped resend leaves one red retry at
+      // the left of the bubble, centred on it. The
+      // transaction itself is not rendered. The desktop
+      // inline editor keeps the draft, so it shows nothing.
+      final editOperation = _edit.operation;
+      final showEditRetry =
+          editOperation != null &&
+          editOperation.messageId == ai.id &&
+          editOperation.phase.allowsRetry &&
+          _edit.editingMessageId != ai.id;
+      // A new editing session for this message must build a
+      // fresh editor State: the old one latched itself as
+      // submitted and would ignore the retry. The operation
+      // id changes on every submit, including a retry.
+      final messageChild = AiMessageView(
+        key: ValueKey(
+          editing
+              ? '${ai.id}:edit:${_edit.operation?.id}$sliceSuffix'
+              : '${ai.id}$sliceSuffix',
+        ),
+        message: ai,
+        partRange: isFirstSlice && isLastSlice ? null : range,
+        userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
+        userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,
+        onOpenUserImage: widget.onOpenUserImage,
+        timestampText: timestampText,
+        actionBarHoverEnabled: _hoverEffectsEnabled,
+        actionBarReveal: ai.id == lastId || showsVersion
+            ? AiActionBarReveal.always
+            : AiActionBarReveal.hover,
+        chainOfThoughtAutoExpand:
+            liveThinkingTail && aiTheme.cotExpandLatestOnOpen,
+        liveTurn: liveTurn,
+        onFork: version == null || widget.onForkFrom == null
+            ? null
+            : () => widget.onForkFrom!(version.commit),
+        forkLabel: forkLabel,
+        editing: !mobile && editing,
+        onEdit:
+            version == null ||
+                widget.onEditUserMessage == null ||
+                !_isPureText(ai)
+            ? null
+            : mobile
+            ? () => unawaited(_openMobileEdit(context, ai))
+            : () => _edit.openEditor(ai.id),
+        editLabel: editLabel,
+        onSubmitEdit: (text) =>
+            _submitEdit(ai, text, reopenEditorOnFailure: true),
+        onCancelEdit: _edit.cancelEditor,
+        onPickEditAttachments: widget.onPickEditAttachments,
+        editSendLabel: editSendLabel,
+        editCancelLabel: editCancelLabel,
+        editInitialText: _edit.editingMessageId == ai.id ? _edit.draft : null,
+        versionIndex: showsVersion ? version.index : null,
+        versionCount: showsVersion ? version.count : null,
+        onPreviousVersion:
+            showsVersion && previous != null && widget.onSwitchVersion != null
+            ? () => widget.onSwitchVersion!(previous)
+            : null,
+        onNextVersion:
+            showsVersion && next != null && widget.onSwitchVersion != null
+            ? () => widget.onSwitchVersion!(next)
+            : null,
+        previousVersionLabel: previousVersionLabel,
+        nextVersionLabel: nextVersionLabel,
+        rewindForkEnabled: !widget.turnInFlight,
+        leadingAction: showEditRetry
+            ? EditRetryButton(onRetry: () => unawaited(_edit.retry()))
+            : null,
+      );
+      var result = tightenForRunning
+          ? Theme(
+              data: _tightenedTipTheme(context, aiTheme),
+              child: messageChild,
+            )
+          : messageChild;
+      // Chat find current match: ring the bubble so the jump
+      // target is obvious even when it is off-center.
+      if (isFirstSlice && ai.id == widget.highlightMessageId) {
+        final cs = Theme.of(context).colorScheme;
+        result = Container(
+          margin: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: cs.primary, width: 1.5),
+          ),
+          child: result,
+        );
+      }
+      final mobileEditingId = mobile ? _edit.editingMessageId : null;
+      if (mobileEditingId != null) {
+        if (mobileEditingId != ai.id) {
+          result = IgnorePointer(
+            key: ValueKey('chat-message-dim:${ai.id}$sliceSuffix'),
+            ignoring: true,
+            child: Opacity(opacity: 0.28, child: result),
+          );
+        }
+        return result;
+      }
+      if (!mobile) return result;
+
+      final canEdit =
+          ai.role == AiRole.user &&
+          _isPureText(ai) &&
+          version != null &&
+          widget.onEditUserMessage != null;
+      final handlers = ChatMessageActionHandlers(
+        onEdit: canEdit ? () => unawaited(_openMobileEdit(context, ai)) : null,
+        onFork: version != null && widget.onForkFrom != null
+            ? () => widget.onForkFrom!(version.commit)
+            : null,
+        onPreviousVersion:
+            showsVersion && previous != null && widget.onSwitchVersion != null
+            ? () => widget.onSwitchVersion!(previous)
+            : null,
+        onNextVersion:
+            showsVersion && next != null && widget.onSwitchVersion != null
+            ? () => widget.onSwitchVersion!(next)
+            : null,
+      );
+      result = SelectionContainer.disabled(
+        child: GestureDetector(
+          key: ValueKey('chat-message-gestures:${ai.id}$sliceSuffix'),
+          behavior: HitTestBehavior.translucent,
+          onLongPressStart: (details) {
+            unawaited(
+              showChatMessageActionMenu(
+                context,
+                globalPosition: details.globalPosition,
+                message: ai,
+                deliveryFailed: false,
+                showsVersion: showsVersion,
+                rewindEnabled:
+                    AiMessageInteractionScope.maybeRewindEnabled(context) ??
+                    !widget.turnInFlight,
+                handlers: handlers,
+              ),
+            );
+          },
+          onTap: canEdit ? () => unawaited(_openMobileEdit(context, ai)) : null,
+          child: result,
+        ),
+      );
+      return result;
+    }
 
     final thread = AiHistoryRenderScope(
       // History-review policy (Claude Code webview-aligned): oversized
@@ -1786,54 +1912,70 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   constraints: BoxConstraints(maxWidth: aiTheme.threadMaxWidth),
                   child: AiLineSpacedSelectionStyle(
                     child: SelectionArea(
-                      contextMenuBuilder: buildTpSelectionAreaContextMenu,
-                      child: VirtualThreadViewport(
-                        messages: displayMessages,
-                        scrollController: _scrollController,
-                        header: header,
-                        anchorEnd: true,
-                        overscan: 5,
-                        // Desktop keeps the loaded pagination window mounted while
-                        // scrolling; mobile stays bounded to visible/overscan turns.
-                        retainMountedTurns: !mobile,
-                        fillDataWindow: !mobile,
-                        // Offstage hosts never lay out or paint, so growing the
-                        // window there only makes the return frame bigger.
-                        allowFill: _fillArmed && _foreground,
-                        chunkMessageBuilder: _buildAiMessage,
-                        mountTurns: _mountTurns,
-                        // Rebuild turn bodies when the highlight target changes
-                        // so the ring moves even though the message list
-                        // instance is unchanged (see VirtualThreadViewport.buildKey).
-                        buildKey: widget.highlightMessageId,
-                        // Branch versions and fork/switch callbacks can land
-                        // after the first mount (generation bump, same live
-                        // list). Drop cached turn bodies so the action bar
-                        // appears without a new message list instance.
-                        // Only the turn that owns the edited message or its
-                        // version control needs a new body. The busy flag is
-                        // delivered through AiMessageInteractionScope so it
-                        // can rebuild action bars without dropping this cache.
-                        bodyCacheKeyForTurn: _bodyCacheKeyForTurn,
-                        revealMessageId: _revealTargetId,
-                        revealEpoch: _revealEpoch,
-                        onRevealOffset: (offset) {
-                          if (!_scrollController.hasClients || offset < 0) {
-                            return;
-                          }
-                          // threadTopPadding = SingleChildScrollView top padding;
-                          // the delivered offset is viewport-space document pixels.
-                          _scrollToReveal(offset + aiTheme.threadTopPadding);
-                        },
-                        onVisibleRange: _publishVisibleOwner,
-                        suppressMeasureScrollCorrection:
-                            _stickToEnd || _anchoringOlder,
-                        onMeasureScrollCorrection: _applyMeasureCorrection,
-                        messageBuilder: (context, ai) => _buildAiMessage(
-                          context,
-                          ai,
-                          AiPartRange(start: 0, end: ai.parts.length),
-                        ),
+                      contextMenuBuilder: menuExtras.isEmpty
+                          ? buildTpSelectionAreaContextMenu
+                          : (context, selectableRegionState) =>
+                                buildTpSelectionAreaContextMenu(
+                                  context,
+                                  selectableRegionState,
+                                  extraItems: menuExtras,
+                                ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          VirtualThreadViewport(
+                            entries: displayEntries,
+                            scrollController: _scrollController,
+                            header: header,
+                            anchorEnd: true,
+                            overscan: 5,
+                            // Desktop keeps the loaded pagination window mounted while
+                            // scrolling; mobile stays bounded to visible/overscan turns.
+                            retainMountedTurns: !mobile,
+                            fillDataWindow: !mobile,
+                            // Offstage hosts never lay out or paint, so growing the
+                            // window there only makes the return frame bigger.
+                            allowFill: _fillArmed && _foreground,
+                            mountTurns: _mountTurns,
+                            // Rebuild turn bodies when the highlight target changes
+                            // so the ring moves even though the message list
+                            // instance is unchanged (see VirtualThreadViewport.buildKey).
+                            buildKey: widget.highlightMessageId,
+                            // Branch versions and fork/switch callbacks can land
+                            // after the first mount (generation bump, same live
+                            // list). Drop cached turn bodies so the action bar
+                            // appears without a new message list instance.
+                            // Only the turn that owns the edited message or its
+                            // version control needs a new body. The busy flag is
+                            // delivered through AiMessageInteractionScope so it
+                            // can rebuild action bars without dropping this cache.
+                            bodyCacheKeyForTurn: _bodyCacheKeyForTurn,
+                            revealMessageId: _revealTargetId,
+                            revealEpoch: _revealEpoch,
+                            onRevealOffset: (offset) {
+                              if (!_scrollController.hasClients || offset < 0) {
+                                return;
+                              }
+                              // threadTopPadding = SingleChildScrollView top padding;
+                              // the delivered offset is viewport-space document pixels.
+                              _scrollToReveal(
+                                offset + aiTheme.threadTopPadding,
+                              );
+                            },
+                            onVisibleRange: _publishVisibleOwner,
+                            suppressMeasureScrollCorrection:
+                                _stickToEnd || _anchoringOlder,
+                            onMeasureScrollCorrection: _applyMeasureCorrection,
+                            entryBuilder: (context, entry) =>
+                                buildEntry(context, entry),
+                            chunkMessageBuilder: (context, message, range) =>
+                                buildEntry(
+                                  context,
+                                  MessageEntry(message),
+                                  range: range,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

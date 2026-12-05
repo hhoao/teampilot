@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_folder.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
 import '../storage/work_target_canonicalizer.dart';
@@ -16,6 +16,17 @@ p.Style pathStyleForTarget(RuntimeTarget target) => switch (target.kind) {
   RuntimeKind.local => Platform.isWindows ? p.Style.windows : p.Style.posix,
 };
 
+/// How a process on [target]'s machine spells paths.
+///
+/// A WSL target is reached through `wsl.exe`, so the host spawns a POSIX child;
+/// SSH/Termux are POSIX hosts. A local target is whatever this machine is.
+PathDialect pathDialectForTarget(RuntimeTarget target) => switch (target.kind) {
+  RuntimeKind.wsl => PathDialect.wsl,
+  RuntimeKind.ssh || RuntimeKind.termux => PathDialect.posix,
+  RuntimeKind.local =>
+    Platform.isWindows ? PathDialect.windows : PathDialect.posix,
+};
+
 /// Resolved cwd and runtime target for a run configuration's owning folder.
 @immutable
 class RunTargetPlan {
@@ -23,7 +34,7 @@ class RunTargetPlan {
     required this.workingDirectory,
     required this.runtimeTarget,
     required this.targetId,
-    required this.useWslPaths,
+    required this.dialect,
   });
 
   /// Target-native working directory (POSIX path on WSL/SSH), expanded and
@@ -32,7 +43,9 @@ class RunTargetPlan {
 
   final RuntimeTarget runtimeTarget;
   final String targetId;
-  final bool useWslPaths;
+
+  /// How the target's process spells paths.
+  final PathDialect dialect;
 
   /// Path style of [runtimeTarget]'s machine.
   p.Style get pathStyle => pathStyleForTarget(runtimeTarget);
@@ -41,7 +54,7 @@ class RunTargetPlan {
   String get hostProcessWorkingDirectory =>
       LaunchCommandBuilder.workingDirectoryForProcess(
         workingDirectory,
-        useWslPaths: useWslPaths,
+        dialect: dialect,
       );
 }
 
@@ -71,13 +84,11 @@ class RunTargetResolver {
       env: env,
       target: resolved,
     );
-    final useWslPaths = resolved.kind == RuntimeKind.wsl;
-
     return RunTargetPlan(
       workingDirectory: expandedCwd,
       runtimeTarget: resolved,
       targetId: resolved.id,
-      useWslPaths: useWslPaths,
+      dialect: pathDialectForTarget(resolved),
     );
   }
 

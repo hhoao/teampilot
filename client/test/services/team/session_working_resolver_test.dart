@@ -1,8 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
@@ -109,7 +111,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -139,7 +141,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -171,7 +173,7 @@ void main() {
               folders: const [],
               createdAt: 0,
             )
-            ..memberShells['agent'] = shell;
+            ..attachShell('agent', shell);
 
       expect(
         resolver.tabHasWorkingMember(
@@ -205,13 +207,13 @@ void main() {
               cliTeamName: 'team-a',
             )
             ..teamBus = bus
-            ..memberShells['worker'] = shell;
+            ..attachShell('worker', shell);
 
       final team = const TeamProfile(
         id: 't',
         name: 'T',
         teamMode: TeamMode.mixed,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [TeamMemberConfig(id: 'worker', name: 'worker')],
       );
 
@@ -246,13 +248,13 @@ void main() {
               cliTeamName: 'team-a',
             )
             ..teamBus = bus
-            ..memberShells['worker'] = shell;
+            ..attachShell('worker', shell);
 
       final team = const TeamProfile(
         id: 't',
         name: 'T',
         teamMode: TeamMode.mixed,
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [TeamMemberConfig(id: 'worker', name: 'worker')],
       );
 
@@ -269,7 +271,12 @@ void main() {
 }
 
 class _ConnectedShell extends TerminalSession {
-  _ConnectedShell() : super(executable: 'true', fs: InMemoryFilesystem());
+  _ConnectedShell()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: 'true',
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/test_runtime_context.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// P2: a session's work-plane context is resolved from its workspace folder
 /// target. The lifecycle calls `workContextResolver(target)` with the target
@@ -16,6 +17,7 @@ void main() {
     final resolved = <String>[];
     final home = testRuntimeContext('/home-root');
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storageRootsResolver: () async => home,
       workContextResolver: (target) async {
         resolved.add(target.id);
@@ -51,6 +53,7 @@ void main() {
         paths: home.paths, // not used here
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
           resolved.add(target.id);
@@ -77,6 +80,7 @@ void main() {
       final resolved = <String>[];
       final home = testRuntimeContext('/home-root');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
           resolved.add(target.id);

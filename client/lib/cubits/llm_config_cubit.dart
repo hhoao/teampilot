@@ -3,12 +3,10 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/llm_config.dart';
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/app_settings_repository.dart';
 import '../repositories/llm_config_store.dart';
 import '../services/storage/home_storage.dart';
-import '../services/provider/llm_config_path_resolver.dart';
 import '../services/storage/remote_file_store.dart';
 import '../services/storage/remote_home_resolver.dart';
 import '../services/ssh/ssh_client_factory.dart';

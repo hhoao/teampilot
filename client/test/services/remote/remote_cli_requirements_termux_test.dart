@@ -1,23 +1,19 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 
 void main() {
   test('remoteCliRequirementsForPlacement includes termux machine', () {
-    const termuxTarget = RuntimeTarget(
-      id: 'termux:default',
-      label: 'Termux',
-      kind: RuntimeKind.termux,
-      sshProfileId: 'termux',
-    );
+    const termuxTarget = RuntimeTarget(id: 'termux:default',
+      label: 'Termux');
     final team = TeamProfile(
       id: 'team-1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
       createdAt: 1,
     );
@@ -29,6 +25,7 @@ void main() {
       createdAt: 1,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       workspace: workspace,
       team: team,
       placement: const {
@@ -39,6 +36,6 @@ void main() {
     );
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'termux:default');
-    expect(requirements.single.cli, CliTool.claude);
+    expect(requirements.single.cli.value, const AgentId('claude').value);
   });
 }

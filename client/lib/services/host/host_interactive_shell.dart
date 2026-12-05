@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-import 'host_interactive_shell_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../utils/logging/logger.dart';
+import 'power_shell_executable.dart';
 
 /// Resolved argv for spawning an interactive login shell in a PTY.
 @immutable
@@ -46,6 +48,53 @@ abstract final class HostInteractiveShell {
 
   static String defaultExecutable() => defaultSpec().executable;
 
+  /// The persisted terminal choice, or the platform default when unset/invalid.
+  static HostInteractiveShellSpec configuredOrDefault(String? storedPath) {
+    final trimmed = storedPath?.trim() ?? '';
+    if (trimmed.isEmpty) return defaultSpec();
+    if (_exists(trimmed)) return resolveSpec(trimmed);
+    appLogger.w('[host] configured shell is missing: $trimmed');
+    return defaultSpec();
+  }
+
+  /// Best available PowerShell launcher for [preferPwsh].
+  ///
+  /// Returns null when neither Windows PowerShell 5.1 nor PowerShell 7 is on
+  /// disk. [candidates] / [exists] are test seams.
+  static PowerShellExecutable? resolvePowerShell({
+    required bool preferPwsh,
+    List<PowerShellExecutable>? candidates,
+    bool Function(String path)? exists,
+  }) {
+    final check = exists ?? _exists;
+    final all = candidates ?? _powerShellCandidates();
+    final preferred = all.where((candidate) => candidate.isPwsh == preferPwsh);
+    final fallback = all.where((candidate) => candidate.isPwsh != preferPwsh);
+    for (final candidate in preferred.followedBy(fallback)) {
+      if (check(candidate.path)) return candidate;
+    }
+    return null;
+  }
+
+  static List<PowerShellExecutable> _powerShellCandidates() {
+    final systemRoot =
+        Platform.environment['SystemRoot']?.trim() ?? r'C:\Windows';
+    return [
+      (
+        path: p.join(
+          systemRoot,
+          'System32',
+          'WindowsPowerShell',
+          'v1.0',
+          'powershell.exe',
+        ),
+        isPwsh: false,
+      ),
+      (path: r'C:\Program Files\PowerShell\7\pwsh.exe', isPwsh: true),
+      (path: r'C:\Program Files (x86)\PowerShell\7\pwsh.exe', isPwsh: true),
+    ];
+  }
+
   /// Returns a spec with an on-disk [executable], falling back through candidates.
   static HostInteractiveShellSpec resolveSpec(String? preferred) {
     final path = resolvePath(preferred);
@@ -83,12 +132,17 @@ abstract final class HostInteractiveShell {
     final systemRoot =
         Platform.environment['SystemRoot']?.trim() ?? r'C:\Windows';
     final sys32 = p.join(systemRoot, 'System32');
+    final localAppData = Platform.environment['LOCALAPPDATA']?.trim() ?? '';
     return [
       Platform.environment['COMSPEC'] ?? '',
       p.join(sys32, 'cmd.exe'),
       p.join(sys32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       r'C:\Program Files\PowerShell\7\pwsh.exe',
       r'C:\Program Files (x86)\PowerShell\7\pwsh.exe',
+      p.join(r'C:\Program Files\Git', 'bin', 'bash.exe'),
+      p.join(r'C:\Program Files (x86)\Git', 'bin', 'bash.exe'),
+      if (localAppData.isNotEmpty)
+        p.join(localAppData, 'Programs', 'Git', 'bin', 'bash.exe'),
     ].where((path) => path.trim().isNotEmpty).toList(growable: false);
   }
 

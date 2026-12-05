@@ -1,8 +1,6 @@
-import '../../../models/discoverable_member.dart';
-import '../../../models/discoverable_team.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
-import '../../../models/team_roster_slot.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
 import '../../../repositories/launch_profile_repository.dart';
@@ -14,7 +12,6 @@ import 'models/team_generation_job.dart';
 import 'team_generation_context_payload.dart';
 import 'team_generation_job_store.dart';
 import '../../../utils/logging/logger.dart';
-import '../../../utils/team/team_member_naming.dart';
 
 /// Minimal resource-provisioning seam the commit service calls after the
 /// profile receipt succeeds. Implemented by the full provisioner in the app
@@ -415,7 +412,7 @@ final class GeneratedTeamCommitService {
         : job.settings.modelPool.first;
     final teamCli = mode == TeamMode.native
         ? job.settings.nativeCli
-        : (defaultEntry?.preset.cli ?? CliTool.claude);
+        : (defaultEntry?.preset.cli ?? kDefaultAgentId);
     final roster = <TeamRosterSlot>[];
     if (planJson['members'] is List) {
       for (final raw in planJson['members'] as List) {

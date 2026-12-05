@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../widgets/app_toast/app_toast.dart';
@@ -8,9 +8,7 @@ import '../../widgets/app_toast/app_toast.dart';
 import '../../cubits/mcp_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/mcp_server.dart';
-import '../../services/mcp/mcp_credentials_store.dart';
-import '../../services/mcp/mcp_oauth_flow.dart';
-import '../../widgets/home_storage_scope.dart';
+import '../../services/mcp/mcp_oauth_service.dart';
 import '../../widgets/workspace_library_card.dart';
 import 'mcp_oauth_connect_dialog.dart';
 import 'mcp_shared_widgets.dart';
@@ -20,7 +18,7 @@ import 'mcp_tools_dialog.dart';
 Future<bool> Function({
   required BuildContext context,
   required McpServer server,
-  required String configDir,
+  required McpOAuthService oauthService,
 })?
 debugShowMcpOAuthConnectDialog;
 
@@ -49,7 +47,6 @@ class McpInstalledSection extends StatefulWidget {
 }
 
 class _McpInstalledSectionState extends State<McpInstalledSection> {
-  late final _credentials = McpCredentialsStore(fs: homeStorageOf(context).fs);
   Map<String, bool>? _oauthStatus;
   int _oauthStatusEpoch = 0;
 
@@ -104,17 +101,9 @@ class _McpInstalledSectionState extends State<McpInstalledSection> {
   Future<void> _reloadOAuthStatus() async {
     final epoch = ++_oauthStatusEpoch;
     final servers = widget.state.servers;
-    final configDir = McpOAuthFlow.claudeAppConfigDir(homeStorageOf(context));
-    final data = await _credentials.read(configDir);
-    final next = <String, bool>{};
-    for (final server in servers) {
-      if (!mcpServerShowsOAuthConnect(server)) continue;
-      next[server.id] = _credentials.hasAccessToken(
-        data,
-        server.configKey,
-        server.server,
-      );
-    }
+    final next = await context.read<McpCubit>().oauthService.loadStatuses(
+      servers,
+    );
     if (!mounted || epoch != _oauthStatusEpoch) return;
     setState(() => _oauthStatus = next);
   }
@@ -125,7 +114,7 @@ class _McpInstalledSectionState extends State<McpInstalledSection> {
     final ok = await showOAuthDialog(
       context: context,
       server: server,
-      configDir: McpOAuthFlow.claudeAppConfigDir(homeStorageOf(context)),
+      oauthService: context.read<McpCubit>().oauthService,
     );
     if (!mounted || ok != true) return;
     widget.onOAuthConnected();

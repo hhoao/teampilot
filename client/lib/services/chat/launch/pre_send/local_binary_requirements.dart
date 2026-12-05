@@ -1,14 +1,14 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../../../models/cli_binary_kind.dart';
-import '../../../../models/cli_preset.dart';
-import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../cli/preset_resolver.dart';
 import '../../../remote/remote_cli_requirements.dart';
 import '../../../storage/work_target_canonicalizer.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../session/launch_acp_policy.dart';
 
 /// One binary the current draft will spawn on a non-SSH (local) host.
@@ -19,7 +19,7 @@ import '../session/launch_acp_policy.dart';
 class LocalBinaryRequirement {
   const LocalBinaryRequirement(this.cli, {this.kind = CliBinaryKind.cli});
 
-  final CliTool cli;
+  final AgentId cli;
   final CliBinaryKind kind;
 
   /// Stable identity for dedupe / banner keys.
@@ -32,14 +32,18 @@ class LocalBinaryRequirement {
 /// its CLI needs a separate adapter binary, an extra `kind: adapter`
 /// requirement is added.
 List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
+  required AgentExecutionCapabilities executionCapabilities,
   required TeamProfile team,
   required MemberPlacementByTarget placement,
   required List<CliPreset> globalPresets,
   required RuntimeTarget home,
   MemberAcpSeed? acpSeed,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final out = <LocalBinaryRequirement>[];
   final seen = <String>{};
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
 
   for (final entry in placement.entries) {
     final target = WorkTargetCanonicalizer.resolve(entry.key, home: home);
@@ -60,11 +64,14 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
       if (seen.add(cliRequirement.key)) out.add(cliRequirement);
 
       final memberAcp = resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         targetId: target.id,
         cli: cli,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !cliUsesSeparateAcpAdapter(cli)) continue;
+      if (!memberAcp || !usesSeparateAdapter(cli)) {
+        continue;
+      }
       final adapterRequirement = LocalBinaryRequirement(
         cli,
         kind: CliBinaryKind.adapter,
@@ -77,15 +84,18 @@ List<LocalBinaryRequirement> localBinaryRequirementsForPlacement({
 
 /// Local binaries required by a Simple (personal) launch.
 ///
-/// When [requestedAcp] is true and the CLI needs a separate ACP adapter
-/// (Claude / Codex / OpenCode), a second `kind: adapter` requirement is added.
+/// When [requestedAcp] is true and the CLI needs a separate ACP adapter, a
+/// second `kind: adapter` requirement is added. [separateAdapterFor] overrides
+/// the package-only execution-view lookup for host-owned adapter settings.
 List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required String projectFolderPath,
-  required CliTool cli,
+  required AgentId cli,
   required bool requestedAcp,
   required RuntimeTarget home,
   required bool usesPosixPaths,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final target = projectFolderTarget(
     workspace: workspace,
@@ -95,9 +105,11 @@ List<LocalBinaryRequirement> localBinaryRequirementsForSimpleLaunch({
   );
   if (target == null || usesSshTransport(target.kind)) return const [];
 
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
   return [
     LocalBinaryRequirement(cli),
-    if (requestedAcp && cliUsesSeparateAcpAdapter(cli))
+    if (requestedAcp && usesSeparateAdapter(cli))
       LocalBinaryRequirement(cli, kind: CliBinaryKind.adapter),
   ];
 }

@@ -1,15 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/session/team_config_launch_validator.dart';
-
-import '../../support/in_memory_filesystem.dart';
 
 void main() {
   // Stub: provider ids starting with "official" are treated as official
   // providers (which ship their own model, so no model selection is required).
   final validator = TeamConfigLaunchValidator(
-    storage: fakeHomeStorage(),
     isOfficialProvider: (cli, providerId) async =>
         providerId.startsWith('official'),
   );
@@ -18,7 +15,7 @@ void main() {
     String name, {
     String provider = '',
     String model = '',
-    CliTool? cli,
+    AgentId? cli,
     String? activePresetId,
   }) => TeamMemberConfig(
     id: name,
@@ -39,7 +36,7 @@ void main() {
         final team = TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.native,
           providerIdsByTool: const {'claude': 'prov-1'},
           modelsByTool: const {'claude': 'sonnet'},
@@ -56,7 +53,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [
           member('alice', provider: 'prov-1', model: 'sonnet'),
@@ -73,7 +70,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [member('alice')],
       );
@@ -101,7 +98,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [member('alice', model: 'sonnet')],
       );
@@ -120,7 +117,7 @@ void main() {
         final team = TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.native,
           providerIdsByTool: const {'claude': 'prov-1'},
           modelsByTool: const {'claude': 'sonnet'},
@@ -139,7 +136,7 @@ void main() {
         final team = TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.native,
           activePresetId: 'missing-preset',
           members: [inheritMember('alice')],
@@ -161,7 +158,7 @@ void main() {
       const preset = CliPreset(
         id: 'preset-team',
         name: 'Team Default',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'prov-1',
         model: 'sonnet',
         createdAt: 0,
@@ -170,7 +167,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         activePresetId: 'preset-team',
         members: const [
@@ -199,7 +196,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [member('alice', provider: 'prov-1')],
       );
@@ -217,7 +214,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [member('alice', provider: 'official-anthropic')],
       );
@@ -235,7 +232,7 @@ void main() {
         final team = TeamProfile(
           id: 'team',
           name: 'Team',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           teamMode: TeamMode.mixed,
           members: [member('alice')],
         );
@@ -257,7 +254,7 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         providerIdsByTool: const {'claude': 'prov-1'},
         modelsByTool: const {'claude': 'sonnet'},
@@ -273,9 +270,9 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
-        members: [member('alice', cli: CliTool.claude, provider: 'prov-x')],
+        members: [member('alice', cli: AgentId('claude'), provider: 'prov-x')],
       );
 
       final result = await validator.validate(team);
@@ -290,10 +287,14 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         members: [
-          member('alice', cli: CliTool.claude, provider: 'official-anthropic'),
+          member(
+            'alice',
+            cli: AgentId('claude'),
+            provider: 'official-anthropic',
+          ),
         ],
       );
 
@@ -306,10 +307,10 @@ void main() {
       final team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         members: [
-          member('alice', cli: CliTool.claude, provider: 'p', model: 'm'),
+          member('alice', cli: AgentId('claude'), provider: 'p', model: 'm'),
         ],
       );
 
@@ -323,7 +324,7 @@ void main() {
     final team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.native,
       providerIdsByTool: const {'claude': 'prov-1'},
       modelsByTool: const {'claude': 'sonnet'},

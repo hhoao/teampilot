@@ -1,6 +1,7 @@
+import '../cli/agent_capability_catalog.dart';
 import '../io/filesystem.dart';
-import '../chat/launch/staging/manifest/launch_manifest_paths.dart';
-import '../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'materialization_manifest.dart';
 import 'runtime_materialization_policy.dart';
 
@@ -23,9 +24,11 @@ class WorkMachineMaterializer {
     required this.workFs,
     required this.machineRoot,
     required this.manifest,
+    required AgentExecutionCapabilities executionCapabilities,
     this.maxConcurrentWrites = copyWriteConcurrency,
     this.policy = const RuntimeMaterializationPolicy(),
   }) : assert(maxConcurrentWrites > 0),
+       _executionCapabilities = executionCapabilities,
        _homeLayout = RuntimeLayout(teampilotRoot: homeRoot, fs: homeFs),
        _workLayout = RuntimeLayout(teampilotRoot: machineRoot, fs: workFs);
 
@@ -40,6 +43,7 @@ class WorkMachineMaterializer {
   final MaterializationManifest manifest;
   final int maxConcurrentWrites;
   final RuntimeMaterializationPolicy policy;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   final RuntimeLayout _homeLayout;
   final RuntimeLayout _workLayout;
@@ -53,14 +57,7 @@ class WorkMachineMaterializer {
   }) async {
     final hashes = await manifest.load();
     for (final tool in tools) {
-      if (tool == 'codex') {
-        // The old layout linked sessions to this shared cache. Remove it at
-        // the new ownership boundary so no newly launched session can reuse
-        // stale control-plane state on the remote machine.
-        await workFs.removeRecursive(
-          workFs.pathContext.join(_workLayout.appToolRoot(tool), '.tmp'),
-        );
-      }
+      await _discardRemoteCachePaths(tool);
       await _copySubtree(
         homeFs.pathContext.relative(
           _homeLayout.appToolRoot(tool),
@@ -100,6 +97,21 @@ class WorkMachineMaterializer {
     tool,
     memberId: memberId,
   );
+
+  /// Removes machine-local caches at the new ownership boundary so newly
+  /// launched sessions cannot reuse stale control-plane state from an older
+  /// shared-cache layout.
+  Future<void> _discardRemoteCachePaths(String tool) async {
+    final layout = _executionCapabilities.capability<CacheLayoutCapability>(
+      AgentId(tool),
+    );
+    final appToolRoot = _workLayout.appToolRoot(tool);
+    for (final relativePath in layout?.remoteDiscardPaths ?? const <String>[]) {
+      await workFs.removeRecursive(
+        workFs.pathContext.join(appToolRoot, relativePath),
+      );
+    }
+  }
 
   /// Copies every file under home `<homeRoot>/<relDir>` to the work machine
   /// `<machineRoot>/<relDir>`, skipping files whose content hash matches the
@@ -151,7 +163,22 @@ class WorkMachineMaterializer {
     Map<String, String> hashes,
   ) async {
     final homePath = homeFs.pathContext.join(homeDir, name);
-    final bytes = await homeFs.readBytes(homePath);
+    final List<int>? bytes;
+    try {
+      bytes = await homeFs.readBytes(homePath);
+    } on Object {
+      // A symlink to a directory is listed as a non-directory entry, but
+      // reading it fails (EISDIR → SFTP status FAILURE) because it is not a
+      // regular file. The in-root inheritance recreates symlinks after the
+      // copy, so skip it instead of failing the whole materialize.
+      try {
+        if (await homeFs.readSymlinkTarget(homePath) != null) return;
+      } on Object {
+        // Fall through: not a symlink (or the probe failed) — surface the
+        // original read error.
+      }
+      rethrow;
+    }
     if (bytes == null) return;
     final homeKey = homeFs.pathContext.relative(homePath, from: homeRoot);
     final key = normalizeWorkPath(workFs, homeKey);

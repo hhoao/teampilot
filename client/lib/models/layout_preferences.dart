@@ -17,6 +17,10 @@ enum MarkdownOpenMode { preview, source, remember }
 /// Where file open/preview hosts: floating workspace overlay vs center strip.
 enum FilePreviewHost { floating, center }
 
+/// Where a commit-detail file opens its diff: inline in the detail pane, or a
+/// workbench tab (default; floating workspace by default).
+enum GitCommitFileOpenMode { inline, tab }
+
 /// Git graph 列：可隐藏的元数据列（图 / 描述两列不提供隐藏）。
 enum GitGraphColumnId { date, author, commit }
 
@@ -151,6 +155,7 @@ class LayoutPreferences {
     this.membersVisible = true,
     this.fileTreeVisible = true,
     this.gitVisible = true,
+    this.treeIndentGuidesVisible = true,
     this.gitGraphHeaderVisible = true,
     this.gitGraphColumns = const GitGraphColumnPrefs(),
     this.gitGraphDetailWidth = defaultGitGraphDetailWidth,
@@ -193,6 +198,7 @@ class LayoutPreferences {
     this.floatingToggleDy,
     this.floatingMaximized = false,
     this.filePreviewHost = FilePreviewHost.floating,
+    this.gitCommitFileOpenMode = GitCommitFileOpenMode.tab,
     this.floatingPreviewTabs = true,
     this.restoreTerminalSessions = false,
     this.rightToolOpenIds = const [],
@@ -221,6 +227,7 @@ class LayoutPreferences {
       membersVisible: json['membersVisible'] as bool? ?? true,
       fileTreeVisible: json['fileTreeVisible'] as bool? ?? true,
       gitVisible: json['gitVisible'] as bool? ?? true,
+      treeIndentGuidesVisible: json['treeIndentGuidesVisible'] as bool? ?? true,
       gitGraphHeaderVisible: json['gitGraphHeaderVisible'] as bool? ?? true,
       gitGraphColumns: GitGraphColumnPrefs.fromJson(json['gitGraphColumns']),
       gitGraphDetailWidth: _doubleValue(
@@ -311,6 +318,12 @@ class LayoutPreferences {
       filePreviewHost:
           _enumValue(FilePreviewHost.values, json['filePreviewHost']) ??
           FilePreviewHost.floating,
+      gitCommitFileOpenMode:
+          _enumValue(
+            GitCommitFileOpenMode.values,
+            json['gitCommitFileOpenMode'],
+          ) ??
+          GitCommitFileOpenMode.tab,
       floatingPreviewTabs: json['floatingPreviewTabs'] as bool? ?? true,
       restoreTerminalSessions:
           json['restoreTerminalSessions'] as bool? ?? false,
@@ -338,8 +351,23 @@ class LayoutPreferences {
   /// Categories folded into the thinking-process chain by default.
   ///
   /// Interaction / coordination events stay visible: subagent, askUser, plan,
-  /// and task (todos).
+  /// and task (todos). `other` is a catch-all, so it folds like the workhorse
+  /// categories.
   static const Set<AiToolCallCategory> defaultFoldToolCallCategories = {
+    AiToolCallCategory.read,
+    AiToolCallCategory.write,
+    AiToolCallCategory.edit,
+    AiToolCallCategory.command,
+    AiToolCallCategory.search,
+    AiToolCallCategory.browser,
+    AiToolCallCategory.mcp,
+    AiToolCallCategory.other,
+  };
+
+  /// Factory fold set shipped before `other` joined the default.
+  /// [fromJson] maps this exact set to [defaultFoldToolCallCategories] so
+  /// installs that never customized fold categories pick up the new default.
+  static const Set<AiToolCallCategory> legacyWorkhorseFoldToolCallCategories = {
     AiToolCallCategory.read,
     AiToolCallCategory.write,
     AiToolCallCategory.edit,
@@ -382,6 +410,7 @@ class LayoutPreferences {
   final bool membersVisible;
   final bool fileTreeVisible;
   final bool gitVisible;
+  final bool treeIndentGuidesVisible;
   final bool gitGraphHeaderVisible;
   final GitGraphColumnPrefs gitGraphColumns;
 
@@ -433,6 +462,9 @@ class LayoutPreferences {
   final bool floatingMaximized;
   final FilePreviewHost filePreviewHost;
 
+  /// Where a commit-detail file opens its diff. Default opens a workbench tab.
+  final GitCommitFileOpenMode gitCommitFileOpenMode;
+
   /// Floating strip preview slot: file/diff previews share one replaceable
   /// tab until promoted/pinned. Default on.
   final bool floatingPreviewTabs;
@@ -455,6 +487,7 @@ class LayoutPreferences {
     bool? membersVisible,
     bool? fileTreeVisible,
     bool? gitVisible,
+    bool? treeIndentGuidesVisible,
     bool? gitGraphHeaderVisible,
     GitGraphColumnPrefs? gitGraphColumns,
     double? gitGraphDetailWidth,
@@ -497,6 +530,7 @@ class LayoutPreferences {
     double? floatingToggleDy,
     bool? floatingMaximized,
     FilePreviewHost? filePreviewHost,
+    GitCommitFileOpenMode? gitCommitFileOpenMode,
     bool? floatingPreviewTabs,
     bool? restoreTerminalSessions,
     List<String>? rightToolOpenIds,
@@ -514,6 +548,8 @@ class LayoutPreferences {
       membersVisible: membersVisible ?? this.membersVisible,
       fileTreeVisible: fileTreeVisible ?? this.fileTreeVisible,
       gitVisible: gitVisible ?? this.gitVisible,
+      treeIndentGuidesVisible:
+          treeIndentGuidesVisible ?? this.treeIndentGuidesVisible,
       gitGraphHeaderVisible:
           gitGraphHeaderVisible ?? this.gitGraphHeaderVisible,
       gitGraphColumns: gitGraphColumns ?? this.gitGraphColumns,
@@ -592,6 +628,8 @@ class LayoutPreferences {
       floatingToggleDy: floatingToggleDy ?? this.floatingToggleDy,
       floatingMaximized: floatingMaximized ?? this.floatingMaximized,
       filePreviewHost: filePreviewHost ?? this.filePreviewHost,
+      gitCommitFileOpenMode:
+          gitCommitFileOpenMode ?? this.gitCommitFileOpenMode,
       floatingPreviewTabs: floatingPreviewTabs ?? this.floatingPreviewTabs,
       restoreTerminalSessions:
           restoreTerminalSessions ?? this.restoreTerminalSessions,
@@ -618,6 +656,7 @@ class LayoutPreferences {
       membersVisible: true,
       fileTreeVisible: false,
       gitVisible: gitVisible,
+      treeIndentGuidesVisible: treeIndentGuidesVisible,
       gitGraphHeaderVisible: gitGraphHeaderVisible,
       gitGraphColumns: gitGraphColumns,
       gitGraphDetailWidth: gitGraphDetailWidth,
@@ -677,6 +716,7 @@ class LayoutPreferences {
       'membersVisible': membersVisible,
       'fileTreeVisible': fileTreeVisible,
       'gitVisible': gitVisible,
+      'treeIndentGuidesVisible': treeIndentGuidesVisible,
       'gitGraphHeaderVisible': gitGraphHeaderVisible,
       'gitGraphColumns': gitGraphColumns.toJson(),
       'gitGraphDetailWidth': gitGraphDetailWidth,
@@ -719,6 +759,7 @@ class LayoutPreferences {
       'floatingToggleDy': floatingToggleDy,
       'floatingMaximized': floatingMaximized,
       'filePreviewHost': filePreviewHost.name,
+      'gitCommitFileOpenMode': gitCommitFileOpenMode.name,
       'floatingPreviewTabs': floatingPreviewTabs,
       'restoreTerminalSessions': restoreTerminalSessions,
       'rightToolOpenIds': rightToolOpenIds,
@@ -784,10 +825,18 @@ Set<AiToolCallCategory> _categorySet(Object? raw) {
       }
     }
   }
-  if (out.length ==
-          LayoutPreferences.legacyFactoryFoldToolCallCategories.length &&
-      out.containsAll(LayoutPreferences.legacyFactoryFoldToolCallCategories)) {
+  if (_isLegacyFactoryFoldSet(out)) {
     return LayoutPreferences.defaultFoldToolCallCategories;
   }
   return out;
+}
+
+bool _isLegacyFactoryFoldSet(Set<AiToolCallCategory> out) {
+  for (final legacy in [
+    LayoutPreferences.legacyWorkhorseFoldToolCallCategories,
+    LayoutPreferences.legacyFactoryFoldToolCallCategories,
+  ]) {
+    if (out.length == legacy.length && out.containsAll(legacy)) return true;
+  }
+  return false;
 }

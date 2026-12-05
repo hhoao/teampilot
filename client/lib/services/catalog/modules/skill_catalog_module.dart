@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../../models/discoverable_team.dart';
-import '../../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../repositories/skill_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../io/filesystem.dart';

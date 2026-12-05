@@ -1,13 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../models/mcp_server_spec.dart';
-import '../../../models/plugin.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../io/filesystem.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'mcp_contribution_provider.dart';
 
 /// Reads plugin `.mcp.json` payloads without writing target configuration.
 final class PluginMcpContributionProvider
@@ -129,7 +125,7 @@ final class PluginMcpContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning(
-    CliTool cli,
+    AgentId cli,
     String sourceId,
     String message,
   ) => ResourceAssemblyDiagnostic(

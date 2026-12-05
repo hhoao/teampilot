@@ -3,9 +3,8 @@ import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/llm_config_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/session_preferences.dart';
-import '../../models/ssh_profile.dart';
 import '../../repositories/app_settings_repository.dart';
 import '../../repositories/cli_presets_repository.dart';
 import '../../repositories/extension_repository.dart';
@@ -15,7 +14,7 @@ import '../../repositories/skill_repository.dart';
 import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/extension/builtin_manifests.dart';
 import '../../services/ssh/ssh_client_factory.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
@@ -92,7 +91,7 @@ SessionStateWiring wireSessionState({
   required ExtensionRepository extensionRepository,
   required WorkspaceProjectConfigRepository workspaceConfig,
   required CliPresetsRepository cliPresets,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required SkillRepository skillRepository,
   required SessionPreferencesCubit sessionPreferences,
   required CliPresetsCubit Function() cliPresetsCubit,
@@ -124,8 +123,7 @@ SessionStateWiring wireSessionState({
               manifest.id,
         };
       }
-      return (await extensionRepository.load(forceReload: true))
-          .globalEnabled;
+      return (await extensionRepository.load(forceReload: true)).globalEnabled;
     },
     cliToolRegistry: cliToolRegistry,
     cliExecutableResolver: sessionPreferences.resolveExecutable,
@@ -143,6 +141,11 @@ SessionStateWiring wireSessionState({
   final sessionRepo = SessionRepository(
     storage: storage,
     lifecycleService: sessionLifecycleService,
+    registry: cliToolRegistry,
+    cleanupCapabilities: cliToolRegistry
+        .withCapability<SessionCleanupCapability>()
+        .expand((definition) => definition.capabilities)
+        .whereType<SessionCleanupCapability>(),
   );
   return (
     sessionLifecycleService: sessionLifecycleService,

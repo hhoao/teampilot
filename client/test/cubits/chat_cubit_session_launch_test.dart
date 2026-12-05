@@ -1,28 +1,28 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/test_runtime_context.dart';
+import '../support/member_acp_seed.dart';
 
 String _testExecutable() => 'flashskyai';
 
@@ -42,15 +42,33 @@ Future<void> _tearDownChatCubitWithSessionPersist(
 ) => tearDownChatCubitWithSessionPersist(cubit, postFrame);
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
 
   tearDown(() {
     tearDownTestAppStorage();
+  });
+
+  test('launch notification keeps first typed warning and explicit agent', () {
+    final cubit = testChatCubit(executableResolver: _testExecutable);
+    addTearDown(cubit.close);
+    const first = SessionHomeWarning.credentialsMissing(
+      diagnosticCode: 'opencode_credentials_missing',
+    );
+    const second = SessionHomeWarning.generic('later_diagnostic');
+
+    cubit.emitLaunchWarnings(const [
+      first,
+      second,
+    ], agentId: const AgentId('opencode'));
+
+    final notification = cubit.state.snackbarMessage;
+    expect(notification?.warning, same(first));
+    expect(notification?.agentId, const AgentId('opencode'));
+    expect(notification?.message, 'opencode_credentials_missing');
   });
 
   test('opening a team session tab starts team-lead member shell', () async {
@@ -63,6 +81,7 @@ void main() {
     );
     final postFrame = PostFrameTestHarness();
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: (await Directory.systemTemp.createTemp('sidebar_sess_')).path,
       storage: testHomeStorage,
     );
@@ -73,11 +92,13 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,
@@ -120,6 +141,8 @@ void main() {
   test('chat cubit manages tabs and selection', () async {
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,
@@ -157,6 +180,8 @@ void main() {
   test('chat cubit opens member shells inside one session tab', () async {
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,
@@ -204,6 +229,8 @@ void main() {
       final sessions = <FakeTerminalSession>[];
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -218,6 +245,7 @@ void main() {
             },
         postFrameScheduler: postFrame.scheduler,
         lifecycleService: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: testHomeStorage,
           storageRootsResolver: () async => testRuntimeContext(tmp.path),
         ),
@@ -225,7 +253,7 @@ void main() {
       const team = TeamProfile(
         id: 'test-team',
         name: 'Test',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead', model: 'opus'),
           TeamMemberConfig(id: 'dev', name: 'developer', model: 'sonnet'),
@@ -255,6 +283,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('connect_all_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -274,11 +303,15 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -321,6 +354,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('connect_one_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -340,11 +374,15 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -388,6 +426,8 @@ void main() {
     () async {
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -457,7 +497,11 @@ void main() {
   test('openSessionTab first launch uses session-id not resume', () async {
     final tmp = await Directory.systemTemp.createTemp('open_sess_');
     addTearDown(() => _deleteTempDirBestEffort(tmp));
-    final repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     final team = TeamProfile(
       id: 'tid',
       name: 'TName',
@@ -470,13 +514,15 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     );
     FakeTerminalSession? captured;
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,
@@ -512,7 +558,11 @@ void main() {
   test('openSessionTab started session uses resume not session-id', () async {
     final tmp = await Directory.systemTemp.createTemp('open_sess_');
     addTearDown(() => _deleteTempDirBestEffort(tmp));
-    final repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     final team = TeamProfile(
       id: 'tid',
       name: 'TName',
@@ -525,15 +575,17 @@ void main() {
       workspace.workspaceId,
       sessionTeam: team.id,
       rosterMembers: team.members,
-      seedClaudeMemberAcp: false,
+      memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-      memberClis: {for (final m in team.members) m.id: CliTool.claude},
+      memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
     )).session;
     await repo.markSessionLaunched(session.sessionId);
 
     FakeTerminalSession? captured;
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: _testExecutable,
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,
@@ -571,6 +623,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('open_sess_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -586,15 +639,19 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       await repo.markSessionLaunched(session.sessionId);
 
       FakeTerminalSession? captured;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -633,6 +690,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('open_sess_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -649,13 +707,17 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       );
       FakeTerminalSession? captured;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _testExecutable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -692,16 +754,21 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('ensure_cli_lock_');
       addTearDown(() => _deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final liveTeam = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
-        members: const [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+        members: [
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final workspace = await repo.createWorkspace([
@@ -711,12 +778,14 @@ void main() {
         workspace.workspaceId,
         sessionTeam: liveTeam.id,
         rosterMembers: liveTeam.members,
-        memberClis: {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
-      expect(session.bindingFor('team-lead')?.cli, CliTool.claude);
+      expect(session.bindingFor('team-lead')?.cli, const AgentId('claude'));
 
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'fallback',
         cliExecutableResolver: (cli) => 'bin-${cli.value}',
         automationRepository: testAutomationRepository(),
@@ -749,18 +818,18 @@ void main() {
       final tab = cubit.tabStore.activeTabs.single;
       expect(tab.selectedMemberId, 'team-lead');
       // Simulate a stale idle shell created under the live Cursor profile.
-      tab.memberShells['team-lead']?.disconnect();
+      tab.shells['team-lead']?.disconnect();
       final stale = FakeTerminalSession(
         fs: testHomeStorage.fs,
         executable: 'bin-cursor',
       );
-      tab.memberShells['team-lead'] = stale;
+      tab.attachShell('team-lead', stale);
 
       final ensured = cubit.ensureSession(liveTeam);
       expect(ensured, isNotNull);
       expect(ensured, isNot(same(stale)));
       expect(ensured!.executable, 'bin-claude');
-      expect(tab.memberShells['team-lead']?.executable, 'bin-claude');
+      expect(tab.shells['team-lead']?.executable, 'bin-claude');
     },
   );
 }

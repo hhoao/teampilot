@@ -1,22 +1,22 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/cli_binary_kind.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/landing_launch_context.dart';
-import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
 import '../../../remote/remote_cli_readiness.dart';
 import '../../../remote/remote_cli_requirements.dart';
 import '../../../storage/home_storage.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../session/launch_acp_policy.dart';
 import '../session/team_config_launch_validator.dart';
 import 'local_binary_requirements.dart';
 
 /// Answers whether a local binary is known (configured path or discovery).
-typedef LocalBinaryKnown = bool Function(CliTool cli, CliBinaryKind kind);
+typedef LocalBinaryKnown = bool Function(AgentId cli, CliBinaryKind kind);
 
 /// Why compose landing cannot start a team session yet.
 sealed class WorkspaceLandingLaunchBlock {
@@ -70,7 +70,7 @@ final class AcpUnsupportedTargetLaunchBlock
     required this.targetId,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String targetId;
 }
 
@@ -99,18 +99,32 @@ MemberPlacementByTarget memberPlacementForLaunch({
 /// Pre-launch checks for compose landing (mirrors session create/open gates).
 class WorkspaceLandingLaunchGate {
   WorkspaceLandingLaunchGate({
-    TeamConfigLaunchValidator? teamConfigValidator,
+    required AgentCapabilityCatalog registry,
+    required TeamConfigLaunchValidator teamConfigValidator,
     required HomeStorage storage,
     LocalBinaryKnown? localBinaryKnown,
     MemberAcpSeed? memberAcpSeed,
     RuntimeTarget Function()? homeTargetResolver,
-  }) : _storage = storage,
+  }) : _registry = registry,
+       _storage = storage,
        _localBinaryKnown = localBinaryKnown,
        _memberAcpSeed = memberAcpSeed,
        _homeTargetResolver = homeTargetResolver,
-       _teamConfigValidator =
-           teamConfigValidator ?? TeamConfigLaunchValidator(storage: storage);
+       _teamConfigValidator = teamConfigValidator;
 
+  final AgentCapabilityCatalog _registry;
+  AgentExecutionCapabilities get _executionCapabilities =>
+      _registry.executionCapabilities;
+
+  /// Whether [cli]'s ACP mode needs a separate adapter binary.
+  ///
+  /// Resolved through the full app registry: host-owned capabilities such as
+  /// Antigravity's adapter settings are absent from the package-only execution
+  /// view, so [AgentExecutionCapabilitiesView.usesSeparateAcpAdapter] reports
+  /// them as false.
+  bool _usesSeparateAcpAdapter(AgentId cli) =>
+      _registry.capability<AcpSettingsCapability>(cli)?.usesSeparateAdapter ??
+      false;
   final HomeStorage _storage;
   final LocalBinaryKnown? _localBinaryKnown;
   final MemberAcpSeed? _memberAcpSeed;
@@ -170,9 +184,11 @@ class WorkspaceLandingLaunchGate {
 
     final requirements = draft.isPersonal
         ? localBinaryRequirementsForSimpleLaunch(
+            executionCapabilities: _executionCapabilities,
             workspace: workspace,
             projectFolderPath: draft.projectFolderPath ?? '',
             cli: resolveLandingSimpleLaunchIdentity(
+              registry: _registry,
               presets: globalPresets,
               presetId: draft.presetId,
               cli: draft.cli,
@@ -184,10 +200,12 @@ class WorkspaceLandingLaunchGate {
             requestedAcp: draft.acp,
             home: _home,
             usesPosixPaths: _storage.usesPosixPaths,
+            separateAdapterFor: _usesSeparateAcpAdapter,
           )
         : team == null
         ? const <LocalBinaryRequirement>[]
         : localBinaryRequirementsForPlacement(
+            executionCapabilities: _executionCapabilities,
             team: team,
             placement: memberPlacementForLaunch(
               workspace: workspace,
@@ -196,6 +214,7 @@ class WorkspaceLandingLaunchGate {
             globalPresets: globalPresets,
             home: _home,
             acpSeed: _memberAcpSeed,
+            separateAdapterFor: _usesSeparateAcpAdapter,
           );
 
     final missing = [
@@ -215,6 +234,7 @@ class WorkspaceLandingLaunchGate {
   }) {
     if (draft.isPersonal) {
       final cli = resolveLandingSimpleLaunchIdentity(
+        registry: _registry,
         presets: globalPresets,
         presetId: draft.presetId,
         cli: draft.cli,
@@ -260,12 +280,21 @@ class WorkspaceLandingLaunchGate {
   }
 
   WorkspaceLandingLaunchBlock? _unsupportedFor({
-    required CliTool? cli,
+    required AgentId? cli,
     required String targetId,
   }) {
     if (cli == null) return null;
-    if (!CliToolRegistry.builtIn().launchesAcpOnly(cli)) return null;
-    if (acpAvailabilityFor(cli: cli, targetId: targetId) !=
+    if (!acpForcedByCli(
+      executionCapabilities: _executionCapabilities,
+      cli: cli,
+    )) {
+      return null;
+    }
+    if (acpAvailabilityFor(
+          executionCapabilities: _executionCapabilities,
+          cli: cli,
+          targetId: targetId,
+        ) !=
         AcpAvailability.unsupported) {
       return null;
     }
@@ -337,12 +366,14 @@ class WorkspaceLandingLaunchGate {
       team: team,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: _executionCapabilities,
       workspace: workspace,
       team: team,
       placement: placement,
       globalPresets: globalPresets,
       selectableTargets: selectableTargets,
       acpSeed: _memberAcpSeed,
+      separateAdapterFor: _usesSeparateAcpAdapter,
     );
     return _probeRemoteCliRequirements(requirements, readiness);
   }
@@ -359,6 +390,7 @@ class WorkspaceLandingLaunchGate {
   }) async {
     if (!draft.isPersonal) return null;
     final identity = resolveLandingSimpleLaunchIdentity(
+      registry: _registry,
       presets: globalPresets,
       presetId: draft.presetId,
       cli: draft.cli,
@@ -367,6 +399,7 @@ class WorkspaceLandingLaunchGate {
       effort: draft.effort,
     );
     final requirements = remoteCliRequirementsForSimpleLaunch(
+      executionCapabilities: _executionCapabilities,
       workspace: workspace,
       projectFolderPath: projectFolderPath,
       cli: identity.cli,
@@ -374,6 +407,7 @@ class WorkspaceLandingLaunchGate {
       selectableTargets: selectableTargets,
       home: home,
       usesPosixPaths: _storage.usesPosixPaths,
+      separateAdapterFor: _usesSeparateAcpAdapter,
     );
     return _probeRemoteCliRequirements(requirements, readiness);
   }

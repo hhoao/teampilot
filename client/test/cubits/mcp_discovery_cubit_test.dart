@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:teampilot/cubits/discovery_settings_cubit.dart';
 import 'package:teampilot/cubits/mcp_discovery_cubit.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/mcp_catalog_listing.dart';
 import 'package:teampilot/models/mcp_registry_source.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';

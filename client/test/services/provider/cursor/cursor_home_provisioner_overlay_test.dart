@@ -1,25 +1,20 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_auth_artifacts.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/storage/workspace_cli_cache.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   late InMemoryFilesystem fs;
   late CursorHomeProvisioner provisioner;
   late CursorHomeLayout layout;
+  late AgentHostEnvironment hostEnvironment;
 
   const memberHome = '/data/tp/members/planner/cursor/home';
 
@@ -34,7 +29,13 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     layout = CursorHomeLayout(pathContext: fs.pathContext);
-    provisioner = CursorHomeProvisioner(fs: fs);
+    hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
+      storage: null,
+      sessionCapability: (_) => const DefaultCliConfigLayout(),
+    );
+    provisioner = CursorHomeProvisioner(fs: fs, environment: hostEnvironment);
   });
 
   group('CursorHomeProvisioner.provisionOverlayOnly', () {
@@ -206,6 +207,7 @@ void main() {
       await CursorHomeProvisioner(
         fs: fs,
         runtimeLayout: runtime,
+        environment: hostEnvironment,
       ).provisionOverlayOnly(
         memberHome: sessionHome,
         member: member,
@@ -358,7 +360,10 @@ void main() {
       // Sftp/WslFilesystem whose atomicWrite does not create parents.
       final strictFs = _ParentStrictFilesystem();
       final strictLayout = CursorHomeLayout(pathContext: strictFs.pathContext);
-      final strictProvisioner = CursorHomeProvisioner(fs: strictFs);
+      final strictProvisioner = CursorHomeProvisioner(
+        fs: strictFs,
+        environment: hostEnvironment,
+      );
       await strictFs.ensureDir(strictLayout.cursorDir(memberHome));
       await strictFs.ensureDir(
         strictFs.pathContext.join(

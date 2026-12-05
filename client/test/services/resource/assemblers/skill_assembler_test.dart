@@ -1,16 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/resource/assemblers/skill_assembler.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/catalog_skill_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/plugin_skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_scope.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 Skill _skill(String id, String directory, {bool enabled = true}) => Skill(
   id: id,
@@ -41,7 +35,7 @@ SkillContribution _contribution(
 );
 
 void main() {
-  const cli = CliTool.claude;
+  const cli = AgentId('claude');
 
   test('assembles enabled catalog skills in stable scope order', () async {
     final result = await SkillAssembler().assemble(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -7,7 +8,6 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_coordination_factory.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_idle_watch.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 
 import '../../integration/support/connected_recording_shell.dart';
@@ -26,13 +26,13 @@ void main() {
     tab.persistedSession = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       createdAt: 1,
     );
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells['s1'] = shell.session;
+    tab.attachShell('s1', shell.session);
 
     final coordination = TabMemberCoordinationFactory(
       tabStore: store,
@@ -46,7 +46,7 @@ void main() {
       tabStore: store,
       coordinationFactory: coordination,
       isClosed: () => false,
-      memberCli: (_, __) => CliTool.cursor,
+      memberCli: (_, __) => const AgentId('cursor'),
       onAfterTurnEnded: (sid, mid) {
         endedSession = sid;
         endedMember = mid;
@@ -78,13 +78,13 @@ void main() {
       tab.persistedSession = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         createdAt: 1,
       );
       store.registerSession(tab);
 
       final shell = await ConnectedRecordingShell.connect();
-      tab.memberShells['s1'] = shell.session;
+      tab.attachShell('s1', shell.session);
 
       final coordination = TabMemberCoordinationFactory(
         tabStore: store,
@@ -99,7 +99,7 @@ void main() {
         tabStore: store,
         coordinationFactory: coordination,
         isClosed: () => false,
-        memberCli: (_, __) => CliTool.cursor,
+        memberCli: (_, __) => const AgentId('cursor'),
         onBeforeTurnEnded: (_, __) {
           prepared++;
           return gate.future;
@@ -144,7 +144,7 @@ void main() {
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells['s1'] = shell.session;
+    tab.attachShell('s1', shell.session);
 
     final coordination = TabMemberCoordinationFactory(
       tabStore: store,
@@ -157,7 +157,7 @@ void main() {
       tabStore: store,
       coordinationFactory: coordination,
       isClosed: () => false,
-      memberCli: (_, __) => CliTool.claude,
+      memberCli: (_, __) => const AgentId('claude'),
       onAfterTurnEnded: (_, __) => turnEnded = true,
     );
 

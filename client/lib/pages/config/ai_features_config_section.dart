@@ -1,19 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../widgets/settings/configured_status_badge.dart';
 
+import '../../widgets/settings/configured_status_badge.dart';
 import '../../cubits/ai_feature_settings_cubit.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/ai_feature_setting.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/capabilities/headless_capability.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
 import '../../widgets/cli_launch_config/cli_launch_custom_fields.dart';
@@ -21,7 +20,7 @@ import '../../widgets/cli_launch_config/preset_launch_picker_field.dart';
 import '../home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
-import '../../services/cli/registry/cli_display_name.dart';
+import '../../services/cli/cli_display_name.dart';
 
 /// Global "AI Features" settings: per-feature CLI/provider/model/effort.
 class AiFeaturesConfigWorkspace extends StatelessWidget {
@@ -99,7 +98,7 @@ class AiFeatureConfigRow extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final appProviders = context.watch<AppProviderCubit>().state;
     final presets = context.watch<CliPresetsCubit>().state.presets;
 
@@ -155,7 +154,11 @@ class AiFeatureConfigRow extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: cli,
                       definition: cliDef,
-                      label: cliDisplayName(cliDef, l10n),
+                      label: cliDisplayName(
+                        cliDef.id,
+                        l10n,
+                        registry: registry,
+                      ),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -277,12 +280,12 @@ class AiFeatureConfigureDialog extends StatefulWidget {
 
 class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   late String? _activePresetId;
-  late CliTool _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
 
-  List<CliTool> _cliItems(CliToolRegistry registry) => [
+  List<AgentId> _cliItems(AgentCapabilityCatalog registry) => [
     // Temporary gate: Antigravity's headless calls cannot provision provider
     // credentials into the isolated config dir yet, so offering it here would
     // produce unauthenticated runs. Remove once the headless provisioning
@@ -331,8 +334,8 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
     Navigator.of(context).pop();
   }
 
-  void _applyCli(CliTool nextCli) {
-    final registry = CliToolRegistryScope.of(context);
+  void _applyCli(AgentId nextCli) {
+    final registry = AgentCatalogScope.of(context);
     final appProviders = context.read<AppProviderCubit>().state;
     final nextProviders = aiFeatureProvidersForCli(
       nextCli,
@@ -344,35 +347,18 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
       nextProviders,
       appProviders,
     );
-    final nextProvider = nextProviders
-        .where((p) => p.id == nextProviderId)
-        .firstOrNull;
-    final modelCap = registry.capability<ProviderCapability>(nextCli);
-    final nextModel =
-        modelCap?.defaultModel(
-          provider: nextProvider,
-          providerId: nextProviderId,
-        ) ??
-        '';
     setState(() {
       _cli = nextCli;
       _providerId = nextProviderId;
-      _modelId = nextModel;
+      _modelId = '';
       _effortId = '';
     });
   }
 
   void _applyProvider(String value) {
-    final registry = CliToolRegistryScope.of(context);
-    final appProviders = context.read<AppProviderCubit>().state;
-    final providers = aiFeatureProvidersForCli(_cli, appProviders, registry);
-    final nextProvider = providers.where((p) => p.id == value).firstOrNull;
-    final modelCap = registry.capability<ProviderCapability>(_cli);
-    final nextModel =
-        modelCap?.defaultModel(provider: nextProvider, providerId: value) ?? '';
     setState(() {
       _providerId = value;
-      _modelId = nextModel;
+      _modelId = '';
       _effortId = '';
     });
   }
@@ -380,7 +366,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final appProviders = context.watch<AppProviderCubit>().state;
     final allPresets = context.watch<CliPresetsCubit>().state.presets;
@@ -486,7 +472,7 @@ class _AiFeatureConfigureDialogState extends State<AiFeatureConfigureDialog> {
 }
 
 String _defaultProviderIdForCli(
-  CliTool cli,
+  AgentId cli,
   List<AppProviderConfig> providers,
   AppProviderState appProviders,
 ) {

@@ -1,8 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/team_hub_cubit.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 import 'package:teampilot/services/team_hub/team_hub_source.dart';
 
@@ -124,7 +123,7 @@ void main() {
 
   test('clone forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    CliTool? seenCli;
+    AgentId? seenCli;
     final spy = TeamHubCubit(
       source: source,
       loadFavorites: () async => const {},
@@ -144,9 +143,9 @@ void main() {
     await spy.clone(
       _t('A', 'AI', 1),
       teamMode: TeamMode.native,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
     );
     expect(seenMode, TeamMode.native);
-    expect(seenCli, CliTool.cursor);
+    expect(seenCli, const AgentId('cursor'));
   });
 }

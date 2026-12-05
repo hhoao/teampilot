@@ -2,7 +2,7 @@ import '../chat/session/chat_tab.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/git_worktree.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../utils/session/session_display_title.dart';
 import '../terminal/workspace_terminal_registry.dart';
@@ -25,7 +25,7 @@ List<ChatMemberShellRef> chatMemberShellRefsForWorkspace({
     final session = tab.persistedSession;
     final title = sessionTitle(tab);
     final primaryPath = session?.firstFolderPath ?? '';
-    for (final entry in tab.memberShells.entries) {
+    for (final entry in tab.shells.entries) {
       final shell = entry.value;
       refs.add(
         ChatMemberShellRef(
@@ -65,7 +65,7 @@ List<WorkspaceShellRef> workspaceShellRefsForWorkspace({
 /// Builds [AcpSeatRef] rows for live ACP seats in [workspaceId].
 ///
 /// ACP seats are terminal-less, so they never appear in
-/// [ChatTab.memberShells]; the runtime lives in [ChatTab.memberAcpRuntimes]
+/// [ChatTab.shells]; the runtime lives in [ChatTab.acpRuntimes]
 /// keyed by roster member id (or the session id for a personal seat). Only
 /// live runtimes (not closed, phase != ended) become refs.
 List<AcpSeatRef> acpSeatRefsForWorkspace({
@@ -83,7 +83,7 @@ List<AcpSeatRef> acpSeatRefsForWorkspace({
     final session = tab.persistedSession;
     final title = sessionTitle(tab);
     final primaryPath = session?.firstFolderPath ?? '';
-    for (final entry in tab.memberAcpRuntimes.entries) {
+    for (final entry in tab.acpRuntimes.entries) {
       final cubit = entry.value;
       if (cubit.isClosed || cubit.state.phase == AcpChatPhase.ended) continue;
       refs.add(

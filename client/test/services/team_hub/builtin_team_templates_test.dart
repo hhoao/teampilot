@@ -1,10 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/team_hub/builtin_team_templates.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 MemberCatalogSnapshot _builtinSnapshot() =>
     MemberCatalogSnapshot({for (final m in builtinExpertMembers()) m.key: m});
@@ -93,7 +93,7 @@ void main() {
 
   test('superpowers quartet declares claude as its base CLI', () {
     expect(kSuperpowersTrioTeamTemplate.cliDeclared, isTrue);
-    expect(kSuperpowersTrioTeamTemplate.cli, CliTool.claude);
+    expect(kSuperpowersTrioTeamTemplate.cli, const AgentId('claude'));
     expect(kSuperpowersTrioTeamTemplate.teamModeDeclared, isTrue);
     expect(kSuperpowersTrioTeamTemplate.teamMode, TeamMode.mixed);
   });

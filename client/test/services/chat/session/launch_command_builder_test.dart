@@ -1,19 +1,12 @@
 import 'dart:io';
 
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_launch_security_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_capability_error.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../support/test_agent_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   const member = TeamMemberConfig(
@@ -25,10 +18,15 @@ void main() {
   );
 
   test('builds required flashskyai arguments for a member', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(
           team: team,
           member: member,
@@ -54,9 +52,12 @@ void main() {
   });
 
   test('uses registered launch providers', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(
-        _FakeLaunchTool(CliTool.flashskyai, const _FakeLaunchProvider()),
+        _FakeLaunchTool(
+          const AgentId('flashskyai'),
+          const _FakeLaunchProvider(),
+        ),
       );
 
     expect(
@@ -65,20 +66,20 @@ void main() {
           team: TeamProfile(
             id: 'provider-team',
             name: 'provider-team',
-            cli: CliTool.flashskyai,
+            cli: AgentId('flashskyai'),
           ),
           member: member,
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       ['--provider-only'],
     );
   });
 
   test('rejects a missing tool definition with a typed capability error', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
 
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
@@ -86,17 +87,21 @@ void main() {
           team: TeamProfile(
             id: 'missing-team',
             name: 'missing-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -112,10 +117,10 @@ void main() {
   });
 
   test('rejects a non-launchable tool definition with a typed error', () {
-    final registry = CliToolRegistry()
+    final registry = TestAgentCatalog()
       ..register(
         const _FakeLaunchTool(
-          CliTool.codex,
+          AgentId('codex'),
           _FakeLaunchProvider(),
           isLaunchSupported: false,
         ),
@@ -127,15 +132,19 @@ void main() {
           team: TeamProfile(
             id: 'non-launchable-team',
             name: 'non-launchable-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -151,8 +160,8 @@ void main() {
   });
 
   test('rejects a tool with no launch argument providers', () {
-    final registry = CliToolRegistry()
-      ..register(const _FakeLegacyTool(CliTool.codex));
+    final registry = TestAgentCatalog()
+      ..register(const _FakeLegacyTool(AgentId('codex')));
 
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
@@ -160,17 +169,21 @@ void main() {
           team: TeamProfile(
             id: 'legacy-team',
             name: 'legacy-team',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
           ),
           member: member,
           nativeAgentTeam: false,
           isSimpleSynthetic: true,
         ),
-        cliRegistry: registry,
+        executionCapabilities: registry,
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contribution key',
@@ -188,11 +201,12 @@ void main() {
   test('rejects native teams for CLIs without native team support', () {
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'native-codex',
             name: 'native-codex',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -200,7 +214,11 @@ void main() {
       ),
       throwsA(
         isA<CliLaunchCapabilityException>()
-            .having((error) => error.cli, 'cli', CliTool.codex)
+            .having(
+              (error) => error.cli.value,
+              'cli',
+              const AgentId('codex').value,
+            )
             .having(
               (error) => error.contributionKey,
               'contributionKey',
@@ -213,11 +231,12 @@ void main() {
   test('allows simple synthetic native team when nativeAgentTeam is false', () {
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'simple-codex',
             name: 'simple-codex',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -237,11 +256,12 @@ void main() {
   test('rejects a real native team even when nativeAgentTeam is false', () {
     expect(
       () => LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: TeamProfile(
             id: 'native-codex-false-override',
             name: 'native-codex-false-override',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             teamMode: TeamMode.native,
           ),
           member: member,
@@ -258,11 +278,11 @@ void main() {
     );
   });
 
-  test('direct context and shell context share the assembled argv', () {
+  test('direct context and prepared command share the assembled argv', () {
     const team = TeamProfile(
       id: 'context-team',
       name: 'context-team',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const context = CliLaunchContext(
       team: team,
@@ -271,27 +291,25 @@ void main() {
       additionalDirectories: ['/work/shared'],
       fixedSessionId: 'fixed-id',
     );
-    final shellSpec = ShellLaunchSpec(
-      plan: const LaunchPlan(
-        env: {},
-        resume: false,
-        taskId: 'member-1',
-        cliTeamName: 'runtime-team',
-        memberConfigDir: '',
-        resolvedRoots: [],
-      ),
+
+    final direct = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      context,
+    );
+    final command = LaunchCommandBuilder.prepareTuiLaunchCommand(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      cliRegistry: AgentCatalog.instance,
+      executable: 'flashskyai',
       launchContext: context,
-    );
-
-    final direct = LaunchCommandBuilder.buildArgumentsFromContext(context);
-    final shell = LaunchCommandBuilder.buildShellArguments(
-      shellSpec,
+      workingDirectory: '/work',
       fixedSessionId: 'fixed-id',
+      extraEnvironment: const {},
     );
 
-    expect(shell, direct);
+    expect(command.arguments, direct);
     expect(
       LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         team,
         member,
         sessionTeam: 'runtime-team',
@@ -306,10 +324,15 @@ void main() {
   });
 
   test('omits --dir when workingDirectory is empty', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: member),
       ),
       [
@@ -332,12 +355,13 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       loop: false,
     );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: member),
       ),
       [
@@ -359,7 +383,11 @@ void main() {
   });
 
   test('adds --dangerously-skip-permissions for fixed full access', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
     const risky = TeamMemberConfig(
       id: 'member-1',
       name: 'planner',
@@ -370,6 +398,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: team, member: risky),
       ),
       [
@@ -392,7 +421,7 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
       extraArgs: '--permission-mode acceptEdits',
     );
     const reviewer = TeamMemberConfig(
@@ -403,6 +432,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(
           team: team,
           member: reviewer,
@@ -430,22 +460,32 @@ void main() {
     const team = TeamProfile(
       id: '1',
       name: 'hello team',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const reviewer = TeamMemberConfig(id: 'member-2', name: 'code reviewer');
 
     expect(
-      LaunchCommandBuilder.preview(team, reviewer, executable: 'flashskyai'),
+      LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        team,
+        reviewer,
+        executable: 'flashskyai',
+      ),
       "flashskyai --team 'hello team' --member member-2 --dangerously-skip-permissions",
     );
   });
 
   test('preview honours the supplied executable path', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.flashskyai);
+    const team = TeamProfile(
+      id: '1',
+      name: 'agent',
+      cli: AgentId('flashskyai'),
+    );
     const planner = TeamMemberConfig(id: 'm', name: 'planner');
 
     expect(
       LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         team,
         planner,
         executable: '/opt/custom/flashskyai',
@@ -461,27 +501,29 @@ void main() {
       provider: 'anthropic',
       model: 'sonnet',
       agent: 'builder',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const nativeClaude = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     const mixedClaude = TeamProfile(
       id: '1',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
     );
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         CliLaunchContext(team: nativeClaude, member: member),
       ),
       contains('--team-name'),
     );
     final mixedArgs = LaunchCommandBuilder.buildArgumentsFromContext(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       CliLaunchContext(team: mixedClaude, member: member),
     );
     expect(mixedArgs, isNot(contains('--team')));
@@ -493,7 +535,7 @@ void main() {
   });
 
   test('preview delegates argument construction for Claude teams', () {
-    const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+    const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
     const planner = TeamMemberConfig(
       id: 'm',
       name: 'planner',
@@ -503,7 +545,12 @@ void main() {
     );
 
     expect(
-      LaunchCommandBuilder.preview(team, planner, executable: 'claude'),
+      LaunchCommandBuilder.preview(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        team,
+        planner,
+        executable: 'claude',
+      ),
       'claude --team-name agent --agent-name m '
       '--agent-id m@agent --model sonnet --dangerously-skip-permissions',
     );
@@ -512,13 +559,15 @@ void main() {
   test(
     'launch passes Claude settings as argument and strips internal env',
     () async {
-      const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+      const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
       List<String>? capturedArgs;
       Map<String, String>? capturedEnv;
 
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -565,13 +614,15 @@ void main() {
   test(
     'launch passes append-system-prompt-file and strips internal env',
     () async {
-      const team = TeamProfile(id: '1', name: 'agent', cli: CliTool.claude);
+      const team = TeamProfile(id: '1', name: 'agent', cli: AgentId('claude'));
       List<String>? capturedArgs;
       Map<String, String>? capturedEnv;
 
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'claude',
           launchInExternalTerminal: false,
@@ -622,13 +673,15 @@ void main() {
       const team = TeamProfile(
         id: 'external-team',
         name: 'external-team',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       );
       List<String>? capturedArgs;
 
       try {
         await LaunchCommandBuilder.launch(
           team,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          cliRegistry: AgentCatalog.instance,
           member: member,
           executable: 'flashskyai',
           workingDirectory: '/work/project',
@@ -657,6 +710,7 @@ void main() {
       expect(
         capturedArgs,
         LaunchCommandBuilder.buildArgumentsFromContext(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           const CliLaunchContext(
             team: team,
             member: member,
@@ -682,14 +736,43 @@ void main() {
     if (!Platform.isWindows) return;
     final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
       '/mnt/c/Users/dev/repo',
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
     );
     expect(cwd, isNot(startsWith('/')));
     expect(Directory(cwd).existsSync(), isTrue);
   });
+
+  test('workingDirectoryForProcess uses native Windows cwd for Git Bash', () {
+    if (!Platform.isWindows) return;
+    final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
+      '/c/Users/dev/repo',
+      dialect: PathDialect.msys,
+    );
+    expect(cwd, isNot(startsWith('/')));
+    expect(Directory(cwd).existsSync(), isTrue);
+  });
+
+  test('spellEnvironmentForProcess translates host values for a dialect', () {
+    expect(
+      LaunchCommandBuilder.spellEnvironmentForProcess(
+        const {'CLAUDE_CONFIG_DIR': r'C:\Users\dev\.claude'},
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.msys,
+      ),
+      {'CLAUDE_CONFIG_DIR': '/c/Users/dev/.claude'},
+    );
+    expect(
+      LaunchCommandBuilder.spellEnvironmentForProcess(
+        const {'CLAUDE_CONFIG_DIR': r'C:\Users\dev\.claude'},
+        addressing: PathAddressing.windows,
+        dialect: PathDialect.wsl,
+      ),
+      {'CLAUDE_CONFIG_DIR': '/mnt/c/Users/dev/.claude'},
+    );
+  });
 }
 
-final class _FakeLaunchTool implements CliToolDefinition {
+final class _FakeLaunchTool implements TestCliTool {
   const _FakeLaunchTool(
     this.id,
     this.provider, {
@@ -697,12 +780,12 @@ final class _FakeLaunchTool implements CliToolDefinition {
   });
 
   @override
-  final CliTool id;
+  final AgentId id;
 
   final CliLaunchArgProvider provider;
 
   @override
-  List<CliCapability> get capabilities => [
+  List<AgentCapability> get capabilities => [
     const FullAccessOnlyCliLaunchSecurityCapability(),
     provider,
   ];
@@ -726,14 +809,14 @@ final class _FakeLaunchProvider implements CliLaunchArgProvider {
   ];
 }
 
-final class _FakeLegacyTool implements CliToolDefinition {
+final class _FakeLegacyTool implements TestCliTool {
   const _FakeLegacyTool(this.id);
 
   @override
-  final CliTool id;
+  final AgentId id;
 
   @override
-  List<CliCapability> get capabilities => const [];
+  List<AgentCapability> get capabilities => const [];
 
   @override
   bool get isLaunchSupported => true;

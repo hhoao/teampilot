@@ -91,8 +91,10 @@ AiThinkingProcessSummary summarizeThinkingProcess(
           _resolvedPath(part, fileResolver, editResolver) ??
               'edit:${part.toolCallId}',
         );
-        final hunk = editResolver?.resolve(part)?.hunk;
-        if (hunk != null) {
+        final hunks = editResolver?.resolve(part)?.effectiveHunks ?? const [];
+        for (final hunk in hunks) {
+          // A multi-file edit contributes each file's path and counts.
+          if (hunks.length > 1) edited.add(hunk.path);
           added += hunk.addedCount;
           removed += hunk.removedCount;
         }

@@ -76,4 +76,24 @@ void main() {
     expect(raw, isNot(contains('"launchSecurityPolicy"')));
     expect(raw, isNot(contains('dangerouslySkipPermissions')));
   });
+
+  test(
+    'autoCreateWorktree round-trips and defaults false when the key is absent',
+    () async {
+      final fs = InMemoryFilesystem();
+      final store = LandingPrefsStore(
+        fs: fs,
+        pathOverride: '/prefs.json',
+        storage: fakeHomeStorage(filesystem: fs),
+      );
+      await store.save(
+        'ws-a',
+        const LandingPrefs(isPersonal: true, autoCreateWorktree: true),
+      );
+      expect((await store.prefsFor('ws-a'))?.autoCreateWorktree, isTrue);
+
+      await store.save('ws-b', const LandingPrefs(isPersonal: true));
+      expect((await store.prefsFor('ws-b'))?.autoCreateWorktree, isFalse);
+    },
+  );
 }

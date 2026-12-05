@@ -1991,14 +1991,6 @@
     "codebuddy",
     "credentialsSignedIn"
   ],
-  "codexAcpChatNotLoggedIn": [
-    "codex",
-    "acpChatNotLoggedIn"
-  ],
-  "codexAcpLaunchFailedAdapter": [
-    "codex",
-    "acpLaunchFailedAdapter"
-  ],
   "codexCredentialsActionFailed": [
     "codex",
     "credentialsActionFailed"

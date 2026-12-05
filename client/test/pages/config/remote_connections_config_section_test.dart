@@ -4,15 +4,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/ssh_connection_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/config/remote_connections_config_section.dart';
 import 'package:teampilot/services/storage/home_target_controller.dart';
 import 'package:teampilot/pages/ssh_profiles/ssh_profiles_section.dart';
@@ -27,6 +26,7 @@ import 'package:teampilot/services/terminal/terminal_transport_factory.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _InstantAuthClient extends SSHClient {
   _InstantAuthClient() : super(_FakeSSHSocket(), username: 'test');

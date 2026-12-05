@@ -1,11 +1,10 @@
-import '../../../../models/config_bundle.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 enum SessionRuntimeMode { simple, team }
 
 /// Per-seat launch input for prepare/connect.
 ///
-/// Not the PTY [LaunchPlan] in `shell_launch_spec.dart` — this is the upstream
+/// Not the config [SeatLaunchConfig] in `seat_launch_config.dart` — this is the upstream
 /// session config (merged bundle + materialized member) for one seat.
 class SessionRuntimePlan {
   const SessionRuntimePlan({

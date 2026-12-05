@@ -1,20 +1,12 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_materializer.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/resource/resource_provisioning_service.dart';
-import 'package:teampilot/services/resource/resource_scope.dart'; // ResourceScope + ResourceCatalog
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../support/post_frame_test_harness.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   setUp(() {
@@ -36,7 +28,7 @@ void main() {
 
       final service = ResourceProvisioningService(
         fs: fs,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         storage: testHomeStorage,
       );
 
@@ -44,7 +36,7 @@ void main() {
         scope: const SimpleResourceScope(
           bundle: ConfigBundle(skillIds: ['demo']),
         ),
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         configDir: configDir,
         catalog: ResourceCatalog(
           skills: [
@@ -82,13 +74,13 @@ void main() {
 
     final service = ResourceProvisioningService(
       fs: fs,
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
     );
 
     await service.provisionForLaunch(
       scope: const SimpleResourceScope(bundle: ConfigBundle()),
-      cli: CliTool.flashskyai,
+      cli: const AgentId('flashskyai'),
       configDir: configDir,
       catalog: ResourceCatalog(
         skills: const [],
@@ -150,7 +142,7 @@ void main() {
       );
       final service = ResourceProvisioningService(
         fs: fs,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         storage: testHomeStorage,
       );
       const scope = SimpleResourceScope(
@@ -159,7 +151,7 @@ void main() {
 
       await service.provisionForLaunch(
         scope: scope,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         configDir: configDir,
         catalog: catalog,
       );
@@ -169,7 +161,7 @@ void main() {
 
       await service.provisionForLaunch(
         scope: scope,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         configDir: configDir,
         catalog: catalog,
       );
@@ -204,7 +196,7 @@ void main() {
           scope: const SimpleResourceScope(
             bundle: ConfigBundle(skillIds: ['demo']),
           ),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           configDir: fs.pathContext.join(tmp, 'config'),
           catalog: ResourceCatalog(
             skills: [
@@ -261,7 +253,7 @@ void main() {
           scope: const SimpleResourceScope(
             bundle: ConfigBundle(skillIds: ['demo']),
           ),
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           configDir: fs.pathContext.join(tmp, 'config'),
           catalog: ResourceCatalog(
             skills: [
@@ -284,22 +276,22 @@ void main() {
   );
 }
 
-CliToolRegistry _registryWithCapabilities(
-  Iterable<CliCapability> capabilities,
+AgentCapabilityCatalog _registryWithCapabilities(
+  Iterable<AgentCapability> capabilities,
 ) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(_TestCliTool(capabilities));
   return registry;
 }
 
-final class _TestCliTool implements CliToolDefinition {
+final class _TestCliTool implements TestCliTool {
   const _TestCliTool(this.capabilities);
 
   @override
-  final Iterable<CliCapability> capabilities;
+  final Iterable<AgentCapability> capabilities;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
@@ -323,10 +315,9 @@ final class _UnsupportedSkillCapability implements SkillCapability {
       '/$skillName';
 
   @override
-  Future<MaterializeResult> materializeSkills({
-    required Filesystem fs,
+  Future<SkillMaterializePlan> planSkills({
+    required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
-    ResourceMaterializer? materializer,
   }) async => throw StateError('must not materialize unsupported skills');
 }

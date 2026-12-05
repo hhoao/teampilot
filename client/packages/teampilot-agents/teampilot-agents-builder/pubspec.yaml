@@ -1,0 +1,21 @@
+name: teampilot_agents_builder
+description: build_runner Builder that generates the TeamPilot agent registry.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  analyzer: ^14.7.0
+  build: ^5.0.0
+  source_gen: ^4.3.1
+  teampilot_agent_api:
+    path: ../../teampilot-agent-api
+  teampilot_common:
+    path: ../../teampilot-common
+
+dev_dependencies:
+  build_test: ^3.5.23
+  lints: ^5.0.0
+  test: ^1.25.0

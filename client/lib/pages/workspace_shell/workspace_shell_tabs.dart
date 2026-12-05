@@ -1,12 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../models/git_compare.dart';
-import '../../models/team_config.dart';
 
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
@@ -16,7 +16,7 @@ import '../../cubits/shortcut_cubit.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/commands/command_ids.dart';
 import '../../services/commands/command_tooltip.dart';
 import '../../services/commands/key_chord.dart';
@@ -475,7 +475,7 @@ class WorkbenchStripTabChip extends StatefulWidget {
   /// Double-tap: promote when preview, toggle pin otherwise.
   final VoidCallback? onDoubleTap;
   final IconData icon;
-  final CliTool? cli;
+  final AgentId? cli;
   final Color? accentColor;
 
   @override
@@ -613,7 +613,7 @@ class WorkbenchStripTabChipState extends State<WorkbenchStripTabChip> {
 class _WorkbenchStripLeading extends StatelessWidget {
   const _WorkbenchStripLeading({required this.cli, required this.icon});
 
-  final CliTool? cli;
+  final AgentId? cli;
   final IconData icon;
 
   @override
@@ -622,7 +622,7 @@ class _WorkbenchStripLeading extends StatelessWidget {
     if (cliTool == null) {
       return Icon(icon, size: context.tpIconSizes.md);
     }
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     return CliBrandIcon(
       cli: cliTool,
       definition: registry.tryGet(cliTool),

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:panes/src/pane_controller.dart';
 import 'package:panes/src/pane_size.dart';
 import 'package:panes/src/pane_size_reporter.dart';

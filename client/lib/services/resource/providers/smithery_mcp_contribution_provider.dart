@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import '../../../models/mcp_server_spec.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../mcp/smithery_mcp_auth.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'mcp_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Applies Smithery catalog authentication while preserving source identity.
 final class SmitheryMcpContributionProvider

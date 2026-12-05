@@ -1,0 +1,152 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
+  final registry = AgentCatalog.instance;
+  const seat = RuntimeSeatKey(sessionId: 'session-1', memberId: 'member-1');
+  final now = DateTime.utc(2026, 8, 25, 12);
+
+  group('prompt event adapters', () {
+    final cases = <({AgentId cli, Map<String, Object?> raw})>[
+      (
+        cli: const AgentId('claude'),
+        raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'claude'},
+      ),
+      (
+        cli: const AgentId('codex'),
+        raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'codex'},
+      ),
+      (
+        cli: const AgentId('flashskyai'),
+        raw: {'hook_event_name': 'UserPromptSubmit', 'prompt': 'flashskyai'},
+      ),
+      (
+        cli: const AgentId('cursor'),
+        raw: {'hook_event_name': 'beforeSubmitPrompt', 'prompt': 'cursor'},
+      ),
+      (
+        cli: const AgentId('opencode'),
+        raw: {'event': 'userMessageSubmitted', 'prompt': 'opencode'},
+      ),
+    ];
+
+    for (final testCase in cases) {
+      test('${testCase.cli.value} normalizes its native prompt event', () {
+        final event = registry
+            .executionCapability<RuntimeEventCapability>(testCase.cli)!
+            .normalizeRuntimeEvent(testCase.raw, seat, now);
+
+        expect(event!.kind, RuntimeEventKind.promptSubmitted);
+        expect(event.prompt, testCase.cli.value);
+        expect(
+          event.correlationStrength,
+          RuntimeCorrelationStrength.serializedPromptEpoch,
+        );
+      });
+    }
+  });
+
+  test('managed runtime hooks are contributed as managed HookEntry values', () {
+    final contributions = RuntimeEventHookContributionProvider(
+      registry: registry,
+      endpoint: const MemberAgentStatusEndpoint(
+        url: 'http://127.0.0.1:4321/agent-status',
+        sessionId: 'session-1',
+      ),
+      memberId: 'member-1',
+    ).provide(HookProviderContext(cli: const AgentId('codex'))).toList();
+
+    expect(contributions, isNotEmpty);
+    expect(
+      contributions.every(
+        (contribution) =>
+            contribution.entry.source.name == 'managed' &&
+            contribution.origin.kind.name == 'managed',
+      ),
+      isTrue,
+    );
+  });
+
+  test('HTTP CLIs contribute entries with their native event names', () {
+    const endpoint = MemberAgentStatusEndpoint(
+      url: 'http://127.0.0.1:4321/agent-status',
+      sessionId: 'session-1',
+    );
+    for (final cli in [
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('flashskyai'),
+      const AgentId('cursor'),
+    ]) {
+      final contributions = RuntimeEventHookContributionProvider(
+        registry: registry,
+        endpoint: endpoint,
+        memberId: 'member-1',
+      ).provide(HookProviderContext(cli: cli)).toList();
+
+      expect(contributions, isNotEmpty, reason: cli.value);
+      for (final contribution in contributions) {
+        final action = contribution.entry.action;
+        expect(action, isA<HttpHookAction>());
+        final native = HookEventCapability.nativeEvent(
+          contribution.entry.event,
+          cli,
+          registry: registry,
+        );
+        expect((action as HttpHookAction).url, contains('event=$native'));
+      }
+    }
+  });
+
+  test(
+    'OpenCode runtime plugin flows through hook assembly and writer',
+    () async {
+      final provider = RuntimeEventHookContributionProvider(
+        registry: registry,
+        endpoint: const MemberAgentStatusEndpoint(
+          url: 'http://127.0.0.1:4321/agent-status',
+          sessionId: 'session-1',
+        ),
+        memberId: 'member-1',
+      );
+      final assembly = await const HookSeatContextCompleter().assemble(
+        cli: const AgentId('opencode'),
+        // No table: assembly must not filter for this plugin flow test.
+        hookSupport: null,
+        supportsHttp: false,
+        providers: [provider],
+      );
+
+      final action = assembly.entries.single.action as NativePluginHookAction;
+      expect(action.fileName, 'teampilot-agent-status.js');
+      expect(action.pluginPath, './teampilot-agent-status.js');
+      expect(action.pluginOptions, {
+        'member': 'member-1',
+        'url': 'http://127.0.0.1:4321/agent-status',
+        'session': 'session-1',
+      });
+      final rendered = const OpencodeHookWriter().render(
+        entries: assembly.entries,
+        ctx: const HookRenderContext(
+          hooksDir: '/runtime/hooks',
+          runner: null,
+          glueBuilder: GlueScriptBuilder(),
+        ),
+      );
+
+      expect(rendered.scripts.single.fileName, 'teampilot-agent-status.js');
+      final config = rendered.configFragments['opencode.json']! as Map;
+      expect((config['plugins'] as List).single, {
+        'package': './teampilot-agent-status.js',
+        'options': action.pluginOptions,
+      });
+    },
+  );
+}

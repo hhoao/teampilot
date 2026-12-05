@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/models/vault_entry.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
@@ -99,7 +99,7 @@ void main() {
     final capture = VaultCredentialCapture(vault: service);
     const provider = AppProviderConfig(
       id: 'openai',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI',
       apiKey: 'sk-1',
       baseUrl: 'https://api.example.com',
@@ -129,7 +129,7 @@ void main() {
     final capture = VaultCredentialCapture(vault: service);
     const provider = AppProviderConfig(
       id: 'p2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'Provider',
     );
 

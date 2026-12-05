@@ -1,4 +1,4 @@
-import '../../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 const marketplaceQuotaErrorKey = 'marketplace_quota_error';
 

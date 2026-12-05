@@ -1,0 +1,7 @@
+{
+  "displayName": "Qoder",
+  "displayNameCn": "Qoder 国内版",
+  "credentialsLoginIntro": "在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。",
+  "managedProviderHint": "使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。",
+  "managedProviderCnHint": "使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。"
+}

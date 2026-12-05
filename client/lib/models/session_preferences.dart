@@ -1,5 +1,6 @@
-import 'launch_security_policy.dart';
-import 'team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class SessionPreferences {
   SessionPreferences({
@@ -9,11 +10,13 @@ class SessionPreferences {
     Map<String, bool> personalAcpDefaults = const {},
     this.defaultSshWorkingDirectory = '',
     this.sshUseLoginShell = false,
+    this.defaultTerminalShellPath = '',
     this.autoLaunchAllMembersOnConnect = false,
     this.reclaimIdleTerminals = true,
     this.reclaimIdleTerminalAfterSeconds = 180,
     this.gitAutoFetchEnabled = true,
     this.gitAutoFetchIntervalMinutes = 5,
+    this.gitChangesHorizontalScrollEnabled = true,
     this.scopeSessionsToSelectedTeam = true,
     this.terminalScrollbackLines = 10000,
     this.terminalLinkClickOpensInApp = true,
@@ -46,6 +49,8 @@ class SessionPreferences {
       defaultSshWorkingDirectory:
           json['defaultSshWorkingDirectory'] as String? ?? '',
       sshUseLoginShell: json['sshUseLoginShell'] as bool? ?? false,
+      defaultTerminalShellPath:
+          json['defaultTerminalShellPath'] as String? ?? '',
       autoLaunchAllMembersOnConnect:
           json['autoLaunchAllMembersOnConnect'] as bool? ?? false,
       reclaimIdleTerminals: json['reclaimIdleTerminals'] as bool? ?? true,
@@ -54,6 +59,8 @@ class SessionPreferences {
       gitAutoFetchEnabled: json['gitAutoFetchEnabled'] as bool? ?? true,
       gitAutoFetchIntervalMinutes:
           (json['gitAutoFetchIntervalMinutes'] as num?)?.toInt() ?? 5,
+      gitChangesHorizontalScrollEnabled:
+          json['gitChangesHorizontalScrollEnabled'] as bool? ?? true,
       scopeSessionsToSelectedTeam:
           json['scopeSessionsToSelectedTeam'] as bool? ?? true,
       terminalScrollbackLines:
@@ -70,11 +77,11 @@ class SessionPreferences {
     );
   }
 
-  /// CLI executable paths keyed by [CliTool.value]. Empty value means fall
+  /// CLI executable paths keyed by [AgentId.value]. Empty value means fall
   /// back to startup discovery, then the tool name on PATH.
   final Map<String, String> cliExecutablePaths;
 
-  /// ACP adapter executable paths keyed by [CliTool.value]. Empty value means
+  /// ACP adapter executable paths keyed by [AgentId.value]. Empty value means
   /// fall back to startup discovery.
   final Map<String, String> acpAdapterPaths;
 
@@ -90,6 +97,10 @@ class SessionPreferences {
   /// When true, SSH launches run through `bash -lc` so remote shell startup
   /// files can populate PATH and related environment.
   final bool sshUseLoginShell;
+
+  /// Persisted local terminal executable. Empty means "auto": new terminals use
+  /// the system default and local installers use PowerShell on Windows.
+  final String defaultTerminalShellPath;
 
   /// When true, connecting or restarting the shell session starts every valid
   /// team member instead of only the selected one. Default false (lazy spawn).
@@ -109,6 +120,9 @@ class SessionPreferences {
 
   /// Minutes between auto-fetch ticks. UI offers 1 / 5 / 15.
   final int gitAutoFetchIntervalMinutes;
+
+  /// Scroll changed file names horizontally while keeping Git status fixed.
+  final bool gitChangesHorizontalScrollEnabled;
 
   /// When true, the sidebar lists only sessions whose [AppSession.sessionTeam]
   /// matches the selected team id.
@@ -136,7 +150,7 @@ class SessionPreferences {
   /// background.
   final bool chatSubmitSwitchesToTerminal;
 
-  /// New-session ACP defaults keyed by [CliTool.value] (the JSON key keeps its
+  /// New-session ACP defaults keyed by [AgentId.value] (the JSON key keeps its
   /// legacy `personalAcpDefaults` name). Missing key means "launch new sessions
   /// as ACP" — controlled from the CLI card's transport pill; existing sessions
   /// keep the runtime they were started with.
@@ -153,9 +167,9 @@ class SessionPreferences {
       acpAdapterPaths[toolId]?.trim() ?? '';
 
   /// Whether new sessions for [cli] launch as ACP chat.
-  bool acpDefaultFor(CliTool cli) => personalAcpDefaults[cli.value] ?? true;
+  bool acpDefaultFor(AgentId cli) => personalAcpDefaults[cli.value] ?? true;
 
-  SessionPreferences withAcpDefault(CliTool cli, bool value) =>
+  SessionPreferences withAcpDefault(AgentId cli, bool value) =>
       copyWith(personalAcpDefaults: {...personalAcpDefaults, cli.value: value});
 
   SessionPreferences copyWith({
@@ -165,11 +179,13 @@ class SessionPreferences {
     Map<String, bool>? personalAcpDefaults,
     String? defaultSshWorkingDirectory,
     bool? sshUseLoginShell,
+    String? defaultTerminalShellPath,
     bool? autoLaunchAllMembersOnConnect,
     bool? reclaimIdleTerminals,
     int? reclaimIdleTerminalAfterSeconds,
     bool? gitAutoFetchEnabled,
     int? gitAutoFetchIntervalMinutes,
+    bool? gitChangesHorizontalScrollEnabled,
     bool? scopeSessionsToSelectedTeam,
     int? terminalScrollbackLines,
     bool? terminalLinkClickOpensInApp,
@@ -185,6 +201,8 @@ class SessionPreferences {
       defaultSshWorkingDirectory:
           defaultSshWorkingDirectory ?? this.defaultSshWorkingDirectory,
       sshUseLoginShell: sshUseLoginShell ?? this.sshUseLoginShell,
+      defaultTerminalShellPath:
+          defaultTerminalShellPath ?? this.defaultTerminalShellPath,
       autoLaunchAllMembersOnConnect:
           autoLaunchAllMembersOnConnect ?? this.autoLaunchAllMembersOnConnect,
       reclaimIdleTerminals: reclaimIdleTerminals ?? this.reclaimIdleTerminals,
@@ -194,6 +212,9 @@ class SessionPreferences {
       gitAutoFetchEnabled: gitAutoFetchEnabled ?? this.gitAutoFetchEnabled,
       gitAutoFetchIntervalMinutes:
           gitAutoFetchIntervalMinutes ?? this.gitAutoFetchIntervalMinutes,
+      gitChangesHorizontalScrollEnabled:
+          gitChangesHorizontalScrollEnabled ??
+          this.gitChangesHorizontalScrollEnabled,
       scopeSessionsToSelectedTeam:
           scopeSessionsToSelectedTeam ?? this.scopeSessionsToSelectedTeam,
       terminalScrollbackLines:
@@ -218,11 +239,13 @@ class SessionPreferences {
       'toolchainPaths': toolchainPaths,
       'defaultSshWorkingDirectory': defaultSshWorkingDirectory,
       'sshUseLoginShell': sshUseLoginShell,
+      'defaultTerminalShellPath': defaultTerminalShellPath,
       'autoLaunchAllMembersOnConnect': autoLaunchAllMembersOnConnect,
       'reclaimIdleTerminals': reclaimIdleTerminals,
       'reclaimIdleTerminalAfterSeconds': reclaimIdleTerminalAfterSeconds,
       'gitAutoFetchEnabled': gitAutoFetchEnabled,
       'gitAutoFetchIntervalMinutes': gitAutoFetchIntervalMinutes,
+      'gitChangesHorizontalScrollEnabled': gitChangesHorizontalScrollEnabled,
       'scopeSessionsToSelectedTeam': scopeSessionsToSelectedTeam,
       'terminalScrollbackLines': terminalScrollbackLines,
       'terminalLinkClickOpensInApp': terminalLinkClickOpensInApp,

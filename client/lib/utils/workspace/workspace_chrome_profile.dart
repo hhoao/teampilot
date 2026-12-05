@@ -1,5 +1,5 @@
 import '../../cubits/launch_profile_cubit.dart';
-import '../../models/launch_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 
 /// Fixed scope key for Simple (unteamed) launch — workspace tabs and routes.

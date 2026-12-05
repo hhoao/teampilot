@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/storage/targets_repository.dart';
 import 'package:shared_ui/shared_ui.dart';

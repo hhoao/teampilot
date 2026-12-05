@@ -1,16 +1,20 @@
+import '../../../services/chat/launch/session/launch_acp_policy.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_ui/shared_ui.dart';
-import '../../../widgets/app_toast/app_toast.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../widgets/app_toast/app_toast.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/session/member_input_ready_wait.dart';
 import '../../../cubits/chat_cubit.dart';
+import '../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
 import '../../../cubits/expert_hub_cubit.dart';
 import '../../../cubits/layout_cubit.dart';
@@ -21,27 +25,37 @@ import '../../../cubits/workbench/workbench_cubit.dart';
 import '../../../cubits/workbench/workbench_tab.dart';
 import '../../../cubits/worktree_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/failed_message_record.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/simple_launch_identity.dart';
 import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
 import '../../../models/session_continue_overrides.dart';
-import '../../../models/team_config.dart';
+import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../services/expert_hub/expert_hub_recent_store.dart';
 import '../../../services/expert_hub/expert_landing_preflight.dart';
 import '../../../services/expert_hub/expert_member_resolver.dart';
 import '../../../services/expert_hub/local_expert_store.dart';
+import '../../../models/worktree_launch_status.dart';
+import '../../../services/git/auto_worktree_launch.dart';
+import '../../../services/git/auto_worktree_plan.dart';
+import '../../../services/git/git_worktree_service.dart';
 import '../../../services/storage/home_storage.dart';
+import '../../../services/workspace/workspace_tools_scope.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
-import '../../../utils/team/team_member_naming.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../utils/workspace/workspace_path_utils.dart';
+import '../../../services/chat/send/send_channels.dart';
+import '../../../services/chat/send/send_intent.dart';
+import '../../../services/chat/send/send_ports.dart';
+import '../../../services/chat/send/send_transaction.dart';
+import '../../../services/chat/send/send_transcript_probe.dart';
 import '../../../services/chat/session/chat_tab.dart';
 import '../../chat/session_history_review_submit.dart';
 import '../home_workspace_route.dart';
-import 'claude_acp_launch_switch.dart';
+import 'acp_launch_defaults.dart';
+import 'landing_send_session_port.dart';
 import 'workspace_landing_prompt_delivery.dart';
 
 const _uuid = Uuid();
@@ -315,7 +329,7 @@ Future<void> createAndOpenWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentId? cli,
   String? workingDirectory,
 }) async {
   // Silent create always lands on Chat (preference ignored).
@@ -442,11 +456,15 @@ Future<void> showWorkspaceComposeLandingWithWorktree(
 }
 
 /// Creates a conversation from Chat, connects like automation dispatch, and
-/// delivers [message] to the member PTY.
+/// delivers [message] to the member.
 ///
 /// [launch] is the sole source of launch intent (preset, team, identity, mode).
 ///
-/// Returns true only after terminal delivery completes successfully.
+/// Returns true once the send transaction exists and the pipeline has been
+/// started — delivery, worktree creation, and connect continue in the
+/// background. The transaction lives in the session pod's send store, keyed by
+/// the session id; hosts that need the outcome read the head transaction and
+/// await [ChatCubit.awaitSendSettled].
 ///
 /// [onSessionOpened] fires once the session tab is staged, before the (possibly
 /// minutes-long) connect + deliver phase, so hosts such as the Selection →
@@ -461,6 +479,9 @@ Future<bool> submitWorkspaceLandingMessage(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   void Function(String sessionId)? onSessionOpened,
+  AutoWorktreePlan? autoWorktree,
+  bool autoCreateWorktree = false,
+  SendOrigin origin = SendOrigin.landing,
 }) async {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return false;
@@ -468,6 +489,17 @@ Future<bool> submitWorkspaceLandingMessage(
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
+  // Captured before any await: opening the session unmounts the landing.
+  WorktreeCubit? worktreeCubit;
+  try {
+    worktreeCubit = context.read<WorktreeCubit>();
+  } on ProviderNotFoundException {
+    worktreeCubit = null;
+  }
+  final tools = WorkspaceToolsScope.maybeOf(context)?.tools;
+  final git = tools == null
+      ? null
+      : GitWorktreeService.forContext(tools.context);
   final liveWorkspace = chatCubit.state.workspaces.firstWhere(
     (w) => w.workspaceId == workspace.workspaceId,
     orElse: () => workspace,
@@ -520,293 +552,236 @@ Future<bool> submitWorkspaceLandingMessage(
         .chatSubmitSwitchesToTerminal,
   );
   final plannedSessionId = _uuid.v4();
-  final status = await _requestCreateWorkspaceConversation(
-    context,
-    liveWorkspace,
-    isPersonal: isPersonal,
-    sessionTeamId: sessionTeamId,
-    simpleIdentity: simpleIdentity,
-    workingDirectory: workingDirectory,
-    fixedSessionId: plannedSessionId,
-    expertKey: trimmedExpert.isNotEmpty ? trimmedExpert : null,
-    // Default preference keeps Chat; coordinator forces Terminal when false.
-    preserveWorkbenchView: !switchToTerminal,
+  final memberId = isPersonal
+      ? plannedSessionId
+      : (_teamLead(team, session: null)?.id ?? 'team-lead');
+  final intent = SendIntent(
+    workspaceId: liveWorkspace.workspaceId,
+    sessionId: plannedSessionId,
+    memberId: memberId,
+    text: trimmed,
+    origin: origin,
+    channelHint: launch.acp ? SendChannelKind.acp : SendChannelKind.pty,
+    workingDirectory: autoWorktree?.worktreePath ?? (workingDirectory ?? ''),
+    autoWorktree: autoWorktree,
     purpose: purpose,
     workflowId: workflowId,
-    acp: launch.acp,
-  );
-  if (status == null) return false;
-  if (status != SessionOpenStatus.opened) {
-    if (context.mounted) {
-      _handleSessionOpenStatus(
-        context,
-        status,
-        blockedMixedMessage: l10n.mixed.workspaceCreateSessionBlocked,
-      );
-    }
-    return false;
-  }
-
-  // Landing unmounts ChatPage while a Run tab (启动配置) may still be active;
-  // ensureTab does not steal focus from run/shell/file — select explicitly.
-  if (context.mounted) {
-    context.read<WorkbenchCubit>().openSession(
-      liveWorkspace.workspaceId,
-      plannedSessionId,
-    );
-  }
-
-  if (trimmedExpert.isNotEmpty && context.mounted) {
-    unawaited(
-      ExpertHubRecentStore(
-        storage: context.read<HomeStorage>(),
-      ).touch(trimmedExpert),
-    );
-  }
-
-  onSessionOpened?.call(plannedSessionId);
-
-  // Opening the session exits new-chat mode and unmounts [WorkspaceChatPane].
-  // Delivery must keep going via cubits/repos captured above — not [context.mounted].
-
-  final session = await _sessionById(
-    chatCubit: chatCubit,
-    repo: repo,
-    sessionId: plannedSessionId,
-    workspaceId: liveWorkspace.workspaceId,
-  );
-  if (session == null) {
-    appLogger.w(
-      'submitWorkspaceLandingMessage: session missing after open '
-      'sessionId=$plannedSessionId workspace=${liveWorkspace.workspaceId}',
-    );
-    return false;
-  }
-
-  // Landing inject bypasses FirstUserLineCapture (keyboard path only); rename
-  // before connect so the tab title appears while the session is still launching.
-  await applyLandingPromptTitleBestEffort(
-    chatCubit: chatCubit,
-    sessionId: session.sessionId,
-    prompt: trimmed,
   );
 
-  final memberId = await _resolveLandingMemberId(
-    chatCubit: chatCubit,
-    session: session,
-    workspace: liveWorkspace,
-    isPersonal: isPersonal,
-    team: team,
-  );
-
-  // Paint the user bubble immediately (transient, memory-only) so the landing
-  // window shows "message + Starting…" instead of an empty/loading history
-  // pane. The real turn takes over from the runtime: ACP `sendPrompt` queues
-  // its own bubble, PTY hydrates the persisted pending.
-  chatCubit.beginPendingLandingPrompt(
-    sessionId: session.sessionId,
-    text: trimmed,
-  );
-
-  final historyMemberId = isPersonal
-      ? ''
-      : (_teamLead(team, session: session)?.id ?? 'team-lead');
-  FailedMessageRecord? pendingRecord;
-  if (shouldPersistLandingHistoryPending(
-    switchToTerminal: switchToTerminal,
-    session: session,
-    memberId: memberId,
-  )) {
-    pendingRecord = await chatCubit.persistHistoryPending(
-      workspaceId: liveWorkspace.workspaceId,
-      sessionId: session.sessionId,
-      memberId: historyMemberId,
-      text: trimmed,
-    );
-  }
-
-  final delivery = chatCubit.withCancellableOperatorDelivery(session.sessionId, (
-    cancelled,
-  ) async {
-    late final bool connected;
-    late final bool delivered;
-    try {
-      if (landingPromptUsesAcp(session, memberId)) {
-        // Queue sendPrompt as soon as the cubit is attached (before
-        // handshake). Waiting for connect first paints the CLI probe
-        // "not logged in" row, then replaces it with the user bubble.
-        // Mixed seats live on [ChatTab.memberAcpRuntimes], not [ChatTab.acpRuntime].
-        final result = await queueAcpLandingPromptDuringConnect(
-          connect: _ensureLandingSessionConnected(
+  late AppSession openedSession;
+  final port = LandingSendSessionPort(
+    createAndOpen: () async {
+      // Retry path: a connect/delivery failure re-runs the whole pipeline, so
+      // create+open runs again. The session document already exists; opening it
+      // again must not create a second session.
+      final existing =
+          chatCubit.tabStore
+              .getOpenTabBySessionId(plannedSessionId)
+              ?.persistedSession ??
+          await _sessionById(
             chatCubit: chatCubit,
-            session: session,
-            memberId: memberId,
-            aborted: cancelled,
-          ),
-          lookup: () {
-            final tab = chatCubit.tabStore.getOpenTabBySessionId(
-              session.sessionId,
-            );
-            if (tab == null) return null;
-            return acpRuntimeForView(
-              session: session,
-              tab: tab,
-              selectedMemberId: memberId,
-            );
-          },
-          cancelled: cancelled,
-          message: trimmed,
-        );
-        connected = result.connected;
-        delivered = result.queued;
-      } else {
-        connected = await _ensureLandingSessionConnected(
-          chatCubit: chatCubit,
-          session: session,
-          memberId: memberId,
-          aborted: cancelled,
-        );
-        delivered = false;
-      }
-    } on Object catch (error, stackTrace) {
-      if (pendingRecord != null) {
-        await chatCubit.markHistoryPendingFailed(
-          workspaceId: liveWorkspace.workspaceId,
-          sessionId: session.sessionId,
-          memberId: historyMemberId,
-          record: pendingRecord,
-        );
-      }
-      appLogger.e(
-        'submitWorkspaceLandingMessage',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      if (context.mounted) {
-        AppToast.show(
-          context,
-          message: '${l10n.homeWorkspace.newConversation}: $error',
-          variant: TpToastVariant.error,
-        );
-      }
-      return false;
-    }
-    if (cancelled()) {
-      // Operator pressed Stop during launch: the message must never reach the
-      // CLI. Mark the pending bubble failed (retryable) and exit silently —
-      // this is a user action, not an error worth a toast.
-      appLogger.d(
-        'submitWorkspaceLandingMessage: cancelled by operator stop '
-        'session=${session.sessionId} member=$memberId connected=$connected',
-      );
-      if (pendingRecord != null) {
-        await chatCubit.markHistoryPendingFailed(
-          workspaceId: liveWorkspace.workspaceId,
-          sessionId: session.sessionId,
-          memberId: historyMemberId,
-          record: pendingRecord,
-        );
-      }
-      return false;
-    }
-    if (!connected) {
-      appLogger.w(
-        'submitWorkspaceLandingMessage: member not ready '
-        'session=${session.sessionId} member=$memberId',
-      );
-      if (pendingRecord != null) {
-        await chatCubit.markHistoryPendingFailed(
-          workspaceId: liveWorkspace.workspaceId,
-          sessionId: session.sessionId,
-          memberId: historyMemberId,
-          record: pendingRecord,
-        );
-      }
-      if (context.mounted) {
-        AppToast.show(
-          context,
-          message: l10n.homeWorkspace.newConversation,
-          variant: TpToastVariant.error,
-        );
-      }
-      return false;
-    }
-
-    if (delivered) {
-      // ACP prompt already queued on the cubit during handshake.
-      return true;
-    }
-
-    try {
-      final tab = chatCubit.tabStore.getOpenTabBySessionId(session.sessionId);
-      final ptyDelivered = await deliverWorkspaceLandingPrompt(
-        session: session,
-        acpRuntime: tab == null
-            ? null
-            : acpRuntimeForView(
-                session: session,
-                tab: tab,
-                selectedMemberId: memberId,
-              ),
-        memberId: memberId,
-        message: trimmed,
-        ptySubmit: (sid, mid, msg) => chatCubit.sessionRuntime
-            .deliverUserCommandToMember(sid, mid, msg, directToPty: true),
-      );
-      if (!ptyDelivered) {
-        if (pendingRecord != null) {
-          await chatCubit.markHistoryPendingFailed(
+            repo: repo,
+            sessionId: plannedSessionId,
             workspaceId: liveWorkspace.workspaceId,
-            sessionId: session.sessionId,
-            memberId: historyMemberId,
-            record: pendingRecord,
           );
-        }
-        appLogger.w(
-          'submitWorkspaceLandingMessage: submit unconfirmed '
-          'session=${session.sessionId} member=$memberId',
-        );
+      if (existing != null) {
+        openedSession = existing;
         if (context.mounted) {
-          AppToast.show(
-            context,
-            message: l10n.homeWorkspace.newConversation,
-            variant: TpToastVariant.error,
+          context.read<WorkbenchCubit>().openSession(
+            liveWorkspace.workspaceId,
+            plannedSessionId,
           );
         }
-        return false;
-      }
-      // Pending bubble stays until transcript reconcile — do not clear here.
-      return true;
-    } on Object catch (error, stackTrace) {
-      if (pendingRecord != null) {
-        await chatCubit.markHistoryPendingFailed(
-          workspaceId: liveWorkspace.workspaceId,
-          sessionId: session.sessionId,
-          memberId: historyMemberId,
-          record: pendingRecord,
+        await applyLandingPromptTitleBestEffort(
+          chatCubit: chatCubit,
+          sessionId: existing.sessionId,
+          prompt: trimmed,
         );
+        onSessionOpened?.call(plannedSessionId);
+        return;
       }
-      appLogger.e(
-        'submitWorkspaceLandingMessage',
-        error: error,
-        stackTrace: stackTrace,
+      if (!context.mounted) {
+        throw StateError('landing context unmounted before session create');
+      }
+      final status = await _requestCreateWorkspaceConversation(
+        context,
+        liveWorkspace,
+        isPersonal: isPersonal,
+        sessionTeamId: sessionTeamId,
+        simpleIdentity: simpleIdentity,
+        workingDirectory: autoWorktree?.worktreePath ?? workingDirectory,
+        fixedSessionId: plannedSessionId,
+        expertKey: trimmedExpert.isNotEmpty ? trimmedExpert : null,
+        // Default preference keeps Chat; coordinator forces Terminal when false.
+        preserveWorkbenchView: !switchToTerminal,
+        purpose: purpose,
+        workflowId: workflowId,
+        acp: launch.acp,
+        scheduleConnect: false,
       );
+      if (status != SessionOpenStatus.opened) {
+        if (status != null && context.mounted) {
+          _handleSessionOpenStatus(
+            context,
+            status,
+            blockedMixedMessage: l10n.mixed.workspaceCreateSessionBlocked,
+          );
+        }
+        throw StateError('landing session open failed: $status');
+      }
+      // Landing unmounts ChatPage while a Run tab (启动配置) may still be active;
+      // ensureTab does not steal focus from run/shell/file — select explicitly.
       if (context.mounted) {
-        AppToast.show(
-          context,
-          message: '${l10n.homeWorkspace.newConversation}: $error',
-          variant: TpToastVariant.error,
+        context.read<WorkbenchCubit>().openSession(
+          liveWorkspace.workspaceId,
+          plannedSessionId,
         );
       }
-      return false;
-    }
+      if (trimmedExpert.isNotEmpty && context.mounted) {
+        unawaited(
+          ExpertHubRecentStore(
+            storage: context.read<HomeStorage>(),
+          ).touch(trimmedExpert),
+        );
+      }
+      onSessionOpened?.call(plannedSessionId);
+      // Opening the session exits new-chat mode and unmounts
+      // [WorkspaceChatPane]. Delivery must keep going via cubits/repos captured
+      // above — not [context.mounted].
+      final lookedUp = await _sessionById(
+        chatCubit: chatCubit,
+        repo: repo,
+        sessionId: plannedSessionId,
+        workspaceId: liveWorkspace.workspaceId,
+      );
+      final staged =
+          lookedUp ??
+          chatCubit.tabStore
+              .getOpenTabBySessionId(plannedSessionId)
+              ?.persistedSession;
+      if (staged == null) {
+        throw StateError('landing session missing after open');
+      }
+      openedSession = staged;
+      // Landing inject bypasses FirstUserLineCapture (keyboard path only);
+      // rename before connect so the tab title appears while the session is
+      // still launching.
+      await applyLandingPromptTitleBestEffort(
+        chatCubit: chatCubit,
+        sessionId: staged.sessionId,
+        prompt: trimmed,
+      );
+    },
+    connect: ({required cancelled}) async {
+      await chatCubit.enqueueDeferredCreateConnect(plannedSessionId);
+      final ready = await _ensureLandingSessionConnected(
+        chatCubit: chatCubit,
+        session: openedSession,
+        memberId: memberId,
+        aborted: cancelled,
+      );
+      if (!ready && !cancelled()) {
+        throw StateError('landing member not ready: $memberId');
+      }
+    },
+  );
+
+  final worktree = LandingWorktreePort((report) async {
+    if (autoWorktree == null && !autoCreateWorktree) return true;
+    final capturedWorktree = worktreeCubit;
+    final capturedPlan = autoWorktree;
+    final gate = await runAutoWorktreeBeforeLaunch(
+      enabled: true,
+      plan: autoWorktree,
+      fallbackDirectory: workingDirectory,
+      add: (plan) {
+        final service = git;
+        if (service == null) {
+          return Future.value(
+            const WorktreeAddLog(
+              ok: false,
+              log: 'git executable not found on PATH',
+            ),
+          );
+        }
+        return service.addLogged(
+          plan.mainRepoPath,
+          plan.worktreePath,
+          branch: plan.branch,
+          baseRef: plan.baseOid,
+        );
+      },
+      onStatus: (phase, log) => report.worktree(
+        SendWorktreeStep(
+          phase: switch (phase) {
+            WorktreeLaunchPhase.creating => SendWorktreePhase.creating,
+            WorktreeLaunchPhase.created => SendWorktreePhase.created,
+            WorktreeLaunchPhase.failed => SendWorktreePhase.failed,
+          },
+          log: log,
+        ),
+      ),
+      cancelled: () => false,
+      onCreated: capturedWorktree == null || capturedPlan == null
+          ? null
+          : () async {
+              await capturedWorktree.load(
+                capturedPlan.mainRepoPath,
+                force: true,
+              );
+              capturedWorktree.setCurrentWorktree(capturedPlan.worktreePath);
+            },
+    );
+    return gate.proceed;
   });
 
-  // Success, failure, and Stop all drop the transient bubble here; by now the
-  // real user turn belongs to the runtime whenever it exists.
-  return delivery.whenComplete(
-    () => chatCubit.clearPendingLandingPrompt(session.sessionId),
+  chatCubit.beginSend(
+    intent,
+    SendPorts(
+      session: port,
+      worktree: worktree,
+      channel: DeferredSendChannel((tx) {
+        if (landingPromptUsesAcp(openedSession, memberId)) {
+          // The ACP cubit is registered a beat after the landing connect
+          // settles; wait for it instead of failing the very first send.
+          return PtySendChannel((tx) async {
+            AcpChatRuntimeCubit? runtime;
+            for (var i = 0; i < 200; i++) {
+              final tab = chatCubit.tabStore.getOpenTabBySessionId(
+                openedSession.sessionId,
+              );
+              runtime = tab == null
+                  ? null
+                  : acpRuntimeForView(
+                      session: openedSession,
+                      tab: tab,
+                      selectedMemberId: memberId,
+                    );
+              if (runtime != null) break;
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+            return runtime?.sendPrompt(tx.intent.text, clientTurnId: tx.id) ??
+                false;
+          });
+        }
+        return PtySendChannel((tx) async {
+          return deliverWorkspaceLandingPrompt(
+            session: openedSession,
+            acpRuntime: null,
+            memberId: memberId,
+            message: tx.intent.text,
+            ptySubmit: (sid, mid, msg) => chatCubit.sessionRuntime
+                .deliverUserCommandToMember(sid, mid, msg, directToPty: true),
+          );
+        });
+      }),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) =>
+            sendTransactionLanded(chatCubit, openedSession, memberId, tx),
+      ),
+    ),
   );
+  return true;
 }
 
 Future<AppSession?> _sessionById({
@@ -824,18 +799,43 @@ Future<AppSession?> _sessionById({
   return repo.loadSession(workspaceId, sessionId);
 }
 
-Future<String> _resolveLandingMemberId({
-  required ChatCubit chatCubit,
-  required AppSession session,
-  required Workspace workspace,
-  required bool isPersonal,
-  required TeamProfile? team,
-}) async {
-  if (isPersonal) {
-    return session.sessionId;
+/// Whether [tx]'s user turn has landed in the seat transcript.
+///
+/// Prefers the ACP runtime (turn ids are preserved there); falls back to the
+/// pod history seat and matches by text plus a small clock skew.
+Future<bool> sendTransactionLanded(
+  ChatCubit chat,
+  AppSession session,
+  String memberId,
+  SendTransaction tx,
+) async {
+  final tab = chat.tabStore.getOpenTabBySessionId(session.sessionId);
+  final runtime = tab == null
+      ? null
+      : acpRuntimeForView(
+          session: session,
+          tab: tab,
+          selectedMemberId: memberId,
+        );
+  if (runtime != null && landingPromptUsesAcp(session, memberId)) {
+    final clientId = runtime.userMessageIdForClientTurn(tx.id);
+    return runtime.state.messages.any(
+      (m) => _isSendUserTurn(m, tx, clientTurnMessageId: clientId),
+    );
   }
-  final lead = _teamLead(team, session: session);
-  return lead?.id ?? 'team-lead';
+  final seat = chat
+      .podRuntime(session.sessionId)
+      ?.history
+      ?.memberSeat(sessionId: session.sessionId, memberId: memberId);
+  final messages = seat?.loadedMessages ?? const <AiMessage>[];
+  return messages.any((m) {
+    if (m.role != AiRole.user) return false;
+    final text = m.parts.whereType<AiTextPart>().map((p) => p.text).join();
+    if (text.trim() != tx.intent.text.trim()) return false;
+    final createdAt = m.createdAt;
+    return createdAt != null &&
+        !createdAt.isBefore(tx.createdAt.subtract(const Duration(seconds: 2)));
+  });
 }
 
 Future<bool> _ensureLandingSessionConnected({
@@ -878,7 +878,7 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   TeamProfile? team,
   TeamMemberConfig? member,
   SessionRepository? repo,
-  CliTool? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String emptyDisplayTitleFallback = 'New Chat',
@@ -889,11 +889,9 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool acp = false,
-  bool seedClaudeMemberAcp = true,
-  bool seedCodexMemberAcp = true,
-  bool seedCursorMemberAcp = true,
-  bool seedOpencodeMemberAcp = true,
+  MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
+  bool scheduleConnect = true,
 }) {
   return SessionCreateRequest(
     workspace: workspace,
@@ -912,11 +910,9 @@ SessionCreateRequest buildWorkspaceConversationCreateRequest({
     purpose: purpose,
     workflowId: workflowId,
     acp: isPersonal ? acp : false,
-    seedClaudeMemberAcp: seedClaudeMemberAcp,
-    seedCodexMemberAcp: seedCodexMemberAcp,
-    seedCursorMemberAcp: seedCursorMemberAcp,
-    seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+    memberAcpSeed: memberAcpSeed,
     acpPermission: acpPermission,
+    scheduleConnect: scheduleConnect,
   );
 }
 
@@ -925,7 +921,7 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   Workspace workspace, {
   required bool isPersonal,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String? fixedSessionId,
@@ -935,14 +931,13 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool acp = false,
+  bool scheduleConnect = true,
 }) async {
   final chatCubit = context.read<ChatCubit>();
   final repo = context.read<SessionRepository>();
   final l10n = context.l10n;
-  final seedClaudeMemberAcp = readAcpDefault(context, CliTool.claude);
-  final seedCodexMemberAcp = readAcpDefault(context, CliTool.codex);
-  final seedCursorMemberAcp = readAcpDefault(context, CliTool.cursor);
-  final seedOpencodeMemberAcp = readAcpDefault(context, CliTool.opencode);
+  final memberAcpSeed = (AgentId cli) =>
+      readAcpDefault(context, AgentId(cli.value));
   final acpPermission = readAcpPermissionDefault(context);
   final team = isPersonal ? null : _teamProfileById(context, sessionTeamId);
 
@@ -979,11 +974,9 @@ Future<SessionOpenStatus?> _requestCreateWorkspaceConversation(
         purpose: purpose,
         workflowId: workflowId,
         acp: acp,
-        seedClaudeMemberAcp: seedClaudeMemberAcp,
-        seedCodexMemberAcp: seedCodexMemberAcp,
-        seedCursorMemberAcp: seedCursorMemberAcp,
-        seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+        memberAcpSeed: memberAcpSeed,
         acpPermission: acpPermission,
+        scheduleConnect: scheduleConnect,
       ),
     );
   } on Object catch (error, stackTrace) {
@@ -1011,7 +1004,7 @@ Future<void> createSessionInWorktree(
   required bool isPersonal,
   required String worktreePath,
   String sessionTeamId = '',
-  CliTool? cli,
+  AgentId? cli,
 }) => createAndOpenWorkspaceConversation(
   context,
   workspace,
@@ -1024,7 +1017,7 @@ Future<void> createSessionInWorktree(
 SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
   BuildContext context, {
   String? presetId,
-  CliTool? cli,
+  AgentId? cli,
   String? provider,
   String? model,
   String? effort,
@@ -1032,6 +1025,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
 }) {
   return resolveLandingSimpleLaunchIdentity(
     presets: context.read<CliPresetsCubit>().state.presets,
+    registry: AgentCatalogScope.of(context),
     presetId: presetId,
     cli: cli,
     provider: provider,
@@ -1044,7 +1038,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
 Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   BuildContext context, {
   required Workspace workspace,
-  CliTool? cli,
+  AgentId? cli,
   String? expertKey,
 }) async {
   final presets = context.read<CliPresetsCubit>().state.presets;
@@ -1055,11 +1049,32 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
   final seeded = seedLandingDraftPresetDefault(draft, presets);
   return resolveLandingSimpleLaunchIdentity(
     presets: presets,
+    registry: AgentCatalogScope.of(context),
     presetId: seeded.presetId,
-    cli: cli ?? seeded.cli,
+    cli: cli ?? (seeded.cli),
     provider: seeded.provider,
     model: seeded.model,
     effort: seeded.effort,
     expertKey: expertKey ?? seeded.expertKey,
   );
+}
+
+
+/// Whether [message] is the user turn produced by [tx].
+///
+/// ACP keeps the transaction id in a side map (the bubble keeps its normal
+/// message id so rewind checkpoints survive replay); PTY matches text inside
+/// the send's time window.
+bool _isSendUserTurn(
+  AiMessage message,
+  SendTransaction tx, {
+  String? clientTurnMessageId,
+}) {
+  if (message.role != AiRole.user) return false;
+  if (message.id == tx.id || message.id == clientTurnMessageId) return true;
+  final text = message.parts.whereType<AiTextPart>().map((p) => p.text).join();
+  if (text.trim() != tx.intent.text.trim()) return false;
+  final createdAt = message.createdAt;
+  return createdAt == null ||
+      !createdAt.isBefore(tx.createdAt.subtract(const Duration(seconds: 2)));
 }

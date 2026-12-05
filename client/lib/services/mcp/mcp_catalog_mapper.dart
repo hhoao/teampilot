@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import '../../config/mcp_presets.dart';
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/mcp_catalog_listing.dart';
 import '../../models/mcp_server.dart';
 

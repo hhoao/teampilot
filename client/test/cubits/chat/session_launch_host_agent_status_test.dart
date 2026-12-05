@@ -1,21 +1,20 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
 import 'package:teampilot/services/agent_runtime/agent_runtime.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_journal.dart';
 import 'package:teampilot/services/agent_runtime/runtime_event_projection.dart';
-import 'package:teampilot/services/agent_runtime/seat_event_stream.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
 import 'package:teampilot/services/agent_status/agent_status_seat_lookup.dart';
-import 'package:teampilot/services/agent_status/ask_user_answer_pending_store.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   // restart-session path needs a full host fake; the
@@ -44,13 +43,13 @@ void main() {
         seats.registerSeat(
           sessionId: 's1',
           memberId: 'm1',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           skipPermissions: false,
         );
         seats.registerSeat(
           sessionId: 's2',
           memberId: 'm1',
-          cli: CliTool.codex,
+          cli: const AgentId('codex'),
           skipPermissions: false,
         );
         pending.put(
@@ -80,7 +79,7 @@ void main() {
           AgentSeatAttention.waiting,
         );
         expect(seats.resolveCli('s1', 'm1'), isNull);
-        expect(seats.resolveCli('s2', 'm1'), CliTool.codex);
+        expect(seats.resolveCli('s2', 'm1'), const AgentId('codex'));
         expect(
           pending.take(sessionId: 's1', memberId: 'm1', requestId: 'req-1'),
           isNull,
@@ -216,13 +215,15 @@ class _RuntimeCompositionHarness {
   }) : journal = sharedJournal ?? MemoryRuntimeEventJournal(),
        store = sharedStore ?? MemoryPromptDeliveryStore() {
     final attentionProjection = RuntimeEventProjection.attention(
+      registry: AgentCatalog.instance.executionCapabilities,
       attention: attentionCubit,
       resolveSkipPermissions: (_, __) => false,
     );
     gateway = AgentEventGateway(
+      registry: AgentCatalog.instance.executionCapabilities,
       journal: journal,
       stream: stream,
-      resolveCli: (_, __) => CliTool.claude,
+      resolveCli: (_, __) => const AgentId('claude'),
       projections: [attentionProjection],
       clock: () => now,
     );
@@ -264,7 +265,7 @@ class _RuntimeCompositionHarness {
 
   Future<void> submit(RuntimeSeatKey seat, String text) async {
     final delivery = await runtime.promptDeliveries.submit(
-      PromptDeliveryRequest(seat: seat, cli: CliTool.claude, text: text),
+      PromptDeliveryRequest(seat: seat, cli: AgentId('claude'), text: text),
     );
     await runtime.promptDeliveries.issueSubmit(delivery.id);
   }
@@ -349,4 +350,8 @@ class _HostWithAgentStatus implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

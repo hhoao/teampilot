@@ -1,7 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/workspace/remote_app_data_materializer.dart';
 import 'package:teampilot/services/remote/remote_credential_materializer.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -21,6 +22,7 @@ void main() {
     final fs = seeded();
     var credLoaded = false;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async {
         credLoaded = true;
         return cred;
@@ -31,7 +33,7 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: true,
     );
@@ -46,6 +48,7 @@ void main() {
     final fs = seeded();
     var credLoaded = false;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async {
         credLoaded = true;
         return cred;
@@ -56,7 +59,7 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: false,
     );
@@ -74,6 +77,7 @@ void main() {
       final linked = <String>[];
       final relayed = <String>[];
       final m = RemoteAppDataMaterializer(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         loadLocalCredentials: (_) async => const [],
         linkResources:
             ({
@@ -91,7 +95,7 @@ void main() {
         homeRoot: '/home',
         workFs: fs.workFs,
         machineRoot: '/remote',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         workspaceId: 'w1',
         optInCredentials: false,
       );
@@ -106,6 +110,7 @@ void main() {
     final workFs = InMemoryFilesystem();
     final order = <String>[];
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async => const [],
       ensureOpencodeSharedPluginDeps:
           ({required homeFs, required homeRoot}) async {
@@ -130,7 +135,7 @@ void main() {
       homeRoot: '/home',
       workFs: workFs,
       machineRoot: '/remote',
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       workspaceId: 'w1',
       optInCredentials: false,
     );
@@ -145,6 +150,7 @@ void main() {
     final fs = seeded();
     var seedCalls = 0;
     final m = RemoteAppDataMaterializer(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       loadLocalCredentials: (_) async => const [],
       ensureOpencodeSharedPluginDeps:
           ({required homeFs, required homeRoot}) async {
@@ -156,10 +162,50 @@ void main() {
       homeRoot: '/home',
       workFs: fs.workFs,
       machineRoot: '/remote',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       workspaceId: 'w1',
       optInCredentials: false,
     );
     expect(seedCalls, 0);
   });
+
+  test(
+    'codex discards package-declared remote caches during reconcile',
+    () async {
+      final homeFs = InMemoryFilesystem();
+      final workFs = InMemoryFilesystem();
+      await homeFs.writeString(
+        '/home/cli-defaults/codex/config.toml',
+        'model = "x"',
+      );
+      await workFs.writeString('/remote/cli-defaults/codex/config.toml', 'old');
+      await workFs.writeString(
+        '/remote/cli-defaults/codex/.tmp/stale',
+        'stale',
+      );
+      final m = RemoteAppDataMaterializer(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        loadLocalCredentials: (_) async => const [],
+      );
+
+      await m.materialize(
+        homeFs: homeFs,
+        homeRoot: '/home',
+        workFs: workFs,
+        machineRoot: '/remote',
+        cli: const AgentId('codex'),
+        workspaceId: 'w1',
+        optInCredentials: false,
+      );
+
+      expect(
+        await workFs.readString('/remote/cli-defaults/codex/.tmp/stale'),
+        isNull,
+      );
+      expect(
+        await workFs.readString('/remote/cli-defaults/codex/config.toml'),
+        'model = "x"',
+      );
+    },
+  );
 }

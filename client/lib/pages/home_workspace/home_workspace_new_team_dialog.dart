@@ -1,31 +1,30 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+
 import '../../services/workspace/workspace_pane_policy.dart';
 import '../../widgets/app_toast/app_toast.dart';
-
 import '../../cubits/ai_feature_settings_cubit.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../models/ai_feature_setting.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/default_team_roster.dart';
-import '../../models/team_roster_slot.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
+import '../../services/ai_generation/headless_ai_service.dart';
 import '../../services/ai_generation/team_config_draft.dart';
 import '../../services/ai_generation/team_config_generator.dart';
 import '../../services/ai_generation/team_draft_roster_mapper.dart';
 import '../../services/expert_hub/expert_hub_catalog.dart';
 import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/storage/home_storage.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../widgets/app_provider/provider_brand_icon.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
@@ -36,7 +35,7 @@ enum _TeamCreationMethod { custom, ai }
 typedef _NewTeamDialogResult = ({
   String name,
   TeamMode mode,
-  CliTool cli,
+  AgentId cli,
   Map<String, String> providerIdsByTool,
   List<TeamRosterSlot>? roster,
   String description,
@@ -88,7 +87,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
   late final TextEditingController _nameController;
   _TeamCreationMethod _creationMethod = _TeamCreationMethod.custom;
   TeamMode? _mode;
-  CliTool _cli = CliTool.claude;
+  AgentId _cli = kDefaultAgentId;
   String _providerId = '';
   final _formKey = GlobalKey<TpFormState>();
   bool _didSeedProvider = false;
@@ -136,15 +135,13 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     return context.l10n.homeWorkspace.newTeam;
   }
 
-  CliTool? _providerCatalogCli(CliTool cli) {
-    final registry = CliToolRegistryScope.maybeOf(context);
-    if (registry == null) return null;
+  AgentId? _providerCatalogCli(AgentId cli) {
+    final registry = AgentCatalogScope.of(context);
     return registry.capability<ProviderCapability>(cli) != null ? cli : null;
   }
 
   void _ensureNativeTeamCli() {
-    final registry = CliToolRegistryScope.maybeOf(context);
-    if (registry == null) return;
+    final registry = AgentCatalogScope.of(context);
     if (registry.supportsNativeTeam(_cli)) return;
     final fallback = registry.nativeTeamLaunchable.firstOrNull?.id;
     if (fallback == null || fallback == _cli) return;
@@ -155,7 +152,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
     _syncDefaultProviderForCli(fallback);
   }
 
-  void _syncDefaultProviderForCli(CliTool cli) {
+  void _syncDefaultProviderForCli(AgentId cli) {
     final catalogCli = _providerCatalogCli(cli);
     if (catalogCli == null) {
       if (_providerId.isNotEmpty) setState(() => _providerId = '');
@@ -240,7 +237,7 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       AiFeatureId.teamGenerate,
     );
     final appProviders = context.read<AppProviderCubit>().state;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.read<CliPresetsCubit>().state.presets;
     if (!aiFeatureIsConfigured(
       stored: stored,
@@ -278,6 +275,8 @@ class _HomeNewTeamDialogState extends State<HomeNewTeamDialog> {
       final draft =
           await TeamConfigGenerator(
             storage: context.read<HomeStorage>(),
+            registry: AgentCatalogScope.of(context),
+            service: context.read<HeadlessAiService>(),
           ).generateStreaming(
             setting: setting,
             description: description,
@@ -638,15 +637,15 @@ class _NativeTeamOptionsCard extends StatelessWidget {
     required this.onProviderChanged,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerId;
-  final ValueChanged<CliTool> onCliChanged;
+  final ValueChanged<AgentId> onCliChanged;
   final ValueChanged<String?> onProviderChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final nativeTeamClis = registry.nativeTeamLaunchable.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
     final catalogCli = registry.capability<ProviderCapability>(cli) != null
@@ -672,11 +671,11 @@ class _NativeTeamOptionsCard extends StatelessWidget {
             title: l10n.team.cliLabel,
             subtitle: l10n.team.cliSubtitle,
             titleLeading: CliBrandIcon(cli: cli, size: 28, borderRadius: 7),
-            trailing: TpCompactSelect<CliTool>(
+            trailing: TpCompactSelect<AgentId>(
               value: cli,
               entries: [
                 for (final def in nativeTeamClis)
-                  (def.id, cliDisplayName(def, l10n)),
+                  (def.id, cliDisplayName(def.id, l10n, registry: registry)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

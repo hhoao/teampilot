@@ -1,32 +1,28 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/progress_activity_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/install_job/install_job_cancelled_exception.dart';
-import 'package:teampilot/models/install_job/install_job_key.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/remote_cli_machine_readiness_panel.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
-import 'package:teampilot/services/install/install_job_registry.dart';
-import 'package:teampilot/services/notification/notification_recorder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/theme/app_theme.dart';
+import 'package:teampilot/services/install/install_job_registry.dart';
+import 'package:teampilot/services/notification/notification_recorder.dart';
+import 'package:teampilot/models/install_job/install_job_key.dart';
+import 'package:teampilot/models/install_job/install_job_cancelled_exception.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
-  const target = RuntimeTarget(
-    id: 'ssh:host-a',
-    label: 'Build host',
-    kind: RuntimeKind.ssh,
-    sshProfileId: 'host-a',
-  );
+  const target = RuntimeTarget(id: 'ssh:host-a',
+    label: 'Build host');
 
   testWidgets('renders an adapter row from an adapter requirement', (
     tester,
@@ -34,10 +30,10 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         RemoteCliMachineReadinessPanel(
-          fixedRequirements: const [
+          fixedRequirements: [
             RemoteCliRequirement(
               target: target,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               hostLabel: 'Build host',
               kind: CliBinaryKind.adapter,
             ),
@@ -68,7 +64,7 @@ void main() {
           fixedRequirements: const [
             RemoteCliRequirement(
               target: target,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               hostLabel: 'Build host',
               kind: CliBinaryKind.adapter,
             ),
@@ -106,7 +102,7 @@ void main() {
           fixedRequirements: const [
             RemoteCliRequirement(
               target: target,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               hostLabel: 'Build host',
               kind: CliBinaryKind.adapter,
             ),
@@ -130,29 +126,29 @@ void main() {
 
 Widget _wrap(Widget child, {InstallJobRegistry? installRegistry}) {
   final theme = buildDarkTheme();
-  return MaterialApp(
+  final app = MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     theme: theme,
     home: TpTheme(
       data: TpThemeData.fromColorScheme(theme.colorScheme, scale: 1),
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
-        child: installRegistry == null
-            ? Scaffold(body: child)
-            : Provider<InstallJobRegistry>.value(
-                value: installRegistry,
-                child: Scaffold(body: child),
-              ),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
+        child: Scaffold(body: child),
       ),
     ),
+  );
+  if (installRegistry == null) return app;
+  return Provider<InstallJobRegistry>.value(
+    value: installRegistry,
+    child: app,
   );
 }
 
 class _FakeReadiness extends RemoteCliReadinessService {
   _FakeReadiness({this.failInstall = false, this.cancelInstall = false})
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -165,14 +161,14 @@ class _FakeReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async => RemoteCliMissing(targetId: target.id, cli: cli);
 
   @override
   Future<RemoteCliReadiness> install({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
     void Function(CliInstallProgress progress)? onProgress,
   }) async {

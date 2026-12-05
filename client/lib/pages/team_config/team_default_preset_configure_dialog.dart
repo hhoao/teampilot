@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -8,10 +9,9 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/cli_launch_config/cli_launch_custom_fields.dart';
 import '../../widgets/cli_launch_config/member_launch_config_type_field.dart';
 import '../../widgets/cli_launch_config/preset_launch_picker_field.dart';
@@ -51,7 +51,7 @@ class TeamDefaultPresetConfigureDialog extends StatefulWidget {
 
 class _TeamDefaultPresetConfigureDialogState
     extends State<TeamDefaultPresetConfigureDialog> {
-  late CliTool _catalogCli;
+  late AgentId _catalogCli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -73,7 +73,7 @@ class _TeamDefaultPresetConfigureDialogState
 
   TeamProfile get _baselineTeam => widget.team;
 
-  void _applyCatalogCliChange(CliTool cli) {
+  void _applyCatalogCliChange(AgentId cli) {
     final nextProviderId = _baselineTeam.providerForCli(cli);
     setState(() {
       _catalogCli = cli;
@@ -123,7 +123,7 @@ class _TeamDefaultPresetConfigureDialogState
   }
 
   void _applyPresetChoice(String token) {
-    CliTool? syncCli;
+    AgentId? syncCli;
     for (final preset in context.read<CliPresetsCubit>().state.presets) {
       if (preset.id == token) {
         syncCli = preset.cli;
@@ -162,7 +162,7 @@ class _TeamDefaultPresetConfigureDialogState
           );
           return;
         }
-        CliTool? syncCli;
+        AgentId? syncCli;
         for (final preset in context.read<CliPresetsCubit>().state.presets) {
           if (preset.id == _presetToken) {
             syncCli = preset.cli;
@@ -184,7 +184,7 @@ class _TeamDefaultPresetConfigureDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final team = _baselineTeam;
     final allPresets = context.watch<CliPresetsCubit>().state.presets;
@@ -209,7 +209,7 @@ class _TeamDefaultPresetConfigureDialogState
     final mixed = team.teamMode == TeamMode.mixed;
     final cliItems = mixed
         ? registry.launchable.map((d) => d.id).toList(growable: false)
-        : <CliTool>[];
+        : <AgentId>[];
     final providerState = context.watch<AppProviderCubit>().state;
 
     return TpDialog(

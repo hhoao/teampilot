@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../services/automation/automation_schedule_calculator.dart';
 import '../../services/automation/automation_schedule_defaults.dart';
 import '../../utils/session/session_display_title.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'automation_editor_dialog.dart' show AutomationEditorKind;
 import 'automation_editor_launch_section.dart';
 import 'automation_command_working_directory_field.dart';
@@ -29,6 +29,7 @@ class AutomationEditorFormBody extends StatelessWidget {
     required this.schedule,
     required this.onScheduleChanged,
     required this.calculator,
+    this.now = DateTime.now,
     required this.enabled,
     required this.onEnabledChanged,
     required this.runLimitReached,
@@ -73,6 +74,7 @@ class AutomationEditorFormBody extends StatelessWidget {
   final AutomationScheduleDraft schedule;
   final ValueChanged<AutomationScheduleDraft> onScheduleChanged;
   final AutomationScheduleCalculator calculator;
+  final DateTime Function() now;
   final bool enabled;
   final ValueChanged<bool> onEnabledChanged;
   final bool runLimitReached;
@@ -83,7 +85,7 @@ class AutomationEditorFormBody extends StatelessWidget {
   /// Current binding (launchPrompt + reuseSession only).
   final String? boundSessionId;
   final AppSession? boundSession;
-  final CliTool? boundCli;
+  final AgentId? boundCli;
   final VoidCallback onSwitchSession;
   final VoidCallback onUnbindSession;
   final TextEditingController commandController;
@@ -281,6 +283,7 @@ class AutomationEditorFormBody extends StatelessWidget {
         AutomationSchedulePicker(
           draft: schedule,
           calculator: calculator,
+          now: now,
           labelWidth: kAutomationEditorFormLabelWidth,
           onChanged: onScheduleChanged,
         ),
@@ -350,7 +353,7 @@ class _AutomationBoundSessionRow extends StatelessWidget {
   final double labelWidth;
   final String? sessionId;
   final AppSession? session;
-  final CliTool? cli;
+  final AgentId? cli;
   final VoidCallback onSwitch;
   final VoidCallback onUnbind;
 

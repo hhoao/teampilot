@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
@@ -6,6 +6,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/workspace_shell/workspace_shell.dart';
 import 'package:teampilot/pages/workspace_shell/workspace_shell_tabs.dart';
 import 'package:teampilot/widgets/workbench/workbench_group_lock_button.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrapShell(Widget shell) {
   return MaterialApp(

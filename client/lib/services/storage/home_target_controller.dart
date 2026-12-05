@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'runtime_target_registry.dart';
 
 /// UI-facing handle for choosing the home target. Wraps the device-local home

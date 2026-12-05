@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../models/app_session.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_continue_overrides.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
 import '../../../cli/preset_resolver.dart';
 
 /// Snapshots resolved launch config per session member binding at create time.
@@ -203,7 +203,7 @@ String _rosterMemberId(
   return member.id.trim();
 }
 
-CliTool? _lockedCli(AppSession session, String rosterMemberId) {
+AgentId? _lockedCli(AppSession session, String rosterMemberId) {
   if (rosterMemberId.isEmpty) return null;
   return session.bindingFor(rosterMemberId)?.cli;
 }

@@ -1,14 +1,15 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/workspace_session_content_index.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/fake_ai_history_registry.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Bucket derived by [RuntimeLayout.workspaceBucketForPrimaryPath] for the
 /// fixture primary path `/ws/project`.
@@ -122,6 +123,7 @@ void main() {
     });
 
     WorkspaceSessionContentIndex buildIndex() => WorkspaceSessionContentIndex(
+      registry: AgentCatalog.instance,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: root, fs: fs),
       appDataRoot: root,
@@ -131,7 +133,7 @@ void main() {
       sessionId: sessionId,
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: wsRoot)],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 0,
     );
 
@@ -215,13 +217,13 @@ void main() {
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: wsRoot)],
         sessionTeam: 'my-team',
-        cli: CliTool.claude,
-        members: const [
+        cli: AgentId('claude'),
+        members: [
           SessionMemberBinding(
             rosterMemberId: 'dev-0',
             taskId: 'task-0',
             typeId: 'dev',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 0,
@@ -254,7 +256,7 @@ void main() {
           ),
         ];
         final registry = fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: _CountingParseAdapter(() => parseCalls++),
           locate: (_) async => const AiTranscriptBundle(
             adapterId: 'claude',

@@ -20,6 +20,19 @@ void main() {
     expect(cubit.state.preferences.themeMode, 'dark');
   });
 
+  test('setTreeIndentGuidesVisible updates state and persists', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final cubit = LayoutCubit(repository: LayoutRepository(prefs));
+    await cubit.load();
+
+    await cubit.setTreeIndentGuidesVisible(false);
+    expect(cubit.state.preferences.treeIndentGuidesVisible, isFalse);
+
+    final reloaded = LayoutCubit(repository: LayoutRepository(prefs));
+    await reloaded.load();
+    expect(reloaded.state.preferences.treeIndentGuidesVisible, isFalse);
+  });
+
   test('setFoldToolCallCategory toggles and persists', () async {
     final prefs = await SharedPreferences.getInstance();
     final cubit = LayoutCubit(repository: LayoutRepository(prefs));

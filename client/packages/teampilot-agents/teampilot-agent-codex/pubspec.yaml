@@ -1,0 +1,29 @@
+name: teampilot_agent_codex
+description: Codex agent package for TeamPilot.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqlite3: ^3.3.1
+  toml: ^0.18.0
+  ai_message_core:
+    path: ../../ai_message_core
+  path: ^1.9.0
+  acpd:
+    path: ../../acpd/packages/acpd
+  teampilot_agent_api:
+    path: ../../teampilot-agent-api
+  teampilot_agent_kernel:
+    path: ../../teampilot-agent-kernel
+  teampilot_common:
+    path: ../../teampilot-common
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

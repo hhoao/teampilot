@@ -3,29 +3,24 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 
 import '../../models/extension_manifest.dart';
-import '../../models/team_config.dart';
 import '../../utils/workspace/trusted_project_paths.dart';
-import '../../utils/team/team_member_naming.dart';
-import '../storage/runtime_layout.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
-import '../cli/registry/capabilities/claude_family_hook_registry.dart';
+import '../chat/launch/config_profile_context.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../extension/builtin_manifests.dart';
 import '../extension/extension_detector.dart';
 import '../extension/extension_provisioner.dart';
 import '../host/bundled_asset_loader.dart';
 import '../host/host_execution_environment.dart';
-import '../host/host_script_dialect.dart';
 import '../host/script_file_hook_provisioner.dart';
-import '../host/team_pilot_hook_scripts.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../team_config/team_lead_settings_merge.dart';
 
 /// Claude / flashskyai global metadata key for per-project trust flags.
 const claudeProjectsMetadataKey = 'projects';
 
 /// Cross-CLI config profile file I/O, trusted-workspace metadata, extensions, hooks.
-final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
+final class ConfigProfileInfrastructure
+    implements ConfigProfileDelegate, AgentProfileInfrastructure {
   ConfigProfileInfrastructure({
     required this.basePath,
     required this.layout,
@@ -117,6 +112,9 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
       _writeJsonIfChanged(path, value);
 
   @override
+  String get flashskyaiLlmConfigFile => layout.appFlashskyaiLlmConfigFile;
+
+  @override
   Future<Map<String, Object?>> metadataWithTrustedProjects({
     required String metadataPath,
     required Map<String, Object?> defaultMetadata,
@@ -142,34 +140,6 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
     }
     metadata[claudeProjectsMetadataKey] = projects;
     return metadata;
-  }
-
-  /// Persists trusted [directories] into workspace-level CLI metadata.
-  Future<void> writeWorkspaceTrustedProjectsMetadata({
-    required String workspaceId,
-    required String tool,
-    required String metadataFileName,
-    required Map<String, Object?> defaultMetadata,
-    required Map<String, Object?> defaultProjectConfig,
-    required Iterable<String> directories,
-  }) async {
-    final trimmedWorkspace = workspaceId.trim();
-    final trimmedTool = tool.trim();
-    if (trimmedWorkspace.isEmpty || trimmedTool.isEmpty) return;
-
-    final toolDir = layout.workspaceConfigToolDir(
-      trimmedWorkspace,
-      trimmedTool,
-    );
-    await _fs.ensureDir(toolDir);
-    final metadataPath = pathContext.join(toolDir, metadataFileName);
-    final metadata = await metadataWithTrustedProjects(
-      metadataPath: metadataPath,
-      defaultMetadata: defaultMetadata,
-      defaultProjectConfig: defaultProjectConfig,
-      directories: directories,
-    );
-    await _writeJsonIfChanged(metadataPath, metadata);
   }
 
   @override
@@ -329,7 +299,7 @@ final class ConfigProfileInfrastructure implements ConfigProfileDelegate {
   @override
   HostExecutionEnvironment hostEnvironmentForProvision() {
     if (_hostEnvironment != null) return _hostEnvironment;
-    return HostExecutionEnvironment.fromStorage(_storage.context);
+    return hostEnvironmentFromStorage(_storage.context);
   }
 
   Future<void> collectExtensionWarnings(

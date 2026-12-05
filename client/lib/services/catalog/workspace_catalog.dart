@@ -1,26 +1,24 @@
+import '../chat/launch/session/launch_acp_policy.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:synchronized/synchronized.dart';
 
 import '../../models/app_session.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/session_continue_overrides.dart';
 import '../../models/session_member_binding.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_folder.dart';
-import '../../models/workspace_icon_ref.dart';
 import '../../models/workspace_topology.dart';
 import '../../repositories/session_repository.dart';
 import '../../repositories/workspace_index_store.dart';
 import '../chat/launch/session/session_member_cli_locks.dart';
 import '../../services/workspace/target_liveness.dart';
-import '../../utils/lock_pool.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
-
 import 'chat_data_snapshot.dart';
 export 'chat_data_snapshot.dart';
 
@@ -373,7 +371,7 @@ class WorkspaceCatalog {
     List<WorkspaceFolder> folders, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     List<CliPreset> globalPresets = const [],
     String display = '',
@@ -448,7 +446,7 @@ class WorkspaceCatalog {
     _hydratedWorkspaceIds.add(workspace.workspaceId);
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -486,8 +484,8 @@ class WorkspaceCatalog {
     String workspaceId, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -498,10 +496,7 @@ class WorkspaceCatalog {
     SessionContinueOverrides? continueOverrides,
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
   }) async {
     final ws = workspaceById(workspaceId);
     final result = await repo.createSession(
@@ -521,10 +516,7 @@ class WorkspaceCatalog {
       members: members,
       memberTargets: memberTargets,
       knownWorkspace: ws,
-      seedClaudeMemberAcp: seedClaudeMemberAcp,
-      seedCodexMemberAcp: seedCodexMemberAcp,
-      seedCursorMemberAcp: seedCursorMemberAcp,
-      seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+      memberAcpSeed: memberAcpSeed,
     );
     _sessions = [..._sessions, result.session];
     patchWorkspace(
@@ -705,7 +697,7 @@ class WorkspaceCatalog {
   ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required CliTool cli,
+    required AgentId cli,
     String? typeId,
   }) async {
     final binding = await _withSession(sessionId, (current) async {

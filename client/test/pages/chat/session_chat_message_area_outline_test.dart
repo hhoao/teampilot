@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/chat_outline.dart';
 import 'package:teampilot/pages/chat/chat_outline_rail.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('ChatOutlineHost is absent when show is false', (tester) async {

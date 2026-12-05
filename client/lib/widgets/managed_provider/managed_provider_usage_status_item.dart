@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -8,13 +8,14 @@ import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/managed_provider.dart';
+import '../../models/managed_provider_usage_status_bar_preferences.dart';
 import '../../models/provider_usage_snapshot.dart';
+import '../../services/provider_usage/managed_provider_usage_status_bar.dart';
 import '../workspace_status_bar/workspace_status_bar.dart';
 import 'managed_provider_brand_icon.dart';
 import 'managed_provider_usage_panel.dart';
-import 'managed_provider_usage_status_focus.dart';
 
-/// Lower-left cached usage summary and its refresh/navigation panel.
+/// Lower-left cached usage summaries and their refresh/navigation panel.
 class ManagedProviderUsageStatusItem implements WorkspaceStatusBarItem {
   const ManagedProviderUsageStatusItem({this.onManage});
 
@@ -45,8 +46,6 @@ class _ManagedProviderUsageStatusSegment extends StatefulWidget {
 class _ManagedProviderUsageStatusSegmentState
     extends State<_ManagedProviderUsageStatusSegment> {
   final _popover = TpPopoverController();
-  Map<String, ProviderUsageSnapshot> _previousSnapshots = const {};
-  String? _focusedProviderId;
 
   @override
   void dispose() {
@@ -76,70 +75,71 @@ class _ManagedProviderUsageStatusSegmentState
           buildWhen: (previous, next) =>
               previous.snapshots != next.snapshots ||
               previous.status != next.status ||
-              previous.isRefreshing != next.isRefreshing,
+              previous.isRefreshing != next.isRefreshing ||
+              previous.statusBar != next.statusBar,
           builder: (context, usageState) {
             final providers = providerState.enabledProviders;
-            final snapshots = usageState.snapshots;
-            _focusedProviderId = resolveManagedProviderUsageFocus(
+            final preferences = resolveManagedProviderUsageStatusBar(
               enabledProviders: providers,
-              currentSnapshots: snapshots,
-              previousSnapshots: _previousSnapshots,
-              currentFocusId: _focusedProviderId,
+              currentSnapshots: usageState.snapshots,
+              previousSnapshots: usageState.snapshots,
+              currentPreferences: usageState.statusBar,
             );
-            _previousSnapshots =
-                Map<String, ProviderUsageSnapshot>.unmodifiable(snapshots);
             final summary = _Summary.from(
               context,
               providers,
               usageState,
-              focusedProviderId: _focusedProviderId,
+              preferences: preferences,
             );
             final cs = Theme.of(context).colorScheme;
-            return TpActionMenuAnchor(
-              controller: _popover,
-              fixedPanelWidth: ManagedProviderUsagePanel.panelWidth,
-              padding: EdgeInsets.zero,
-              closeOnTapOutside: true,
-              anchor: const TpAnchor(
-                childAlignment: Alignment.bottomLeft,
-                overlayAlignment: Alignment.topLeft,
-                offset: Offset(0, -8),
-              ),
-              popoverBuilder: (context, menu) => ManagedProviderUsagePanel(
-                onManage: () {
-                  menu.close();
-                  widget.onManage?.call();
-                },
-                onRefresh: () {
-                  if (!usageState.isRefreshing) {
-                    unawaited(
-                      context.read<ManagedProviderUsageCubit>().refreshAll(),
-                    );
-                  }
-                },
-              ),
-              child: Tooltip(
-                message: summary.tooltip,
-                child: Semantics(
-                  button: true,
-                  label: summary.tooltip,
-                  child: TpHover(
-                    key: const Key('managed-provider-usage-status-item'),
-                    onTap: () => _onStatusTap(
-                      context,
-                      hasProviders: providers.isNotEmpty,
-                    ),
-                    borderRadius: BorderRadius.circular(6),
-                    backgroundColor: summary.selected
-                        ? cs.onSurface.withValues(alpha: 0.08)
-                        : null,
-                    hoverColor: cs.onSurface.withValues(alpha: 0.08),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.compact ? 6 : 8,
-                    ),
-                    child: _SummaryContent(
-                      summary: summary,
-                      compact: widget.compact,
+            return Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TpActionMenuAnchor(
+                  controller: _popover,
+                  fixedPanelWidth: ManagedProviderUsagePanel.panelWidth,
+                  padding: EdgeInsets.zero,
+                  closeOnTapOutside: true,
+                  transitionDuration: Duration.zero,
+                  anchor: const TpAnchor(
+                    childAlignment: Alignment.bottomLeft,
+                    overlayAlignment: Alignment.topLeft,
+                    offset: Offset(0, -8),
+                  ),
+                  popoverBuilder: (context, menu) => ManagedProviderUsagePanel(
+                    onManage: () {
+                      menu.close();
+                      widget.onManage?.call();
+                    },
+                    onRefresh: () {
+                      if (!usageState.isRefreshing) {
+                        unawaited(
+                          context
+                              .read<ManagedProviderUsageCubit>()
+                              .refreshAll(),
+                        );
+                      }
+                    },
+                  ),
+                  child: Tooltip(
+                    message: summary.tooltip,
+                    child: Semantics(
+                      button: true,
+                      label: summary.tooltip,
+                      child: TpHover(
+                        key: const Key('managed-provider-usage-status-item'),
+                        onTap: () => _onStatusTap(
+                          context,
+                          hasProviders: providers.isNotEmpty,
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                        backgroundColor: cs.onSurface.withValues(alpha: 0.08),
+                        hoverColor: cs.onSurface.withValues(alpha: 0.06),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: widget.compact ? 6 : 8,
+                        ),
+                        child: _SummaryContent(summary: summary),
+                      ),
                     ),
                   ),
                 ),
@@ -153,78 +153,122 @@ class _ManagedProviderUsageStatusSegmentState
 }
 
 class _SummaryContent extends StatelessWidget {
-  const _SummaryContent({required this.summary, required this.compact});
+  const _SummaryContent({required this.summary});
 
   final _Summary summary;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
     final cs = Theme.of(context).colorScheme;
-
-    Widget leadingIcon;
-    if (summary.loading) {
-      leadingIcon = const SizedBox.square(
-        dimension: 13,
-        child: Center(
-          child: SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
+    final multiple = summary.providers.length > 1;
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (summary.providers.isEmpty) ...[
+          if (summary.loading)
+            const SizedBox.square(
+              dimension: 13,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 12,
+                  child: CircularProgressIndicator(strokeWidth: 1.5),
+                ),
+              ),
+            )
+          else
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 13,
+              color: cs.onSurfaceVariant,
+            ),
+          const SizedBox(width: 4),
+          Text(summary.emptyLabel, style: styles.xs.copyWith(height: 1)),
+        ],
+        for (var i = 0; i < summary.providers.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          _ProviderSummaryContent(
+            summary: summary.providers[i],
+            loading: summary.loading,
+            multiple: multiple,
           ),
+        ],
+      ],
+    );
+    if (!multiple) return content;
+    return LayoutBuilder(
+      builder: (context, constraints) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+        child: SingleChildScrollView(
+          key: const Key('managed-provider-usage-status-scroll'),
+          scrollDirection: Axis.horizontal,
+          child: content,
         ),
-      );
-    } else if (summary.providerList.length == 1) {
-      leadingIcon = KeyedSubtree(
-        key: Key('managed-provider-brand-${summary.providerList.single.id}'),
-        child: ManagedProviderBrandMark(
-          provider: summary.providerList.single,
-          size: 13,
-        ),
-      );
-    } else {
-      leadingIcon = SizedBox(
-        width: 13,
-        height: 13,
-        child: Icon(
-          Icons.account_balance_wallet_outlined,
-          size: 12,
-          color: cs.onSurfaceVariant,
-        ),
-      );
-    }
+      ),
+    );
+  }
+}
 
-    final warningIcon = summary.warning && !summary.loading
-        ? Icon(
-            Icons.warning_amber_rounded,
-            key: const Key('managed-provider-usage-warning'),
-            size: 13,
-            color: cs.error,
-          )
-        : null;
+class _ProviderSummaryContent extends StatelessWidget {
+  const _ProviderSummaryContent({
+    required this.summary,
+    required this.loading,
+    required this.multiple,
+  });
 
-    final showLabel = !compact || summary.providerList.length == 1;
+  final _ProviderSummary summary;
+  final bool loading;
+  final bool multiple;
 
+  @override
+  Widget build(BuildContext context) {
+    final styles = TpTextStyles.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final suffix = multiple ? '-${summary.provider.id}' : '';
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        leadingIcon,
-        if (warningIcon != null) ...[const SizedBox(width: 2), warningIcon],
-        if (showLabel) ...[
-          const SizedBox(width: 4),
-          Text(
-            key: const Key('managed-provider-usage-status-label'),
-            summary.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: styles.xs.copyWith(
-              color: summary.warning ? cs.error : cs.onSurfaceVariant,
-              height: 1,
-              fontFeatures: const [FontFeature.tabularFigures()],
+        if (loading)
+          const SizedBox.square(
+            dimension: 13,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 12,
+                child: CircularProgressIndicator(strokeWidth: 1.5),
+              ),
+            ),
+          )
+        else
+          KeyedSubtree(
+            key: Key('managed-provider-brand-${summary.provider.id}'),
+            child: ManagedProviderBrandMark(
+              provider: summary.provider,
+              size: 13,
             ),
           ),
+        if (summary.warning && !loading) ...[
+          const SizedBox(width: 2),
+          Icon(
+            Icons.warning_amber_rounded,
+            key: Key('managed-provider-usage-warning$suffix'),
+            size: 13,
+            color: cs.error,
+          ),
         ],
+        const SizedBox(width: 4),
+        Text(
+          key: Key('managed-provider-usage-status-label$suffix'),
+          summary.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: styles.xs.copyWith(
+            color: summary.warning ? cs.error : cs.onSurfaceVariant,
+            height: 1,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     );
   }
@@ -232,76 +276,67 @@ class _SummaryContent extends StatelessWidget {
 
 class _Summary {
   const _Summary({
-    required this.providerList,
-    required this.label,
+    required this.providers,
+    required this.emptyLabel,
     required this.tooltip,
-    required this.warning,
     required this.loading,
-    required this.selected,
   });
 
-  final List<ManagedProvider> providerList;
-  final String label;
+  final List<_ProviderSummary> providers;
+  final String emptyLabel;
   final String tooltip;
-  final bool warning;
   final bool loading;
-  final bool selected;
 
   factory _Summary.from(
     BuildContext context,
     List<ManagedProvider> providers,
     ManagedProviderUsageState usageState, {
-    String? focusedProviderId,
+    required ManagedProviderUsageStatusBarPreferences preferences,
   }) {
     final l10n = context.l10n;
     if (providers.isEmpty) {
       return _Summary(
-        providerList: const [],
-        label: l10n.managedProviders.add,
+        providers: const [],
+        emptyLabel: l10n.managedProviders.add,
         tooltip: l10n.managedProviders.emptyHint,
-        warning: false,
-        loading: false,
-        selected: false,
+        loading: usageState.status == ManagedProviderUsageLoadStatus.loading,
       );
     }
+    final byId = {for (final provider in providers) provider.id: provider};
+    final displayProviders = <ManagedProvider>[
+      for (final id in preferences.providerIds)
+        if (byId[id] case final provider?) provider,
+    ];
     final loading =
         usageState.isRefreshing ||
         (usageState.status == ManagedProviderUsageLoadStatus.loading &&
             usageState.snapshots.isEmpty);
-    ManagedProvider? focused;
-    if (focusedProviderId != null) {
-      for (final p in providers) {
-        if (p.id == focusedProviderId) {
-          focused = p;
-          break;
-        }
-      }
-    }
-    focused ??= providers.isEmpty ? null : providers.first;
-    final displayList = focused == null
-        ? const <ManagedProvider>[]
-        : <ManagedProvider>[focused];
-    final label = focused == null ? '—' : _singleLabel(focused, usageState);
-    // Warn only for the provider currently shown. TTL `stale` is silent;
-    // off-screen providers (e.g. missing Claude credentials) must not paint
-    // the focused Codex/DeepSeek segment red.
-    final focusedStatus = focused == null
-        ? null
-        : usageState.snapshotFor(focused.id)?.status;
-    final warning =
-        focusedStatus == ProviderUsageStatus.error ||
-        focusedStatus == ProviderUsageStatus.unsupported;
+    final summaries = [
+      for (final provider in displayProviders)
+        _ProviderSummary(
+          provider: provider,
+          label: _singleLabel(provider, usageState),
+          warning: _isWarning(usageState.snapshotFor(provider.id)?.status),
+        ),
+    ];
+    final hasWarning = summaries.any((summary) => summary.warning);
     return _Summary(
-      providerList: displayList,
-      label: label,
-      tooltip: warning
+      providers: List.unmodifiable(summaries),
+      emptyLabel: l10n.managedProviders.add,
+      tooltip: hasWarning
           ? '${l10n.managedProviders.title} · ${l10n.managedProviders.queryFailed}'
-          : l10n.managedProviders.title,
-      warning: warning,
+          : [
+              l10n.managedProviders.title,
+              for (final summary in summaries)
+                '${summary.provider.name}: ${summary.label}',
+            ].join('\n'),
       loading: loading,
-      selected: false,
     );
   }
+
+  static bool _isWarning(ProviderUsageStatus? status) =>
+      status == ProviderUsageStatus.error ||
+      status == ProviderUsageStatus.unsupported;
 
   static String _singleLabel(
     ManagedProvider provider,
@@ -331,4 +366,16 @@ class _Summary {
         : '$whole.${fraction.padRight(places, '0').substring(0, places)}';
     return negative ? '-$normalized' : normalized;
   }
+}
+
+class _ProviderSummary {
+  const _ProviderSummary({
+    required this.provider,
+    required this.label,
+    required this.warning,
+  });
+
+  final ManagedProvider provider;
+  final String label;
+  final bool warning;
 }

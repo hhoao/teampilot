@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
@@ -7,6 +7,7 @@ import 'package:teampilot/pages/automations/automation_schedule_picker.dart';
 import 'package:teampilot/services/automation/automation_schedule_defaults.dart';
 
 import '../../support/automation_test_fixtures.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 AppLocalizations get _l10n => lookupAppLocalizations(const Locale('en'));
 

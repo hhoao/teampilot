@@ -1,12 +1,7 @@
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../agent_status/agent_permission_request.dart';
-import '../../../agent_status/ask_user_answer_pending_store.dart';
-import '../../../agent_status/ask_user_question.dart';
-import '../../../agent_status/ask_user_question_hook_gate.dart';
-import '../../../agent_status/general_permission_request_gate.dart';
-import '../../../cli/registry/capabilities/chat_interaction_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../runtime/pty/member_turn_interrupt_service.dart';
 import '../../../terminal/terminal_session.dart';
 
@@ -32,20 +27,20 @@ final class AskUserQuestionAnswerService {
   AskUserQuestionAnswerService({
     MemberPtyWriter? writePty,
     Future<void> Function(Duration delay)? delay,
-    CliToolRegistry? registry,
+    required AgentExecutionCapabilities registry,
     AskUserAnswerPendingStore? store,
     AskUserQuestionHookGate? hookGate,
     GeneralPermissionRequestGate? generalPermissionGate,
   }) : _writePty = writePty ?? ((shell, text) => shell.input.writeToPty(text)),
        _delay = delay ?? Future<void>.delayed,
-       _registry = registry ?? CliToolRegistry.builtIn(),
+       _registry = registry,
        _store = store ?? AskUserAnswerPendingStore(),
        _hookGate = hookGate,
        _generalPermissionGate = generalPermissionGate;
 
   final MemberPtyWriter _writePty;
   final Future<void> Function(Duration delay) _delay;
-  final CliToolRegistry _registry;
+  final AgentExecutionCapabilities _registry;
   final AskUserAnswerPendingStore _store;
   final AskUserQuestionHookGate? _hookGate;
   final GeneralPermissionRequestGate? _generalPermissionGate;
@@ -58,7 +53,7 @@ final class AskUserQuestionAnswerService {
   static const String nextQuestionKey = '\x1b[C';
 
   Future<AskUserAnswerResult> answer({
-    required CliTool cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -102,7 +97,7 @@ final class AskUserQuestionAnswerService {
   }
 
   Future<AskUserAnswerResult> cancel({
-    required CliTool cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
@@ -136,7 +131,7 @@ final class AskUserQuestionAnswerService {
   /// decision — allow-once, allow + echoed suggestion (`alwaysPayload`), or
   /// deny with a message.
   Future<AskUserAnswerResult> answerPermission({
-    required CliTool cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
     String? requestId,
@@ -191,7 +186,7 @@ final class AskUserQuestionAnswerService {
   /// Releases a held Claude-family permission hook so the gateway answers `{}`
   /// and the native TUI prompt appears (card "answer in terminal").
   Future<AskUserAnswerResult> releasePermission({
-    required CliTool cli,
+    required AgentId cli,
     required String sessionId,
     required String memberId,
   }) async {
@@ -203,7 +198,7 @@ final class AskUserQuestionAnswerService {
         : const AskUserAnswerFailed('no_pending_permission');
   }
 
-  AskUserAnswerKind _answerKind(CliTool cli) {
+  AskUserAnswerKind _answerKind(AgentId cli) {
     return _registry.capability<ChatInteractionCapability>(cli)?.answerKind ??
         AskUserAnswerKind.none;
   }

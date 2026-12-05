@@ -1,8 +1,7 @@
 import '../../../models/app_session.dart';
 import '../../../models/simple_launch_identity.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
-import '../../../utils/team/team_member_naming.dart';
 
 /// Canonical kickoff envelope delivered to the visible Builder session.
 String buildTeamGenerationKickoff(String originalPrompt) =>
@@ -25,6 +24,7 @@ abstract interface class TeamGenerationSessionPort {
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = false,
+    bool scheduleConnect = true,
   });
 
   /// Creates (or reopens) the destination team session. Returns [opened]

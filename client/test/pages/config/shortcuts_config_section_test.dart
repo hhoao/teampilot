@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/shortcut_cubit.dart';
@@ -7,6 +7,7 @@ import 'package:teampilot/pages/config/shortcuts_config_section.dart';
 import 'package:teampilot/repositories/keybinding_repository.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);

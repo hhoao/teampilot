@@ -1,4 +1,4 @@
-import '../../models/session_usage.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../models/session_usage_pricing.dart';
 
 UsageCost calculateUsageCost(

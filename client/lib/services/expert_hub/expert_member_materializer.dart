@@ -1,6 +1,4 @@
-import '../../models/discoverable_member.dart';
-import '../../models/team_config.dart';
-import '../../models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'expert_hub_catalog.dart';
 
 /// Resolves catalog experts into runtime [TeamMemberConfig] for connect/launch.

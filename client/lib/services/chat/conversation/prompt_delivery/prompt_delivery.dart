@@ -1,5 +1,4 @@
-import '../../../../models/team_config.dart';
-import '../../../agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 enum PromptDeliveryState {
   created,
@@ -33,7 +32,7 @@ final class PromptDeliveryRequest {
   });
 
   final RuntimeSeatKey seat;
-  final CliTool cli;
+  final AgentId cli;
   final String text;
 
   /// Explicit delivery id for workflow-tracked sends (team-generation
@@ -60,7 +59,7 @@ final class PromptDelivery {
 
   final String id;
   final RuntimeSeatKey seat;
-  final CliTool cli;
+  final AgentId cli;
   final String text;
   final String normalizedText;
 

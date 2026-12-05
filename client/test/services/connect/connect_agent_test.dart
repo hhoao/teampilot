@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/connect/connect_agent.dart';
 import 'package:teampilot/services/connect/connect_relay_client.dart';
 import 'package:teampilot/services/connect/connect_ssh_backend.dart';
@@ -36,6 +36,7 @@ void main() {
     PairedDeviceStore? deviceStore,
     ConnectRelayRegistration? relayRegistration,
     GrantGenerator? generateGrant,
+    bool Function(String host, int port)? allowRelayTarget,
   }) => ConnectAgent(
     sshBackend:
         sshBackend ??
@@ -53,6 +54,7 @@ void main() {
     deviceStore: deviceStore ?? store(),
     relayRegistration: relayRegistration,
     generateGrant: generateGrant,
+    allowRelayTarget: allowRelayTarget,
   );
 
   setUp(() {
@@ -603,6 +605,36 @@ void main() {
         expect(await connectAgent.resolveRelayTarget('ssh'), isNull);
       },
     );
+
+    test('a relay target is honoured only when the allowlist accepts it',
+        () async {
+      final connectAgent = agent(
+        allowRelayTarget: (host, port) => host == '10.0.0.5' && port == 2222,
+      );
+      expect(
+        await connectAgent.resolveRelayTarget('ssh', target: '10.0.0.5:2222'),
+        (host: InternetAddress('10.0.0.5'), port: 2222),
+      );
+      // Not in the allowlist: rejected, never silently falls back to local sshd.
+      expect(
+        await connectAgent.resolveRelayTarget('ssh', target: '10.0.0.9:2222'),
+        isNull,
+      );
+    });
+
+    test('a relay target is rejected when no allowlist is wired (fail closed)',
+        () async {
+      final connectAgent = agent();
+      expect(
+        await connectAgent.resolveRelayTarget('ssh', target: '10.0.0.5:2222'),
+        isNull,
+      );
+      // A malformed target is rejected rather than dialing the local sshd.
+      expect(
+        await connectAgent.resolveRelayTarget('ssh', target: 'not-a-target'),
+        isNull,
+      );
+    });
   });
 
   test('ConnectSettingsStore persists one stable host ID', () async {

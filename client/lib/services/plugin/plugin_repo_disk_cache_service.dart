@@ -1,14 +1,12 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin.dart';
-import '../../models/plugin_external_source.dart';
 import '../../utils/async_keyed_coalescer.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/repo_disk_sync_coalescer.dart';
 import '../storage/app_paths.dart';
-import '../io/filesystem.dart';
 import 'plugin_exceptions.dart';
 import 'plugin_repo_git_service.dart';
 import '../skill/skill_fetch_service.dart';
@@ -21,7 +19,7 @@ import '../skill/skill_fetch_service.dart';
 ///   `.teampilot-plugin-cache-meta.json` — last synced branch + commit sha.
 class PluginRepoDiskCacheService {
   PluginRepoDiskCacheService({
-    required Filesystem filesystem,
+    required AgentWritableFileSystem filesystem,
     required String teampilotRoot,
     PluginRepoGitService? gitService,
     AsyncKeyedCoalescer? coalescer,
@@ -31,7 +29,7 @@ class PluginRepoDiskCacheService {
        _teampilotRoot = teampilotRoot;
 
   final PluginRepoGitService _git;
-  final Filesystem _fs;
+  final AgentWritableFileSystem _fs;
   final AsyncKeyedCoalescer _coalescer;
 
   /// Root dir passed into [AppPaths] for cache path resolution.

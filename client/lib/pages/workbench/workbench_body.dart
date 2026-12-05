@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../services/chat/session/chat_tab.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/workbench/tab_strip.dart';
 import '../../cubits/workbench/workbench_tab.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../chat/chat_workbench_slice.dart';
 import '../chat/keep_alive_session_stack.dart';

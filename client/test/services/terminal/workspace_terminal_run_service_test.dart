@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -65,6 +66,7 @@ Future<({TerminalSession session, _RecordingTransport transport})>
 _readySession() async {
   final transport = _RecordingTransport();
   final session = TerminalSession(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executable: 'sh',
     fs: InMemoryFilesystem(),
     validateLaunch: false,
@@ -93,6 +95,7 @@ _readySession() async {
 class _RecordingConnector extends WorkspaceShellConnector {
   _RecordingConnector()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         transportFactory: TerminalTransportFactory(
           sshProfileRepository: SshProfileRepository(
             storage: fakeHomeStorage(),
@@ -109,6 +112,7 @@ class _RecordingConnector extends WorkspaceShellConnector {
   TerminalSession createSession(WorkspaceTerminalSessionSpec spec) {
     createdSpecs.add(spec);
     return TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'sh',
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -405,6 +409,7 @@ void main() {
     final transport = _RecordingTransport();
     addTearDown(transport.dispose);
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'sh',
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -443,6 +448,7 @@ void main() {
 
   test('waitForReady times out when transport never ready', () async {
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'sh',
       fs: InMemoryFilesystem(),
       validateLaunch: false,

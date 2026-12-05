@@ -5,22 +5,17 @@ import 'dart:io';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/subagent_side_resolver.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_load_timings.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_pagination.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -76,7 +71,7 @@ void main() {
       );
       final timings = AiHistoryLoadTimings();
       final registry = fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: adapter,
         pageReader: reader,
         subagentSideResolver: side,
@@ -93,7 +88,9 @@ void main() {
         ),
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -103,7 +100,7 @@ void main() {
           paths: AppPaths(base.path),
         ),
         registry: registry,
-        locator: AiHistoryLocator(registry: registry),
+        locator: AiHistoryLocator(registry: registry.executionCapabilities),
         resolveCacheToken: (_) async => 'mtime-perf',
         timings: timings,
       );
@@ -111,7 +108,7 @@ void main() {
         sessionId: 'sess-perf',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work/project')],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         createdAt: 1,
         updatedAt: 1,
       );

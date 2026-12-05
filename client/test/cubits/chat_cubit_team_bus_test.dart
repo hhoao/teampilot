@@ -1,19 +1,24 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
 
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => false;
@@ -67,9 +72,15 @@ void main() {
     setUp(() async {
       HttpOverrides.global = null;
       tmp = await Directory.systemTemp.createTemp('chat_team_bus_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -98,7 +109,9 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
 
       await cubit.requestOpenSession(
@@ -135,14 +148,18 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final sessionB = (await repo.createSession(
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
 
       await cubit.requestOpenSession(
@@ -189,7 +206,9 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
 
       await cubit.requestOpenSession(

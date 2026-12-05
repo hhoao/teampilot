@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/file_tree_import/import_models.dart';
 import 'package:teampilot/theme/team_pilot_toast_config.dart';
 import 'package:teampilot/widgets/file_tree/file_tree_import_dialogs.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host({required Widget home}) {
   return MaterialApp(

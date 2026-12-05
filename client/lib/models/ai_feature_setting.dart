@@ -1,4 +1,6 @@
-import 'team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'agent_identity.dart';
 
 /// AI features that have their own (CLI, provider, model, effort) config.
 enum AiFeatureId {
@@ -32,7 +34,7 @@ class AiFeatureSetting {
   /// When set, [cli]/[providerId]/[model]/[effort] are resolved from this preset.
   final String? activePresetId;
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerId;
   final String model;
 
@@ -43,7 +45,7 @@ class AiFeatureSetting {
     final presetRaw = (json['activePresetId'] as String? ?? '').trim();
     return AiFeatureSetting(
       activePresetId: presetRaw.isEmpty ? null : presetRaw,
-      cli: CliTool.parse(json['cli'], fallback: CliTool.claude),
+      cli: decodeAgentId(json['cli'], fallback: kDefaultAgentId.value),
       providerId: (json['providerId'] as String? ?? '').trim(),
       model: (json['model'] as String? ?? '').trim(),
       effort: (json['effort'] as String? ?? '').trim(),
@@ -61,7 +63,7 @@ class AiFeatureSetting {
   AiFeatureSetting copyWith({
     String? activePresetId,
     bool clearActivePresetId = false,
-    CliTool? cli,
+    AgentId? cli,
     String? providerId,
     String? model,
     String? effort,

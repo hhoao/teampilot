@@ -1,7 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_readiness.dart';
@@ -15,6 +16,7 @@ void main() {
         final tmp = await Directory.systemTemp.createTemp('launch_ready_');
         addTearDown(() => tmp.deleteSync(recursive: true));
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );

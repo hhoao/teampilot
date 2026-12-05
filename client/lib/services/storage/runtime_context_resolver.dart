@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
-import '../host/host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/local_filesystem.dart';
 import '../io/sftp_filesystem.dart';
 import '../io/wsl_filesystem.dart';
@@ -60,6 +58,13 @@ class RuntimeContextResolver {
     if (target.kind == RuntimeKind.termux) {
       throw StateError(
         'Termux home requires a transport profile and SSH client factory',
+      );
+    }
+    if (usesSshTransport(target.kind)) {
+      // Never hand back a local filesystem for a remote machine: that turned
+      // "this device has no connection" into "write to the phone by accident".
+      throw StateError(
+        'SSH target ${target.id} has no connection on this device',
       );
     }
 

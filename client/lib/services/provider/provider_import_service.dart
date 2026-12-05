@@ -1,8 +1,6 @@
-import '../../models/app_provider_config.dart';
-import '../../repositories/app_provider_repository.dart';
-import '../cli/flashskyai/provider/flashskyai_provider_mirror.dart';
-import '../cli/registry/capabilities/provider_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../storage/home_storage.dart';
 
 class ProviderImportResult {
@@ -11,40 +9,44 @@ class ProviderImportResult {
     this.added = 0,
     this.updated = 0,
     this.skipped = 0,
-    this.mirroredToFlashskyai = 0,
-    this.mirrorSkipped = 0,
+    this.mirrors = const {},
     this.sources = const [],
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final int added;
   final int updated;
   final int skipped;
-  final int mirroredToFlashskyai;
-  final int mirrorSkipped;
+  final Map<AgentId, ProviderImportMirrorResult> mirrors;
   final List<String> sources;
 
-  bool get changed => added > 0 || updated > 0 || mirroredToFlashskyai > 0;
+  int get mirrored =>
+      mirrors.values.fold<int>(0, (sum, result) => sum + result.added);
+  int get mirrorSkipped =>
+      mirrors.values.fold<int>(0, (sum, result) => sum + result.skipped);
+
+  bool get changed => added > 0 || updated > 0 || mirrored > 0;
 }
 
 /// Merges [ProviderCatalogSnapshot] rows into TeamPilot provider catalogs.
 class ProviderImportService {
   ProviderImportService({
     required HomeStorage storage,
-    AppProviderRepository? repository,
-    String? flashskyaiExecutablePath,
-    CliToolRegistry? cliRegistry,
+    AppProviderCatalog? repository,
+    required String? Function(AgentId) resolveExecutable,
+    required AgentCapabilityCatalog cliRegistry,
     ProviderCatalogLoadContext? catalogLoadContext,
   }) : _storage = storage,
-       _repository = repository ?? AppProviderRepository(storage: storage),
-       _flashskyaiExecutablePath = flashskyaiExecutablePath,
-       _cliRegistry = cliRegistry ?? CliToolRegistry.builtIn(),
+       _repository =
+           repository ?? cliRegistry.hostEnvironment.providerCatalogOf(storage),
+       _resolveExecutable = resolveExecutable,
+       _cliRegistry = cliRegistry,
        _catalogLoadContextOverride = catalogLoadContext;
 
   final HomeStorage _storage;
-  final AppProviderRepository _repository;
-  final String? _flashskyaiExecutablePath;
-  final CliToolRegistry _cliRegistry;
+  final AppProviderCatalog _repository;
+  final String? Function(AgentId) _resolveExecutable;
+  final AgentCapabilityCatalog _cliRegistry;
   final ProviderCatalogLoadContext? _catalogLoadContextOverride;
 
   ProviderCatalogLoadContext get catalogLoadContext =>
@@ -54,11 +56,15 @@ class ProviderImportService {
         homeDirectory: _storage.home,
         cwd: _storage.cwd,
         usePosixPaths: _storage.usesPosixPaths,
-        flashskyaiExecutablePath: _flashskyaiExecutablePath,
+        executablePaths: {
+          for (final definition in _cliRegistry.all)
+            if (_resolveExecutable(definition.id) case final path?)
+              definition.id: path,
+        },
       );
 
   Future<ProviderImportResult> importForCli(
-    CliTool cli, {
+    AgentId cli, {
     required bool onlyIfEmpty,
   }) async {
     final cap = _cliRegistry.capability<ProviderCapability>(cli);
@@ -80,7 +86,7 @@ class ProviderImportService {
   }
 
   Future<ProviderImportResult> applySnapshot(
-    CliTool cli,
+    AgentId cli,
     ProviderCatalogSnapshot snapshot, {
     required bool onlyIfEmpty,
   }) async {
@@ -108,23 +114,30 @@ class ProviderImportService {
     }
     await _repository.saveProviders(cli, currentById.values.toList());
 
-    var mirrored = 0;
-    var mirrorSkipped = 0;
-    if (snapshot.mirrorToFlashskyai) {
-      final mirrorResult = await FlashskyaiProviderMirror(
-        storage: _storage,
-        repository: _repository,
-      ).mirror(snapshot.providers);
-      mirrored = mirrorResult.added;
-      mirrorSkipped = mirrorResult.skipped;
+    final mirrors = <AgentId, ProviderImportMirrorResult>{};
+    for (final definition
+        in _cliRegistry.withCapability<ProviderImportMirrorCapability>()) {
+      final capability = _cliRegistry
+          .capability<ProviderImportMirrorCapability>(definition.id)!;
+      final mirrorResult = await capability.applyImportedRows(
+        _repository,
+        cli,
+        snapshot.providers,
+      );
+      if (mirrorResult.added == 0 && mirrorResult.skipped == 0) continue;
+      final previous = mirrors[capability.targetCli];
+      mirrors[capability.targetCli] = ProviderImportMirrorResult(
+        added: (previous?.added ?? 0) + mirrorResult.added,
+        skipped: (previous?.skipped ?? 0) + mirrorResult.skipped,
+      );
     }
 
     return ProviderImportResult(
       cli: cli,
       added: added,
       updated: updated,
-      mirroredToFlashskyai: mirrored,
-      mirrorSkipped: mirrorSkipped,
+      skipped: 0,
+      mirrors: Map.unmodifiable(mirrors),
       sources: snapshot.sources,
     );
   }

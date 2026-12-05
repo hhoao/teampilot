@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   group('McpServerSpec.fromCatalogJson', () {

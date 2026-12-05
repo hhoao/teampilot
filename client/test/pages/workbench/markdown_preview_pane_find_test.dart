@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
@@ -8,6 +8,7 @@ import 'package:teampilot/services/editor/markdown_preview_find_controller.dart'
 import 'package:teampilot/theme/app_markdown_style_sheet.dart';
 import 'package:teampilot/widgets/workbench/markdown_preview_find_bar.dart';
 import 'package:tp_markdown/tp_markdown.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('Mod+F opens bar; typing paints highlight; esc closes', (

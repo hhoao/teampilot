@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/home_closed_workspace_entry.dart';
 import 'package:teampilot/pages/home_workspace/home_workspace_switcher_menu.dart';
 import 'package:teampilot/pages/home_workspace/home_workspace_title_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(Widget child) {
   final theme = ThemeData(useMaterial3: true);

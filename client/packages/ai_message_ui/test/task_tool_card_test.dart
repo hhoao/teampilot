@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child) {
@@ -15,7 +15,7 @@ Widget _host(Widget child) {
 }
 
 void main() {
-  testWidgets('TaskCreate card shows subject and starts expanded', (
+  testWidgets('TaskCreate card starts collapsed and expands on tap', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -39,14 +39,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('details'), findsNothing);
+    expect(find.text('Doing it'), findsNothing);
+    await tester.tap(find.textContaining('TaskCreate', findRichText: true));
+    await tester.pumpAndSettle();
     expect(find.text('details'), findsOneWidget);
     expect(find.text('Doing it'), findsOneWidget);
-    await tester.tap(find.text('Pending'));
-    await tester.pump();
-    expect(find.text('details'), findsNothing);
   });
 
-  testWidgets('TaskUpdate card shows task id and status', (tester) async {
+  testWidgets('TaskUpdate card starts collapsed and expands on tap', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _host(
         const AiTaskToolCard(
@@ -55,6 +58,7 @@ void main() {
             taskId: '9',
             status: AiTaskStatus.inProgress,
             argsText: '{"taskId":"9"}',
+            resultText: 'Updated task #9 status',
           ),
         ),
       ),
@@ -64,6 +68,39 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('{"taskId":"9"}'), findsNothing);
+    expect(find.text('Updated task #9 status'), findsNothing);
+    await tester.tap(
+      find.textContaining('TaskUpdate · T9', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('{"taskId":"9"}'), findsOneWidget);
+    expect(find.text('Updated task #9 status'), findsOneWidget);
+  });
+
+  testWidgets('TaskUpdate card shows the task subject instead of the id', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const AiTaskToolCard(
+          target: AiTaskUpdateTarget(
+            toolLabel: 'TaskUpdate',
+            taskId: '9',
+            subject: 'Wire builders',
+            status: AiTaskStatus.completed,
+            argsText: '{"taskId":"9","status":"completed"}',
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('TaskUpdate · Wire builders', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('T9', findRichText: true), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
   });
 
   testWidgets('Todo list starts expanded and centers item rows', (
@@ -94,7 +131,7 @@ void main() {
     );
     expect(itemRow.crossAxisAlignment, CrossAxisAlignment.center);
     await tester.tap(find.text('0/2'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Task A'), findsNothing);
   });
 }

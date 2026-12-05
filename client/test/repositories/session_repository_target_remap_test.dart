@@ -1,10 +1,13 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/workspace/target_liveness.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../support/in_memory_filesystem.dart';
 
 class _FixedLiveness implements TargetLiveness {
@@ -21,6 +24,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_remap_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -45,7 +49,10 @@ void main() {
         TeamMemberConfig(id: 'dev', name: 'Dev'),
       ],
 
-      memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+      memberClis: {
+        'team-lead': const AgentId('claude'),
+        'dev': const AgentId('claude'),
+      },
     )).session;
     expect(session.folders.any((f) => f.targetId == 'ssh:old'), isTrue);
     expect(session.memberTargets['dev'], 'ssh:old');
@@ -79,6 +86,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_remap_unused_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -110,6 +118,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_remap_dead_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -154,6 +163,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -177,7 +187,7 @@ void main() {
         ws.workspaceId,
         sessionTeam: 'team-a',
         rosterMembers: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
-        memberClis: const {'dev': CliTool.claude},
+        memberClis: {'dev': const AgentId('claude')},
       )).session;
       expect(hit.memberTargets['dev'], 'ssh:old');
 

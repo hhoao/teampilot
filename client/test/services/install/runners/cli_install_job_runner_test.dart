@@ -1,41 +1,42 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/install_job/install_cancel_policy.dart';
 import 'package:teampilot/models/install_job/install_job_context.dart';
 import 'package:teampilot/models/install_job/install_job_key.dart';
 import 'package:teampilot/models/install_job/install_job_scope.dart';
 import 'package:teampilot/models/install_job/install_job_spec.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
-import 'package:teampilot/services/cli/codex/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
 import 'package:teampilot/services/install/install_job_keys.dart';
 import 'package:teampilot/services/install/runners/cli_install_job_runner.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _FakeCliInstallerService extends CliInstallerService {
-  _FakeCliInstallerService(this._handler) : super(isWindowsOverride: false);
+  _FakeCliInstallerService(this._handler)
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   final Future<CliInstallResult> Function({
-    required CliTool cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
+    CliInstallOutputLine? onOutputLine,
   })
   _handler;
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
+    CliInstallOutputLine? onOutputLine,
   }) {
     return _handler(
       cli: cli,
@@ -44,6 +45,7 @@ class _FakeCliInstallerService extends CliInstallerService {
       onProgress: onProgress,
       isCancelled: isCancelled,
       onProcessStarted: onProcessStarted,
+      onOutputLine: onOutputLine,
     );
   }
 }
@@ -56,7 +58,8 @@ InstallJobSpec<CliInstallResult> _spec(InstallJobKey key) => InstallJobSpec(
 );
 
 class _AdapterRecordingService extends CliInstallerService {
-  _AdapterRecordingService() : super(isWindowsOverride: false);
+  _AdapterRecordingService()
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   AcpAdapterInstaller? installer;
   CliInstallMode? mode;
@@ -64,12 +67,13 @@ class _AdapterRecordingService extends CliInstallerService {
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
+    CliInstallOutputLine? onOutputLine,
   }) async {
     cliInstallCalls++;
     return const CliInstallResult(success: true, message: 'cli');
@@ -83,6 +87,7 @@ class _AdapterRecordingService extends CliInstallerService {
     CliInstallProgressCallback? onProgress,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
+    CliInstallOutputLine? onOutputLine,
   }) async {
     this.installer = installer;
     this.mode = mode;
@@ -98,8 +103,14 @@ void main() {
   group('CliInstallJobRunner adapter', () {
     test('supports and runs the Claude ACP adapter key locally', () async {
       final service = _AdapterRecordingService();
-      final runner = CliInstallJobRunner(installerFactory: () => service);
-      final key = InstallJobKeys.claudeAcpAdapter();
+      final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        installerFactory: () => service,
+        adapterResolver: (target) => target == 'adapter:claude-agent-acp'
+            ? const ClaudeAcpAdapterInstaller()
+            : null,
+      );
+      final key = InstallJobKeys.acpAdapter('adapter:claude-agent-acp');
 
       expect(runner.supports(key), isTrue);
       final result = await runner.run(_spec(key), InstallJobContext());
@@ -112,8 +123,14 @@ void main() {
 
     test('supports and runs the Codex ACP adapter key locally', () async {
       final service = _AdapterRecordingService();
-      final runner = CliInstallJobRunner(installerFactory: () => service);
-      final key = InstallJobKeys.codexAcpAdapter();
+      final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        installerFactory: () => service,
+        adapterResolver: (target) => target == 'adapter:codex-acp'
+            ? const CodexAcpAdapterInstaller()
+            : null,
+      );
+      final key = InstallJobKeys.acpAdapter('adapter:codex-acp');
 
       expect(runner.supports(key), isTrue);
       final result = await runner.run(_spec(key), InstallJobContext());
@@ -125,8 +142,10 @@ void main() {
   });
 
   group('CliInstallJobRunner', () {
-    test('supports cliExecutable keys with known CliTool targets', () {
+    test('supports cliExecutable keys with known AgentId targets', () {
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -134,6 +153,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           return const CliInstallResult(success: true, message: 'ok');
         }),
@@ -163,9 +183,11 @@ void main() {
     });
 
     test('run installs locally and returns CliInstallResult', () async {
-      CliTool? capturedCli;
+      AgentId? capturedCli;
       CliInstallMode? capturedMode;
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -173,6 +195,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           capturedCli = cli;
           capturedMode = mode;
@@ -190,7 +213,7 @@ void main() {
       );
       final result = await runner.run(_spec(key), InstallJobContext());
 
-      expect(capturedCli, CliTool.claude);
+      expect(capturedCli, const AgentId('claude'));
       expect(capturedMode, CliInstallMode.local);
       expect(result.success, isTrue);
       expect(result.executablePath, '/usr/local/bin/claude');
@@ -207,6 +230,8 @@ void main() {
       SshProfile? capturedProfile;
 
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -214,6 +239,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           capturedMode = mode;
           capturedProfile = sshProfile;
@@ -237,6 +263,8 @@ void main() {
       void Function(Process process)? capturedOnProcessStarted;
 
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -244,6 +272,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           capturedCancelled = isCancelled;
           capturedOnProcessStarted = onProcessStarted;
@@ -268,9 +297,43 @@ void main() {
       await process.exitCode;
     });
 
+    test('forwards ctx.appendLog as onOutputLine', () async {
+      String? received;
+      final service = _FakeCliInstallerService(({
+        required cli,
+        required mode,
+        sshProfile,
+        onProgress,
+        isCancelled,
+        onProcessStarted,
+        onOutputLine,
+      }) async {
+        received = 'seen';
+        onOutputLine?.call('hello');
+        return const CliInstallResult(success: true, message: 'ok');
+      });
+      final runner = CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          installerFactory: () => service,
+          adapterResolver: (_) => null,
+        );
+      final key = const InstallJobKey(
+        kind: InstallJobKind.cliExecutable,
+        target: 'claude',
+      );
+      final lines = <String>[];
+
+      await runner.run(_spec(key), InstallJobContext(appendLog: lines.add));
+
+      expect(received, 'seen');
+      expect(lines, ['hello']);
+    });
+
     test('run maps CliInstallProgress to reportPhase labels', () async {
       final reported = <String>[];
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -278,6 +341,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           onProgress?.call(
             const CliInstallProgress(phase: CliInstallPhase.checkingNpm),
@@ -320,6 +384,8 @@ void main() {
 
     test('run throws StateError when install fails', () async {
       final runner = CliInstallJobRunner(
+        registry: AgentCatalog.instance,
+        adapterResolver: (_) => null,
         installerFactory: () => _FakeCliInstallerService(({
           required cli,
           required mode,
@@ -327,6 +393,7 @@ void main() {
           onProgress,
           isCancelled,
           onProcessStarted,
+          onOutputLine,
         }) async {
           return const CliInstallResult(
             success: false,

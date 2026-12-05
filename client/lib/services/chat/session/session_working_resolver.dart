@@ -1,10 +1,11 @@
+import 'package:teampilot/models/agent_identity.dart';
+
 import 'chat_tab.dart';
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/member_presence.dart';
-import '../../../models/team_config.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../runtime/member_coordination.dart';
 
 export '../runtime/member_coordination.dart'
@@ -12,10 +13,10 @@ export '../runtime/member_coordination.dart'
 
 /// Session-level working indicator — same rules as the members panel.
 final class SessionWorkingResolver {
-  SessionWorkingResolver({CliToolRegistry? cliToolRegistry})
-    : _cliToolRegistry = cliToolRegistry ?? CliToolRegistry.builtIn();
+  SessionWorkingResolver({AgentExecutionCapabilities? executionCapabilities})
+    : _executionCapabilities = executionCapabilities;
 
-  final CliToolRegistry _cliToolRegistry;
+  final AgentExecutionCapabilities? _executionCapabilities;
 
   bool isPersonalTab(ChatTab tab) =>
       MemberCoordinationScope.isPersonalSession(tab: tab);
@@ -28,7 +29,7 @@ final class SessionWorkingResolver {
     if (!presenceNonEmpty || activeSessionId == null) return false;
     if (tab.sessionId != activeSessionId) return false;
     if (isPersonalTab(tab)) return false;
-    // Native Claude roster + mixed bus both publish via [MemberPresenceCubit].
+    // Native roster activity + mixed bus both publish via [MemberPresenceCubit].
     return true;
   }
 
@@ -36,9 +37,9 @@ final class SessionWorkingResolver {
     required ChatTab tab,
     required TeamProfile? team,
     required List<CliPreset> globalPresets,
-    Map<String, bool> claudeWorkingByMemberId = const {},
+    Map<String, bool> rosterWorkingByMemberId = const {},
   }) {
-    if (tab.memberShells.isEmpty) return false;
+    if (tab.shells.isEmpty) return false;
 
     final session = tab.persistedSession;
     final members = team != null
@@ -46,7 +47,7 @@ final class SessionWorkingResolver {
                   ? sessionRosterMembers(session, team)
                   : runtimeRosterMembers(team))
               .where((m) => m.isValid)
-        : tab.memberShells.keys.map((id) => TeamMemberConfig(id: id, name: id));
+        : tab.shells.keys.map((id) => TeamMemberConfig(id: id, name: id));
 
     for (final member in members) {
       if (isMemberWorking(
@@ -54,7 +55,7 @@ final class SessionWorkingResolver {
         memberId: member.id,
         team: team,
         globalPresets: globalPresets,
-        claudeWorkingByMemberId: claudeWorkingByMemberId,
+        rosterWorkingByMemberId: rosterWorkingByMemberId,
       )) {
         return true;
       }
@@ -69,13 +70,13 @@ final class SessionWorkingResolver {
     required List<CliPreset> globalPresets,
     Map<String, MemberPresence> presence = const {},
     bool usePresenceSnapshot = false,
-    Map<String, bool> claudeWorkingByMemberId = const {},
+    Map<String, bool> rosterWorkingByMemberId = const {},
   }) {
     if (usePresenceSnapshot) {
       return presence[memberId]?.isWorking ?? false;
     }
 
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null || !shell.isConnected) return false;
 
     final resolvedTeam = team ?? _fallbackTeam(tab);
@@ -107,8 +108,9 @@ final class SessionWorkingResolver {
       bus: bus,
       session: session,
       isPersonalSession: isPersonal,
-      claudeRosterWorking: claudeWorkingByMemberId[memberId] ?? false,
-      cliToolRegistry: _cliToolRegistry,
+      rosterWorking: rosterWorkingByMemberId[memberId] ?? false,
+      executionCapabilities:
+          _executionCapabilities ?? shell.executionCapabilities,
     );
     if (coordination.availability() == MemberAvailability.working) {
       return true;
@@ -122,7 +124,7 @@ final class SessionWorkingResolver {
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? CliTool.claude,
+      cli: session?.cli ?? kDefaultAgentId,
       teamMode: hasBus ? TeamMode.mixed : TeamMode.native,
     );
   }

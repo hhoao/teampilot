@@ -1,11 +1,10 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
 import 'package:teampilot/services/plugin/plugin_repo_git_service.dart';
 import 'package:teampilot/utils/async_keyed_coalescer.dart';
@@ -247,7 +246,7 @@ class _CountingPluginGit extends PluginRepoGitService {
   Future<({Map<String, Uint8List> entries, String branch, String commitSha})>
   syncCheckout(
     PluginMarketplace marketplace,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
   ) async {
     syncCheckouts++;

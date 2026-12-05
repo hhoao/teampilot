@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../cli/cli_brand_icon.dart';
 import 'provider_brand_icon.dart';
 
@@ -44,9 +45,9 @@ class BrandDropdownRow extends StatelessWidget {
 
 Widget cliDropdownRow(
   BuildContext context, {
-  required CliTool cli,
+  required AgentId cli,
   required String label,
-  CliToolRegistry? registry,
+  AgentCapabilityCatalog? registry,
   TextStyle? style,
 }) {
   final definition = registry?.tryGet(cli);
@@ -87,13 +88,15 @@ Widget providerDropdownRow(
   return BrandDropdownRow(label: label, style: style, leading: leading);
 }
 
-Widget Function(BuildContext context, CliTool cli) cliDropdownItemBuilder({
-  required CliToolRegistry? registry,
+Widget Function(BuildContext context, AgentId cli) cliDropdownItemBuilder({
+  required AgentCapabilityCatalog registry,
   required dynamic l10n,
 }) {
   return (context, cli) {
-    final def = registry?.tryGet(cli);
-    final label = def == null ? cli.value : cliDisplayName(def, l10n);
+    final def = registry.tryGet(cli);
+    final label = def == null
+        ? cli.value
+        : cliDisplayName(def.id, l10n, registry: registry);
     return cliDropdownRow(context, cli: cli, label: label, registry: registry);
   };
 }

@@ -1,41 +1,44 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/session_usage_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('local transcript CLIs register usage extraction', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.claude),
+      registry.capability<SessionUsageCapability>(const AgentId('claude')),
       isNotNull,
     );
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.codex),
+      registry.capability<SessionUsageCapability>(const AgentId('codex')),
       isNotNull,
     );
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.opencode),
+      registry.capability<SessionUsageCapability>(const AgentId('opencode')),
       isNotNull,
     );
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.gemini),
+      registry.capability<SessionUsageCapability>(const AgentId('gemini')),
       isNotNull,
     );
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.codebuddy),
+      registry.capability<SessionUsageCapability>(const AgentId('codebuddy')),
       isNotNull,
     );
   });
 
   test('clis without transcript extraction stay null', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
 
     // Cursor uses the dashboard import path instead of a session parser.
-    expect(registry.capability<SessionUsageCapability>(CliTool.cursor), isNull);
     expect(
-      registry.capability<SessionUsageCapability>(CliTool.flashskyai),
+      registry.capability<SessionUsageCapability>(const AgentId('cursor')),
+      isNull,
+    );
+    expect(
+      registry.capability<SessionUsageCapability>(const AgentId('flashskyai')),
       isNull,
     );
   });

@@ -1,3 +1,5 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
@@ -9,7 +11,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/failed_message_record.dart';
 import '../models/session_activity.dart';
 import '../models/session_list_entry.dart';
 import '../models/workspace.dart';
@@ -20,9 +21,7 @@ import '../models/member_presence.dart';
 import '../models/member_instance.dart';
 import '../services/chat/runtime/member_presence_service.dart';
 import '../models/workspace_icon_picker_result.dart';
-import '../models/workspace_icon_ref.dart';
-import '../models/team_config.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/automation_repository.dart';
 import '../repositories/session_repository.dart';
@@ -46,7 +45,6 @@ import '../services/chat/rewind/seat_runtime_resolver.dart';
 import '../services/git/git_command_runner.dart';
 import '../services/cli/git_on_path.dart';
 import '../services/chat/runtime/session_activity_reduce.dart';
-import '../services/chat/conversation/history/failed_message_store.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/chat/launch/session/session_member_cli_locks.dart';
 import '../services/remote/remote_cli_readiness.dart';
@@ -56,14 +54,11 @@ import '../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../services/chat/team_bus/remote/remote_member_bus_setup.dart';
 import '../services/event/event_publisher.dart';
 import '../services/event/session_lifecycle_event.dart';
-import '../services/agent_status/agent_attention_state.dart';
-import '../services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../services/acp/acp_chat_strings.dart';
-import '../services/agent_status/agent_status_event.dart';
 import '../services/agent_runtime/chat_agent_runtime_join.dart';
+import '../services/agent_runtime/production_agent_runtime.dart';
 import '../services/agent_status/agent_status_seat_lookup.dart';
-import '../services/agent_status/ask_user_answer_pending_store.dart';
-import '../services/agent_status/general_permission_request_gate.dart';
 import '../services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'agent_attention_cubit.dart';
 import 'session/acp/acp_chat_runtime_cubit.dart';
@@ -73,14 +68,21 @@ import '../services/chat/launch/staging/session_connect_orchestrator.dart';
 import '../services/chat/launch/connect/session_connect_job.dart';
 import '../services/chat/launch/workspace/workspace_provision_coordinator.dart';
 import '../services/install/install_job_registry.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
-import '../services/cli/registry/capabilities/team_behavior_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/cli/preset_resolver.dart';
 import '../services/terminal/terminal_session.dart';
 import '../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import '../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import '../services/chat/session/session_member_cli_resolver.dart';
+import '../services/chat/send/send_channels.dart';
+import '../services/chat/send/send_intent.dart';
+import '../services/chat/send/send_journal.dart';
+import '../services/chat/send/send_pipeline.dart';
+import '../services/chat/send/send_ports.dart';
+import '../services/chat/send/send_transaction.dart';
+import '../services/chat/send/send_transaction_store.dart';
+import '../services/chat/send/send_transcript_probe.dart';
 import '../services/termux/termux_connection_gate.dart';
 import '../services/terminal/terminal_theme_for_launch.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -88,7 +90,6 @@ import '../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../services/chat/conversation/follow_up/follow_up_queue_drainer.dart';
 import '../pages/chat/history_continue_delivery.dart';
-import '../pages/chat/operator_history_send.dart';
 import '../pages/chat/session_chat_continue_seat.dart';
 import '../pages/chat/session_history_review_submit.dart';
 import '../utils/session/workspace_sessions.dart';
@@ -101,6 +102,7 @@ import 'chat_connect_state_mixin.dart';
 import '../services/chat/session/session_data_store.dart';
 import '../services/chat/launch/connect/chat_session_shell_factory.dart';
 import '../services/chat/session/chat_tab_store.dart';
+import '../services/chat/launch/connect/acp_launch_environment.dart';
 import '../services/chat/launch/session_launch_service.dart';
 import '../services/team_config/team_settings_commit_service.dart';
 import '../services/chat/launch/session/tab_member_materializer.dart';
@@ -118,8 +120,8 @@ import '../services/chat/session/session_open_status.dart';
 import '../services/chat/session/session_workbench_view.dart';
 import '../services/chat/session/session_continue_overrides_controller.dart';
 import 'session/history_store.dart';
+import 'session/session_phase.dart';
 import 'session/session_pod.dart';
-import '../models/cli_preset.dart';
 
 export 'chat_state.dart';
 export '../services/chat/session/chat_tab_info.dart';
@@ -141,17 +143,20 @@ class ChatCubit extends Cubit<ChatState>
   ChatCubit({
     required String Function() executableResolver,
     required HomeStorage storage,
+    ProductionAgentRuntimeOwner? packageRuntimeOwner,
+    AcpRuntimeFactory? acpRuntimeFactory,
     CliExecutableResolver? cliExecutableResolver,
-    TerminalSessionFactory terminalSessionFactory =
-        defaultTerminalSessionFactory,
+    TerminalSessionFactory? terminalSessionFactory,
     PostFrameScheduler? postFrameScheduler,
     bool Function()? autoLaunchAllMembersOnConnect,
-    String Function(CliTool tool)? discoveredAcpAdapterPath,
+    String Function(AgentId tool)? discoveredAcpAdapterPath,
     Future<String?> Function(String targetId, String cliValue)?
     acpAdapterPathOverride,
     bool Function()? reclaimIdleTerminalsEnabled,
     int Function()? reclaimIdleTerminalAfterSeconds,
     SessionLifecycleService? lifecycleService,
+    required AgentCapabilityCatalog cliToolRegistry,
+    required AgentExecutionCapabilities executionCapabilities,
     SessionRepository? sessionRepository,
     TerminalTransportFactory? transportFactory,
     SshActiveProfileResolver? sshProfileResolver,
@@ -208,6 +213,8 @@ class ChatCubit extends Cubit<ChatState>
          sshUseLoginShellResolver: sshUseLoginShellResolver,
          defaultTargetResolver: defaultTargetResolver,
          terminalScrollbackLinesResolver: terminalScrollbackLinesResolver,
+         executionCapabilities: executionCapabilities,
+         cliRegistry: cliToolRegistry,
        ),
        _postFrameScheduler = postFrameScheduler ?? _defaultPostFrameScheduler,
        _awaitPublicLaunchCompletion = postFrameScheduler == null,
@@ -217,8 +224,15 @@ class ChatCubit extends Cubit<ChatState>
        _reclaimIdleTerminalsEnabled = reclaimIdleTerminalsEnabled,
        _reclaimIdleTerminalAfterSeconds = reclaimIdleTerminalAfterSeconds,
        _lifecycle =
-           lifecycleService ?? SessionLifecycleService(storage: storage),
+           lifecycleService ??
+           SessionLifecycleService(
+             storage: storage,
+             cliToolRegistry: cliToolRegistry,
+           ),
+       _executionCapabilities = executionCapabilities,
        _storage = storage,
+       _packageRuntimeOwner = packageRuntimeOwner,
+       _acpRuntimeFactory = acpRuntimeFactory,
        _tabStore = ChatTabStore(storage: storage),
        _dataStore = SessionDataStore(storage: storage),
        _sessionRepository = sessionRepository,
@@ -236,6 +250,7 @@ class ChatCubit extends Cubit<ChatState>
     _askUserAnswer =
         askUserQuestionAnswerService ??
         AskUserQuestionAnswerService(
+          registry: cliToolRegistry.executionCapabilities,
           store: askUserAnswerPendingStore,
           generalPermissionGate: generalPermissionGate,
         );
@@ -260,15 +275,18 @@ class ChatCubit extends Cubit<ChatState>
         _attentionJobsEnqueued++;
         final run = _attentionChain ?? Future<void>.value();
         late final Future<void> job;
-        job = run.catchError((Object _, StackTrace _) {}).then((_) async {
-          if (isClosed) return;
-          await _endMemberTurnsForNewlyDoneSeats(prior, next);
-          if (!isClosed) _updateSessionActivities();
-        }).whenComplete(() {
-          if (identical(_attentionChain, job)) {
-            _attentionChain = null;
-          }
-        });
+        job = run
+            .catchError((Object _, StackTrace _) {})
+            .then((_) async {
+              if (isClosed) return;
+              await _endMemberTurnsForNewlyDoneSeats(prior, next);
+              if (!isClosed) _updateSessionActivities();
+            })
+            .whenComplete(() {
+              if (identical(_attentionChain, job)) {
+                _attentionChain = null;
+              }
+            });
         _attentionChain = job;
       });
     }
@@ -311,6 +329,12 @@ class ChatCubit extends Cubit<ChatState>
   })?
   debugDeliverEditedMessage;
 
+  /// Sessions whose rewind guard must see a latched turn even after the
+  /// activity projection recomputes from seat state. Tests that mark a turn
+  /// in flight synthetically use this; production leaves it empty.
+  @visibleForTesting
+  final Set<String> debugForcedTurnInFlight = <String>{};
+
   /// Optimistic edit transactions, one per session, owned by the cubit so the
   /// phase, pending bubble, and draft survive a chat-area rebuild caused by the
   /// restore's reconnect.
@@ -333,20 +357,14 @@ class ChatCubit extends Cubit<ChatState>
       sessionId: sessionId,
       run: _runSeatEdit,
       watchdog: seatEditWatchdog,
-      transportFor: (memberId) => seatEditTransportFor?.call(
-        sessionId: sessionId,
-        memberId: memberId,
-      ),
+      transportFor: (memberId) =>
+          seatEditTransportFor?.call(sessionId: sessionId, memberId: memberId),
     ),
   );
 
   /// Clears the optimistic bubble once the runtime publishes the new prompt.
   void clearSeatEdit(String sessionId) => _seatEdits[sessionId]?.markLanded();
 
-  final _operatorMailboxQueued =
-      StreamController<OperatorMailboxQueuedEvent>.broadcast();
-  Stream<OperatorMailboxQueuedEvent> get operatorMailboxQueued =>
-      _operatorMailboxQueued.stream;
 
   /// Fired when a session tab is torn down so History can dispose its seats.
   void Function(String sessionId)? onHistorySeatsDispose;
@@ -489,9 +507,11 @@ class ChatCubit extends Cubit<ChatState>
   /// caches, so a local seat reads the home context + `gitOnPath` directly.
   late final SeatRewindPolicy _rewindPolicy = SeatRewindPolicy(
     workTargetFor: _workTargetForRewind,
-    contextFor: (target) => _seatRuntimeResolver.peek(target.id) ??
+    contextFor: (target) =>
+        _seatRuntimeResolver.peek(target.id) ??
         (target.kind == RuntimeKind.local ? _storage.context : null),
-    capabilityFor: (target) => _rewindCapability.peek(target.id) ??
+    capabilityFor: (target) =>
+        _rewindCapability.peek(target.id) ??
         (target.kind == RuntimeKind.local
             ? RewindCapability(available: _gitAvailableForRewind())
             : RewindCapability.unavailable),
@@ -564,10 +584,13 @@ class ChatCubit extends Cubit<ChatState>
   late final SessionLaunchService _launchService = buildSessionLaunchService(
     host: this,
     storage: _storage,
+    packageRuntimeOwner: _packageRuntimeOwner,
+    acpRuntimeFactory: _acpRuntimeFactory,
     termuxWorkOpsBlockFor: _termuxWorkOpsBlockFor,
     onSessionTabOpened: _forwardSessionTabOpened,
     rewindGate: _rewindGate,
     rewindPolicy: _rewindPolicy,
+    terminalResources: cliRegistry.hostEnvironment.terminalResources,
   );
 
   /// Forwards to [onSessionTabOpened], resolved at call time so wiring set by
@@ -679,12 +702,13 @@ class ChatCubit extends Cubit<ChatState>
           seats: _agentStatusSeatLookup,
           lifecycle: _lifecycle,
           tabStore: _tabStore,
+          executionCapabilities: _executionCapabilities,
           promptDeliveries: _promptDeliveries?.call(),
         ),
       );
   late final MemberTurnInterruptService _turnInterrupt =
       MemberTurnInterruptService(
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: _executionCapabilities,
         abortMemberInject: _sessionRuntime.abortMemberInject,
       );
   late final AskUserQuestionAnswerService _askUserAnswer;
@@ -708,6 +732,7 @@ class ChatCubit extends Cubit<ChatState>
     onAfterTurnLatched: _onOperatorTurnLatched,
     onMemberWaitEntered: _onMemberWaitEntered,
     artifactServiceFactory: _buildArtifactService,
+    executionCapabilities: _executionCapabilities,
     launchWorkTarget: (session, {String? memberId}) =>
         _lifecycle.launchWorkTarget(
           _launchService.launchContextFor(session),
@@ -777,13 +802,18 @@ class ChatCubit extends Cubit<ChatState>
   final PostFrameScheduler _postFrameScheduler;
   final bool _awaitPublicLaunchCompletion;
   final bool Function()? _autoLaunchAllMembersOnConnect;
-  final String Function(CliTool tool)? _discoveredAcpAdapterPath;
+  final String Function(AgentId tool)? _discoveredAcpAdapterPath;
   final Future<String?> Function(String targetId, String cliValue)?
   _acpAdapterPathOverride;
   final bool Function()? _reclaimIdleTerminalsEnabled;
   final int Function()? _reclaimIdleTerminalAfterSeconds;
   final SessionLifecycleService _lifecycle;
+  final AgentExecutionCapabilities _executionCapabilities;
   final HomeStorage _storage;
+  final ProductionAgentRuntimeOwner? _packageRuntimeOwner;
+
+  /// Test seam: skip the process-backed ACP runtime (see [SessionLaunchService]).
+  final AcpRuntimeFactory? _acpRuntimeFactory;
   final SessionRepository? _sessionRepository;
 
   @override
@@ -801,15 +831,39 @@ class ChatCubit extends Cubit<ChatState>
   /// Seeds an idle runtime pod for [sessionId] if absent and returns it.
   /// The pod is a [ChangeNotifier] — consumers listen directly; no global emit.
   @override
-  SessionPod ensurePodRuntime(String sessionId) {
+  SessionPod ensurePodRuntime(String sessionId, {String? workspaceId}) {
     final sid = sessionId.trim();
-    final existing = _pods[sid];
-    if (existing != null) return existing;
     final tab = _tabStore.getOpenTabBySessionId(sid);
+    // A blank id roots the pod at the empty workspace, so its journal never
+    // matches the session's real one. Fall back to the tab binding, then the
+    // session index (a reopened view can hold a list-row stub with no id).
+    var resolvedWorkspaceId = workspaceId?.trim() ?? '';
+    if (resolvedWorkspaceId.isEmpty) {
+      resolvedWorkspaceId = tab?.workspaceId.trim() ?? '';
+    }
+    if (resolvedWorkspaceId.isEmpty) {
+      for (final session in state.sessions) {
+        if (session.sessionId == sid) {
+          resolvedWorkspaceId = session.workspaceId.trim();
+          break;
+        }
+      }
+    }
+    // A pod seeded before its workspace was known (sidebar tile for a closed
+    // tab) roots its journal at the empty workspace and reads nothing. Repair
+    // it once a real id is available, as long as no send state would be lost.
+    final existing = _pods[sid];
+    if (existing != null) {
+      if (existing.workspaceId.isNotEmpty || resolvedWorkspaceId.isEmpty) {
+        return existing;
+      }
+      if (existing.state.sends.transactions.isNotEmpty) return existing;
+      _pods.remove(sid);
+    }
     final loader = historyLoader;
     final pod = SessionPod(
       sessionId: sid,
-      workspaceId: tab?.workspaceId ?? '',
+      workspaceId: resolvedWorkspaceId,
       history: loader == null
           ? null
           : HistoryStore(
@@ -820,8 +874,18 @@ class ChatCubit extends Cubit<ChatState>
                 return bus.memberMailRecords(m);
               },
             ),
+      journal: SendJournal(
+        fs: _storage.fs,
+        rootPath: _storage.appDataRoot,
+        locks: _storage.locks.pool('send-journal'),
+      ),
     );
     _pods[sid] = pod;
+    // A reopened session has no in-memory send state; hydrate the rows the
+    // transcript must show (a created worktree) straight from the journal
+    // instead of waiting for the surface's recovery pass.
+    final store = pod.sendStore;
+    if (store != null) unawaited(store.hydrateResolvedRows());
     _podRegistry.bump();
     return pod;
   }
@@ -836,6 +900,209 @@ class ChatCubit extends Cubit<ChatState>
     return _pods[id]?.state;
   }
 
+  // ===== Send pipeline =====
+
+  /// Owned by the cubit (spec §发送管线): entries call [beginSend] and never
+  /// construct a pipeline themselves.
+  final SendPipeline _sendPipeline = SendPipeline();
+
+  /// Ports captured at send time, keyed by transaction id.
+  ///
+  /// A retry reuses the original send's ports (a landing retry keeps its
+  /// idempotent create/open port instead of the history fallback). The entry
+  /// is dropped as soon as the row leaves the store.
+  final Map<String, SendPorts> _sendPorts = <String, SendPorts>{};
+
+  /// Records the intent and starts the pipeline without awaiting it, so the
+  /// caller can return to its synchronous stack (e.g. staging a tab) with the
+  /// transaction already in the pod store.
+  SendTransaction beginSend(
+    SendIntent intent,
+    SendPorts ports, {
+    String? id,
+  }) {
+    final sessionId = intent.sessionId.trim();
+    final pod = ensurePodRuntime(sessionId, workspaceId: intent.workspaceId);
+    final store = pod.sendStore;
+    if (store == null) {
+      throw StateError('SendJournal is not wired for session $sessionId');
+    }
+    final existing = id == null ? null : store.state.byId(id.trim());
+    final tx = store.begin(intent, id: id);
+    _sendPorts[tx.id] = ports;
+    // A caller-supplied id may name a row restored from the journal; those
+    // resume through retrySend instead of starting a second pipeline.
+    if (existing == null) {
+      _runSend(pod, store, tx, ports);
+    }
+    return tx;
+  }
+
+  /// Marks the pod as launching, runs the pipeline, and reflects a failed
+  /// outcome on the pod once the pipeline settles.
+  void _runSend(
+    SessionPod pod,
+    SendTransactionStore store,
+    SendTransaction tx,
+    SendPorts ports,
+  ) {
+    // Only a landing send launches the session; a history/automation send on
+    // an open seat must not flip the pod back to provisioning/error.
+    final launching =
+        tx.intent.origin == SendOrigin.landing ||
+        tx.intent.origin == SendOrigin.selection;
+    if (launching) {
+      pod.update((p) {
+        p.setPhase(SessionPhase.provisioning);
+        p.setLaunchError(null);
+      });
+    }
+    unawaited(
+      _sendPipeline.run(tx, store, ports).then((_) {
+        final row = store.state.byId(tx.id);
+        // Landed rows stay in the journal when they carry a created
+        // worktree; their pipeline is over, so drop the ports. Keeping them
+        // would make liveSendIds report a finished send forever and block
+        // journal recovery.
+        if (row == null ||
+            row.phase == SendPhase.landed ||
+            row.phase == SendPhase.cancelled) {
+          _sendPorts.remove(tx.id);
+        }
+        if (row != null && row.phase == SendPhase.failed) {
+          appLogger.w(
+            '[send] pipeline failed id=${tx.id} session=${tx.intent.sessionId} '
+            'origin=${tx.intent.origin.name} '
+            'code=${row.failure?.code.name ?? 'unknown'} '
+            'raw=${row.failure?.raw ?? ''}',
+          );
+        }
+        if (!launching || row == null || row.phase != SendPhase.failed) return;
+        pod.update((p) {
+          p.setPhase(SessionPhase.error);
+          p.setLaunchError(row.failure?.raw ?? row.failure?.code.name);
+        });
+      }),
+    );
+  }
+
+  void cancelSend(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod != null && store != null) {
+      _sendPipeline.cancel(id, store);
+      _sendPorts.remove(id);
+    }
+    if (pod != null &&
+        pod.state.sends.isEmpty &&
+        pod.state.phase == SessionPhase.provisioning) {
+      pod.update((p) => p.setPhase(SessionPhase.idle));
+    }
+  }
+
+  /// Re-arms a failed transaction and re-runs it with its original ports.
+  ///
+  /// [ports] is the restart fallback: a row recovered from the journal has no
+  /// recorded ports, so the caller supplies freshly built ones. A row without
+  /// either cannot be retried.
+  void retrySend(String sessionId, String id, {SendPorts? ports}) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) return;
+    final current = store.state.byId(id);
+    if (current == null || current.phase != SendPhase.failed) return;
+    final resolved = _sendPorts[id] ?? ports;
+    if (resolved == null) return;
+    _sendPorts[id] = resolved;
+    store.retry(id);
+    final tx = store.state.byId(id);
+    if (tx == null) return;
+    _runSend(pod, store, tx, resolved);
+  }
+
+  void dismissSend(String sessionId, String id) {
+    _sendPorts.remove(id);
+    podRuntime(sessionId)?.sendStore?.remove(id);
+  }
+
+  /// Transaction ids for [sessionId] whose pipeline is still owned by this
+  /// process (they have registered ports). Journal-restored rows have none.
+  Set<String> liveSendIds(String sessionId) {
+    final store = podRuntime(sessionId)?.sendStore;
+    if (store == null) return const {};
+    return {
+      for (final tx in store.state.transactions)
+        if (_sendPorts.containsKey(tx.id)) tx.id,
+    };
+  }
+
+  /// Completes once the transaction leaves `submitted`/`launching`/
+  /// `delivering`: `accepted`, `failed`, `landed`, or `cancelled`.
+  ///
+  /// Entries use this to report delivery outcome without waiting for the
+  /// transcript to prove the turn landed.
+  Future<SendPhase> awaitSendAccepted(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) {
+          // A removed row is a landed send unless the pipeline cancelled it.
+          completer.complete(
+            _sendPipeline.isCancelled(id)
+                ? SendPhase.cancelled
+                : SendPhase.landed,
+          );
+        }
+        return;
+      }
+      if ((row.phase == SendPhase.accepted ||
+              row.phase == SendPhase.failed ||
+              row.phase == SendPhase.landed ||
+              row.phase == SendPhase.cancelled) &&
+          !completer.isCompleted) {
+        completer.complete(row.phase);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
+  }
+
+  Future<SendPhase> awaitSendSettled(String sessionId, String id) {
+    final pod = podRuntime(sessionId);
+    final store = pod?.sendStore;
+    if (pod == null || store == null) {
+      return Future.value(SendPhase.failed);
+    }
+    final current = store.state.byId(id);
+    if (current == null) return Future.value(SendPhase.landed);
+    if (current.phase == SendPhase.failed) {
+      return Future.value(SendPhase.failed);
+    }
+    final completer = Completer<SendPhase>();
+    void check() {
+      final row = store.state.byId(id);
+      if (row == null) {
+        if (!completer.isCompleted) completer.complete(SendPhase.landed);
+        return;
+      }
+      if (row.phase == SendPhase.failed && !completer.isCompleted) {
+        completer.complete(SendPhase.failed);
+      }
+    }
+
+    pod.addListener(check);
+    check();
+    return completer.future.whenComplete(() => pod.removeListener(check));
+  }
+
   // ===== History seed routing (pod store first, global cubit fallback) =====
 
   /// Fallback sinks wired to AiHistoryCubit post-bootstrap, used only when a
@@ -843,38 +1110,6 @@ class ChatCubit extends Cubit<ChatState>
   void Function(String sessionId, String memberId, String text)?
   onSeedHistoryPending;
   void Function(String sessionId, String text)? onCancelSeedHistoryPending;
-
-  /// Publishes the landing first prompt so Chat can paint the user bubble
-  /// before the seat exists (connect / first delivery window).
-  ///
-  /// UI-only: nothing is persisted or seeded into the history store. The
-  /// bubble disappears once [clearPendingLandingPrompt] runs (the real turn
-  /// lives in the seat runtime by then) or as soon as the runtime owns a user
-  /// turn with the same text.
-  void beginPendingLandingPrompt({
-    required String sessionId,
-    required String text,
-  }) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    final trimmed = text.trim();
-    if (id.isEmpty || trimmed.isEmpty) return;
-    if (state.pendingLandingPrompts[id] == trimmed) return;
-    emit(
-      state.copyWith(
-        pendingLandingPrompts: {...state.pendingLandingPrompts, id: trimmed},
-      ),
-    );
-  }
-
-  /// Drops the transient landing bubble (success, failure, or cancel).
-  void clearPendingLandingPrompt(String sessionId) {
-    if (isClosed) return;
-    final id = sessionId.trim();
-    if (id.isEmpty || !state.pendingLandingPrompts.containsKey(id)) return;
-    final next = {...state.pendingLandingPrompts}..remove(id);
-    emit(state.copyWith(pendingLandingPrompts: next));
-  }
 
   /// Seeds an optimistic user bubble on the pod's HistoryStore (or the global
   /// cubit as fallback) so Chat shows the user turn before connect/deliver.
@@ -908,75 +1143,18 @@ class ChatCubit extends Cubit<ChatState>
     onCancelSeedHistoryPending?.call(sessionId, text);
   }
 
-  FailedMessageStore get _failedMessageStore =>
-      FailedMessageStore(fs: _storage.fs, rootPath: _storage.appDataRoot);
-
-  /// Persists the optimistic user bubble for landing create+send (same record
-  /// model as History continue) so it survives tab close and app restart.
-  Future<FailedMessageRecord?> persistHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String text,
-    String? deliveryId,
-    bool preserveText = false,
-  }) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty ||
-        workspaceId.trim().isEmpty ||
-        sessionId.trim().isEmpty) {
-      return null;
-    }
-    final history = ensurePodRuntime(sessionId).history;
-    if (history == null) return null;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    return seat.persistPendingUser(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      text: preserveText ? text : trimmed,
-      deliveryId: deliveryId,
-    );
-  }
-
-  /// Marks a persisted landing bubble failed instead of rolling it back.
-  Future<void> markHistoryPendingFailed({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required FailedMessageRecord record,
-  }) async {
-    final history = podRuntime(sessionId)?.history;
-    if (history == null) return;
-    final seat = history.memberSeat(sessionId: sessionId, memberId: memberId);
-    await seat.markPendingFailed(
-      store: _failedMessageStore,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-      record: record,
-    );
-  }
-
-  /// Clears a delivered pending bubble from memory and disk.
-  Future<void> clearHistoryPending({
-    required String workspaceId,
-    required String sessionId,
-    required String memberId,
-    required String recordId,
-  }) async {
-    final trimmed = recordId.trim();
-    if (trimmed.isEmpty) return;
-    await _failedMessageStore.remove(workspaceId, sessionId, trimmed);
-    await podRuntime(sessionId)?.history
-        ?.memberSeat(sessionId: sessionId, memberId: memberId)
-        .removePendingById(trimmed);
-  }
-
   /// Releases a session's pod: closes its HistoryStore and drops the registry
   /// entry. Called on tab teardown; idempotent.
   Future<void> disposePod(String sessionId) async {
     final pod = _pods.remove(sessionId.trim());
     if (pod == null) return;
+    appLogger.d(
+      '[send] dispose pod session=${sessionId.trim()} '
+      'rows=${pod.state.sends.transactions.length}',
+    );
+    for (final tx in pod.state.sends.transactions) {
+      _sendPorts.remove(tx.id);
+    }
     _podRegistry.bump();
     await pod.history?.close();
   }
@@ -1129,7 +1307,7 @@ class ChatCubit extends Cubit<ChatState>
       _autoLaunchAllMembersOnConnect;
 
   @override
-  String Function(CliTool tool)? get discoveredAcpAdapterPath =>
+  String Function(AgentId tool)? get discoveredAcpAdapterPath =>
       _discoveredAcpAdapterPath;
 
   @override
@@ -1145,6 +1323,7 @@ class ChatCubit extends Cubit<ChatState>
       (_defaultSessionConnect ??= buildDefaultSessionConnectOrchestrator(
         lifecycle: _lifecycle,
         storage: _storage,
+        registry: cliRegistry,
         localCliPath: (cli) async => _shellFactory.executableFor(cli),
         sshClientFactory: _shellFactory.sshClientFactory,
         profileById: _shellFactory.profileById,
@@ -1158,7 +1337,11 @@ class ChatCubit extends Cubit<ChatState>
   InstallJobRegistry? get installJobRegistry => _installJobRegistry;
 
   @override
-  CliToolRegistry get cliRegistry => _lifecycle.cliToolRegistry;
+  AgentCapabilityCatalog get cliRegistry => _lifecycle.cliToolRegistry;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      _executionCapabilities;
 
   @override
   Future<TeamProfile?> teamProfileById(String teamId) async {
@@ -1193,10 +1376,10 @@ class ChatCubit extends Cubit<ChatState>
   /// shell (which owns the locale); null until then — the launch service
   /// falls back to diagnostic strings.
   @override
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings =>
+  AcpChatStrings? Function(AgentId tool)? get acpChatStrings =>
       _acpChatStringsResolver;
-  AcpChatStrings? Function(CliTool tool)? _acpChatStringsResolver;
-  set acpChatStringsResolver(AcpChatStrings? Function(CliTool tool)? value) =>
+  AcpChatStrings? Function(AgentId tool)? _acpChatStringsResolver;
+  set acpChatStringsResolver(AcpChatStrings? Function(AgentId tool)? value) =>
       _acpChatStringsResolver = value;
 
   /// Drops cached Phase A provision for [workspace] (e.g. after folder/target edits).
@@ -1416,28 +1599,75 @@ class ChatCubit extends Cubit<ChatState>
   /// Returns the operator-shaped result because the drainer only reads `ok`;
   /// the PTY / mailbox side effects must not run for ACP (the cubit owns the
   /// live transcript and the pending-bubble machinery).
-  HistoryContinueSubmitResult _deliverFollowUpToAcpSeat({
+  Future<HistoryContinueSubmitResult> _deliverFollowUpToAcpSeat({
+    required String workspaceId,
     required String sessionId,
     required String seatMemberId,
     required AcpChatRuntimeCubit acp,
     required String content,
-  }) {
-    final ok = acp.sendPrompt(content);
-    if (ok) {
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
+  }) async {
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: seatMemberId,
+        text: content,
+        origin: origin,
+        channelHint: SendChannelKind.acp,
+        replacesMessageId: replacesMessageId,
+      ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: AcpSendChannel(
+          (tx) => acp.sendPrompt(tx.intent.text, clientTurnId: tx.id),
+        ),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async {
+            final clientId = acp.userMessageIdForClientTurn(tx.id);
+            final text = tx.intent.text.trim();
+            final cutoff = tx.createdAt.subtract(const Duration(seconds: 2));
+            return acp.state.messages.any((message) {
+              if (message.role != AiRole.user) return false;
+              if (message.id == tx.id || message.id == clientId) return true;
+              final body = message.parts
+                  .whereType<AiTextPart>()
+                  .map((part) => part.text)
+                  .join()
+                  .trim();
+              if (body != text) return false;
+              final createdAt = message.createdAt;
+              return createdAt == null || !createdAt.isBefore(cutoff);
+            });
+          },
+        ),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.accepted) {
       // ACP turns are sequential: latch the drainer so the remaining heads
       // wait for the next idle edge instead of racing the fresh turn.
       notifyFollowUpMemberWorking(sessionId, seatMemberId, working: true);
+      return const HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.pty,
+      );
     }
-    return HistoryContinueSubmitResult(
-      ok: ok,
+    dismissSend(sessionId, tx.id);
+    return const HistoryContinueSubmitResult(
+      ok: false,
       channel: HistoryContinueChannel.pty,
     );
   }
 
+
   Future<HistoryContinueSubmitResult> _deliverFollowUpAtSeat(
     String seat,
-    String content,
-  ) async {
+    String content, {
+    SendOrigin origin = SendOrigin.history,
+    String? replacesMessageId,
+  }) async {
     final parsed = parseFollowUpSeatKey(seat);
     if (parsed == null) return const HistoryContinueSubmitResult.failed();
 
@@ -1453,13 +1683,16 @@ class ChatCubit extends Cubit<ChatState>
     // PTY / mailbox path below never reaches an ACP runtime. The seat key's
     // member id is the runtime map key for both personal aliases (session id)
     // and mixed seats (member id).
-    final acp = tab?.memberAcpRuntimes[memberId];
+    final acp = tab?.acpRuntimes[memberId];
     if (acp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: acp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
 
@@ -1482,62 +1715,89 @@ class ChatCubit extends Cubit<ChatState>
     // itself be the terminal-less ACP seat.
     final resolvedAcp = shellMemberId == memberId
         ? null
-        : tab?.memberAcpRuntimes[shellMemberId];
+        : tab?.acpRuntimes[shellMemberId];
     if (resolvedAcp != null) {
       return _deliverFollowUpToAcpSeat(
+        workspaceId: session.workspaceId,
         sessionId: sessionId,
         seatMemberId: memberId,
         acp: resolvedAcp,
         content: content,
+        origin: origin,
+        replacesMessageId: replacesMessageId,
       );
     }
     final workspaceId = session.workspaceId;
 
-    return runOperatorHistorySend(
-      sessionId: sessionId,
-      memberId: shellMemberId,
-      text: content,
-      ports: (
-        resolveChannel: () async =>
-            resolveOperatorMessageChannel(sessionId, shellMemberId),
-        persistPending: (text) => persistHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          text: text,
-        ),
-        markFailed: (record) => markHistoryPendingFailed(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          record: record,
-        ),
-        clearPending: (record) => clearHistoryPending(
-          workspaceId: workspaceId,
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          recordId: record.id,
-        ),
-        deliver: (text) => submitSessionOperatorMessage(
-          sessionId: sessionId,
-          memberId: shellMemberId,
-          message: text,
-        ),
-        onPtyDelivered: () {
-          onSessionHistoryStale?.call(sessionId);
-          softReloadPodHistorySeat(sessionId, shellMemberId);
-        },
-        onMailboxQueued: (event) {
-          if (!_operatorMailboxQueued.isClosed) {
-            _operatorMailboxQueued.add(event);
-          }
-        },
-        refreshMailboxTimeline: () async {
-          await podRuntime(sessionId)?.history
-              ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
-              ?.refreshMailboxTimeline();
-        },
+    final peek = await resolveOperatorMessageChannel(
+      sessionId,
+      shellMemberId,
+    );
+    final tx = beginSend(
+      SendIntent(
+        workspaceId: workspaceId,
+        sessionId: sessionId,
+        memberId: shellMemberId,
+        text: content,
+        origin: origin,
+        channelHint: peek == HistoryContinueChannel.mailbox
+            ? SendChannelKind.mailbox
+            : SendChannelKind.pty,
+        replacesMessageId: replacesMessageId,
       ),
+      SendPorts(
+        session: const _NoopSendSessionPort(),
+        channel: _OperatorResultChannel(
+          (tx) => submitSessionOperatorMessage(
+            sessionId: sessionId,
+            memberId: shellMemberId,
+            message: tx.intent.text,
+          ),
+        ),
+        transcript: SendTranscriptProbe(
+          hasLanded: (tx) async {
+            final seat = podRuntime(sessionId)
+                ?.history
+                ?.memberSeat(sessionId: sessionId, memberId: shellMemberId);
+            return seat?.loadedMessages.any((message) {
+                  if (message.role != AiRole.user) return false;
+                  final text = message.parts
+                      .whereType<AiTextPart>()
+                      .map((part) => part.text)
+                      .join();
+                  return text.trim() == tx.intent.text.trim();
+                }) ??
+                false;
+          },
+        ),
+      ),
+    );
+    final phase = await awaitSendAccepted(sessionId, tx.id);
+    if (phase == SendPhase.failed || phase == SendPhase.cancelled) {
+      dismissSend(sessionId, tx.id);
+      return const HistoryContinueSubmitResult.failed();
+    }
+    final mailId = podRuntime(sessionId)
+        ?.sendStore
+        ?.state
+        .byId(tx.id)
+        ?.mailId;
+    if (mailId != null) {
+      await podRuntime(sessionId)
+          ?.history
+          ?.seatOf(sessionId: sessionId, memberId: shellMemberId)
+          ?.refreshMailboxTimeline();
+      return HistoryContinueSubmitResult(
+        ok: true,
+        channel: HistoryContinueChannel.mailbox,
+        mailId: mailId,
+      );
+    }
+    onSessionHistoryStale?.call(sessionId);
+    softReloadPodHistorySeat(sessionId, shellMemberId);
+    return const HistoryContinueSubmitResult(
+      ok: true,
+      channel: HistoryContinueChannel.pty,
     );
   }
 
@@ -1579,14 +1839,14 @@ class ChatCubit extends Cubit<ChatState>
     final attention = _agentAttentionCubit;
     if (attention == null) return;
     final cli = _cliForPtySeat(session, memberId);
-    final cap = cliRegistry.capability<TeamBehaviorCapability>(cli);
+    final cap = _executionCapabilities.capability<TeamBehaviorCapability>(cli);
     if (cap == null || !cap.requiresPtyFallback) return;
     final bus = tab.teamBus;
     if (bus != null && bus.hasPendingDoorbell(memberId)) return;
     attention.clearWorkingIfWorking(sessionId: sessionId, memberId: memberId);
   }
 
-  CliTool _cliForPtySeat(AppSession session, String memberId) {
+  AgentId _cliForPtySeat(AppSession session, String memberId) {
     return SessionMemberCliResolver.resolve(
       persistedSession: session,
       team: _activeTeam,
@@ -1647,11 +1907,11 @@ class ChatCubit extends Cubit<ChatState>
       isAcpChatSession(session) || isAcpChatSeat(session, memberId);
 
   @override
-  CliTool ptyCliFor(AppSession session, String memberId) =>
+  AgentId ptyCliFor(AppSession session, String memberId) =>
       _cliForPtySeat(session, memberId);
 
   @override
-  String? ptyNativeSessionId(AppSession session, String memberId, CliTool cli) {
+  String? ptyNativeSessionId(AppSession session, String memberId, AgentId cli) {
     return session.isSimple
         ? session.nativeSessionIds[cli.value]
         : session.bindingFor(memberId)?.nativeSessionIds[cli.value];
@@ -1840,7 +2100,7 @@ class ChatCubit extends Cubit<ChatState>
     // below can never report them busy. The cubit's inTurn is the same truth
     // the members panel publishes via `acpCubitMemberPresence`; the compose
     // submit gate reads this to queue follow-ups instead of dropping them.
-    final acp = tab.memberAcpRuntimes[memberId];
+    final acp = tab.acpRuntimes[memberId];
     if (acp != null) return !acp.isClosed && acp.state.inTurn;
 
     final presence = _presenceCubit?.state.presence ?? const {};
@@ -1893,7 +2153,7 @@ class ChatCubit extends Cubit<ChatState>
     await _turnInterrupt.interrupt(
       sessionId: sid,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       cli: cli,
     );
   }
@@ -1938,7 +2198,7 @@ class ChatCubit extends Cubit<ChatState>
       cli: cli,
       sessionId: sessionId,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       askRequestId: resolvedAskRequestId,
       optionIndex: optionIndex,
       optionIndices: optionIndices,
@@ -1991,7 +2251,7 @@ class ChatCubit extends Cubit<ChatState>
       cli: cli,
       sessionId: sessionId,
       memberId: mid,
-      shell: tab.memberShells[mid],
+      shell: tab.shells[mid],
       askRequestId: resolvedAskRequestId,
     );
     if (result is AskUserAnswerOk) {
@@ -2184,7 +2444,7 @@ class ChatCubit extends Cubit<ChatState>
       PresenceTarget(
         cliTeamName: tab.effectiveCliTeamName,
         memberToolConfigDir: tab.memberToolConfigDir,
-        memberShells: tab.memberShells,
+        shells: tab.shells,
         session: _presenceSessionContext(tab),
       ),
     );
@@ -2207,7 +2467,7 @@ class ChatCubit extends Cubit<ChatState>
       teamBus: tab.teamBus,
       globalPresets: _lifecycle.globalPresets,
       acpSeatPresence: (memberId) {
-        final cubit = tab.memberAcpRuntimes[memberId];
+        final cubit = tab.acpRuntimes[memberId];
         if (cubit == null) return null;
         final state = cubit.state;
         return acpCubitMemberPresence(
@@ -2301,7 +2561,7 @@ class ChatCubit extends Cubit<ChatState>
   TerminalSession? get currentSession {
     final tab = _activeTab;
     if (tab == null) return null;
-    final memberShell = tab.memberShells[tab.selectedMemberId];
+    final memberShell = tab.shells[tab.selectedMemberId];
     return memberShell ?? tab.resumeSession;
   }
 
@@ -2551,7 +2811,9 @@ class ChatCubit extends Cubit<ChatState>
       archived: row.archived,
       purpose: row.purpose,
       workflowId: row.workflowId,
-      acp: row.acp || current.acp,
+      protocol: (row.isAcp || current.isAcp)
+          ? AgentProtocol.acp
+          : AgentProtocol.tui,
     );
   }
 
@@ -2672,15 +2934,15 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
-    CliTool? cli,
+    AgentId? cli,
     String? workingDirectory,
     String? fixedSessionId,
   }) async {
     final trimmedTeam = sessionTeamId.trim();
     final resolvedClis = trimmedTeam.isEmpty
-        ? const <String, CliTool>{}
+        ? const <String, AgentId>{}
         : memberClis.isNotEmpty
         ? memberClis
         : team != null
@@ -2712,6 +2974,18 @@ class ChatCubit extends Cubit<ChatState>
     SessionCreateRequest request,
   ) => _launchService.requestCreateAndOpenSession(request);
 
+  /// Starts the CLI for a create that staged the tab with `scheduleConnect`
+  /// false. No-ops when that create did not defer a connect.
+  Future<void> enqueueDeferredCreateConnect(String sessionId) async {
+    await _launchService.enqueueDeferredCreateConnect(sessionId);
+  }
+
+  /// Drops a deferred create connect so a failed worktree gate never starts
+  /// the CLI.
+  void discardDeferredCreateConnect(String sessionId) {
+    _launchService.discardDeferredCreateConnect(sessionId);
+  }
+
   /// Creates (or reuses) the workspace for [primaryPath], seeds a first session,
   /// reloads workspace data, and returns the workspace id so callers can navigate
   /// straight to the new workspace.
@@ -2720,7 +2994,7 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     String display = '',
     bool allowDuplicate = false,
@@ -2840,14 +3114,13 @@ class ChatCubit extends Cubit<ChatState>
     SessionRepository repo,
     String workspaceId,
   ) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: WorkspaceIconStorage.allowedExtensions
           .where((ext) => ext != 'jpeg')
           .toList(growable: false),
     );
-    if (result == null || result.files.isEmpty) return null;
-    final path = result.files.single.path;
+    final path = result?.path;
     if (path == null) return null;
 
     try {
@@ -3116,11 +3389,11 @@ class ChatCubit extends Cubit<ChatState>
 
   /// Whether the member's PTY is up (spawning through running).
   ///
-  /// [memberId] is the shell key (`memberShells` / History `shellMemberId`),
+  /// [memberId] is the shell key (`shells` / History `shellMemberId`),
   /// not only the active workspace tab.
   bool isMemberRunning({required String sessionId, required String memberId}) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
-    final shell = tab?.memberShells[memberId];
+    final shell = tab?.shells[memberId];
     return shell?.isRunning ?? false;
   }
 
@@ -3436,6 +3709,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required String memberId,
     required String message,
+    String? userIdForEdit,
   }) {
     // A terminal-less ACP seat has no PTY and no mailbox: the operator
     // history-continue path would report "unconfirmed" without ever sending.
@@ -3443,6 +3717,8 @@ class ChatCubit extends Cubit<ChatState>
     return _deliverFollowUpAtSeat(
       followUpSeatKey(sessionId, memberId),
       message,
+      origin: SendOrigin.edit,
+      replacesMessageId: userIdForEdit,
     );
   }
 
@@ -3475,9 +3751,10 @@ class ChatCubit extends Cubit<ChatState>
     return _tabStore.getOpenTabBySessionId(sessionId)?.persistedSession;
   }
 
-  CliTool _cliForRewindSeat(AppSession session, String memberId) {
+  AgentId _cliForRewindSeat(AppSession session, String memberId) {
     if (session.isSimple) {
-      return session.cli ?? _cliForPtySeat(session, memberId);
+      final pinned = session.cli;
+      return pinned ?? _cliForPtySeat(session, memberId);
     }
     return _cliForPtySeat(session, memberId);
   }
@@ -3492,7 +3769,7 @@ class ChatCubit extends Cubit<ChatState>
       _sessionForRewind(sessionId);
 
   @override
-  CliTool rewindCliFor(AppSession session, String memberId) =>
+  AgentId rewindCliFor(AppSession session, String memberId) =>
       _cliForRewindSeat(session, memberId);
 
   @override
@@ -3529,12 +3806,19 @@ class ChatCubit extends Cubit<ChatState>
     required String memberId,
     required String message,
   }) async {
-    final deliver = debugDeliverEditedMessage ?? _deliverEditedMessage;
-    final result = await deliver(
-      sessionId: sessionId,
-      memberId: memberId,
-      message: message,
-    );
+    final debug = debugDeliverEditedMessage;
+    final result = debug != null
+        ? await debug(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+          )
+        : await _deliverEditedMessage(
+            sessionId: sessionId,
+            memberId: memberId,
+            message: message,
+            userIdForEdit: _seatEdits[sessionId]?.operation?.messageId,
+          );
     return result.ok;
   }
 
@@ -3583,7 +3867,7 @@ class ChatCubit extends Cubit<ChatState>
     required String sessionId,
     required CliPreset preset,
     String? memberId,
-    required CliTool lockedCli,
+    required AgentId lockedCli,
   }) async {
     final repo = _sessionRepository;
     if (repo == null) return false;
@@ -3845,7 +4129,6 @@ class ChatCubit extends Cubit<ChatState>
     await _teammateBusMcpGateway.dispose();
     _tabStore.clear();
     _podRegistry.dispose();
-    await _operatorMailboxQueued.close();
     await _rewindPlaneSub.cancel();
     await super.close();
   }
@@ -3874,5 +4157,35 @@ final class _PodRegistry extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     super.dispose();
+  }
+}
+
+
+class _NoopSendSessionPort implements SendSessionPort {
+  const _NoopSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
+}
+
+
+class _OperatorResultChannel implements SendChannel {
+  _OperatorResultChannel(this._deliver);
+
+  final Future<HistoryContinueSubmitResult> Function(SendTransaction) _deliver;
+
+  @override
+  SendChannelKind get kind => SendChannelKind.pty;
+
+  @override
+  Future<SendChannelResult> deliver(SendTransaction tx) async {
+    final result = await _deliver(tx);
+    return SendChannelResult(accepted: result.ok, mailId: result.mailId);
   }
 }

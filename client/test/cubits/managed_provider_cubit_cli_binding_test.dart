@@ -1,13 +1,16 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -41,18 +44,20 @@ void main() {
       );
 
   AppProviderCubit appCubit0() => AppProviderCubit(
-    repository: AppProviderRepository(
+    cliToolRegistry: AgentCatalog.instance,
+    repository: createAppProviderRepository(
+      linkedCredentialLookup: null,
       fs: fs,
       basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),
     ),
-    basePath: '/tp',
     storage: fakeHomeStorage(filesystem: fs),
   );
 
   test('upsert expands an intent source to the per-entry source', () async {
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -63,11 +68,80 @@ void main() {
     expect(saved.endpointConfig.credentialSource, 'cli:cursor-mp-managed-1');
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-1'),
       isTrue,
     );
     await cubit.close();
+    await appCubit.close();
+  });
+
+  test('upsert renames the dedicated row when the entry is renamed', () async {
+    final appCubit = appCubit0();
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: repo,
+      appProviderCubit: appCubit,
+    );
+    const cursor = AgentId('cursor');
+    const rowId = 'cursor-mp-managed-6';
+
+    await cubit.upsert(entry(id: 'managed-6'));
+    final initial = appCubit.state
+        .providersFor(cursor)
+        .firstWhere((row) => row.id == rowId);
+    expect(initial.name, 'Cursor Account (Cursor Usage)');
+
+    await cubit.upsert(entry(id: 'managed-6').copyWith(name: 'Renamed Cursor'));
+    final renamed = appCubit.state
+        .providersFor(cursor)
+        .firstWhere((row) => row.id == rowId);
+    expect(renamed.name, 'Cursor Account (Renamed Cursor)');
+    // Renaming the row must not drop its credential state.
+    expect(renamed.credentialStatus, initial.credentialStatus);
+    expect(renamed.credentialUpdatedAt, initial.credentialUpdatedAt);
+
+    await cubit.close();
+    await appCubit.close();
+  });
+
+  test('credential action on a transient dedicated row adds no row', () async {
+    final appCubit = appCubit0();
+    final binding = ManagedProviderCliBinding(registry: AgentCatalog.instance);
+    const codebuddy = AgentId('codebuddy');
+    final template = binding.rowTemplateFor(
+      codebuddy,
+      'managed-8',
+      'CodeBuddy Usage',
+    );
+    expect(template, isNotNull);
+    final capability = AgentCatalog.instance.capability<ProviderCapability>(
+      codebuddy,
+    );
+    expect(capability, isNotNull);
+    // The action must reach the persist branch, not bail out early.
+    expect(capability!.appliesTo(template!), isTrue);
+    expect(appCubit.state.providersFor(codebuddy), isEmpty);
+
+    // Login/import on an unsaved entry runs against the transient row and
+    // must not create a provider config as a side effect.
+    await appCubit.runProviderCredentialAction(
+      provider: template,
+      kind: ProviderCredentialActionKind.importGlobal,
+      persistProvider: false,
+    );
+    expect(appCubit.state.providersFor(codebuddy), isEmpty);
+
+    // Control: the same call persists the row when persistence is requested.
+    await appCubit.runProviderCredentialAction(
+      provider: template,
+      kind: ProviderCredentialActionKind.importGlobal,
+    );
+    expect(
+      appCubit.state.providersFor(codebuddy).map((row) => row.id),
+      contains(template.id),
+    );
+
     await appCubit.close();
   });
 
@@ -77,6 +151,7 @@ void main() {
     ]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -92,6 +167,7 @@ void main() {
     await repo.save([entry(id: 'managed-3', source: 'cli:cursor-account')]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
     );
@@ -103,7 +179,7 @@ void main() {
     expect(loaded.endpointConfig.credentialSource, 'cli:cursor-account');
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id.startsWith('cursor-mp-')),
       isFalse,
     );
@@ -119,11 +195,13 @@ void main() {
   test('delete removes the dedicated CLI row and its directory', () async {
     final appCubit = appCubit0();
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
     );
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
       rowJanitor: janitor,
@@ -136,7 +214,7 @@ void main() {
     expect(cubit.state.providerFor('managed-4'), isNull);
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-4'),
       isFalse,
     );
@@ -151,14 +229,20 @@ void main() {
   test('delete of a non-cli entry has no CLI side effects', () async {
     final appCubit = appCubit0();
     await appCubit.upsertProvider(
-      AppProviderConfig(id: 'cursor-keep', cli: CliTool.cursor, name: 'Keep'),
+      AppProviderConfig(
+        id: 'cursor-keep',
+        cli: AgentId('cursor'),
+        name: 'Keep',
+      ),
     );
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
     );
     final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: repo,
       appProviderCubit: appCubit,
       rowJanitor: janitor,
@@ -180,7 +264,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-keep'),
       isTrue,
     );

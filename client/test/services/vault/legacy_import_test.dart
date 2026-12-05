@@ -1,8 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
+    show builtInAgentIds;
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/ssh_profile.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
@@ -19,6 +21,7 @@ import 'package:teampilot/services/vault/vault_crypto.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 class _FakeStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -121,7 +124,12 @@ VaultLegacyImportService _importer(
   sshProfiles: sshProfiles ?? SshProfileRepository(storage: h.storage),
   sshCredentials: sshCredentials ?? InMemorySshCredentialStore(),
   appProviders:
-      appProviders ?? AppProviderRepository(storage: h.storage, fs: h.fs),
+      appProviders ??
+      createAppProviderRepository(
+        linkedCredentialLookup: null,
+        storage: h.storage,
+        fs: h.fs,
+      ),
   managedProviders:
       managedProviders ??
       ManagedProviderRepository(
@@ -132,6 +140,7 @@ VaultLegacyImportService _importer(
       ),
   managedSecrets: managedSecrets ?? ManagedProviderSecretStore(_FakeStore()),
   github: github ?? GithubCredentialsStore(kv: _FakeStore()),
+  cliIds: builtInAgentIds,
 );
 
 ManagedProviderRepository _managedRepository(_Harness h) =>
@@ -160,11 +169,15 @@ void main() {
     );
     await sshCredentials.savePassword('p1', 'pw');
 
-    final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(CliTool.claude, const [
+    final appProviders = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: h.storage,
+      fs: h.fs,
+    );
+    await appProviders.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'openai',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'OpenAI',
         apiKey: 'sk',
       ),
@@ -212,7 +225,9 @@ void main() {
 
     expect((await sshProfiles.loadAll()).single.vaultEntryId, isNotNull);
     expect(await sshCredentials.loadPassword('p1'), isNull);
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     final managed = (await managedRepo.load()).single;
@@ -243,11 +258,14 @@ void main() {
   test('runRepair imports a provider saved after the marker', () async {
     final h = await _harness();
     await h.vault.markLegacyImported(1);
-    final appProviders = AppProviderRepository(storage: h.storage);
-    await appProviders.saveProviders(CliTool.claude, [
+    final appProviders = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: h.storage,
+    );
+    await appProviders.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'late',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Late',
         apiKey: 'sk-late',
       ),
@@ -256,7 +274,9 @@ void main() {
     final importer = _importer(h, appProviders: appProviders);
     await importer.runRepair();
 
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     expect(
@@ -323,11 +343,15 @@ void main() {
     'a failed provider capture keeps its key and blocks the marker',
     () async {
       final h = await _harness();
-      final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-      await appProviders.saveProviders(CliTool.claude, const [
+      final appProviders = createAppProviderRepository(
+        linkedCredentialLookup: null,
+        storage: h.storage,
+        fs: h.fs,
+      );
+      await appProviders.saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: 'openai',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'OpenAI',
           apiKey: 'sk',
         ),
@@ -340,7 +364,7 @@ void main() {
 
       await importer.runOnce();
       final provider = (await appProviders.loadProviders(
-        CliTool.claude,
+        const AgentId('claude'),
       )).single;
       expect(provider.credentialLink, isEmpty);
       expect(provider.apiKey, 'sk');
@@ -350,22 +374,25 @@ void main() {
 
   test('a failed provider save leaves no vault link in the cache', () async {
     final h = await _harness();
-    await AppProviderRepository(storage: h.storage, fs: h.fs).saveProviders(
-      CliTool.claude,
-      const [
-        AppProviderConfig(
-          id: 'openai',
-          cli: CliTool.claude,
-          name: 'OpenAI',
-          apiKey: 'sk',
-        ),
-      ],
-    );
+    await createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: h.storage,
+      fs: h.fs,
+    ).saveProviders(const AgentId('claude'), [
+      AppProviderConfig(
+        id: 'openai',
+        cli: AgentId('claude'),
+        name: 'OpenAI',
+        apiKey: 'sk',
+      ),
+    ]);
     final appProviders = _FailingSaveAppProviders(storage: h.storage, fs: h.fs);
     final importer = _importer(h, appProviders: appProviders);
 
     await importer.runOnce();
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, isEmpty);
     expect(provider.apiKey, 'sk');
     expect(h.vault.legacyImportVersion, 0);
@@ -606,11 +633,15 @@ void main() {
       const SshProfile(id: 'bad', name: 'Bad', host: 'h', username: 'u'),
     );
     await sshCredentials.savePassword('bad', 'pw');
-    final appProviders = AppProviderRepository(storage: h.storage, fs: h.fs);
-    await appProviders.saveProviders(CliTool.claude, const [
+    final appProviders = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: h.storage,
+      fs: h.fs,
+    );
+    await appProviders.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'openai',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'OpenAI',
         apiKey: 'sk',
       ),
@@ -624,7 +655,9 @@ void main() {
       appProviders: appProviders,
     ).runOnce();
 
-    final provider = (await appProviders.loadProviders(CliTool.claude)).single;
+    final provider = (await appProviders.loadProviders(
+      const AgentId('claude'),
+    )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
     expect(await sshCredentials.loadPassword('bad'), 'pw');
@@ -827,11 +860,15 @@ class _FailingManagedCapture extends VaultCredentialCapture {
 }
 
 class _FailingSaveAppProviders extends AppProviderRepository {
-  _FailingSaveAppProviders({required super.storage, super.fs});
+  _FailingSaveAppProviders({required super.storage, super.fs})
+    : super(
+        persistenceResolver: const NoopProviderPersistenceStrategyResolver(),
+        linkedCredentialLookup: null,
+      );
 
   @override
   Future<void> saveProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers,
   ) async {
     throw StateError('injected');

@@ -77,7 +77,7 @@ Future<void> waitUntilBusCalmAndSessionIdle({
   while (DateTime.now().isBefore(deadline)) {
     final tab = cubit.tabStore.getOpenTabBySessionId(sessionId);
     if (tab != null) {
-      for (final shell in tab.memberShells.values) {
+      for (final shell in tab.shells.values) {
         simulateFingerprintQuietGap(shell);
       }
     }

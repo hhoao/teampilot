@@ -1,19 +1,18 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
@@ -50,7 +49,7 @@ void main() {
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work/project')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     createdAt: 1,
     updatedAt: 1,
   );
@@ -81,7 +80,9 @@ void main() {
     locator = _ScriptedLocator();
     final fs = LocalFilesystem();
     loader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -92,7 +93,7 @@ void main() {
       ),
       locator: locator,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: _HolderAdapter(() => holderMessages),
       ),
       // SoftReload reuses loader cache when the token is unchanged (mtime/size
@@ -214,7 +215,9 @@ void main() {
     final reader = _FakePageReader(latest: recent, older: older);
     final fs = LocalFilesystem();
     final pagedLoader = AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -225,7 +228,7 @@ void main() {
       ),
       locator: _ScriptedLocator()..emitBundle = true,
       registry: fakeAiHistoryRegistry(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         adapter: adapter,
         pageReader: reader,
         locate: (_) async => _dummyBundle(),
@@ -310,7 +313,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -321,7 +326,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -383,7 +388,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -394,7 +401,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -454,7 +461,9 @@ void main() {
       final reader = _FakePageReader(latest: recent, older: older);
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -465,7 +474,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -545,7 +554,9 @@ void main() {
       );
       final fs = LocalFilesystem();
       final pagedLoader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -556,7 +567,7 @@ void main() {
         ),
         locator: _ScriptedLocator()..emitBundle = true,
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: adapter,
           pageReader: reader,
           locate: (_) async => _dummyBundle(),
@@ -1644,6 +1655,9 @@ class _HolderAdapter implements AiTranscriptAdapter {
 }
 
 class _ScriptedLocator extends AiHistoryLocator {
+  _ScriptedLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
+
   bool emitBundle = false;
   Object? error;
   void Function()? onLocate;
@@ -1652,7 +1666,7 @@ class _ScriptedLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     onLocate?.call();
     if (error != null) throw error!;

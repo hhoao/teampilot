@@ -1,16 +1,16 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -27,10 +27,10 @@ import 'package:teampilot/services/chat/team_generation/team_generation_session_
 import 'package:teampilot/services/chat/team_generation/team_generation_settings_store.dart';
 import 'package:teampilot/services/chat/team_generation/team_target_probe_service.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_target_probe.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import '../../../support/test_agent_catalog.dart';
 
 class _RecordingSessionPort implements TeamGenerationSessionPort {
   _RecordingSessionPort({this.kickoffOutcomes}) : failBuilderTitle = false;
@@ -40,6 +40,8 @@ class _RecordingSessionPort implements TeamGenerationSessionPort {
   final bool failBuilderTitle;
   var _kickoffOutcomeIndex = 0;
   final events = <String>[];
+  final phaseTrace = <String>[];
+  bool? createScheduleConnect;
   final sessions = <String, AppSession>{};
   final _builderSessionIds = <String>{};
 
@@ -54,7 +56,10 @@ class _RecordingSessionPort implements TeamGenerationSessionPort {
     required String expertKey,
     String emptyDisplayTitleFallback = 'Team Builder',
     bool preserveWorkbenchView = true,
+    bool scheduleConnect = true,
   }) async {
+    createScheduleConnect = scheduleConnect;
+    phaseTrace.add('create');
     events.add('builderCreated:preserveWorkbenchView=$preserveWorkbenchView');
     _builderSessionIds.add(fixedSessionId);
     sessions[fixedSessionId] = AppSession(
@@ -115,7 +120,9 @@ class _RecordingSessionPort implements TeamGenerationSessionPort {
     String sessionId,
     String memberId, {
     required bool directToPty,
-  }) async {}
+  }) async {
+    phaseTrace.add('wait');
+  }
 
   @override
   Future<void> persistHistoryPending(
@@ -247,7 +254,7 @@ void main() {
       final preset = CliPreset(
         id: 'generator',
         name: 'Generator',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'official',
         model: 'strong',
         createdAt: 1,
@@ -268,7 +275,7 @@ void main() {
         ),
       );
       final compatibility = TeamGenerationCompatibility(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
       );
       final probeService = TeamTargetProbeService(runner: _EmptyProbeRunner());
       final handoff = TeamGenerationHandoffService(
@@ -328,7 +335,9 @@ void main() {
         jobStore: jobStore,
         settingsStore: settingsStore,
         sessionPort: port,
-        compatibility: TeamGenerationCompatibility(registry: CliToolRegistry()),
+        compatibility: TeamGenerationCompatibility(
+          registry: TestAgentCatalog(),
+        ),
         probeService: probeService,
         planValidator: GeneratedTeamPlanValidator(),
         handoffService: handoff,
@@ -500,7 +509,7 @@ void main() {
       final preset = CliPreset(
         id: 'generator',
         name: 'Generator',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'official',
         model: 'strong',
         createdAt: 1,
@@ -534,7 +543,7 @@ void main() {
         settingsStore: settingsStore,
         sessionPort: port,
         compatibility: TeamGenerationCompatibility(
-          registry: CliToolRegistry.builtIn(),
+          registry: AgentCatalog.instance,
         ),
         probeService: TeamTargetProbeService(runner: _EmptyProbeRunner()),
         planValidator: GeneratedTeamPlanValidator(),
@@ -584,6 +593,229 @@ void main() {
       );
       // Retry once after the first unknown/failed kickoff report.
       expect(events.where((e) => e.startsWith('deliverTracked:')).length, 2);
+    },
+  );
+
+  test('beforeRuntime false skips input wait and kickoff delivery', () async {
+    final fs = InMemoryFilesystem();
+    final layout = WorkspaceLayout(teampilotRoot: '/tp', fs: fs);
+    final jobStore = TeamGenerationJobStore(
+      fs: fs,
+      layout: layout,
+      storage: testHomeStorage,
+    );
+    final settingsStore = TeamGenerationSettingsStore(
+      fs: fs,
+      pathOverride: '/tp/settings.json',
+      storage: testHomeStorage,
+    );
+    final port = _RecordingSessionPort();
+    final events = port.events;
+    final workspace = Workspace(
+      workspaceId: 'ws',
+      folders: const [WorkspaceFolder(path: '/proj', targetId: 'local')],
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    final preset = CliPreset(
+      id: 'generator',
+      name: 'Generator',
+      cli: AgentId('claude'),
+      provider: 'official',
+      model: 'strong',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    await settingsStore.save(
+      TeamGenerationSettings(
+        teamMode: TeamMode.mixed,
+        modelPool: [
+          GenerateModelPoolEntry(
+            id: preset.id,
+            cli: preset.cli,
+            provider: preset.provider,
+            model: preset.model,
+            effort: preset.effort,
+          ),
+        ],
+      ),
+    );
+    final profileRepository = testLaunchProfileRepository(
+      await Directory.systemTemp.createTemp('team_generation_profiles_gate_'),
+    );
+    final promptStore = MemoryPromptDeliveryStore();
+    final promptCoordinator = PromptDeliveryCoordinator(
+      store: promptStore,
+      commands: _RecordingPromptCommands(events),
+    );
+    final coordinator = TeamGenerationCoordinator(
+      jobStore: jobStore,
+      settingsStore: settingsStore,
+      sessionPort: port,
+      compatibility: TeamGenerationCompatibility(
+        registry: AgentCatalog.instance,
+      ),
+      probeService: TeamTargetProbeService(runner: _EmptyProbeRunner()),
+      planValidator: GeneratedTeamPlanValidator(),
+      handoffService: TeamGenerationHandoffService(
+        jobStore: jobStore,
+        sessionPort: port,
+        promptCoordinator: promptCoordinator,
+        promptStore: promptStore,
+      ),
+      cleanupService: TeamGenerationCleanupService(
+        jobStore: jobStore,
+        sessionPort: port,
+        revokeToken: (_) {},
+      ),
+      commitService: GeneratedTeamCommitService(
+        jobStore: jobStore,
+        expertStore: LocalExpertStore(fs: fs, dirOverride: '/tp/experts'),
+        profileRepository: profileRepository,
+        sessionRepository: _FakeSessionRepository(),
+        resourceProvisioner: _RecordingProvisioner(),
+        publisher: _RecordingPublisher(events),
+      ),
+      uuidFactory: () => 'workflow-before-runtime',
+      presets: () => [preset],
+      workspaceResolver: (_) async => workspace,
+    );
+
+    final started = await coordinator.start(
+      workspace: workspace,
+      originalPrompt: 'Build the release plan',
+      generatorIdentity: SimpleLaunchIdentity.resolve(
+        preset: preset,
+        expertKey: 'teampilot/builtin/team-builder',
+      ),
+      projectFolderPath: '/proj',
+      workingDirectoryPath: '/proj',
+      folderIds: const ['/proj'],
+      targetIds: const ['local'],
+      beforeRuntime: (_) async => false,
+    );
+    expect(started.builderSessionId, isNotEmpty);
+    expect(events[0], 'builderCreated:preserveWorkbenchView=false');
+    expect(port.createScheduleConnect, isFalse);
+    expect(port.phaseTrace, ['create']);
+    final stopped = await jobStore.read('ws', started.workflowId);
+    expect(stopped, isNotNull);
+    expect(stopped!.phase, TeamGenerationPhase.cancelled);
+    expect(stopped.isActive, isFalse);
+    expect(port.events.any((event) => event.startsWith('select:')), isTrue);
+    expect(
+      port.events.any((event) => event.startsWith('deliverTracked:')),
+      isFalse,
+    );
+  });
+
+  test(
+    'beforeRuntime true waits for input only after the gate returns',
+    () async {
+      final fs = InMemoryFilesystem();
+      final layout = WorkspaceLayout(teampilotRoot: '/tp', fs: fs);
+      final jobStore = TeamGenerationJobStore(
+        fs: fs,
+        layout: layout,
+        storage: testHomeStorage,
+      );
+      final settingsStore = TeamGenerationSettingsStore(
+        fs: fs,
+        pathOverride: '/tp/settings.json',
+        storage: testHomeStorage,
+      );
+      final port = _RecordingSessionPort();
+      final workspace = Workspace(
+        workspaceId: 'ws',
+        folders: const [WorkspaceFolder(path: '/proj', targetId: 'local')],
+        createdAt: 1,
+        updatedAt: 1,
+      );
+      final preset = CliPreset(
+        id: 'generator',
+        name: 'Generator',
+        cli: AgentId('claude'),
+        provider: 'official',
+        model: 'strong',
+        createdAt: 1,
+        updatedAt: 1,
+      );
+      await settingsStore.save(
+        TeamGenerationSettings(
+          teamMode: TeamMode.mixed,
+          modelPool: [
+            GenerateModelPoolEntry(
+              id: preset.id,
+              cli: preset.cli,
+              provider: preset.provider,
+              model: preset.model,
+              effort: preset.effort,
+            ),
+          ],
+        ),
+      );
+      final profileRepository = testLaunchProfileRepository(
+        await Directory.systemTemp.createTemp(
+          'team_generation_profiles_gate_ok_',
+        ),
+      );
+      final promptStore = MemoryPromptDeliveryStore();
+      final promptCoordinator = PromptDeliveryCoordinator(
+        store: promptStore,
+        commands: _RecordingPromptCommands(port.events),
+      );
+      final coordinator = TeamGenerationCoordinator(
+        jobStore: jobStore,
+        settingsStore: settingsStore,
+        sessionPort: port,
+        compatibility: TeamGenerationCompatibility(
+          registry: AgentCatalog.instance,
+        ),
+        probeService: TeamTargetProbeService(runner: _EmptyProbeRunner()),
+        planValidator: GeneratedTeamPlanValidator(),
+        handoffService: TeamGenerationHandoffService(
+          jobStore: jobStore,
+          sessionPort: port,
+          promptCoordinator: promptCoordinator,
+          promptStore: promptStore,
+        ),
+        cleanupService: TeamGenerationCleanupService(
+          jobStore: jobStore,
+          sessionPort: port,
+          revokeToken: (_) {},
+        ),
+        commitService: GeneratedTeamCommitService(
+          jobStore: jobStore,
+          expertStore: LocalExpertStore(fs: fs, dirOverride: '/tp/experts'),
+          profileRepository: profileRepository,
+          sessionRepository: _FakeSessionRepository(),
+          resourceProvisioner: _RecordingProvisioner(),
+          publisher: _RecordingPublisher(port.events),
+        ),
+        uuidFactory: () => 'workflow-before-runtime-ok',
+        presets: () => [preset],
+        workspaceResolver: (_) async => workspace,
+      );
+
+      await coordinator.start(
+        workspace: workspace,
+        originalPrompt: 'Build the release plan',
+        generatorIdentity: SimpleLaunchIdentity.resolve(
+          preset: preset,
+          expertKey: 'teampilot/builtin/team-builder',
+        ),
+        projectFolderPath: '/proj',
+        workingDirectoryPath: '/proj',
+        folderIds: const ['/proj'],
+        targetIds: const ['local'],
+        beforeRuntime: (_) async {
+          port.phaseTrace.add('enqueue');
+          return true;
+        },
+      );
+      expect(port.createScheduleConnect, isFalse);
+      expect(port.events[0], 'builderCreated:preserveWorkbenchView=false');
+      expect(port.phaseTrace, ['create', 'enqueue', 'wait']);
     },
   );
 }

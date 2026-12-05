@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/git_graph_cubit.dart';
-import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/git_compare.dart';
 import 'package:teampilot/models/git_graph.dart';
 import 'package:teampilot/pages/git_graph/git_graph_compare_targets.dart';
 
 import '../../support/git_graph_test_fakes.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 List<TpActionMenuSpec> flattenItems(List<TpActionMenuSpec> specs) {
   final out = <TpActionMenuSpec>[];

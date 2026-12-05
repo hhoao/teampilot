@@ -6,7 +6,12 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+// MaterialLocalizations is a `material_ui` type now that Material widgets come
+// from that package. `GlobalMaterialLocalizations.delegates` bundles the
+// material_ui, cupertino_ui, and widgets delegates (the same list Flutter's own
+// MaterialApp installs), so the deprecated flutter_localizations copies are no
+// longer registered.
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import 'translations.g.dart';
 import 'translations_zh.g.dart' show AppLocalizationsZh;
@@ -34,20 +39,43 @@ class AppLocalizationsCompatDelegate
 
 /// gen_l10n-compatible delegate list: our own delegate first, then the
 /// framework delegates (Material/Cupertino widgets, text direction).
-const appLocalizationsDelegates = <LocalizationsDelegate<Object>>[
+const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
   AppLocalizationsCompatDelegate(),
-  GlobalMaterialLocalizations.delegate,
-  GlobalCupertinoLocalizations.delegate,
-  GlobalWidgetsLocalizations.delegate,
+  ...GlobalMaterialLocalizations.delegates,
 ];
 
 /// gen_l10n-compatible supported locales.
 const appLocalizationsSupportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
+/// Registers plural resolvers for locales slang ships no built-in rule for.
+///
+/// slang resolves plural strings per language from its own table, which covers
+/// `en` but not `zh`. Without an entry it prints
+/// `Resolver for <lang = zh> not specified!` for every plural string and falls
+/// back to a zero/one/other heuristic — correct output, but noisy logs. Chinese
+/// has a single CLDR plural category (`other`), and `en`'s rule (0→zero,
+/// 1→one, else→other) selects exactly the variants our zh strings author, so
+/// reuse it.
+/// Idempotent; call before the first plural string is resolved.
+void ensureSlangPluralResolvers() {
+  if (_pluralResolversRegistered) return;
+  _pluralResolversRegistered = true;
+  LocaleSettings.setPluralResolverSync(
+    locale: AppLocale.zh,
+    cardinalResolver: PluralResolvers.cardinal('en'),
+  );
+}
+
+bool _pluralResolversRegistered = false;
+
 /// gen_l10n-compatible lookup function.
+///
+/// Compat instances are built fresh (not via [LocaleSettings]), so they need
+/// the plural resolver passed in explicitly; see [ensureSlangPluralResolvers].
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  ensureSlangPluralResolvers();
   return locale.languageCode == 'zh'
-      ? AppLocalizationsZh()
+      ? AppLocalizationsZh(cardinalResolver: PluralResolvers.cardinal('en'))
       : AppLocalizationsEn();
 }
 

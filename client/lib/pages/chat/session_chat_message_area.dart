@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -13,23 +14,28 @@ import '../../cubits/chat_cubit.dart';
 import '../../cubits/editor_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
+import '../../cubits/session/session_phase.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
 import '../../models/member_remote_provision_progress.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/ai_history/special_tool_resolvers.dart';
 import '../../services/ai_history/workspace_edit_line_highlighter.dart';
-import '../../services/cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
+import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
+import '../../services/chat/conversation/history/session_history_pagination.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_status_resolver.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/workbench/ai_tool_file_open_coordinator.dart';
 import '../../services/workbench/session_member_filesystem.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import 'ai_message_strings_from_l10n.dart';
@@ -41,8 +47,23 @@ import 'session_chat_markdown_link_scope.dart';
 import 'session_history_live_chrome.dart';
 import 'session_seat_working.dart';
 import 'session_history_review_messages.dart';
+import 'transcript_block_registry.dart';
+import 'worktree_launch_rows.dart';
 import 'session_history_rewind_host.dart';
+import 'send_failure_row.dart';
 import 'subagent_preview_controller.dart';
+
+/// Transcript blocks this host knows how to render. New process bubbles are
+/// added here; the transcript renderer itself stays generic.
+TranscriptBlockRegistry _sessionBlocks(void Function(String id) onRetrySend) =>
+    TranscriptBlockRegistry({
+      kTranscriptWorktreeStepKind: (context, entry) =>
+          WorktreeLaunchRows(status: entry.payload as SendWorktreeStep),
+      kTranscriptSendFailureKind: (context, entry) {
+        final tx = entry.payload as SendTransaction;
+        return SendFailureRow(tx: tx, onRetry: () => onRetrySend(tx.id));
+      },
+    });
 
 /// The scrollable message thread area of a session chat view.
 ///
@@ -72,11 +93,15 @@ class SessionChatMessageArea extends StatelessWidget {
     required this.findFocusNode,
     required this.revealController,
     required this.historyCap,
+    required this.hasLoadedUserMessages,
+    this.historyLoadDeferred = false,
     required this.onRetry,
-    required this.onRetryFailedMessage,
+    required this.onRetrySend,
     this.onPickEditAttachments,
     required this.onCloseFind,
     required this.onNavigateFind,
+    required this.onFindRequested,
+    required this.onJumpToUserRequested,
     super.key,
   });
 
@@ -102,11 +127,27 @@ class SessionChatMessageArea extends StatelessWidget {
   final FocusNode findFocusNode;
   final ChatRevealController revealController;
   final AiHistoryCapability? historyCap;
+
+  /// Whether the loaded transcript has any user message. Overrides the
+  /// thread's runtime-window gate so menu visibility matches the dialog.
+  final bool hasLoadedUserMessages;
+
+  /// The seat is cold/offstage, so an unloaded empty state is not authoritative.
+  final bool historyLoadDeferred;
+
   final VoidCallback onRetry;
-  final ValueChanged<String> onRetryFailedMessage;
+
+  /// Re-runs a failed send transaction identified by id.
+  final void Function(String id) onRetrySend;
   final Future<List<String>> Function()? onPickEditAttachments;
   final VoidCallback onCloseFind;
   final void Function(TranscriptHit) onNavigateFind;
+
+  /// Opens the chat find bar (transcript right-click menu).
+  final VoidCallback onFindRequested;
+
+  /// Opens the user-message jump dialog (transcript right-click menu).
+  final VoidCallback onJumpToUserRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -163,9 +204,9 @@ class SessionChatMessageArea extends StatelessWidget {
     // Promote to local so the ternary below can promote to non-null.
     final cap = historyCap;
 
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final toolResolvers = registry.capability<AiHistoryCapability>(
-      session.cli ?? CliTool.claude,
+      session.cli ?? kDefaultAgentId,
     );
 
     return Expanded(
@@ -312,16 +353,19 @@ class SessionChatMessageArea extends StatelessWidget {
                                             memberId: shellMemberId,
                                           ),
                                         );
-                                    // Landing create+send paints its first
-                                    // prompt before the seat owns a turn.
-                                    final pendingUserText =
-                                        seatSelect<ChatCubit, String>(
+                                    // Send transactions are the bubble source
+                                    // from the first frame of a landing send.
+                                    final sends =
+                                        seatSelect<ChatCubit, SendState>(
                                           context,
                                           (c) =>
-                                              c
-                                                  .state
-                                                  .pendingLandingPrompts[sid] ??
-                                              '',
+                                              c.podFor(sid)?.sends ??
+                                              const SendState(),
+                                        );
+                                    final podPhase =
+                                        seatSelect<ChatCubit, SessionPhase?>(
+                                          context,
+                                          (c) => c.podFor(sid)?.phase,
                                         );
                                     // Live remote-provision status for this
                                     // seat. Read independently of
@@ -329,18 +373,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                     // paths mount this widget, so the footer
                                     // works whether or not a shell exists yet.
                                     final remoteProvision =
-                                        seatSelect<ChatCubit,
-                                            MemberRemoteProvisionProgress?>(
-                                      context,
-                                      (c) => c.tabStore
-                                          .getOpenTabBySessionId(sid)
-                                          ?.memberRemoteProvision[shellMemberId],
-                                    );
+                                        seatSelect<
+                                          ChatCubit,
+                                          MemberRemoteProvisionProgress?
+                                        >(
+                                          context,
+                                          (c) => c.tabStore
+                                              .getOpenTabBySessionId(sid)
+                                              ?.memberRemoteProvision[shellMemberId],
+                                        );
                                     final provisioningLabel =
                                         remoteProvisionFooterLabel(
-                                      remoteProvision,
-                                      l10n.session.remoteProvisionPreparing,
-                                    );
+                                          remoteProvision,
+                                          l10n.session.remoteProvisionPreparing,
+                                        );
                                     Widget buildChrome(
                                       bool sessionHasLeases, [
                                       String? backgroundLabel,
@@ -365,25 +411,20 @@ class SessionChatMessageArea extends StatelessWidget {
                                             isAttention: activity.isAttention,
                                             sessionHasLeases: sessionHasLeases,
                                           );
-                                      // Background work keeps its own label;
-                                      // provisioning only labels the send/wait
-                                      // window. If no footer would otherwise
-                                      // show, force `starting` so the label is
-                                      // actually visible.
-                                      final labelForChrome =
-                                          liveChrome ==
-                                                  SessionHistoryLiveChrome
-                                                      .background
-                                              ? null
-                                              : provisioningLabel;
-                                      final effectiveLiveChrome =
-                                          labelForChrome != null &&
-                                                  liveChrome ==
-                                                      SessionHistoryLiveChrome
-                                                          .none
-                                              ? SessionHistoryLiveChrome
-                                                  .starting
-                                              : liveChrome;
+                                      // One resolver owns the footer: the send
+                                      // projection wins when it has anything to
+                                      // say, otherwise the thread falls back to
+                                      // liveChrome / provisioningLabel.
+                                      final sendStatus = resolveSendStatus(
+                                        sends: sends,
+                                        phase: sessionConnecting
+                                            ? SessionPhase.connecting
+                                            : (podPhase ?? SessionPhase.idle),
+                                        provisioningLabel: provisioningLabel,
+                                        turnInProgress: turnInFlight,
+                                        sessionHasLeases: sessionHasLeases,
+                                        backgroundLabel: backgroundLabel,
+                                      );
                                       return MarkdownDisplayModeScope(
                                         userMessageMode: prefs.userMessageMode,
                                         codeBlockMode: prefs.chatCodeBlockMode,
@@ -397,17 +438,50 @@ class SessionChatMessageArea extends StatelessWidget {
                                             return SessionHistoryReviewMessages(
                                               state: state,
                                               runtime: historySeat.runtime,
+                                              historyLoadDeferred:
+                                                  historyLoadDeferred,
+                                              userAttachmentWorkspaceRoot:
+                                                  workspaceRoot,
+                                              userAttachmentUsesPosixPaths:
+                                                  homeStorageOf(
+                                                    context,
+                                                  ).usesPosixPaths,
+                                              onOpenUserImage: (image) async {
+                                                final fs =
+                                                    await resolveSessionMemberFilesystem(
+                                                      lifecycle: lifecycle,
+                                                      launchContext:
+                                                          launchContext,
+                                                      memberId:
+                                                          selectedMemberId,
+                                                      toolsScope:
+                                                          WorkspaceToolsScope.maybeOf(
+                                                            context,
+                                                          ),
+                                                    );
+                                                if (!context.mounted) return;
+                                                await context
+                                                    .read<
+                                                      WorkbenchEditorOpener
+                                                    >()
+                                                    .openFile(
+                                                      session.workspaceId,
+                                                      image.path,
+                                                      fs: filesystemForComposeAtFileOpen(
+                                                        image.path,
+                                                        workspaceFilesystem: fs,
+                                                      ),
+                                                    );
+                                              },
                                               onRetry: onRetry,
                                               onLoadOlder:
                                                   historySeat.loadOlder,
-                                              liveChrome: effectiveLiveChrome,
+                                              sends: sends,
+                                              sendStatus: sendStatus,
+                                              liveChrome: liveChrome,
                                               backgroundLabel: backgroundLabel,
-                                              provisioningLabel: labelForChrome,
-                                              pendingDeliveryStatuses:
-                                                  historySeat
-                                                      .pendingDeliveryStatuses,
-                                              onRetryFailedMessage:
-                                                  onRetryFailedMessage,
+                                              provisioningLabel:
+                                                  provisioningLabel,
                                               highlightMessageId:
                                                   highlightMessageId,
                                               revealRequest: revealController,
@@ -417,13 +491,17 @@ class SessionChatMessageArea extends StatelessWidget {
                                               scrollAnchors: context
                                                   .read<ChatCubit>()
                                                   .sessionScrollAnchors,
-                                              suppressEmptyPane:
-                                                  sessionConnecting ||
-                                                  activity.isDelivering,
-                                              pendingUserText: pendingUserText,
+                                              blockRegistry: _sessionBlocks(
+                                                onRetrySend,
+                                              ),
                                               rewind: rewind,
                                               turnInFlight:
                                                   turnInFlight || rewind.busy,
+                                              onFindRequested: onFindRequested,
+                                              hasLoadedUserMessages:
+                                                  hasLoadedUserMessages,
+                                              onJumpToUserRequested:
+                                                  onJumpToUserRequested,
                                             );
                                           },
                                         ),
@@ -603,7 +681,7 @@ class _ChatOutlineLayerState extends State<_ChatOutlineLayer> {
   }
 
   void _refresh() {
-    if (!mounted || _refreshScheduled) return;
+    if (!mounted || _refreshScheduled || _hiddenByLayout) return;
     _refreshScheduled = true;
     // The runtime change stream and the seat state stream both fire for one
     // streamed chunk; coalesce them into a single outline pass per frame.
@@ -623,15 +701,23 @@ class _ChatOutlineLayerState extends State<_ChatOutlineLayer> {
     SchedulerBinding.instance.ensureVisualUpdate();
   }
 
+  /// True when the outline cannot paint: a subagent preview covers the thread,
+  /// or the pane is too narrow for the rail. The whole-transcript outline pass
+  /// is skipped then — nothing would render — and re-runs once it can show.
+  bool get _hiddenByLayout =>
+      widget.subagentPreviewOpen ||
+      widget.paneWidth <= kSessionHistoryColumnMinWidth;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final next = buildChatOutline(
-      widget.historySeat.loadedMessages,
-      emptyPreview: l10n.chat.userMessageRailEmptyPreview,
-      previous: _outline,
-    );
-    _outline = next;
+    if (!_hiddenByLayout) {
+      _outline = buildChatOutline(
+        widget.historySeat.loadedMessages,
+        emptyPreview: l10n.chat.userMessageRailEmptyPreview,
+        previous: _outline,
+      );
+    }
     return ChatOutlineHost(
       show: shouldShowChatOutline(
         threadVisible: true,

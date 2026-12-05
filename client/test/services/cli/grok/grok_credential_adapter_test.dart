@@ -1,21 +1,17 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/credential_lease.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/cli/grok/grok_constants.dart';
-import 'package:teampilot/services/cli/grok/provider/grok_credential_adapter.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 final class _OkRefresher implements CredentialRefresher {
   @override
@@ -73,11 +69,12 @@ void main() {
       agentStatus: agentStatus,
       workPlaneOs: workPlaneOs,
     ),
-    CliTool.grok,
+    const AgentId('grok'),
   );
 
   Future<GrokCredentialAdapter> build({
-    bool? isWindows,
+    // Fixtures exercise the POSIX shim. Windows refusal is opt-in.
+    bool isWindows = false,
     void Function(String sessionId, String providerId)? onSessionMaterialized,
   }) async {
     final fs = InMemoryFilesystem();
@@ -101,7 +98,7 @@ void main() {
       ),
     );
     return GrokCredentialAdapter(
-      authority: authority,
+      authority: AgentOAuthAuthorityAdapter(authority),
       sessionProviderId: (_) => 'xai',
       onSessionMaterialized: onSessionMaterialized,
       now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
@@ -113,6 +110,7 @@ void main() {
     InMemoryFilesystem fs, {
     String basePath = '/tp',
   }) => ConfigProfileService(
+    cliRegistry: AgentCatalog.instance,
     basePath: basePath,
     fs: fs,
     layout: RuntimeLayout(teampilotRoot: basePath, fs: fs),
@@ -425,7 +423,7 @@ void main() {
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
       final adapter = GrokCredentialAdapter(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
       );
@@ -479,68 +477,77 @@ void main() {
     );
   });
 
-  test('a windows HOST with a remote POSIX work plane is not blocked',
-      () async {
-    final adapter = await build(isWindows: true);
-    final fs = InMemoryFilesystem();
-    final service = serviceOn(fs);
-    // A different control-plane basePath means the work plane is remote; the
-    // shim runs on the POSIX remote, so the host OS must not fail the launch.
-    final remoteCatalog = serviceOn(fs, basePath: '/remote-control');
-    final ctx = context(service, catalog: remoteCatalog);
-    expect(ctx.crossMachine, isTrue);
+  test(
+    'a windows HOST with a remote POSIX work plane is not blocked',
+    () async {
+      final adapter = await build(isWindows: true);
+      final fs = InMemoryFilesystem();
+      final service = serviceOn(fs);
+      // A different control-plane basePath means the work plane is remote; the
+      // shim runs on the POSIX remote, so the host OS must not fail the launch.
+      final remoteCatalog = serviceOn(fs, basePath: '/remote-control');
+      final ctx = context(service, catalog: remoteCatalog);
+      expect(ctx.crossMachine, isTrue);
 
-    final contribution = await adapter.materialize(ctx, providerId: 'xai');
-    expect(
-      contribution.environment,
-      contains(GrokConstants.authProviderCommandEnvKey),
-    );
-  });
+      final contribution = await adapter.materialize(ctx, providerId: 'xai');
+      expect(
+        contribution.environment,
+        contains(GrokConstants.authProviderCommandEnvKey),
+      );
+    },
+  );
 
-  test('a custom providerId is no longer rejected (multi-provider support)',
-      () async {
-    final fs = InMemoryFilesystem();
-    final authority = OAuthCredentialAuthority(
-      fs: fs,
-      basePath: '/tp',
-      cliNamespace: 'grok',
-      refresher: _OkRefresher(),
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    await authority.importFromLogin(
-      'acme',
-      utf8.encode(
-        jsonEncode({
-          'scope': {
-            'key': 'access-old',
-            'refresh_token': 'rt-old',
-            'expires_at': '2026-11-14T11:30:00Z',
-          },
-        }),
-      ),
-    );
-    // A seat launched with a real custom id must still materialize: the
-    // authoritative provider check now lives on the lease endpoint, backed by
-    // the session->provider registry, not a hardcoded id.
-    final adapter = GrokCredentialAdapter(
-      authority: authority,
-      sessionProviderId: (_) => 'xai',
-      now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
-    );
-    final service = serviceOn(fs);
+  test(
+    'a custom providerId is no longer rejected (multi-provider support)',
+    () async {
+      final fs = InMemoryFilesystem();
+      final authority = OAuthCredentialAuthority(
+        fs: fs,
+        basePath: '/tp',
+        cliNamespace: 'grok',
+        refresher: _OkRefresher(),
+        now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+      );
+      await authority.importFromLogin(
+        'acme',
+        utf8.encode(
+          jsonEncode({
+            'scope': {
+              'key': 'access-old',
+              'refresh_token': 'rt-old',
+              'expires_at': '2026-11-14T11:30:00Z',
+            },
+          }),
+        ),
+      );
+      // A seat launched with a real custom id must still materialize: the
+      // authoritative provider check now lives on the lease endpoint, backed by
+      // the session->provider registry, not a hardcoded id.
+      final adapter = GrokCredentialAdapter(
+        authority: AgentOAuthAuthorityAdapter(authority),
+        sessionProviderId: (_) => 'xai',
+        now: () => DateTime.utc(2026, 11, 14, 11, 0, 0),
+        // The fixture exercises the POSIX shim; Windows refusal is opt-in via
+        // [build], so a Windows control host must not gate this local seat.
+        isWindows: false,
+      );
+      final service = serviceOn(fs);
 
-    final contribution = await adapter.materialize(
-      context(service),
-      providerId: 'acme',
-    );
-    expect(
-      contribution.environment,
-      contains(GrokConstants.authProviderCommandEnvKey),
-    );
-    final configDir = contribution.environment[GrokConstants.homeEnvKey]!;
-    final leaseConfig = await readLeaseConfig(fs, configDir);
-    expect(leaseConfig['providerId'], 'acme');
-  });
+      final contribution = await adapter.materialize(
+        // The shim is POSIX sh; state the plane explicitly so the test means
+        // the same thing on a Windows control host.
+        context(service, workPlaneOs: RemoteOs.posix),
+        providerId: 'acme',
+      );
+      expect(
+        contribution.environment,
+        contains(GrokConstants.authProviderCommandEnvKey),
+      );
+      final configDir = contribution.environment[GrokConstants.homeEnvKey]!;
+      final leaseConfig = await readLeaseConfig(fs, configDir);
+      expect(leaseConfig['providerId'], 'acme');
+    },
+  );
 
   test('registers the seat provider once materialization succeeds', () async {
     final registrations = <String>[];
@@ -584,11 +591,7 @@ void main() {
 
     expect(
       () => adapter.materialize(
-        context(
-          service,
-          catalog: remoteCatalog,
-          workPlaneOs: RemoteOs.windows,
-        ),
+        context(service, catalog: remoteCatalog, workPlaneOs: RemoteOs.windows),
         providerId: 'xai',
       ),
       throwsA(isA<CredentialUnavailableException>()),
@@ -602,11 +605,7 @@ void main() {
     final remoteCatalog = serviceOn(fs, basePath: '/remote-control');
 
     final contribution = await adapter.materialize(
-      context(
-        service,
-        catalog: remoteCatalog,
-        workPlaneOs: RemoteOs.posix,
-      ),
+      context(service, catalog: remoteCatalog, workPlaneOs: RemoteOs.posix),
       providerId: 'xai',
     );
     expect(

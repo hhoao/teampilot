@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/run/launch_configuration.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/run/launch_config_store.dart';
@@ -84,7 +84,7 @@ void main() {
         workingDirectory: '/home/user/proj',
         runtimeTarget: RuntimeTarget.wsl('Ubuntu'),
         targetId: 'wsl:Ubuntu',
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       );
 
       final result = await exec.start(
@@ -119,7 +119,7 @@ void main() {
         workingDirectory: '/remote/proj',
         runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'box'),
         targetId: 'ssh:profile-1',
-        useWslPaths: false,
+        dialect: PathDialect.posix,
       );
       final outputs = <ProcessRunOutput>[];
 
@@ -147,7 +147,7 @@ void main() {
         workingDirectory: '/remote/proj',
         runtimeTarget: RuntimeTarget.ssh('profile-1', label: ''),
         targetId: 'ssh:profile-1',
-        useWslPaths: false,
+        dialect: PathDialect.posix,
       );
       await expectLater(
         exec.start(

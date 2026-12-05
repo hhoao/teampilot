@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mounts [child] on the frame after [mountKey] changes so identity/tab
 /// transitions can finish before heavy bodies (e.g. member form) build.

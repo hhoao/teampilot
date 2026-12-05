@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:tp_sshd/tp_sshd.dart' show SSHPtyDimensions;
 
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../models/workspace_shell_launch_plan.dart';
-import '../../models/ssh_profile.dart';
 import '../../models/workspace_folder.dart';
 import '../../models/workspace_terminal_session_spec.dart';
 import '../../repositories/ssh_profile_repository.dart';
@@ -19,7 +19,6 @@ import '../chat/runtime/pty/ssh_pty_transport.dart';
 import 'terminal_session.dart';
 import 'terminal_transport_factory.dart';
 import '../host/host_interactive_shell.dart';
-import '../host/host_interactive_shell_kind.dart';
 
 /// Materializes workspace-terminal [TerminalSession]s and opens their transports.
 class WorkspaceShellConnector {
@@ -30,12 +29,14 @@ class WorkspaceShellConnector {
     RuntimeTarget Function()? homeTarget,
     SshProfile? Function(String profileId)? profileById,
     Filesystem? fs,
+    required AgentExecutionCapabilities executionCapabilities,
   }) : _transportFactory = transportFactory,
        _sshProfileRepository = sshProfileRepository,
        _sshUseLoginShell = sshUseLoginShell ?? (() => true),
        _homeTarget = homeTarget ?? RuntimeTarget.local,
        _profileById = profileById,
-       _fs = fs ?? LocalFilesystem();
+       _fs = fs ?? LocalFilesystem(),
+       _executionCapabilities = executionCapabilities;
 
   final TerminalTransportFactory _transportFactory;
   final SshProfileRepository _sshProfileRepository;
@@ -43,6 +44,7 @@ class WorkspaceShellConnector {
   final RuntimeTarget Function() _homeTarget;
   final SshProfile? Function(String profileId)? _profileById;
   final Filesystem _fs;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   RuntimeTarget Function() get homeTarget => _homeTarget;
 
@@ -66,6 +68,7 @@ class WorkspaceShellConnector {
     }
     return TerminalSession(
       executable: _posixShellSpec(spec).executable,
+      executionCapabilities: _executionCapabilities,
       fs: _fs,
       validateLaunch: false,
       parseExecutable: false,
@@ -189,6 +192,7 @@ class WorkspaceShellConnector {
     late final TerminalSession shell;
     shell = TerminalSession(
       executable: _remoteShell,
+      executionCapabilities: _executionCapabilities,
       fs: _fs,
       validateLaunch: false,
       usesRemoteTransport: true,
@@ -247,15 +251,18 @@ class WorkspaceShellConnector {
     required RuntimeTarget runtimeTarget,
   }) {
     final shell = _posixShellSpec(spec);
+    final dialect = Platform.isWindows
+        ? PathDialect.windows
+        : PathDialect.posix;
     final cwd = LaunchCommandBuilder.workingDirectoryForProcess(
       _nonEmptyCwd(workingDirectory),
-      useWslPaths: false,
+      dialect: dialect,
     );
     return WorkspaceShellLaunchPlan(
       executable: shell.executable,
       arguments: shell.launchArguments,
       workingDirectory: cwd,
-      useWslPaths: false,
+      dialect: dialect,
       inheritHostEnvironment: true,
       runtimeTarget: runtimeTarget,
       usesRemoteTransport: false,
@@ -280,9 +287,9 @@ class WorkspaceShellConnector {
       arguments: wslArgs,
       workingDirectory: LaunchCommandBuilder.workingDirectoryForProcess(
         cwd,
-        useWslPaths: true,
+        dialect: PathDialect.wsl,
       ),
-      useWslPaths: true,
+      dialect: PathDialect.wsl,
       inheritHostEnvironment: true,
       runtimeTarget: runtimeTarget,
       usesRemoteTransport: false,
@@ -296,7 +303,7 @@ class WorkspaceShellConnector {
         HostInteractiveShellKind.bash,
       ),
       workingDirectory: workingDirectory.trim(),
-      useWslPaths: false,
+      dialect: PathDialect.posix,
       inheritHostEnvironment: false,
       runtimeTarget: RuntimeTarget.ssh('', label: ''),
       usesRemoteTransport: true,

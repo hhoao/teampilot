@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
@@ -8,8 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/app_session.dart';
-import '../models/failed_message_record.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_launch_context.dart';
 import '../services/acp/acp_chat_transcript_replay.dart';
 import '../services/chat/conversation/timeline/conversation_timeline.dart';
@@ -18,10 +18,7 @@ import '../services/chat/conversation/timeline/timeline_models.dart';
 import '../services/chat/conversation/history/ai_history_load_result.dart';
 import '../services/chat/conversation/history/ai_history_loader.dart';
 import '../services/chat/conversation/history/ai_history_message_dedup.dart';
-import '../services/chat/conversation/history/ai_history_page.dart';
-import '../services/chat/conversation/history/ai_history_pending_confirm.dart';
 import '../services/chat/conversation/history/ai_history_pending_text.dart';
-import '../services/chat/conversation/history/failed_message_store.dart';
 import '../services/chat/conversation/history/history_awaiting_working_sync.dart';
 import '../services/chat/conversation/history/session_history_pagination.dart';
 import '../services/chat/conversation/history/subagent_attachment_inflater.dart';
@@ -54,6 +51,7 @@ class AiHistoryState extends Equatable {
     this.sessionId,
     this.memberId,
     this.subagentAttachmentEpoch = 0,
+    this.hasLoadedOnce = false,
   });
 
   final AiHistoryViewStatus status;
@@ -74,6 +72,10 @@ class AiHistoryState extends Equatable {
   /// even when message count is unchanged.
   final int subagentAttachmentEpoch;
 
+  /// True once this seat completed its first load (success or genuinely
+  /// empty). `empty && !hasLoadedOnce` is "unknown", not "no messages".
+  final bool hasLoadedOnce;
+
   AiHistoryState copyWith({
     AiHistoryViewStatus? status,
     int? totalMessageCount,
@@ -87,6 +89,7 @@ class AiHistoryState extends Equatable {
     String? sessionId,
     String? memberId,
     int? subagentAttachmentEpoch,
+    bool? hasLoadedOnce,
   }) {
     return AiHistoryState(
       status: status ?? this.status,
@@ -102,6 +105,7 @@ class AiHistoryState extends Equatable {
       memberId: memberId ?? this.memberId,
       subagentAttachmentEpoch:
           subagentAttachmentEpoch ?? this.subagentAttachmentEpoch,
+      hasLoadedOnce: hasLoadedOnce ?? this.hasLoadedOnce,
     );
   }
 
@@ -117,19 +121,15 @@ class AiHistoryState extends Equatable {
     sessionId,
     memberId,
     subagentAttachmentEpoch,
+    hasLoadedOnce,
   ];
 }
 
 class _PendingUser {
-  const _PendingUser({
-    required this.id,
-    required this.text,
-    this.deliveryStatus,
-  });
+  const _PendingUser({required this.id, required this.text});
 
   final String id;
   final String text;
-  final FailedMessageStatus? deliveryStatus;
 }
 
 /// Per-seat History cubit: one [runtime] and tip/pending state per
@@ -178,7 +178,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   /// also refreshes it so a failed cold load (which never reaches the success
   /// path) or a seat switch is recovered by the next live refresh;
   /// [refreshMailboxTimeline] reuses this value without re-resolving.
-  CliTool? _lastCli;
+  AgentId? _lastCli;
 
   /// Mailbox records of the last applied snapshot. The bus log is append-only
   /// per member, so a per-record `seq` + `read` scan is a cheap fingerprint —
@@ -205,10 +205,35 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
 
   Map<String, AiSubagentAttachment> _subagentAttachments = {};
   int _subagentAttachmentEpoch = 0;
+  var _hasLoadedOnce = false;
 
   /// Inflated Agent/Task toolCallId → attachment index for the last load.
   Map<String, AiSubagentAttachment> get subagentAttachments =>
       Map.unmodifiable(_subagentAttachments);
+
+  /// Binds lazy subagent resolution context for an externally adopted ACP seat.
+  void bindExternalContext({
+    required AppSession session,
+    required String memberId,
+    required WorkspaceLaunchContext launchContext,
+    TeamProfile? team,
+    String? workingDirectory,
+  }) {
+    // Compare against the last *bind*, not the emitted state: an externally
+    // adopted seat never publishes `state.sessionId` (its messages are adopted
+    // with an empty id), so a state-based check reported "changed" on every
+    // ACP stream tick and wiped materialized subagent previews — the chat
+    // snapped back to the parent right after a preview was opened.
+    final seatChanged =
+        _lastSession?.sessionId != session.sessionId ||
+        _lastMemberId != memberId;
+    _lastSession = session;
+    _lastMemberId = memberId;
+    _lastTeam = team;
+    _lastWorkingDirectory = workingDirectory;
+    _lastLaunchContext = launchContext;
+    if (seatChanged) _clearSubagentAttachments();
+  }
 
   /// Lazy-loads one subagent attachment and updates the seat cache + epoch.
   ///
@@ -289,9 +314,6 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   /// stay held while [awaitingAssistant] until idle or [tipHoldAfterAssistant].
   int _committedLength = 0;
   final List<_PendingUser> _pendingQueue = [];
-  FailedMessageStore? _failedMessageStore;
-  String? _failedMessageWorkspaceId;
-  String? _failedMessageSessionId;
   Timer? _tipHoldTimer;
 
   /// Survives History remount / softReload — widget State must not own this.
@@ -324,6 +346,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     final isRefresh = !seatChanged && hadContent;
     if (seatChanged) {
       clearPendings();
+      _hasLoadedOnce = false;
     }
 
     _lastSession = session;
@@ -389,16 +412,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       _lastCli = result.cli;
       _pageCursor = result.cursor;
       _sourceHasOlder = result.hasOlder;
-      if (result.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(result.subagentAttachments);
-      } else if (result.subagentSideIndexDirty &&
-          _subagentAttachments.isNotEmpty) {
-        await _refreshMaterializedSubagentAttachments();
-      } else if (!isRefresh) {
-        // Cold load already cleared seat attachments; apply the empty map.
-        _setSubagentAttachments(result.subagentAttachments);
-      }
-      // Refresh + empty + !dirty → preserve seat-owned lazy materializations.
+      await _mergeSubagentAttachments(result);
       final merged = await _mergeWithMailbox(
         result.messages,
         session.sessionId,
@@ -410,7 +424,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         appLogger.i(
           '[ai-history-timing] seat cold-load '
           'session=${session.sessionId} member=$memberId '
-          'cli=${result.cli.name} msgs=${result.messages.length} '
+          'cli=${result.cli.value} msgs=${result.messages.length} '
           'complete=${result.isComplete} hasOlder=${result.hasOlder} '
           'loaderMs=$loaderMs totalMs=${loadSw.elapsedMilliseconds}',
         );
@@ -509,8 +523,9 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       // instead of the empty parse — an empty parse is never treated as
       // "CLI cleared". Keep prior [_subagentAttachments] / epoch in both cases.
       if (messages.isEmpty && _cliMessages.isNotEmpty) {
-        final mailboxEvents = partitionMailboxUserRecords(mailboxRecords)
-            .events;
+        final mailboxEvents = partitionMailboxUserRecords(
+          mailboxRecords,
+        ).events;
         final existingIds = {for (final m in _allMessages) m.id};
         final hasNewReadMailboxUsers = mailboxEvents.any(
           (e) => !existingIds.contains(e.id),
@@ -541,6 +556,8 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
           identical(messages, _cliMessages) || _isHydratedIndexSuffix(messages);
       final attachmentsUnchanged = result.subagentSideIndexDirty
           ? false
+          : result.subagentRemovedToolCallIds.isNotEmpty
+          ? false
           : result.subagentAttachments.isEmpty ||
                 identical(result.subagentAttachments, _subagentAttachments) ||
                 _sameSubagentAttachments(
@@ -563,14 +580,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         _cliMessages = messages;
       }
       _lastMailboxRecords = mailboxRecords;
-      if (result.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(result.subagentAttachments);
-      } else if (result.subagentSideIndexDirty &&
-          _subagentAttachments.isNotEmpty) {
-        await _refreshMaterializedSubagentAttachments();
-      } else if (!cliUnchanged && _subagentAttachments.isNotEmpty) {
-        _clearSubagentAttachments();
-      }
+      await _mergeSubagentAttachments(result);
       final cached = buildConversationTimelineIncremental(
         previous: _cachedTimeline,
         cliMessages: _cliMessages,
@@ -697,27 +707,16 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     return action;
   }
 
-  bool _pendingDeliveryLatchesAwaiting(FailedMessageStatus? deliveryStatus) =>
-      deliveryStatus != FailedMessageStatus.failed;
-
-  void enqueuePendingUser(
-    String text, {
-    String? id,
-    FailedMessageStatus? deliveryStatus,
-  }) {
+  void enqueuePendingUser(String text, {String? id}) {
     if (isClosed) return;
-    final latchAwaiting = _pendingDeliveryLatchesAwaiting(deliveryStatus);
-    if (latchAwaiting) {
-      // New user turn — need a fresh rising edge of working.
-      _sawWorkingWhileAwaiting = false;
-    }
+    // New user turn — need a fresh rising edge of working.
+    _sawWorkingWhileAwaiting = false;
     final pending = _PendingUser(
       id: id ?? 'pending:${_uuid.v4()}',
       text: text,
-      deliveryStatus: deliveryStatus,
     );
-    // One overlay at a time: a newer send drops any leftover bubble (including
-    // failed rows) so the thread cannot stack unmatched user messages.
+    // One overlay at a time: a newer send drops any leftover bubble so the
+    // thread cannot stack unmatched user messages.
     _replacePendingQueue(pending);
     _remergePendingsOntoRuntime();
     // Empty / loading: promote to ready so History shows the pending bubble
@@ -727,162 +726,12 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       emit(
         state.copyWith(
           status: AiHistoryViewStatus.ready,
-          awaitingAssistant: latchAwaiting || state.awaitingAssistant,
+          awaitingAssistant: true,
         ),
       );
-    } else if (latchAwaiting) {
-      emit(state.copyWith(awaitingAssistant: true));
-    }
-  }
-
-  /// Writes an outgoing bubble before compose is cleared, then overlays that
-  /// exact persisted record rather than creating a second optimistic message.
-  Future<FailedMessageRecord> persistPendingUser({
-    required FailedMessageStore store,
-    required String workspaceId,
-    required String sessionId,
-    required String text,
-    String? deliveryId,
-  }) async {
-    _bindFailedMessageStore(
-      store: store,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-    );
-    final correlationId = deliveryId?.trim() ?? '';
-    final existing = correlationId.isEmpty
-        ? null
-        : (await store.load(
-            workspaceId,
-            sessionId,
-          )).where((record) => record.deliveryId == correlationId).firstOrNull;
-    final record =
-        existing ??
-        FailedMessageRecord(
-          id: 'pending:${_uuid.v4()}',
-          text: text,
-          createdAt: DateTime.now().toUtc(),
-          deliveryId: correlationId.isEmpty ? null : correlationId,
-        );
-    if (existing == null) {
-      await store.save(workspaceId, sessionId, record);
-    }
-    enqueuePendingUser(
-      record.text,
-      id: record.id,
-      deliveryStatus: record.status,
-    );
-    return record;
-  }
-
-  /// Reuses a failed optimistic bubble for another delivery attempt.
-  ///
-  /// The record id stays stable so the retry is rendered in place rather than
-  /// appending a duplicate outgoing message. [record.text] may be changed by
-  /// edit-and-retry before this transition is persisted.
-  Future<FailedMessageRecord> retryPendingUser({
-    required FailedMessageStore store,
-    required String workspaceId,
-    required String sessionId,
-    required FailedMessageRecord record,
-  }) async {
-    _bindFailedMessageStore(
-      store: store,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-    );
-    final retrying = record.copyWith(status: FailedMessageStatus.sending);
-    await store.save(workspaceId, sessionId, retrying);
-    final index = _pendingQueue.indexWhere(
-      (pending) => pending.id == retrying.id,
-    );
-    if (index < 0) {
-      enqueuePendingUser(
-        retrying.text,
-        id: retrying.id,
-        deliveryStatus: retrying.status,
-      );
     } else {
-      _pendingQueue[index] = _PendingUser(
-        id: retrying.id,
-        text: retrying.text,
-        deliveryStatus: retrying.status,
-      );
-      _remergePendingsOntoRuntime();
       emit(state.copyWith(awaitingAssistant: true));
     }
-    return retrying;
-  }
-
-  /// Restores delivery-state records after a history seat is freshly bound.
-  Future<void> hydratePendingUsers({
-    required FailedMessageStore store,
-    required String workspaceId,
-    required String sessionId,
-  }) async {
-    _bindFailedMessageStore(
-      store: store,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-    );
-    final records = await store.load(workspaceId, sessionId);
-    if (isClosed) return;
-    for (final record in records) {
-      if (record.status == FailedMessageStatus.sent ||
-          _pendingQueue.any((pending) => pending.id == record.id)) {
-        continue;
-      }
-      // Transcript already owns this send — silent success, no overlay.
-      if (transcriptConfirmsPendingRecord(
-        record: record,
-        messages: _allMessages,
-      )) {
-        await store.remove(workspaceId, sessionId, record.id);
-        continue;
-      }
-      enqueuePendingUser(
-        record.text,
-        id: record.id,
-        deliveryStatus: record.status,
-      );
-    }
-  }
-
-  FailedMessageStatus? pendingDeliveryStatusFor(String id) => _pendingQueue
-      .where((pending) => pending.id == id)
-      .map((pending) => pending.deliveryStatus)
-      .firstOrNull;
-
-  Map<String, FailedMessageStatus> get pendingDeliveryStatuses => {
-    for (final pending in _pendingQueue)
-      if (pending.deliveryStatus case final status?) pending.id: status,
-  };
-
-  /// Keeps the failed bubble in place for recovery instead of rolling it back.
-  Future<void> markPendingFailed({
-    required FailedMessageStore store,
-    required String workspaceId,
-    required String sessionId,
-    required FailedMessageRecord record,
-  }) async {
-    _bindFailedMessageStore(
-      store: store,
-      workspaceId: workspaceId,
-      sessionId: sessionId,
-    );
-    final failed = record.copyWith(status: FailedMessageStatus.failed);
-    await store.save(workspaceId, sessionId, failed);
-    final index = _pendingQueue.indexWhere(
-      (pending) => pending.id == record.id,
-    );
-    if (index < 0) return;
-    _pendingQueue[index] = _PendingUser(
-      id: failed.id,
-      text: failed.text,
-      deliveryStatus: failed.status,
-    );
-    _remergePendingsOntoRuntime();
-    emit(state.copyWith(awaitingAssistant: false));
   }
 
   /// Drops one persisted pending by id after a successful deliver or explicit
@@ -894,19 +743,13 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     final before = _pendingQueue.length;
     _pendingQueue.removeWhere((pending) => pending.id == trimmed);
     if (_pendingQueue.length == before) return;
-    await _removePersistedPending(trimmed);
-    if (isClosed) return;
     _remergePendingsOntoRuntime();
     _syncAwaitingAfterPendingRemoval();
   }
 
   void _syncAwaitingAfterPendingRemoval() {
-    if (!_pendingQueue.any(
-      (pending) => _pendingDeliveryLatchesAwaiting(pending.deliveryStatus),
-    )) {
-      if (state.awaitingAssistant) {
-        emit(state.copyWith(awaitingAssistant: false));
-      }
+    if (_pendingQueue.isEmpty && state.awaitingAssistant) {
+      emit(state.copyWith(awaitingAssistant: false));
     }
   }
 
@@ -969,12 +812,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         state.status == AiHistoryViewStatus.empty ||
         _allMessages.isEmpty;
     if (cold) {
-      _applyMessages(
-        messages,
-        sessionId,
-        memberId,
-        dropPendings: dropPendings,
-      );
+      _applyMessages(messages, sessionId, memberId, dropPendings: dropPendings);
       return;
     }
     messages = reuseHistoryMessageIdentity(
@@ -1269,7 +1107,13 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
       );
       _lastCli = full.cli;
       if (full.subagentAttachments.isNotEmpty) {
-        _setSubagentAttachments(full.subagentAttachments);
+        // Merge, never replace: the full index only knows the attachments it
+        // inflated itself and must not evict previews materialized on this
+        // seat.
+        _setSubagentAttachments(<String, AiSubagentAttachment>{
+          ..._subagentAttachments,
+          ...full.subagentAttachments,
+        });
       }
       final merged = await _mergeWithMailbox(_cliMessages, sessionId, memberId);
       if (gen != _loadGeneration || isClosed) return;
@@ -1408,6 +1252,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     _allMessages = messages;
     _committedLength = _allMessages.length;
     _visibleCount = math.min(kSessionHistoryInitialTurns, _committedLength);
+    _hasLoadedOnce = true;
     _reconcilePendings(dropPendings: dropPendings);
 
     if (_allMessages.isEmpty) {
@@ -1508,7 +1353,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
             .join(' | ');
         appLogger.w(
           '[ai-history] duplicate-messages session=$sessionId '
-          'member=$memberId cli=${cli?.name ?? '?'} source=$source '
+          'member=$memberId cli=${cli?.value ?? '?'} source=$source '
           'action=$action kept=${result.messages.length} removed=$preview',
         );
       }
@@ -1532,7 +1377,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
             .join(' | ');
         appLogger.w(
           '[ai-history] duplicate-messages session=$sessionId '
-          'member=$memberId cli=${cli?.name ?? '?'} source=$source '
+          'member=$memberId cli=${cli?.value ?? '?'} source=$source '
           'action=$action kept=${result.messages.length} pairs=$preview',
         );
       }
@@ -1597,6 +1442,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
           sessionId: sessionId,
           memberId: memberId,
           subagentAttachmentEpoch: _subagentAttachmentEpoch,
+          hasLoadedOnce: _hasLoadedOnce,
         ),
       );
       return;
@@ -1609,6 +1455,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         sessionId: sessionId,
         memberId: memberId,
         subagentAttachmentEpoch: _subagentAttachmentEpoch,
+        hasLoadedOnce: _hasLoadedOnce,
       ),
     );
   }
@@ -1663,16 +1510,9 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   }
 
   void _replacePendingQueue(_PendingUser pending) {
-    final replaced = [
-      for (final previous in _pendingQueue)
-        if (previous.id != pending.id) previous,
-    ];
     _pendingQueue
       ..clear()
       ..add(pending);
-    for (final previous in replaced) {
-      unawaited(_removePersistedPending(previous.id));
-    }
   }
 
   /// Whether a *speculative* snapshot (dropPendings=false) newly carries the
@@ -1714,31 +1554,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
   }
 
   void _dropAllPendings({required bool removePersisted}) {
-    if (_pendingQueue.isEmpty) return;
-    final dropped = List<_PendingUser>.of(_pendingQueue);
     _pendingQueue.clear();
-    if (!removePersisted) return;
-    for (final pending in dropped) {
-      unawaited(_removePersistedPending(pending.id));
-    }
-  }
-
-  void _bindFailedMessageStore({
-    required FailedMessageStore store,
-    required String workspaceId,
-    required String sessionId,
-  }) {
-    _failedMessageStore = store;
-    _failedMessageWorkspaceId = workspaceId;
-    _failedMessageSessionId = sessionId;
-  }
-
-  Future<void> _removePersistedPending(String recordId) async {
-    final store = _failedMessageStore;
-    final workspaceId = _failedMessageWorkspaceId;
-    final sessionId = _failedMessageSessionId;
-    if (store == null || workspaceId == null || sessionId == null) return;
-    await store.remove(workspaceId, sessionId, recordId);
   }
 
   /// Soft reload must not clear this — a turn may flush many assistant messages.
@@ -1797,6 +1613,7 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
         sessionId: sessionId,
         memberId: memberId,
         subagentAttachmentEpoch: _subagentAttachmentEpoch,
+        hasLoadedOnce: _hasLoadedOnce,
       ),
     );
   }
@@ -1837,9 +1654,48 @@ class AiHistorySeat extends Cubit<AiHistoryState> {
     _subagentAttachmentEpoch++;
   }
 
-  Future<void> _refreshMaterializedSubagentAttachments() async {
-    final ids = List<String>.from(_subagentAttachments.keys);
-    for (final id in ids) {
+  /// Applies a loader result's attachment index without dropping previews
+  /// this seat already materialized.
+  ///
+  /// A live refresh can legitimately come back with fewer (or no) attachments:
+  /// the sub-agent's side transcript grew (`_attachments` cache cleared), the
+  /// task call's result landed (signature prune), or a page-first load only
+  /// covered a window. Replacing the seat map in those cases tears down an
+  /// open preview and snaps the chat back to the parent. Merge instead, evict
+  /// only the calls the loader reports as gone, and re-resolve retained
+  /// entries in place when the side / signature index is dirty.
+  Future<void> _mergeSubagentAttachments(AiHistoryLoadResult result) async {
+    final removed = result.subagentRemovedToolCallIds;
+    final fresh = result.subagentAttachments;
+    if (fresh.isNotEmpty || removed.isNotEmpty) {
+      final merged = <String, AiSubagentAttachment>{
+        ..._subagentAttachments,
+        ...fresh,
+      };
+      merged.removeWhere((id, _) => removed.contains(id));
+      _setSubagentAttachments(merged);
+    }
+    final changed = result.subagentChangedToolCallIds;
+    if (changed.isNotEmpty) {
+      await _refreshMaterializedSubagentAttachments(ids: changed);
+    } else if (result.subagentSideIndexDirty &&
+        _subagentAttachments.isNotEmpty) {
+      await _refreshMaterializedSubagentAttachments();
+    }
+  }
+
+  /// Re-resolves open previews in place. With [ids] only the children whose
+  /// side transcript moved are re-read; otherwise every materialized child.
+  Future<void> _refreshMaterializedSubagentAttachments({
+    Set<String>? ids,
+  }) async {
+    final targets = ids == null
+        ? List<String>.from(_subagentAttachments.keys)
+        : <String>[
+            for (final id in ids)
+              if (_subagentAttachments.containsKey(id)) id,
+          ];
+    for (final id in targets) {
       await loadSubagentAttachment(id, force: true);
     }
   }

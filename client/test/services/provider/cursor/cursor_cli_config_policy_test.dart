@@ -1,11 +1,10 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/catalog/catalog_kind.dart';
 import 'package:teampilot/services/catalog/catalog_kind_registry.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_policy.dart';
 import 'package:teampilot/services/catalog/modules/skill_catalog_tools.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
-import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_policy.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   test('teamBusMcpAllowEntry uses teammate-bus server wildcard', () {

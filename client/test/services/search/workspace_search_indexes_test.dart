@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/search/workspace_search_indexes.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('clear drops both file and content indexes', () {
     final indexes = WorkspaceSearchIndexes(
+      registry: AgentCatalog.instance,
       storage: fakeHomeStorage(filesystem: InMemoryFilesystem()),
     );
 

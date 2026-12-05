@@ -186,7 +186,7 @@ Future<List<AiPartRange>> _pumpOpenHarness(
           child: ListenableBuilder(
             listenable: listenable,
             builder: (_, __) => VirtualThreadViewport(
-              messages: messages,
+              entries: [for (final m in messages) MessageEntry(m)],
               scrollController: controller,
               anchorEnd: true,
               overscan: 5,
@@ -195,8 +195,7 @@ Future<List<AiPartRange>> _pumpOpenHarness(
               fillDataWindow: true,
               allowFill: allowFill.value,
               suppressMeasureScrollCorrection: pinned?.value ?? true,
-              messageBuilder: (_, m) =>
-                  SizedBox(height: 100, child: Text(m.id)),
+              entryBuilder: (_, e) => SizedBox(height: 100, child: Text(e.id)),
               chunkMessageBuilder: (_, m, range) {
                 if (m.id == assistant.id) assistantRanges.add(range);
                 return SizedBox(

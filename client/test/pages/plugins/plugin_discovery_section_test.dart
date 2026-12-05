@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/plugin_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
-import 'package:teampilot/models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/plugins/plugin_discovery_section.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   DiscoverablePlugin plugin() => const DiscoverablePlugin(

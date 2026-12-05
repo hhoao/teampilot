@@ -1,53 +1,48 @@
+import '../../services/provider/agent_credential_host_adapter.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/credential_lease.dart';
-import '../../services/cli/antigravity/antigravity_bootstrap_entry.dart';
-import '../../services/cli/antigravity/capabilities/acp_adapter_installer.dart';
-import '../../services/cli/claude/claude_bootstrap_entry.dart';
-import '../../services/cli/claude/provider/claude_provider_credentials_service.dart';
-import '../../services/cli/codex/codex_bootstrap_entry.dart';
-import '../../services/cli/codex/provider/codex_provider_credentials_service.dart';
-import '../../services/cli/cursor/cursor_bootstrap_entry.dart';
-import '../../services/cli/cursor/provider/cursor_agent_models_service.dart';
-import '../../services/cli/cursor/provider/cursor_provider_credentials_service.dart';
-import '../../services/cli/gemini/gemini_bootstrap_entry.dart';
-import '../../services/cli/grok/grok_bootstrap_entry.dart';
-import '../../services/cli/grok/provider/grok_credential_adapter.dart';
-import '../../services/cli/opencode/opencode_bootstrap_entry.dart';
-import '../../services/cli/opencode/provider/opencode_models_service.dart';
-import '../../services/cli/registry/cli_bootstrap.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/installer/binary_archive_installer.dart';
+import '../../repositories/app_provider_repository.dart'
+    show LinkedCredentialLookup;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import '../../services/host/app_host_environment.dart';
+import '../../services/acp/acp_registry_release_source.dart';
+import '../../services/cli/binary_archive_installer.dart';
 import '../../services/host/host_one_shot_runner_for_context.dart';
 import '../../services/host/host_process_starter_for_context.dart';
 import '../../services/provider/api_model_catalog_service.dart';
-import '../../services/provider/credential_lease_endpoint.dart';
+import '../../services/provider/agent_oauth_authority_adapter.dart';
 import '../../services/provider/oauth_credential_authority.dart';
 import '../../services/provider/session_provider_registry.dart';
 import '../../services/provider/provider_credential_host_runner.dart';
 import '../../services/remote_download/remote_downloader.dart';
+import '../../services/resource_manager/terminal_resource_service.dart';
 import '../../services/storage/home_storage.dart';
 
 /// Registers every CLI's bootstrap entry (credentials services, ACP auth
 /// sources, model catalogs, installers) on [cliToolRegistry] against the live
 /// [homeStorage] plane, and keeps the cached ACP credential sources current by
 /// refreshing them whenever [appProviderCubit] publishes.
-void wireCliBootstrap({
-  required CliToolRegistry cliToolRegistry,
+({CliBootstrap bootstrap, AgentHostEnvironment hostEnvironment})
+wireCliBootstrap({
   required HomeStorage homeStorage,
   required AppProviderCubit appProviderCubit,
   required SessionPreferencesCubit sessionPreferencesCubit,
   required RemoteDownloader remoteDownloader,
   required Future<void> Function(Uri uri) openCredentialLoginUrl,
+  required LinkedCredentialLookup? linkedCredentialLookup,
 }) {
   void onCredentialLoginHint(CredentialLoginProgress progress) {
     appProviderCubit.reportCredentialLoginProgress(progress);
   }
+
+  final acpAdapterReleases = AcpRegistryReleaseSource(storage: homeStorage);
 
   final credentialHostRunner = ProviderCredentialHostRunner(
     oneShot: () => hostOneShotRunnerForContext(homeStorage.context),
@@ -61,25 +56,34 @@ void wireCliBootstrap({
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveClaudeExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.claude),
+        sessionPreferencesCubit.resolveExecutable(const AgentId('claude')),
     resolveHomeDirectory: () => homeStorage.home,
-    hostRunner: credentialHostRunner,
+    hostRunner: AgentCredentialHostAdapter(
+      storage: homeStorage,
+      runner: credentialHostRunner,
+    ),
   );
   final cursorCredentialsService = CursorProviderCredentialsService(
     storage: homeStorage,
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveCursorExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.cursor),
-    hostRunner: credentialHostRunner,
+        sessionPreferencesCubit.resolveExecutable(const AgentId('cursor')),
+    hostRunner: AgentCredentialHostAdapter(
+      storage: homeStorage,
+      runner: credentialHostRunner,
+    ),
   );
   final codexCredentialsService = CodexProviderCredentialsService(
     storage: homeStorage,
     fs: homeStorage.fs,
     basePath: homeStorage.paths.basePath,
     resolveCodexExecutable: () =>
-        sessionPreferencesCubit.resolveExecutable(CliTool.codex),
-    hostRunner: credentialHostRunner,
+        sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
+    hostRunner: AgentCredentialHostAdapter(
+      storage: homeStorage,
+      runner: credentialHostRunner,
+    ),
   );
   final opencodeModelsService = OpencodeModelsService(storage: homeStorage);
 
@@ -112,11 +116,11 @@ void wireCliBootstrap({
   // is created later in app_shell, after wireCliBootstrap returns.
   final sessionProviderRegistry = SessionProviderRegistry();
   final grokLeaseEndpoint = CredentialLeaseEndpoint(
-    authority: grokAuthority,
+    authority: AgentOAuthAuthorityAdapter(grokAuthority),
     sessionProviderId: sessionProviderRegistry.providerFor,
   );
   final grokAdapter = GrokCredentialAdapter(
-    authority: grokAuthority,
+    authority: AgentOAuthAuthorityAdapter(grokAuthority),
     sessionProviderId: sessionProviderRegistry.providerFor,
     onSessionMaterialized: sessionProviderRegistry.register,
   );
@@ -127,66 +131,61 @@ void wireCliBootstrap({
     unawaited(appProviderCubit.reconcileCredentials());
   });
 
-  cliToolRegistry.configure(
-    CliBootstrap({
-      CliTool.claude: ClaudeBootstrapEntry(
-        credentialsService: claudeCredentialsService,
-        acpAuthSource: () => claudeAcpAuthForProvider(
-          cachedClaudeProvider,
-          claudeCredentialsService,
-        ),
-        modelsService: ApiModelCatalogService(
-          storage: homeStorage,
-          protocol: ApiModelCatalogProtocol.anthropic,
-          cacheDirectory: 'claude_models',
-        ),
+  final bootstrap = CliBootstrap({
+    'claude': ClaudeBootstrapEntry(
+      credentialsService: claudeCredentialsService,
+      acpAuthSource: () => claudeAcpAuthForProvider(
+        cachedClaudeProvider,
+        claudeCredentialsService,
       ),
-      CliTool.cursor: CursorBootstrapEntry(
-        credentialsService: cursorCredentialsService,
-        agentModelsService: CursorAgentModelsService(storage: homeStorage),
-      ),
-      CliTool.codex: CodexBootstrapEntry(
-        credentialsService: codexCredentialsService,
-        acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
-        codexPathSource: () =>
-            sessionPreferencesCubit.resolveExecutable(CliTool.codex),
-        modelsService: ApiModelCatalogService(
-          storage: homeStorage,
-          protocol: ApiModelCatalogProtocol.openAi,
-          cacheDirectory: 'codex_models',
-        ),
-      ),
-      CliTool.opencode: OpencodeBootstrapEntry(
-        modelsService: opencodeModelsService,
-      ),
-      CliTool.gemini: GeminiBootstrapEntry(
-        credentialSource: () => cachedGeminiApiKey,
-      ),
-      CliTool.grok: GrokBootstrapEntry(
-        credentialSource: () => cachedGrokApiKey,
-        authority: grokAuthority,
-        adapter: grokAdapter,
-        leaseEndpoint: grokLeaseEndpoint,
-      ),
-      CliTool.antigravity: AntigravityBootstrapEntry(
+      modelsService: ApiModelCatalogService(
         storage: homeStorage,
-        acpInstaller: AntigravityAcpAdapterInstaller(
-          storage: homeStorage,
-          binary: BinaryArchiveInstaller(
-            fs: homeStorage.fs,
-            fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
-                remoteDownloader.fetch(
-                  uri,
-                  destFileName: 'antigravity-acp.zip',
-                  expectedSha256: expectedSha256,
-                  onProgress: onProgress,
-                  isCancelled: isCancelled,
-                ),
-          ),
+        protocol: ApiModelCatalogProtocol.anthropic,
+        cacheDirectory: 'claude_models',
+      ),
+    ),
+    'cursor': CursorBootstrapEntry(
+      credentialsService: cursorCredentialsService,
+      agentModelsService: CursorAgentModelsService(storage: homeStorage),
+    ),
+    'codex': CodexBootstrapEntry(
+      credentialsService: codexCredentialsService,
+      acpAuthSource: () => codexAcpAuthForProvider(cachedCodexProvider),
+      codexPathSource: () =>
+          sessionPreferencesCubit.resolveExecutable(const AgentId('codex')),
+      modelsService: ApiModelCatalogService(
+        storage: homeStorage,
+        protocol: ApiModelCatalogProtocol.openAi,
+        cacheDirectory: 'codex_models',
+      ),
+    ),
+    'opencode': OpencodeBootstrapEntry(modelsService: opencodeModelsService),
+    'gemini': GeminiBootstrapEntry(credentialSource: () => cachedGeminiApiKey),
+    'grok': GrokBootstrapEntry(
+      credentialSource: () => cachedGrokApiKey,
+      authority: AgentOAuthAuthorityAdapter(grokAuthority),
+      adapter: grokAdapter,
+      leaseEndpoint: grokLeaseEndpoint,
+    ),
+    'antigravity': AntigravityBootstrapEntry(
+      storage: homeStorage,
+      acpInstaller: AntigravityAcpAdapterInstaller(
+        storage: homeStorage,
+        releases: acpAdapterReleases,
+        binary: BinaryArchiveInstaller(
+          fs: homeStorage.fs,
+          fetch: (uri, {expectedSha256, onProgress, isCancelled}) =>
+              remoteDownloader.fetch(
+                uri,
+                destFileName: 'antigravity-acp.zip',
+                expectedSha256: expectedSha256,
+                onProgress: onProgress,
+                isCancelled: isCancelled,
+              ),
         ),
       ),
-    }, storage: homeStorage),
-  );
+    ),
+  }, storage: homeStorage, acpAdapterReleases: acpAdapterReleases);
   // Keep the cached Gemini API key current: the credential source must be
   // sync (AcpCredentialSource), but provider rows load asynchronously.
   var geminiCredentialRefreshInFlight = false;
@@ -194,7 +193,7 @@ void wireCliBootstrap({
     if (geminiCredentialRefreshInFlight) return;
     geminiCredentialRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.gemini)
+        .loadProvidersFor(const AgentId('gemini'))
         .then((providers) {
           final key = providers
               .where((p) => p.id == 'google')
@@ -212,7 +211,7 @@ void wireCliBootstrap({
     if (grokCredentialRefreshInFlight) return;
     grokCredentialRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.grok)
+        .loadProvidersFor(const AgentId('grok'))
         .then((providers) {
           final key = providers
               .map((p) => p.apiKey.trim())
@@ -229,13 +228,13 @@ void wireCliBootstrap({
     if (claudeProviderRefreshInFlight) return;
     claudeProviderRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.claude)
+        .loadProvidersFor(const AgentId('claude'))
         .then((providers) {
           cachedClaudeProvider = pickClaudeAcpProvider(
             providers: providers,
             selectedId: appProviderCubit
                 .state
-                .selectedProviderIdByCli[CliTool.claude],
+                .selectedProviderIdByCli[const AgentId('claude')],
           );
         })
         .catchError((Object _) {})
@@ -247,12 +246,13 @@ void wireCliBootstrap({
     if (codexProviderRefreshInFlight) return;
     codexProviderRefreshInFlight = true;
     appProviderCubit
-        .loadProvidersFor(CliTool.codex)
+        .loadProvidersFor(const AgentId('codex'))
         .then((providers) {
           cachedCodexProvider = pickCodexAcpProvider(
             providers: providers,
-            selectedId:
-                appProviderCubit.state.selectedProviderIdByCli[CliTool.codex],
+            selectedId: appProviderCubit
+                .state
+                .selectedProviderIdByCli[const AgentId('codex')],
           );
         })
         .catchError((Object _) {})
@@ -271,6 +271,22 @@ void wireCliBootstrap({
     refreshGeminiCredential();
     refreshGrokCredential();
   }, onDone: () {});
+
+  final hostEnvironment = buildAppHostEnvironment(
+    registry: AgentCatalog.instance,
+    storage: homeStorage,
+    linkedCredentialLookup: linkedCredentialLookup,
+    sessionCapability: (id) =>
+        AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+        const DefaultCliConfigLayout(),
+    terminalResources: TerminalResourceService.instance,
+  );
+  AgentCatalog.instance.configure(
+    storage: homeStorage,
+    bootstrap: bootstrap,
+    hostEnvironment: hostEnvironment,
+  );
+  return (bootstrap: bootstrap, hostEnvironment: hostEnvironment);
 }
 
 /// xAI OAuth refresh against the IdP discovered at [_xaiIssuer].
@@ -287,7 +303,8 @@ void wireCliBootstrap({
 /// refresh token survives.
 final class XaiCredentialRefresher implements CredentialRefresher {
   XaiCredentialRefresher({HttpClient? client})
-    : _client = client ??
+    : _client =
+          client ??
           (HttpClient()..connectionTimeout = const Duration(seconds: 10));
 
   static const _xaiIssuer = 'https://auth.x.ai';
@@ -326,7 +343,9 @@ final class XaiCredentialRefresher implements CredentialRefresher {
       throw CredentialTransientException(error);
     }
     if (value.isEmpty) {
-      throw const CredentialTransientException('discovery has no token_endpoint');
+      throw const CredentialTransientException(
+        'discovery has no token_endpoint',
+      );
     }
     _tokenEndpoint = value;
     return value;
@@ -336,9 +355,8 @@ final class XaiCredentialRefresher implements CredentialRefresher {
   Future<CredentialRefreshOutcome> refresh(String refreshToken) =>
       _refresh(refreshToken).timeout(
         const Duration(seconds: 15),
-        onTimeout: () => throw const CredentialTransientException(
-          'refresh timeout',
-        ),
+        onTimeout: () =>
+            throw const CredentialTransientException('refresh timeout'),
       );
 
   Future<CredentialRefreshOutcome> _refresh(String refreshToken) async {
@@ -347,13 +365,21 @@ final class XaiCredentialRefresher implements CredentialRefresher {
     final String raw;
     try {
       final request = await _client.postUrl(Uri.parse(endpoint));
-      request.headers.contentType = ContentType.json;
+      // OAuth 2.0 token requests are form-encoded (RFC 6749 §4.1.3). The IdP
+      // rejects a JSON body with 415, which would read as a transient outage
+      // and block every launch once the access token expires.
+      request.headers.contentType = ContentType(
+        'application',
+        'x-www-form-urlencoded',
+      );
       request.write(
-        jsonEncode({
-          'grant_type': 'refresh_token',
-          'refresh_token': refreshToken,
-          'client_id': _clientId,
-        }),
+        Uri(
+          queryParameters: {
+            'grant_type': 'refresh_token',
+            'refresh_token': refreshToken,
+            'client_id': _clientId,
+          },
+        ).query,
       );
       response = await request.close();
       raw = await response.transform(utf8.decoder).join();
@@ -370,7 +396,9 @@ final class XaiCredentialRefresher implements CredentialRefresher {
       if (error == 'invalid_grant' || error == 'invalid_token') {
         return const RefreshRejected();
       }
-      throw CredentialTransientException('token ${response.statusCode}: $error');
+      throw CredentialTransientException(
+        'token ${response.statusCode}: $error',
+      );
     }
     if (response.statusCode != 200) {
       throw CredentialTransientException('token ${response.statusCode}');

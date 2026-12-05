@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
@@ -10,6 +10,7 @@ import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('resolve picks target from cwd subpath', () async {
@@ -23,6 +24,7 @@ void main() {
       paths: home.paths,
     );
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => home,
       workContextResolver: (target) async =>
@@ -92,6 +94,7 @@ void main() {
       paths: home.paths,
     );
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => home,
       workContextResolver: (target) async =>
@@ -122,6 +125,7 @@ void main() {
   test('re-sync keeps tools visible while resolving', () async {
     final home = testRuntimeContext('/home');
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => home,
       workContextResolver: (_) async => home,
@@ -158,6 +162,7 @@ void main() {
     () async {
       final home = testRuntimeContext('/home');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -195,6 +200,7 @@ void main() {
       final home = testRuntimeContext('/home');
       final remoteReady = Completer<void>();
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -245,6 +251,7 @@ void main() {
     () async {
       final home = testRuntimeContext('/home');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -277,6 +284,7 @@ void main() {
 
   test('sync ends resolving when every target fails', () async {
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => testRuntimeContext('/home'),
       workContextResolver: (_) async {

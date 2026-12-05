@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/team_config.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/hub_publish/hub_publish_record_store.dart';
 import '../hub_publish/hub_publish_badge.dart';
 import '../team_hub/team_hub_cards.dart';
@@ -50,10 +49,11 @@ class _MyTeamsCardState extends State<MyTeamsCard> {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final team = widget.team;
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     final def = registry.tryGet(team.cli);
-    final cliLabel = def == null ? team.cli.value : cliDisplayName(def, l10n);
+    final cliLabel = def == null
+        ? team.cli.value
+        : cliDisplayName(def.id, l10n, registry: AgentCatalogScope.of(context));
     final modeLabel = switch (team.teamMode) {
       TeamMode.native => l10n.team.modeNative,
       TeamMode.mixed => l10n.team.modeMixed,

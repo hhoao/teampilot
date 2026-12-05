@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/shortcut_cubit.dart';
@@ -84,13 +85,6 @@ class ShortcutsFooterActions extends StatelessWidget {
 
   Future<void> _export(BuildContext context, ShortcutState state) async {
     final l10n = context.l10n;
-    final path = await FilePicker.platform.saveFile(
-      dialogTitle: l10n.shortcuts.export,
-      fileName: 'keybindings.json',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
-    if (path == null || !context.mounted) return;
     try {
       final payload = {
         'version': 1,
@@ -99,10 +93,13 @@ class ShortcutsFooterActions extends StatelessWidget {
             entry.key: entry.value.map((chord) => chord.toJson()).toList(),
         },
       };
-      await File(path).writeAsString(jsonEncode(payload));
-      if (context.mounted) {
-        AppToast.show(context, message: l10n.shortcuts.exportSuccess);
-      }
+      final saved = await FilePicker.saveFile(
+        dialogTitle: l10n.shortcuts.export,
+        fileName: 'keybindings.json',
+        bytes: Uint8List.fromList(utf8.encode(jsonEncode(payload))),
+      );
+      if (saved == null || !context.mounted) return;
+      AppToast.show(context, message: l10n.shortcuts.exportSuccess);
     } on Object {
       if (context.mounted) {
         AppToast.show(
@@ -116,12 +113,11 @@ class ShortcutsFooterActions extends StatelessWidget {
 
   Future<void> _import(BuildContext context) async {
     final l10n = context.l10n;
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
-    if (result == null || result.files.isEmpty) return;
-    final path = result.files.single.path;
+    final path = result?.path;
     if (path == null || !context.mounted) return;
 
     final parsed = _parseImportedBindings(await File(path).readAsString());

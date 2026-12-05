@@ -1,5 +1,5 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:tp_markdown/tp_markdown.dart' show ContentDisplayMode;
@@ -179,6 +179,17 @@ class LayoutAppearanceInLayoutSection extends StatelessWidget {
                   showDividerBelow: true,
                 ),
                 TpPreferenceRow(
+                  title: l10n.file.indentGuidesTitle,
+                  subtitle: l10n.file.indentGuidesDescription,
+                  trailing: Switch(
+                    value: context.select<LayoutCubit, bool>(
+                      (c) => c.state.preferences.treeIndentGuidesVisible,
+                    ),
+                    onChanged: controller.setTreeIndentGuidesVisible,
+                  ),
+                  showDividerBelow: true,
+                ),
+                TpPreferenceRow(
                   title: l10n.markdownOpenModeTitle,
                   subtitle: l10n.markdownOpenModeDescription,
                   trailing: TpCompactSelect<MarkdownOpenMode>(
@@ -225,6 +236,30 @@ class LayoutAppearanceInLayoutSection extends StatelessWidget {
                       // the new host. See workbench-tab-bar-unification report.
                       controller.setFilePreviewHost(host);
                     },
+                  ),
+                  showDividerBelow: true,
+                ),
+                TpPreferenceRow(
+                  title: l10n.gitGraph.commitFileOpenModeTitle,
+                  subtitle: l10n.gitGraph.commitFileOpenModeDescription,
+                  trailing: TpSegmentedPicker<GitCommitFileOpenMode>(
+                    segments: [
+                      TpSegmentedOption<GitCommitFileOpenMode>(
+                        value: GitCommitFileOpenMode.inline,
+                        label: l10n.gitGraph.commitFileOpenInline,
+                        icon: Icons.vertical_split_outlined,
+                      ),
+                      TpSegmentedOption<GitCommitFileOpenMode>(
+                        value: GitCommitFileOpenMode.tab,
+                        label: l10n.gitGraph.commitFileOpenTab,
+                        icon: Icons.tab_unselected_outlined,
+                      ),
+                    ],
+                    selected: context
+                        .select<LayoutCubit, GitCommitFileOpenMode>(
+                          (c) => c.state.preferences.gitCommitFileOpenMode,
+                        ),
+                    onChanged: controller.setGitCommitFileOpenMode,
                   ),
                   showDividerBelow: true,
                 ),

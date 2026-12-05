@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -17,6 +17,8 @@ import 'package:teampilot/pages/chat/session_history_thread.dart';
 import 'package:teampilot/services/chat/rewind/seat_branches.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -576,11 +578,7 @@ void main() {
       watchdog: Duration.zero,
     );
     addTearDown(seatEdit.dispose);
-    await seatEdit.submit(
-      messageId: 'u1',
-      memberId: 's1',
-      text: 'edited',
-    );
+    await seatEdit.submit(messageId: 'u1', memberId: 's1', text: 'edited');
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -662,54 +660,53 @@ void main() {
     expect(find.text('original question'), findsOneWidget);
   });
 
-  testWidgets(
-    'a failed edit offers a red retry under the bubble on mobile',
-    (tester) async {
-      final cubit = _FailingEditCubit();
-      addTearDown(() async {
-        if (!cubit.isClosed) await cubit.close();
-      });
-      await _pumpThread(tester, cubit, mobile: true);
+  testWidgets('a failed edit offers a red retry under the bubble on mobile', (
+    tester,
+  ) async {
+    final cubit = _FailingEditCubit();
+    addTearDown(() async {
+      if (!cubit.isClosed) await cubit.close();
+    });
+    await _pumpThread(tester, cubit, mobile: true);
 
-      await tester.tap(find.text('first version'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.enterText(
-        find.byKey(const ValueKey('chat-edit-sheet-field')),
-        'edited',
-      );
-      await tester.tap(find.byKey(const ValueKey('chat-edit-sheet-send')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('first version'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-edit-sheet-field')),
+      'edited',
+    );
+    await tester.tap(find.byKey(const ValueKey('chat-edit-sheet-send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
-      // The sheet is gone and the transaction renders nothing, but the author
-      // can still resend the same text from the bubble.
-      expect(find.byKey(const ValueKey('chat-edit-sheet-field')), findsNothing);
-      final retry = find.byKey(const ValueKey('chat-edit-retry'));
-      expect(retry, findsOneWidget);
+    // The sheet is gone and the transaction renders nothing, but the author
+    // can still resend the same text from the bubble.
+    expect(find.byKey(const ValueKey('chat-edit-sheet-field')), findsNothing);
+    final retry = find.byKey(const ValueKey('chat-edit-retry'));
+    expect(retry, findsOneWidget);
 
-      // The action sits on the bubble's row, to its left.
-      final retryRect = tester.getRect(retry);
-      final bubbleText = tester.getRect(find.text('first version'));
-      expect(retryRect.right, lessThan(bubbleText.left));
-      expect(
-        (retryRect.center.dy - bubbleText.center.dy).abs(),
-        lessThan(4),
-        reason: 'the retry must be centred on the bubble itself',
-      );
+    // The action sits on the bubble's row, to its left.
+    final retryRect = tester.getRect(retry);
+    final bubbleText = tester.getRect(find.text('first version'));
+    expect(retryRect.right, lessThan(bubbleText.left));
+    expect(
+      (retryRect.center.dy - bubbleText.center.dy).abs(),
+      lessThan(4),
+      reason: 'the retry must be centred on the bubble itself',
+    );
 
-      cubit.failing = false;
-      await tester.tap(retry);
-      await tester.pump();
+    cubit.failing = false;
+    await tester.tap(retry);
+    await tester.pump();
 
-      expect(cubit.edits, [('u1', 'edited'), ('u1', 'edited')]);
-      expect(find.byKey(const ValueKey('chat-edit-retry')), findsNothing);
+    expect(cubit.edits, [('u1', 'edited'), ('u1', 'edited')]);
+    expect(find.byKey(const ValueKey('chat-edit-retry')), findsNothing);
 
-      TpToast.dismiss();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
-    },
-  );
+    TpToast.dismiss();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+  });
 }
 
 /// Pumps the history host around a personal session with one user message and
@@ -782,6 +779,8 @@ Future<ExternalStoreAiThreadRuntime> _pumpThread(
 class _BranchCubit extends ChatCubit {
   _BranchCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

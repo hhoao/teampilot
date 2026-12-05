@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/catalog/catalog_kind.dart';
 import 'package:teampilot/services/catalog/catalog_kind_registry.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_handler.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/catalog/catalog_generation_stager.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_generation_launch.dart';
@@ -34,7 +33,7 @@ void main() {
     final settings = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(teamMode: TeamMode.mixed),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     await store.create(

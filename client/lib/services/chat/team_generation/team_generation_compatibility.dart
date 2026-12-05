@@ -1,10 +1,8 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
-import '../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../cli/registry/capabilities/mcp_capability.dart';
-import '../../cli/registry/capabilities/skill_capability.dart';
-import '../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// One typed compatibility issue; [code] drives localized remediation.
 final class TeamGenerationIssue {
@@ -45,9 +43,9 @@ final class TeamGenerationCompatibilityResult {
 final class TeamGenerationCompatibility {
   const TeamGenerationCompatibility({required this.registry});
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
 
-  TeamGenerationCompatibilityResult evaluateGenerator({required CliTool cli}) {
+  TeamGenerationCompatibilityResult evaluateGenerator({required AgentId cli}) {
     final issues = <TeamGenerationIssue>[];
     final definition = registry.tryGet(cli);
     if (definition == null || !definition.isLaunchSupported) {
@@ -74,7 +72,7 @@ final class TeamGenerationCompatibility {
 
   TeamGenerationCompatibilityResult evaluateTeamPool({
     required TeamMode mode,
-    required CliTool nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> pool,
   }) {
     if (pool.isEmpty) {

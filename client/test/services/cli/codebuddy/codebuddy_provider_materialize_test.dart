@@ -1,25 +1,25 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/codebuddy/capabilities/provider.dart';
-import 'package:teampilot/services/cli/codebuddy/provider/codebuddy_region.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    CodebuddyProviderCapability capability,
+    CodebuddyProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.codebuddy),
+    sessionHomeContextFromLaunch(ctx, const AgentId('codebuddy')),
   );
 
   test('materializes CODEBUDDY_CONFIG_DIR and the provider model', () async {
@@ -31,12 +31,21 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -77,7 +86,8 @@ void main() {
       'codebuddy',
     );
     expect(
-      contribution.environment[CodebuddyProviderCapability.configDirEnvKey],
+      contribution.environment[CodebuddySessionHomeMaterializer
+          .configDirEnvKey],
       expectedDir,
     );
   });
@@ -93,12 +103,21 @@ void main() {
       final fs = LocalFilesystem();
       final storage = fakeHomeStorage(appDataRoot: base.path);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: storage,
       );
-      final capability = CodebuddyProviderCapability(storage: storage);
+      final capability = CodebuddyProviderHost(
+        storage: storage,
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
+          basePath: base.path,
+          fs: fs,
+          storage: storage,
+        ),
+      );
       const member = TeamMemberConfig(id: 'builder-0', name: 'Builder');
       const team = TeamProfile(
         id: 'team-a',
@@ -168,12 +187,21 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'team-lead', name: 'Lead');
     const team = TeamProfile(
       id: 'team-a',
@@ -203,8 +231,8 @@ void main() {
       ),
     );
 
-    final configDir =
-        contribution.environment[CodebuddyProviderCapability.configDirEnvKey]!;
+    final configDir = contribution
+        .environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
@@ -222,12 +250,21 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -283,9 +320,15 @@ void main() {
     final memFs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: memFs, appDataRoot: base.path);
     // Provider-scoped isolated credential (injected as CODEBUDDY_AUTH_TOKEN).
-    await memFs.ensureDir(p.join(base.path, 'providers', 'codebuddy'));
+    final authPath = memFs.pathContext.join(
+      base.path,
+      'providers',
+      'codebuddy',
+      'custom-endpoint.auth.json',
+    );
+    await memFs.ensureDir(memFs.pathContext.dirname(authPath));
     await memFs.atomicWrite(
-      p.join(base.path, 'providers', 'codebuddy', 'custom-endpoint.auth.json'),
+      authPath,
       jsonEncode({
         'accessToken': 'tok-custom',
         'expiresAt': DateTime.now()
@@ -311,23 +354,32 @@ void main() {
             'name': 'Custom',
             'baseUrl': 'https://api.example.com/v1',
             'apiKey': 'sk-secret',
-            'defaultModel': 'gpt-5',
           },
         },
       }),
     );
 
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
       provider: 'custom-endpoint',
+      model: 'gpt-5',
     );
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -351,8 +403,8 @@ void main() {
       ),
     );
 
-    final configDir =
-        contribution.environment[CodebuddyProviderCapability.configDirEnvKey]!;
+    final configDir = contribution
+        .environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
     expect(contribution.environment['CODEBUDDY_API_KEY'], 'sk-secret');
     expect(
       contribution.environment['CODEBUDDY_BASE_URL'],
@@ -387,9 +439,15 @@ void main() {
     final fs = LocalFilesystem();
     final memFs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: memFs, appDataRoot: base.path);
-    await memFs.ensureDir(p.join(base.path, 'providers', 'codebuddy'));
+    final authPath = memFs.pathContext.join(
+      base.path,
+      'providers',
+      'codebuddy',
+      'codebuddy.auth.json',
+    );
+    await memFs.ensureDir(memFs.pathContext.dirname(authPath));
     await memFs.atomicWrite(
-      p.join(base.path, 'providers', 'codebuddy', 'codebuddy.auth.json'),
+      authPath,
       jsonEncode({
         'accessToken': 'tok-cn',
         'expiresAt': DateTime.now()
@@ -415,12 +473,21 @@ void main() {
     );
 
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(
       id: 'm1',
       name: 'Member',
@@ -443,7 +510,10 @@ void main() {
       'codebuddy',
     );
     // Region cached by an international account in an earlier launch.
-    final cacheEntry = CodebuddyRegion.cacheEntryPath(fs.pathContext, configDir);
+    final cacheEntry = CodebuddyRegion.cacheEntryPath(
+      fs.pathContext,
+      configDir,
+    );
     await fs.ensureDir(p.dirname(cacheEntry));
     await fs.writeString(cacheEntry, 'external');
 
@@ -479,12 +549,21 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage(appDataRoot: base.path);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = CodebuddyProviderCapability(storage: storage);
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -502,7 +581,10 @@ void main() {
       'runtime',
       'codebuddy',
     );
-    final cacheEntry = CodebuddyRegion.cacheEntryPath(fs.pathContext, configDir);
+    final cacheEntry = CodebuddyRegion.cacheEntryPath(
+      fs.pathContext,
+      configDir,
+    );
     await fs.ensureDir(p.dirname(cacheEntry));
     await fs.writeString(cacheEntry, 'internal');
 

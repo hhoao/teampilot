@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
-import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _testStrings = AcpChatStrings(
   launchFailedVersion: 'v',
@@ -36,7 +36,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -44,6 +44,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -107,24 +108,24 @@ AcpChatRuntimeCubit _cubitFor(
   return AcpChatRuntimeCubit(
     runtime: runtime,
     sessionId: sessionId,
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
   )..ensureStrings(_testStrings);
 }
 
 void main() {
-  test('personal acpRuntime alias writes memberAcpRuntimes[sessionId]', () {
+  test('personal acpRuntime alias writes acpRuntimes[sessionId]', () {
     final tab = ChatTab(
       info: const ChatTabInfo(id: 's1', title: 't', subtitle: ''),
       cliTeamName: '',
     );
     expect(tab.acpRuntime, isNull);
-    expect(tab.memberAcpRuntimes, isEmpty);
+    expect(tab.acpRuntimes, isEmpty);
 
     final runtime = _FakeAcpRuntime();
     final cubit = _cubitFor(runtime);
     tab.acpRuntime = cubit;
 
-    expect(tab.memberAcpRuntimes['s1'], same(cubit));
+    expect(tab.acpRuntimes['s1'], same(cubit));
     expect(tab.acpRuntime, same(cubit));
   });
 
@@ -152,7 +153,7 @@ void main() {
     tab.persistedSession = AppSession(
       sessionId: 'persisted-s1',
       workspaceId: 'w1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
 
@@ -160,12 +161,12 @@ void main() {
     final cubit = _cubitFor(runtime, sessionId: 'persisted-s1');
     tab.acpRuntime = cubit;
 
-    expect(tab.memberAcpRuntimes['persisted-s1'], same(cubit));
-    expect(tab.memberAcpRuntimes.containsKey('tab-id'), isFalse);
+    expect(tab.acpRuntimes['persisted-s1'], same(cubit));
+    expect(tab.acpRuntimes.containsKey('tab-id'), isFalse);
     expect(tab.acpRuntime, same(cubit));
 
     tab.acpRuntime = null;
-    expect(tab.memberAcpRuntimes, isEmpty);
+    expect(tab.acpRuntimes, isEmpty);
     expect(tab.acpRuntime, isNull);
   });
 
@@ -178,15 +179,15 @@ void main() {
     final runtimeB = _FakeAcpRuntime();
     final a = _cubitFor(runtimeA);
     final b = _cubitFor(runtimeB, sessionId: 'lead');
-    tab.memberAcpRuntimes['s1'] = a;
-    tab.memberAcpRuntimes['lead'] = b;
+    tab.attachAcp('s1', a);
+    tab.attachAcp('lead', b);
     tab.acpRuntime = a;
 
     await tab.disposeBus();
 
     expect(runtimeA.closed, isTrue);
     expect(runtimeB.closed, isTrue);
-    expect(tab.memberAcpRuntimes, isEmpty);
+    expect(tab.acpRuntimes, isEmpty);
     expect(tab.acpRuntime, isNull);
   });
 
@@ -200,7 +201,7 @@ void main() {
 
       tab.acpRuntime = _cubitFor(_FakeAcpRuntime());
 
-      // ACP seats are terminal-less: nothing ever lands in memberShells, so a
+      // ACP seats are terminal-less: nothing ever lands in shells, so a
       // PTY-only predicate reports a live agent as idle. `WorkbenchChatBridge`
       // reads this to decide whether a preview-displaced session is re-pinned
       // or torn down, so an ACP session used to be destroyed on displace.

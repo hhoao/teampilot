@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -9,19 +10,13 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/config/cli_config_section.dart';
 import 'package:teampilot/pages/config/cli_readiness_card.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
-import 'package:teampilot/services/cli/cli_version_probe.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
 import 'package:teampilot/services/install/install_job_registry.dart';
 import 'package:teampilot/services/install/install_job_runner_registry.dart';
 import 'package:teampilot/services/install/runners/cli_install_job_runner.dart';
@@ -32,6 +27,9 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRecorder implements NotificationRecorder {
   @override
@@ -44,7 +42,8 @@ class _FakeRecorder implements NotificationRecorder {
 }
 
 class _AdapterInstallerService extends CliInstallerService {
-  _AdapterInstallerService(this.installs) : super(isWindowsOverride: false);
+  _AdapterInstallerService(this.installs)
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   final List<String> installs;
 
@@ -56,6 +55,7 @@ class _AdapterInstallerService extends CliInstallerService {
     onProgress,
     isCancelled,
     onProcessStarted,
+    onOutputLine,
   }) async {
     installs.add(installer.executableName);
     return const CliInstallResult(
@@ -67,16 +67,18 @@ class _AdapterInstallerService extends CliInstallerService {
 }
 
 class _DelayedCliInstallerService extends CliInstallerService {
-  _DelayedCliInstallerService() : super(isWindowsOverride: false);
+  _DelayedCliInstallerService()
+    : super(cliToolRegistry: AgentCatalog.instance, isWindowsOverride: false);
 
   @override
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentId cli,
     required CliInstallMode mode,
     sshProfile,
     onProgress,
     isCancelled,
     onProcessStarted,
+    onOutputLine,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     return CliInstallResult(
@@ -102,12 +104,13 @@ CliVersionProbe _silentProbe() => CliVersionProbe(
 );
 
 Future<SessionPreferencesCubit> _makeCubit({
-  Map<CliTool, String> locatedExecutables = const {},
-  Map<CliTool, String> locatedAcpAdapters = const {},
+  Map<AgentId, String> locatedExecutables = const {},
+  Map<AgentId, String> locatedAcpAdapters = const {},
   Map<String, String> locatedToolchains = const {},
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedExecutables: locatedExecutables,
     locatedAcpAdapters: locatedAcpAdapters,
@@ -124,6 +127,8 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => adapterInstalls != null
               ? _AdapterInstallerService(adapterInstalls)
               : _DelayedCliInstallerService(),
@@ -145,6 +150,8 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
     child: BlocProvider.value(
       value: cubit,
       child: MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Scaffold(
@@ -160,7 +167,7 @@ Widget _wrap(SessionPreferencesCubit cubit, {List<String>? adapterInstalls}) {
 
 Widget _wrapCard(
   SessionPreferencesCubit cubit, {
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
   Future<String?> Function()? locateOverride,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
@@ -169,6 +176,8 @@ Widget _wrapCard(
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => _DelayedCliInstallerService(),
         ),
       ],
@@ -188,6 +197,8 @@ Widget _wrapCard(
     child: BlocProvider.value(
       value: cubit,
       child: MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Scaffold(
@@ -214,6 +225,8 @@ Widget _wrapCardRemote(
     runnerRegistry: InstallJobRunnerRegistry(
       runners: [
         CliInstallJobRunner(
+          registry: AgentCatalog.instance,
+          adapterResolver: (_) => null,
           installerFactory: () => _DelayedCliInstallerService(),
         ),
       ],
@@ -224,12 +237,8 @@ Widget _wrapCardRemote(
     providers: [
       RepositoryProvider<ConnectionModeService>(
         create: (_) => ConnectionModeService(
-          defaultTargetResolver: () => const RuntimeTarget(
-            id: 'ssh:host-a',
-            label: 'host',
-            kind: RuntimeKind.ssh,
-            sshProfileId: 'host-a',
-          ),
+          defaultTargetResolver: () => const RuntimeTarget(id: 'ssh:host-a',
+            label: 'host'),
           hasSshProfiles: () => true,
         ),
       ),
@@ -244,11 +253,13 @@ Widget _wrapCardRemote(
       child: BlocProvider.value(
         value: cubit,
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           home: Scaffold(
             body: CliReadinessCard(
-              cli: CliTool.claude,
+              cli: const AgentId('claude'),
               cubit: cubit,
               versionProbe: _silentProbe(),
             ),
@@ -319,20 +330,20 @@ void main() {
     tester,
   ) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
-      locatedAcpAdapters: const {
-        CliTool.claude: '/usr/local/bin/claude-agent-acp',
+      locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
+      locatedAcpAdapters: {
+        const AgentId('claude'): '/usr/local/bin/claude-agent-acp',
       },
     );
     addTearDown(cubit.close);
     cubit.mergeBinaryVersion(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.cli,
       installed: '2.0.0',
       latest: '2.0.0',
     );
     cubit.mergeBinaryVersion(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
       installed: '1.0.0',
       latest: '1.0.0',
@@ -355,7 +366,7 @@ void main() {
     'Needs setup shows adapter Install and Locate and keeps the transport pill',
     (tester) async {
       final cubit = await _makeCubit(
-        locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+        locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
       );
       addTearDown(cubit.close);
 
@@ -373,7 +384,7 @@ void main() {
     'remote: probes the ACP adapter on the host instead of local discovery',
     (tester) async {
       final cubit = await _makeCubit(
-        locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+        locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
       );
       addTearDown(cubit.close);
 
@@ -411,12 +422,14 @@ void main() {
     'Update available shows Codex CLI Upgrade when npm versions differ',
     (tester) async {
       final cubit = await _makeCubit(
-        locatedExecutables: const {CliTool.codex: '/usr/local/bin/codex'},
-        locatedAcpAdapters: const {CliTool.codex: '/usr/local/bin/codex-acp'},
+        locatedExecutables: {const AgentId('codex'): '/usr/local/bin/codex'},
+        locatedAcpAdapters: {
+          const AgentId('codex'): '/usr/local/bin/codex-acp',
+        },
       );
       addTearDown(cubit.close);
       cubit.mergeBinaryVersion(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         kind: CliBinaryKind.cli,
         installed: '0.42.0',
         latest: '0.44.1',
@@ -434,12 +447,14 @@ void main() {
     'ACP version suffix is the version token not the package banner',
     (tester) async {
       final cubit = await _makeCubit(
-        locatedExecutables: const {CliTool.codex: '/usr/local/bin/codex'},
-        locatedAcpAdapters: const {CliTool.codex: '/usr/local/bin/codex-acp'},
+        locatedExecutables: {const AgentId('codex'): '/usr/local/bin/codex'},
+        locatedAcpAdapters: {
+          const AgentId('codex'): '/usr/local/bin/codex-acp',
+        },
       );
       addTearDown(cubit.close);
       cubit.mergeBinaryVersion(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         kind: CliBinaryKind.adapter,
         installed: 'agentclientprotocol/codex-acp 2.2.2',
       );
@@ -459,12 +474,12 @@ void main() {
     tester,
   ) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.codex: '/usr/local/bin/codex'},
-      locatedAcpAdapters: const {CliTool.codex: '/usr/local/bin/codex-acp'},
+      locatedExecutables: {const AgentId('codex'): '/usr/local/bin/codex'},
+      locatedAcpAdapters: {const AgentId('codex'): '/usr/local/bin/codex-acp'},
     );
     addTearDown(cubit.close);
     cubit.mergeBinaryVersion(
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
       kind: CliBinaryKind.cli,
       installed: '0.44.1 (Codex)',
       latest: '0.44.1',
@@ -478,20 +493,20 @@ void main() {
 
   testWidgets('Cursor and OpenCode have no ACP path field', (tester) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {
-        CliTool.cursor: '/usr/local/bin/cursor-agent',
-        CliTool.opencode: '/usr/local/bin/opencode',
+      locatedExecutables: {
+        const AgentId('cursor'): '/usr/local/bin/cursor-agent',
+        const AgentId('opencode'): '/usr/local/bin/opencode',
       },
     );
     addTearDown(cubit.close);
     await tester.pumpWidget(_wrap(cubit));
     await tester.pump();
     expect(
-      find.byKey(AppKeys.acpAdapterPathFieldFor(CliTool.cursor)),
+      find.byKey(AppKeys.acpAdapterPathFieldFor(const AgentId('cursor'))),
       findsNothing,
     );
     expect(
-      find.byKey(AppKeys.acpAdapterPathFieldFor(CliTool.opencode)),
+      find.byKey(AppKeys.acpAdapterPathFieldFor(const AgentId('opencode'))),
       findsNothing,
     );
     expect(find.byKey(AppKeys.cursorPersonalAcpSwitch), findsOneWidget);
@@ -503,22 +518,27 @@ void main() {
     tester,
   ) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
-      locatedAcpAdapters: const {
-        CliTool.claude: '/usr/local/bin/claude-agent-acp',
+      locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
+      locatedAcpAdapters: {
+        const AgentId('claude'): '/usr/local/bin/claude-agent-acp',
       },
     );
     addTearDown(cubit.close);
     await tester.pumpWidget(_wrapCard(cubit));
     await tester.pump();
-    expect(cubit.configuredAcpAdapterPath(CliTool.claude), '');
+    expect(cubit.configuredAcpAdapterPath(const AgentId('claude')), '');
 
-    final acpField = find.byKey(AppKeys.acpAdapterPathFieldFor(CliTool.claude));
+    final acpField = find.byKey(
+      AppKeys.acpAdapterPathFieldFor(const AgentId('claude')),
+    );
     await tester.tap(acpField);
     await tester.pump();
     await tester.enterText(acpField, '/opt/custom-acp');
     await tester.pump(const Duration(milliseconds: 500));
-    expect(cubit.configuredAcpAdapterPath(CliTool.claude), '/opt/custom-acp');
+    expect(
+      cubit.configuredAcpAdapterPath(const AgentId('claude')),
+      '/opt/custom-acp',
+    );
   });
 
   testWidgets('ACP pill toggles the CLI transport default', (tester) async {
@@ -526,15 +546,15 @@ void main() {
     addTearDown(cubit.close);
     await tester.pumpWidget(_wrapCard(cubit));
     await tester.pump();
-    expect(cubit.acpDefaultFor(CliTool.claude), isTrue);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isTrue);
 
     await tester.tap(find.byIcon(Icons.terminal_rounded));
     await tester.pumpAndSettle();
-    expect(cubit.acpDefaultFor(CliTool.claude), isFalse);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isFalse);
 
     await tester.tap(find.byIcon(Icons.chat_bubble_outline_rounded));
     await tester.pumpAndSettle();
-    expect(cubit.acpDefaultFor(CliTool.claude), isTrue);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isTrue);
   });
 
   testWidgets('stored false preference marks the terminal segment active', (
@@ -542,12 +562,12 @@ void main() {
   ) async {
     final cubit = await _makeCubit();
     addTearDown(cubit.close);
-    await cubit.setAcpDefaultFor(CliTool.claude, false);
+    await cubit.setAcpDefaultFor(const AgentId('claude'), false);
 
     await tester.pumpWidget(_wrapCard(cubit));
     await tester.pump();
 
-    expect(cubit.acpDefaultFor(CliTool.claude), isFalse);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isFalse);
     final terminal = tester.widget<Icon>(find.byIcon(Icons.terminal_rounded));
     final chat = tester.widget<Icon>(
       find.byIcon(Icons.chat_bubble_outline_rounded),
@@ -563,7 +583,7 @@ void main() {
     addTearDown(cubit.close);
     await tester.pumpWidget(_wrapCard(cubit));
     await tester.pump();
-    expect(cubit.acpDefaultFor(CliTool.claude), isTrue);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isTrue);
 
     var emissions = 0;
     final sub = cubit.stream.listen((_) => emissions++);
@@ -573,7 +593,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(emissions, 0, reason: 'an active segment is a no-op');
-    expect(cubit.acpDefaultFor(CliTool.claude), isTrue);
+    expect(cubit.acpDefaultFor(const AgentId('claude')), isTrue);
   });
 
   testWidgets('ACP pill replaces the old preference row', (tester) async {
@@ -583,7 +603,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.byKey(AppKeys.personalAcpSwitchFor(CliTool.claude)),
+      find.byKey(AppKeys.personalAcpSwitchFor(const AgentId('claude'))),
       findsOneWidget,
     );
     expect(find.byType(Switch), findsNothing);
@@ -596,7 +616,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.byKey(AppKeys.personalAcpSwitchFor(CliTool.gemini)),
+      find.byKey(AppKeys.personalAcpSwitchFor(const AgentId('gemini'))),
       findsNothing,
     );
     expect(find.byKey(AppKeys.claudePersonalAcpSwitch), findsOneWidget);
@@ -604,11 +624,13 @@ void main() {
 
   testWidgets('Cursor found has no Upgrade key', (tester) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.cursor: '/usr/local/bin/cursor-agent'},
+      locatedExecutables: {
+        const AgentId('cursor'): '/usr/local/bin/cursor-agent',
+      },
     );
     addTearDown(cubit.close);
     cubit.mergeBinaryVersion(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       kind: CliBinaryKind.cli,
       installed: '1.0.0',
       latest: '9.9.9',
@@ -623,7 +645,7 @@ void main() {
 
   testWidgets('ACP pill and adapter actions render for Claude', (tester) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+      locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
     );
     addTearDown(cubit.close);
 
@@ -631,7 +653,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.byKey(AppKeys.personalAcpSwitchFor(CliTool.claude)),
+      find.byKey(AppKeys.personalAcpSwitchFor(const AgentId('claude'))),
       findsOneWidget,
     );
     expect(find.byKey(AppKeys.claudeAcpAdapterInstallButton), findsOneWidget);
@@ -642,7 +664,7 @@ void main() {
     tester,
   ) async {
     final cubit = await _makeCubit(
-      locatedExecutables: const {CliTool.codex: '/usr/local/bin/codex'},
+      locatedExecutables: {const AgentId('codex'): '/usr/local/bin/codex'},
     );
     addTearDown(cubit.close);
     final l10n = lookupAppLocalizations(const Locale('en'));
@@ -691,7 +713,10 @@ void main() {
   testWidgets('shows Reset when CLI path is configured', (tester) async {
     final cubit = await _makeCubit();
     addTearDown(cubit.close);
-    await cubit.setCliExecutablePathFor(CliTool.cursor, '/custom/cursor-agent');
+    await cubit.setCliExecutablePathFor(
+      const AgentId('cursor'),
+      '/custom/cursor-agent',
+    );
     await tester.pumpWidget(_wrap(cubit));
     await tester.pump();
 
@@ -701,7 +726,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(AppKeys.cliExecutablePathFieldFor(CliTool.cursor)),
+      find.byKey(AppKeys.cliExecutablePathFieldFor(const AgentId('cursor'))),
       findsOneWidget,
     );
     expect(find.text('/custom/cursor-agent'), findsOneWidget);
@@ -717,7 +742,10 @@ void main() {
     await tester.tap(find.byKey(AppKeys.claudeCliExecutablePathResetButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(cubit.configuredExecutablePath(CliTool.claude), '/found/claude');
+    expect(
+      cubit.configuredExecutablePath(const AgentId('claude')),
+      '/found/claude',
+    );
     expect(find.byKey(AppKeys.claudeCliExecutablePathField), findsOneWidget);
     expect(find.text('/found/claude'), findsOneWidget);
     expect(find.text('Reset'), findsOneWidget);
@@ -741,7 +769,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(cubit.configuredExecutablePath(CliTool.claude), '/installed/claude');
+    expect(
+      cubit.configuredExecutablePath(const AgentId('claude')),
+      '/installed/claude',
+    );
   });
 
   testWidgets('each launchable CLI is in its own outlined card', (
@@ -752,7 +783,7 @@ void main() {
     await tester.pumpWidget(_wrap(cubit));
     await tester.pump();
 
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final clis = registry.launchable
         .where(
           (def) => registry.capability<CliExecutableCapability>(def.id) != null,
@@ -814,7 +845,7 @@ class _MockSshProfileCubit extends Mock implements SshProfileCubit {}
 class _FakeRemoteReadiness extends RemoteCliReadinessService {
   _FakeRemoteReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -826,7 +857,7 @@ class _FakeRemoteReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     probedKinds.add(kind);

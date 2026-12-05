@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,22 +10,27 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_team_settings_dialog.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(const AppProviderState());
   }
 }
@@ -47,11 +52,15 @@ final _workspace = Workspace(
 
 LaunchProfileCubit _launchCubitFor(TeamProfile team) {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('landing_team_settings_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(
@@ -94,10 +103,13 @@ Widget _wrap({
       BlocProvider<AppProviderCubit>.value(value: providerCubit),
       BlocProvider<ChatCubit>.value(value: chatCubit),
     ],
-    child: CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    child: AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: RepositoryProvider<SessionRepository>.value(
-        value: SessionRepository(storage: testHomeStorage),
+        value: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,

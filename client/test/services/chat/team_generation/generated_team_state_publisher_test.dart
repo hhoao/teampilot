@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_commit_service.dart';
 
@@ -38,7 +39,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Generated Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         createdAt: 1,
       );

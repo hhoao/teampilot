@@ -1,11 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../team_bus/mcp/bus_bridge_locator.dart';
-import '../../team_bus/mcp/teammate_bus_mcp_config.dart';
-import '../../team_bus/remote/member_bus_mcp_config.dart';
 import 'team_composer_mcp_constants.dart';
 
 /// Composer MCP transport for the builder session (parallel to the catalog
@@ -19,11 +17,11 @@ import 'team_composer_mcp_constants.dart';
 /// [isLocalNative] reports whether the home plane is a native local backend
 /// (the host loopback bridge exe is only reachable from a local native PTY).
 Map<String, Object?> resolveTeamComposerMcpTransportConfig({
-  required CliToolRegistry cliRegistry,
+  required AgentCapabilityCatalog cliRegistry,
   required Uri composerEndpoint,
   required String sessionId,
   required String memberId,
-  required CliTool cli,
+  required AgentId cli,
   required String workflowToken,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,

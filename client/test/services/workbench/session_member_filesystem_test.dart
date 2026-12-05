@@ -5,7 +5,7 @@ import 'package:teampilot/cubits/floating_workspace/floating_workspace_cubit.dar
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/layout_preferences.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
@@ -20,6 +20,7 @@ import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   const workspaceId = 'ws-1';
@@ -50,6 +51,7 @@ void main() {
       paths: home.paths,
     );
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       storageRootsResolver: () async => localCtx,
       workContextResolver: (target) async {
@@ -131,6 +133,7 @@ void main() {
         paths: home.paths,
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => localCtx,
         workContextResolver: (target) async {
@@ -229,6 +232,7 @@ void main() {
       final home = testRuntimeContext('/home-root');
       var resolveCount = 0;
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {
@@ -299,6 +303,7 @@ void main() {
       final remoteFs = InMemoryFilesystem();
       final home = testRuntimeContext('/home-root');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         storageRootsResolver: () async => home,
         workContextResolver: (target) async {

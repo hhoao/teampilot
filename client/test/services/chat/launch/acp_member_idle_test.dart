@@ -4,19 +4,19 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/catalog/chat_data_snapshot.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -26,11 +26,13 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart'
     show SessionLifecycleService;
 import 'package:teampilot/services/chat/session/session_open_request.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test(
@@ -46,10 +48,10 @@ void main() {
       final handled = await harness.service.attachMemberAcpRuntime(
         _memberJob(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
-      final cubit = harness.tab.memberAcpRuntimes['lead'];
+      final cubit = harness.tab.acpRuntimes['lead'];
       expect(handled, isTrue);
       expect(cubit, isNotNull);
       expect(cubit!.state.phase, AcpChatPhase.ready);
@@ -90,10 +92,10 @@ void main() {
       await harness.service.attachMemberAcpRuntime(
         _memberJob(session, team, member),
         session,
-        (team: team, member: member, cli: CliTool.claude),
+        (team: team, member: member, cli: const AgentId('claude')),
       );
 
-      final cubit = harness.tab.memberAcpRuntimes['lead']!;
+      final cubit = harness.tab.acpRuntimes['lead']!;
       harness.runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
       expect(cubit.state.phase, AcpChatPhase.idle);
@@ -130,10 +132,10 @@ void main() {
     await harness.service.attachMemberAcpRuntime(
       _memberJob(session, team, member),
       session,
-      (team: team, member: member, cli: CliTool.claude),
+      (team: team, member: member, cli: const AgentId('claude')),
     );
 
-    final cubit = harness.tab.memberAcpRuntimes['lead']!;
+    final cubit = harness.tab.acpRuntimes['lead']!;
     expect(cubit.state.phase, AcpChatPhase.ready);
     harness.runtime.completeExit(1);
     await pumpEventQueue();
@@ -152,8 +154,8 @@ void main() {
       final session = AppSession(
         sessionId: 's1',
         workspaceId: 'w1',
-        cli: CliTool.claude,
-        acp: true,
+        cli: AgentId('claude'),
+        protocol: AgentProtocol.acp,
         createdAt: 1,
       );
       final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -202,8 +204,8 @@ class _Harness {
             agentStatus,
           }) async {
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: member.id,
@@ -217,7 +219,7 @@ class _Harness {
                   workingDirectory: workingDirectory,
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -256,18 +258,18 @@ TeamProfile _mixedTeam() => const TeamProfile(
 );
 
 TeamMemberConfig _lead() =>
-    const TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude);
+    const TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude'));
 
 AppSession _mixedSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'lead',
       taskId: 'task-lead',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
     ),
   ],
   memberTargets: const {'lead': 'local'},
@@ -324,11 +326,13 @@ class _Host implements SessionLaunchHost {
   bool get isClosed => false;
 
   @override
-  ChatSessionShellFactory get shellFactory =>
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+  ChatSessionShellFactory get shellFactory => ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    executableResolver: () => '/usr/bin/claude',
+  );
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   ChatDataSnapshot stateSnapshot() => const ChatDataSnapshot(
@@ -349,6 +353,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
@@ -364,7 +372,7 @@ class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -372,6 +380,7 @@ class _ControllableAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }

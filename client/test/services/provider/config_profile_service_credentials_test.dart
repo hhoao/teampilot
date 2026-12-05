@@ -1,15 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -19,16 +16,16 @@ void main() {
 
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
     fs = InMemoryFilesystem();
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base,
       fs: fs,
       storage: testHomeStorage,
     );
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
       storage: testHomeStorage,
@@ -40,15 +37,15 @@ void main() {
   TeamProfile teamWithProvider(String teamId, String providerId) => TeamProfile(
     id: teamId,
     name: teamId,
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     providerIdsByTool: {'claude': providerId},
   );
 
   Future<void> seedOfficialProvider(String id) async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: id,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: id,
         category: AppProviderCategory.official,
         config: const {'env': {}},
@@ -57,10 +54,10 @@ void main() {
   }
 
   test('official launch links provider credentials into session dir', () async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: 'work',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'work',
         category: AppProviderCategory.official,
         config: withCredentialBinding({
@@ -69,7 +66,7 @@ void main() {
       ),
       AppProviderConfig(
         id: 'personal',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'personal',
         category: AppProviderCategory.official,
         config: withCredentialBinding({
@@ -103,7 +100,7 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-a',
       cliTeamName: 'session-a',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-a', 'work'),
       runtimeBundle: const ConfigBundle(),
     );
@@ -112,7 +109,7 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-b',
       cliTeamName: 'session-b',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-b', 'personal'),
       runtimeBundle: const ConfigBundle(),
     );
@@ -151,12 +148,19 @@ void main() {
       workspaceId: 'workspace-1',
       sessionId: 'session-a',
       cliTeamName: 'session-a',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       team: teamWithProvider('team-a', 'work'),
       runtimeBundle: const ConfigBundle(),
     );
 
-    expect(outcome.warnings, contains('claude_credentials_missing'));
+    expect(
+      outcome.warnings,
+      contains(
+        const SessionHomeWarning.credentialsMissing(
+          diagnosticCode: 'claude_credentials_missing',
+        ),
+      ),
+    );
     expect(outcome.environment['CLAUDE_CONFIG_DIR'], isNotEmpty);
   });
 
@@ -165,15 +169,16 @@ void main() {
     () async {
       const home = '/home/user';
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base,
         fs: fs,
         home: home,
         storage: testHomeStorage,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'leaky',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'leaky',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -182,7 +187,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({
@@ -200,11 +205,11 @@ void main() {
         workspaceId: 'workspace-1',
         sessionId: 'session-a',
         cliTeamName: 'session-a',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: const {'claude': 'leaky'},
         ),
@@ -226,7 +231,16 @@ void main() {
         await fs.readString(sessionCred),
         contains('"accessToken":"global"'),
       );
-      expect(outcome.warnings, isNot(contains('claude_credentials_missing')));
+      expect(
+        outcome.warnings,
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
+      );
     },
   );
 }

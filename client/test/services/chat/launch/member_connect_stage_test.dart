@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_state.dart';
@@ -10,7 +11,7 @@ import 'package:teampilot/services/chat/launch/chat_state_port.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -26,6 +27,8 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   test(
@@ -53,7 +56,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -79,7 +82,10 @@ void main() {
         isJobValid: (_) => true,
         listener: const NoopLaunchFlowListener(),
       );
-      final repository = SessionRepository(storage: fakeHomeStorage());
+      final repository = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final stage = MemberConnectStage(
         host: host,
         tabStore: tabStore,
@@ -152,7 +158,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [
           TeamMemberConfig(id: 'lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
@@ -247,7 +253,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -333,11 +339,11 @@ void main() {
       )..persistedSession = session;
       final running = FakeTerminalSession(fs: InMemoryFilesystem());
       running.connect(workingDirectory: '/tmp');
-      tab.memberShells['m1'] = running;
+      tab.attachShell('m1', running);
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'm1', name: 'Member')],
       );
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -389,7 +395,10 @@ void main() {
           workspace: workspace,
           preserveWorkbenchView: true,
         ),
-        repo: SessionRepository(storage: fakeHomeStorage()),
+        repo: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+        ),
       );
 
       expect(
@@ -451,6 +460,7 @@ class _RecordingExecutor implements SessionConnectExecutorPort {
 class _ImmediateFrameHost implements SessionLaunchHost {
   _ImmediateFrameHost(this.tabStore)
     : lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         loadPresets: () => const [],
       ),
@@ -487,4 +497,8 @@ class _ImmediateFrameHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

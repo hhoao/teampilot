@@ -628,6 +628,19 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
     case AiReasoningPart(:final text):
       if (text.isEmpty) return null;
       return {'kind': 'reasoning', 'text': text};
+    case AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ):
+      return {
+        'kind': 'compaction',
+        'compactionId': compactionId,
+        'status': status.name,
+        if (summary.isNotEmpty) 'summary': summary,
+        if (error != null && error.isNotEmpty) 'error': error,
+      };
     case AiToolCallPart():
       final args = _jsonSafeMap(part.args);
       return {
@@ -640,9 +653,29 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
         if (part.result != null) 'result': _jsonSafeValue(part.result),
         if (part.category != AiToolCallCategory.other)
           'category': part.category.name,
+        if (part.subagentSessionId != null)
+          'subagentSessionId': part.subagentSessionId,
+        if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
+        if (part.editHunks.length > 1)
+          'editHunks': [for (final hunk in part.editHunks) _encodeHunk(hunk)],
       };
   }
 }
+
+Map<String, Object?> _encodeHunk(AiEditHunk hunk) => {
+  'path': hunk.path,
+  'added': hunk.addedCount,
+  'removed': hunk.removedCount,
+  if (hunk.startLine != null) 'startLine': hunk.startLine,
+  'lines': [
+    for (final line in hunk.lines)
+      {
+        'kind': line.kind.name,
+        'text': line.text,
+        if (line.lineNumber != null) 'line': line.lineNumber,
+      },
+  ],
+};
 
 AiMessage? _decodeMessage(Map<String, Object?> entry) {
   if (entry['v'] != 1) return null;
@@ -699,6 +732,15 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
       final text = entry['text'];
       if (text is! String || text.isEmpty) return null;
       return AiReasoningPart(text: text);
+    case 'compaction':
+      final compactionId = entry['compactionId'];
+      if (compactionId is! String || compactionId.isEmpty) return null;
+      return AiCompactionPart(
+        compactionId: compactionId,
+        status: _compactionStatus(entry['status']),
+        summary: _string(entry['summary']) ?? '',
+        error: _string(entry['error']),
+      );
     case 'tool':
       final toolCallId = entry['toolCallId'];
       if (toolCallId is! String || toolCallId.isEmpty) return null;
@@ -711,11 +753,59 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         args: _decodeArgs(entry['args']),
         result: _normalizeJson(entry['result']),
         category: _category(entry['category']),
+        subagentSessionId: _string(entry['subagentSessionId']),
+        editHunk: _decodeHunk(entry['editHunk']),
+        editHunks: _decodeHunks(entry['editHunks']),
       );
     default:
       return null;
   }
 }
+
+List<AiEditHunk> _decodeHunks(Object? raw) {
+  if (raw is! List) return const [];
+  final hunks = <AiEditHunk>[];
+  for (final item in raw) {
+    final hunk = _decodeHunk(item);
+    if (hunk != null) hunks.add(hunk);
+  }
+  return hunks;
+}
+
+AiEditHunk? _decodeHunk(Object? raw) {
+  if (raw is! Map) return null;
+  final path = raw['path'];
+  if (path is! String || path.isEmpty) return null;
+  final rawLines = raw['lines'];
+  if (rawLines is! List) return null;
+  final lines = <AiEditLine>[];
+  for (final item in rawLines) {
+    if (item is! Map) continue;
+    final text = item['text'];
+    if (text is! String) continue;
+    lines.add(
+      AiEditLine(
+        kind: _editLineKind(item['kind']),
+        text: text,
+        lineNumber: item['line'] is int ? item['line'] as int : null,
+      ),
+    );
+  }
+  if (lines.isEmpty) return null;
+  return AiEditHunk(
+    path: path,
+    lines: lines,
+    addedCount: raw['added'] is int ? raw['added'] as int : 0,
+    removedCount: raw['removed'] is int ? raw['removed'] as int : 0,
+    startLine: raw['startLine'] is int ? raw['startLine'] as int : null,
+  );
+}
+
+AiEditLineKind _editLineKind(Object? raw) => switch (raw) {
+  'add' => AiEditLineKind.add,
+  'remove' => AiEditLineKind.remove,
+  _ => AiEditLineKind.context,
+};
 
 Map<String, Object?>? _jsonSafeMap(Map<String, Object?>? args) {
   if (args == null) return null;
@@ -765,6 +855,14 @@ AiToolCallStatus _status(Object? raw) {
     if (value.name == raw) return value;
   }
   return AiToolCallStatus.incomplete;
+}
+
+AiCompactionStatus _compactionStatus(Object? raw) {
+  if (raw is! String) return AiCompactionStatus.inProgress;
+  for (final value in AiCompactionStatus.values) {
+    if (value.name == raw) return value;
+  }
+  return AiCompactionStatus.other;
 }
 
 AiMessageStatus _messageStatus(Object? raw) {

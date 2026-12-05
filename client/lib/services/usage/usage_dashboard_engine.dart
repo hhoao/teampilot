@@ -1,5 +1,5 @@
-import '../../models/session_usage.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../models/session_usage_dashboard.dart';
 import '../../models/session_usage_pricing.dart';
 import 'usage_aggregator.dart';
@@ -16,7 +16,7 @@ final class UsageDashboardEngine {
   final Map<String, UsageDashboard> _cache = {};
   List<UsageHeatmapDay>? _heatmapCache;
   List<SessionUsageEvent>? _heatmapCacheEvents;
-  CliTool? _heatmapCacheCli;
+  AgentId? _heatmapCacheCli;
   UsagePricingCatalog? _heatmapCachePricing;
 
   void clearCache() => _cache.clear();
@@ -70,7 +70,7 @@ final class UsageDashboardEngine {
   List<UsageHeatmapDay> heatmapFor({
     required List<SessionUsageEvent> events,
     required UsagePricingCatalog pricing,
-    CliTool? cli,
+    AgentId? cli,
   }) {
     final cached = _heatmapCache;
     if (cached != null &&

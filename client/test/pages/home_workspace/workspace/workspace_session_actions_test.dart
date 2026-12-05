@@ -1,33 +1,79 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot/cubits/ai_feature_settings_cubit.dart';
+import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
+import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
+import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_tab.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
+import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/models/simple_launch_identity.dart';
+import 'package:teampilot/models/team_generation_settings.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_session_actions.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_generation_submit.dart';
 import 'package:teampilot/repositories/session_repository_fs.dart';
+import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
+import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
+import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
+import 'package:teampilot/services/chat/send/send_intent.dart';
+import 'package:teampilot/services/chat/send/send_ports.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
+import 'package:teampilot/services/chat/session/chat_tab.dart';
+import 'package:teampilot/services/chat/session/chat_tab_info.dart';
+import 'package:teampilot/services/chat/session/session_create_request.dart';
+import 'package:teampilot/services/chat/session/session_open_status.dart';
+import 'package:teampilot/services/chat/team_generation/generated_team_commit_service.dart';
+import 'package:teampilot/services/chat/team_generation/generated_team_plan_validator.dart';
+import 'package:teampilot/services/chat/team_generation/models/team_generation_job.dart';
+import 'package:teampilot/services/chat/team_generation/models/team_target_probe.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_cleanup_service.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_compatibility.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_coordinator.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_handoff_service.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_job_store.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_session_port.dart';
+import 'package:teampilot/services/chat/team_generation/team_generation_settings_store.dart';
+import 'package:teampilot/services/chat/team_generation/team_target_probe_service.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/git/auto_worktree_plan.dart';
+import 'package:teampilot/services/git/git_worktree_service.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/services/notification/notification_recorder.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
+import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({this.failRename = false})
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -48,7 +94,8 @@ class _RecordingChatCubit extends ChatCubit {
 }
 
 class _FailingSessionRepository extends SessionRepository {
-  _FailingSessionRepository() : super(storage: buildTestHomeStorage());
+  _FailingSessionRepository()
+    : super(registry: AgentCatalog.instance, storage: buildTestHomeStorage());
 
   @override
   Future<SessionRepositoryFs> fs() async {
@@ -331,6 +378,7 @@ void main() {
     final workbench = WorkbenchCubit();
     final bridge = WorkbenchChatBridge(workbench: workbench, chat: chat);
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: '/teampilot',
       storage: testHomeStorage,
     );
@@ -459,7 +507,11 @@ void main() {
           'reference_session_delete_',
         );
         addTearDown(() => tmp.deleteSync(recursive: true));
-        repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+        repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: testHomeStorage,
+        );
         workspace = await repo.createWorkspace([WorkspaceFolder(path: '/a')]);
         session = (await repo.createSession(
           workspace.workspaceId,
@@ -639,4 +691,516 @@ void main() {
 
     expect(layout.state.preferences.sidebarVisible, isTrue);
   });
+
+  testWidgets('landing send creates the transaction before staging the tab', (
+    tester,
+  ) async {
+    final harness = await _pumpLandingMessageHarness(tester);
+    const text = 'Ship the landing transaction';
+
+    final submitted = await tester.runAsync(
+      () => submitWorkspaceLandingMessage(
+        tester.element(find.byKey(harness.contextKey)),
+        harness.workspace,
+        launch: const LandingLaunchContext(isPersonal: false),
+        message: text,
+        autoCreateWorktree: true,
+      ),
+    );
+
+    expect(submitted, isTrue);
+    final tx = harness.chat.begun.single;
+    expect(tx.phase, SendPhase.submitted);
+    expect(tx.intent.text, text);
+    expect(harness.chat.podFor(tx.intent.sessionId)!.sends.byId(tx.id), tx);
+
+    // Let the pipeline settle (the auto-worktree gate stops it) so the
+    // staging observation below is available and no work outlives the test.
+    await tester.runAsync(
+      () => harness.chat.awaitSendSettled(tx.intent.sessionId, tx.id),
+    );
+
+    final staged = harness.chat.headWhenStaging;
+    expect(staged, isNotNull);
+    expect(staged!.phase, SendPhase.submitted);
+    expect(staged.intent.text, text);
+    expect(staged.intent.sessionId, harness.chat.stagedSessionId);
+    expect(harness.chat.stagedSessionId, tx.intent.sessionId);
+  });
+
+  testWidgets(
+    'generation Stop before add exits does not connect and keeps the prompt',
+    (tester) async {
+      const workflowId = 'workflow-gate-stop';
+      const text = 'Plan the release in a worktree';
+      final sessionId = teamGenerationSessionUuid(workflowId, 'builder');
+      final addStarted = Completer<void>();
+      final addResult = Completer<WorktreeAddLog>();
+      final workspace = Workspace(
+        workspaceId: 'ws1',
+        folders: const [WorkspaceFolder(path: '/proj', targetId: 'local')],
+        createdAt: 1,
+        updatedAt: 1,
+      );
+      final preset = CliPreset(
+        id: 'generator',
+        name: 'Generator',
+        cli: AgentId('claude'),
+        provider: 'official',
+        model: 'strong',
+        createdAt: 1,
+        updatedAt: 1,
+      );
+      final built = (await tester.runAsync(
+        () => _generationCoordinator(
+          workspace: workspace,
+          preset: preset,
+          workflowId: workflowId,
+        ),
+      ))!;
+      final chat = _GateStopChatCubit();
+      final features = _MockAiFeatureSettingsCubit();
+      final providers = _MockAppProviderCubit();
+      final presets = _MockCliPresetsCubit();
+      final contextKey = GlobalKey();
+      addTearDown(chat.close);
+      when(() => features.state).thenReturn(
+        AiFeatureSettingsState(
+          settings: {
+            AiFeatureId.teamGenerate: AiFeatureSetting(
+              activePresetId: preset.id,
+              cli: preset.cli,
+              providerId: preset.provider,
+              model: preset.model,
+            ),
+          },
+        ),
+      );
+      when(() => features.stream).thenAnswer((_) => const Stream.empty());
+      when(() => providers.state).thenReturn(const AppProviderState());
+      when(() => providers.stream).thenAnswer((_) => const Stream.empty());
+      when(() => presets.state).thenReturn(CliPresetsState(presets: [preset]));
+      when(() => presets.stream).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: AgentCatalogScope(
+            registry: AgentCatalog.instance,
+            child: MultiProvider(
+              providers: [
+                RepositoryProvider<TeamGenerationCoordinator>.value(
+                  value: built.coordinator,
+                ),
+                BlocProvider<ChatCubit>.value(value: chat),
+                BlocProvider<AiFeatureSettingsCubit>.value(value: features),
+                BlocProvider<AppProviderCubit>.value(value: providers),
+                BlocProvider<CliPresetsCubit>.value(value: presets),
+              ],
+              child: Builder(builder: (context) => SizedBox(key: contextKey)),
+            ),
+          ),
+        ),
+      );
+
+      final submitted = submitWorkspaceLandingGeneration(
+        tester.element(find.byKey(contextKey)),
+        workspace,
+        launch: const LandingLaunchContext(
+          isPersonal: false,
+          generateLaunch: true,
+        ),
+        message: text,
+        autoWorktree: const AutoWorktreePlan(
+          mainRepoPath: '/repo',
+          baseOid: 'abc',
+          branch: 'wt-abcdef',
+          worktreePath: '/tp/worktrees/teampilot/wt-abcdef',
+        ),
+        worktreeAdd: (_) {
+          if (!addStarted.isCompleted) addStarted.complete();
+          return addResult.future;
+        },
+      );
+      final started = await Future.any<Object?>([
+        addStarted.future.then((_) => 'started'),
+        submitted.then((value) => value),
+      ]);
+      expect(started, 'started', reason: 'worktree add did not start');
+      chat.endOperatorDeliveryInFlight(sessionId);
+      addResult.complete(const WorktreeAddLog(ok: true, log: 'created'));
+      expect(await submitted, isFalse);
+
+      final job = await built.jobStore.read(workspace.workspaceId, workflowId);
+      expect(chat.enqueued, isEmpty);
+      expect(chat.discarded, [sessionId]);
+      expect(chat.state.sessionLaunchError, isNull);
+      expect(job, isNotNull);
+      expect(job!.phase, TeamGenerationPhase.cancelled);
+      expect(job.isActive, isFalse);
+      expect(built.port.reachedKickoff, isFalse);
+    },
+  );
+}
+
+class _MockAiFeatureSettingsCubit extends Mock
+    implements AiFeatureSettingsCubit {}
+
+class _MockAppProviderCubit extends Mock implements AppProviderCubit {}
+
+class _MockCliPresetsCubit extends Mock implements CliPresetsCubit {}
+
+class _LandingMessageHarness {
+  _LandingMessageHarness({
+    required this.chat,
+    required this.workspace,
+    required this.contextKey,
+    required this.recorder,
+  });
+
+  final _GateStopChatCubit chat;
+  final Workspace workspace;
+  final GlobalKey contextKey;
+  final _RecordingNotificationRecorder recorder;
+}
+
+Future<_LandingMessageHarness> _pumpLandingMessageHarness(
+  WidgetTester tester, {
+  bool stageAcp = false,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final sessionPreferences = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
+    repository: SessionPreferencesRepository(prefs),
+  );
+  final chat = _GateStopChatCubit(stageAcp: stageAcp);
+  final workbench = WorkbenchCubit();
+  final bridge = WorkbenchChatBridge(workbench: workbench, chat: chat);
+  final recorder = _RecordingNotificationRecorder();
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    rootDir: '/teampilot',
+    storage: testHomeStorage,
+  );
+  final workspace = Workspace(workspaceId: 'ws1', createdAt: 1);
+  final contextKey = GlobalKey();
+  addTearDown(sessionPreferences.close);
+  addTearDown(chat.close);
+  addTearDown(workbench.close);
+  NotificationRecorder.install(recorder);
+  workbench.port = bridge;
+  chat.workbenchPort = bridge;
+  chat.onSessionTabOpened = bridge.onSessionTabOpened;
+
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appLocalizationsSupportedLocales,
+      home: MultiRepositoryProvider(
+        providers: [RepositoryProvider<SessionRepository>.value(value: repo)],
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider<ChatCubit>.value(value: chat),
+            BlocProvider<WorkbenchCubit>.value(value: workbench),
+            BlocProvider<SessionPreferencesCubit>.value(
+              value: sessionPreferences,
+            ),
+          ],
+          child: Builder(builder: (context) => SizedBox(key: contextKey)),
+        ),
+      ),
+    ),
+  );
+
+  return _LandingMessageHarness(
+    chat: chat,
+    workspace: workspace,
+    contextKey: contextKey,
+    recorder: recorder,
+  );
+}
+
+class _GateStopChatCubit extends ChatCubit {
+  _GateStopChatCubit({this.stageAcp = false})
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+        automationRepository: testAutomationRepository(),
+        storage: testHomeStorage,
+      );
+
+  final bool stageAcp;
+  final enqueued = <String>[];
+  final discarded = <String>[];
+  final begun = <SendTransaction>[];
+  SendTransaction? headWhenStaging;
+  String? stagedSessionId;
+
+  @override
+  SendTransaction beginSend(SendIntent intent, SendPorts ports, {String? id}) {
+    final tx = super.beginSend(intent, ports, id: id);
+    begun.add(tx);
+    return tx;
+  }
+
+  @override
+  Future<void> applyFirstPromptTitle(
+    String sessionId,
+    String firstPrompt, {
+    bool allowTeamGeneration = false,
+  }) async {}
+
+  @override
+  Future<SessionOpenStatus> requestCreateAndOpenSession(
+    SessionCreateRequest request,
+  ) async {
+    final sessionId = request.fixedSessionId!;
+    stagedSessionId = sessionId;
+    headWhenStaging = podFor(sessionId)?.sends.head;
+    final session = AppSession(
+      sessionId: sessionId,
+      workspaceId: request.workspace.workspaceId,
+      createdAt: 1,
+      protocol: stageAcp ? AgentProtocol.acp : AgentProtocol.tui,
+    );
+    final tab = ChatTab(
+      info: ChatTabInfo(id: sessionId, title: 'Chat', subtitle: ''),
+      cliTeamName: '',
+      workspaceId: request.workspace.workspaceId,
+    );
+    tab.persistedSession = session;
+    tabStore.registerSession(tab);
+    return SessionOpenStatus.opened;
+  }
+
+  @override
+  Future<void> enqueueDeferredCreateConnect(String sessionId) async {
+    enqueued.add(sessionId);
+  }
+
+  @override
+  void discardDeferredCreateConnect(String sessionId) {
+    discarded.add(sessionId);
+  }
+}
+
+class _GenerationBuilt {
+  _GenerationBuilt({
+    required this.coordinator,
+    required this.jobStore,
+    required this.port,
+  });
+
+  final TeamGenerationCoordinator coordinator;
+  final TeamGenerationJobStore jobStore;
+  final _GateSessionPort port;
+}
+
+Future<_GenerationBuilt> _generationCoordinator({
+  required Workspace workspace,
+  required CliPreset preset,
+  required String workflowId,
+}) async {
+  final fs = InMemoryFilesystem();
+  final layout = WorkspaceLayout(teampilotRoot: '/tp', fs: fs);
+  final jobStore = TeamGenerationJobStore(
+    fs: fs,
+    layout: layout,
+    storage: testHomeStorage,
+  );
+  final settingsStore = TeamGenerationSettingsStore(
+    fs: fs,
+    pathOverride: '/tp/settings.json',
+    storage: testHomeStorage,
+  );
+  await settingsStore.save(
+    TeamGenerationSettings(
+      teamMode: TeamMode.mixed,
+      modelPool: [
+        GenerateModelPoolEntry(
+          id: preset.id,
+          cli: preset.cli,
+          provider: preset.provider,
+          model: preset.model,
+          effort: preset.effort,
+        ),
+      ],
+    ),
+  );
+  final port = _GateSessionPort();
+  final promptStore = MemoryPromptDeliveryStore();
+  final promptCoordinator = PromptDeliveryCoordinator(
+    store: promptStore,
+    commands: _IdlePromptCommands(),
+  );
+  final profileRepository = testLaunchProfileRepository(
+    await Directory.systemTemp.createTemp('team_generation_profiles_stop_'),
+  );
+  final coordinator = TeamGenerationCoordinator(
+    jobStore: jobStore,
+    settingsStore: settingsStore,
+    sessionPort: port,
+    compatibility: TeamGenerationCompatibility(registry: AgentCatalog.instance),
+    probeService: TeamTargetProbeService(runner: _IdleProbeRunner()),
+    planValidator: GeneratedTeamPlanValidator(),
+    handoffService: TeamGenerationHandoffService(
+      jobStore: jobStore,
+      sessionPort: port,
+      promptCoordinator: promptCoordinator,
+      promptStore: promptStore,
+    ),
+    cleanupService: TeamGenerationCleanupService(
+      jobStore: jobStore,
+      sessionPort: port,
+      revokeToken: (_) {},
+    ),
+    commitService: GeneratedTeamCommitService(
+      jobStore: jobStore,
+      expertStore: LocalExpertStore(fs: fs, dirOverride: '/tp/experts'),
+      profileRepository: profileRepository,
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: '/teampilot',
+        storage: testHomeStorage,
+      ),
+      resourceProvisioner: _IdleProvisioner(),
+      publisher: _IdlePublisher(),
+    ),
+    uuidFactory: () => workflowId,
+    presets: () => [preset],
+    workspaceResolver: (_) async => workspace,
+  );
+  return _GenerationBuilt(
+    coordinator: coordinator,
+    jobStore: jobStore,
+    port: port,
+  );
+}
+
+class _GateSessionPort implements TeamGenerationSessionPort {
+  var reachedKickoff = false;
+
+  @override
+  Future<SessionPortOpenResult> createBuilder({
+    required Workspace workspace,
+    required SimpleLaunchIdentity identity,
+    required String projectFolderPath,
+    required String workingDirectoryPath,
+    required String workflowId,
+    required String fixedSessionId,
+    required String expertKey,
+    String emptyDisplayTitleFallback = 'Team Builder',
+    bool preserveWorkbenchView = true,
+    bool scheduleConnect = true,
+  }) async =>
+      SessionPortOpenResult(status: 'opened', sessionId: fixedSessionId);
+
+  @override
+  Future<SessionPortOpenResult> createDestination({
+    required Workspace workspace,
+    required TeamProfile team,
+    required String projectFolderPath,
+    required String workingDirectoryPath,
+    required String fixedSessionId,
+  }) => throw StateError('destination');
+
+  @override
+  Future<SessionPortOpenResult> open(String sessionId) =>
+      throw StateError('open');
+
+  @override
+  Future<void> select(String sessionId) async {}
+
+  @override
+  Future<void> applyFirstPromptTitle(
+    String sessionId,
+    String firstPrompt,
+  ) async {}
+
+  @override
+  Future<AppSession?> sessionById(String sessionId) async => null;
+
+  @override
+  Future<void> waitForInputReady(
+    String sessionId,
+    String memberId, {
+    required bool directToPty,
+  }) async {
+    reachedKickoff = true;
+  }
+
+  @override
+  Future<void> persistHistoryPending(
+    String sessionId,
+    String memberId,
+    String text, {
+    required String deliveryId,
+  }) async {
+    reachedKickoff = true;
+  }
+
+  @override
+  Future<PortDeliveryOutcome> deliverTracked(
+    String sessionId,
+    String memberId,
+    String text, {
+    required bool directToPty,
+    required String deliveryId,
+  }) async {
+    reachedKickoff = true;
+    return const PortDeliveryOutcome(result: 'failed');
+  }
+
+  @override
+  Future<bool> deleteBuilder(String sessionId, String workflowId) async =>
+      false;
+
+  @override
+  Stream<PortActivity> activityStream(String sessionId) =>
+      Stream.value(PortActivity(sessionId: sessionId, readyToChat: false));
+}
+
+class _IdlePromptCommands implements PromptDeliveryCommands {
+  @override
+  Future<void> stage(
+    PromptDelivery delivery, {
+    required bool Function() canExecute,
+  }) async {}
+
+  @override
+  Future<PromptSubmissionResult> submit(
+    PromptDelivery delivery, {
+    required bool Function() canExecute,
+    bool Function()? isAcked,
+  }) async => PromptSubmissionResult.submitted;
+}
+
+class _IdlePublisher implements GeneratedTeamStatePublisher {
+  @override
+  Future<void> publish({
+    required TeamProfile team,
+    required Workspace workspace,
+  }) async {}
+}
+
+class _IdleProvisioner implements TeamProfileResourceProvisioner {
+  @override
+  Future<void> provision(TeamProfile team) async {}
+}
+
+class _IdleProbeRunner implements TeamTargetProbeRunner {
+  @override
+  Future<TeamTargetProbe> probe({
+    required Workspace workspace,
+    required String targetId,
+    required Set<String> cliValues,
+  }) async => TeamTargetProbe(
+    targetId: targetId,
+    status: TeamTargetProbeStatus.available,
+    folderIds: const [],
+    cliProbes: const [],
+  );
 }

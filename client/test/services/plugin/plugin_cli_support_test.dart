@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/plugin/plugin_cli_support.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const hooksOnly = PluginCapabilities(
@@ -16,8 +16,9 @@ void main() {
 
   test('hooks-only plugin is not applicable on opencode', () {
     final status = analyzePluginCliSupport(
+      registry: AgentCatalog.instance,
       capabilities: hooksOnly,
-      tool: CliTool.opencode,
+      tool: const AgentId('opencode'),
     );
     expect(status.level, PluginCliSupportLevel.notApplicable);
     expect(status.dropped, {PluginComponentKind.hooks});
@@ -25,8 +26,9 @@ void main() {
 
   test('hooks-only plugin is fully supported on claude', () {
     final status = analyzePluginCliSupport(
+      registry: AgentCatalog.instance,
       capabilities: hooksOnly,
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
     );
     expect(status.level, PluginCliSupportLevel.fullySupported);
     expect(status.dropped, isEmpty);
@@ -34,8 +36,9 @@ void main() {
 
   test('skills+commands partially supported on codex drops commands', () {
     final status = analyzePluginCliSupport(
+      registry: AgentCatalog.instance,
       capabilities: skillsAndCommands,
-      tool: CliTool.codex,
+      tool: const AgentId('codex'),
     );
     expect(status.level, PluginCliSupportLevel.partiallySupported);
     expect(status.dropped, {PluginComponentKind.commands});
@@ -43,8 +46,9 @@ void main() {
 
   test('empty capabilities yields not applicable', () {
     final status = analyzePluginCliSupport(
+      registry: AgentCatalog.instance,
       capabilities: const PluginCapabilities(),
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
     );
     expect(status.level, PluginCliSupportLevel.notApplicable);
   });

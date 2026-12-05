@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/launch_profile_cubit.dart';
 import '../../services/launch_profile/team/launch_profile_selectors.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../team_config/team_config_extensions_section.dart';
 import '../team_config/team_config_hooks_section.dart';
 import '../team_config/team_config_info_section.dart';

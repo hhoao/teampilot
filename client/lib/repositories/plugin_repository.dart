@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/plugin/plugin_fetch_service.dart';
 import '../services/plugin/plugin_install_service.dart';
 import '../services/plugin/plugin_manifest_service.dart';

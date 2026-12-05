@@ -1,13 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_config/team_config_helpers.dart';
 
 void main() {
   const codexPreset = CliPreset(
     id: 'preset-codex',
     name: 'Codex Default',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     provider: 'openai-official',
     model: 'gpt-5.4',
     effort: '',
@@ -22,7 +22,7 @@ void main() {
         id: 'team',
         name: 'Mixed',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-codex',
       );
 
@@ -30,7 +30,7 @@ void main() {
         teamLaunchDefaultsConfigured(
           team: team,
           presets: const [codexPreset],
-          catalogCli: CliTool.claude,
+          catalogCli: const AgentId('claude'),
         ),
         isTrue,
       );
@@ -42,7 +42,7 @@ void main() {
       id: 'team',
       name: 'Mixed',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'missing',
     );
 
@@ -50,7 +50,7 @@ void main() {
       teamLaunchDefaultsConfigured(
         team: team,
         presets: const [codexPreset],
-        catalogCli: CliTool.claude,
+        catalogCli: const AgentId('claude'),
       ),
       isFalse,
     );

@@ -2,15 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../../models/mcp_server.dart';
-import '../../../models/mcp_server_spec.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../io/filesystem.dart';
 import '../../io/local_filesystem.dart';
 import '../../../repositories/mcp_repository.dart';
 import '../../storage/home_storage.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_origin.dart';
-import 'mcp_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolves enabled catalog ids or a persisted identity snapshot to neutral
 /// MCP server contributions.
@@ -268,7 +265,7 @@ final class CatalogMcpContributionProvider
   }
 
   ResourceAssemblyDiagnostic _warning(
-    CliTool cli,
+    AgentId cli,
     String sourceId,
     String message,
   ) => ResourceAssemblyDiagnostic(

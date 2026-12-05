@@ -4,24 +4,16 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/acp/acp_process_transport.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp.dart';
-import 'package:teampilot/services/cli/claude/claude_bootstrap_entry.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// Official Claude ACP must launch like PTY: `contributeLaunch` / `ensureLinked`
 /// puts OAuth into `CLAUDE_CONFIG_DIR`, and the adapter process must not see
@@ -49,14 +41,15 @@ void main() {
         basePath: root,
         resolveHomeDirectory: () => home,
       );
-      CliToolRegistry.builtIn().configure(
-        CliBootstrap({
-          CliTool.claude: ClaudeBootstrapEntry(
+      AgentCatalog.instance.configure(
+        storage: testHomeStorage,
+        bootstrap: CliBootstrap({
+          const AgentId('claude').value: ClaudeBootstrapEntry(
             credentialsService: credentials,
             acpAuthSource: () => claudeAcpAuthForProvider(
               AppProviderConfig(
                 id: providerId,
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Official',
                 category: AppProviderCategory.official,
                 config: withCredentialBinding({
@@ -69,14 +62,15 @@ void main() {
         }, storage: testHomeStorage),
       );
 
-      await AppProviderRepository(
+      await createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: root,
         fs: fs,
         storage: testHomeStorage,
-      ).saveProviders(CliTool.claude, [
+      ).saveProviders(const AgentId('claude'), [
         AppProviderConfig(
           id: providerId,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({
@@ -103,6 +97,7 @@ void main() {
 
       final outcome =
           await ConfigProfileService(
+            cliRegistry: AgentCatalog.instance,
             basePath: root,
             fs: fs,
             layout: layout,
@@ -116,7 +111,7 @@ void main() {
               id: sessionId,
               name: 'solo',
               provider: providerId,
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
             workingDirectory: p.join(root, 'workspace'),
           );
@@ -131,7 +126,16 @@ void main() {
         sessionToolDir,
         reason: 'PTY contributeLaunch isolates Official login here',
       );
-      expect(outcome.warnings, isNot(contains('claude_credentials_missing')));
+      expect(
+        outcome.warnings,
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
+      );
 
       final sessionCred = File(p.join(sessionToolDir, '.credentials.json'));
       expect(
@@ -144,8 +148,8 @@ void main() {
         contains('"accessToken":"oauth-access-token"'),
       );
 
-      final cap = CliToolRegistry.builtIn().capability<AcpCapability>(
-        CliTool.claude,
+      final cap = AgentCatalog.instance.capability<AcpCapability>(
+        const AgentId('claude'),
       )!;
       expect(cap, isA<ClaudeAcpCapability>());
       final capabilityEnv = cap.buildEnvironment(

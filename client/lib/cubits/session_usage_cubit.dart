@@ -1,13 +1,14 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../models/app_session.dart';
-import '../models/cursor_usage_account.dart';
 import '../models/session_usage_dashboard.dart';
 import '../models/session_usage_pricing.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/usage/session_usage_sync_service.dart';
 import '../services/usage/usage_dashboard_engine.dart';
 import '../services/usage/usage_data_worker.dart';
@@ -47,10 +48,10 @@ final class SessionUsageState extends Equatable {
     this.maintenanceBusy = false,
     this.maintenanceError,
     this.errorMessage,
-    this.cursorAccountId,
-    List<CursorUsageAccount> cursorAccounts = const [],
+    this.accountId,
+    List<SessionUsageAccount> accounts = const [],
   }) : syncErrors = List.unmodifiable(syncErrors),
-       cursorAccounts = List.unmodifiable(cursorAccounts);
+       accounts = List.unmodifiable(accounts);
 
   final SessionUsageStatus status;
   final UsageDashboard dashboard;
@@ -58,7 +59,7 @@ final class SessionUsageState extends Equatable {
   final int? customStartMs;
   final int? customEndMs;
   final bool liveEnd;
-  final CliTool? cli;
+  final AgentId? cli;
   final UsageGroupBy groupBy;
   final String query;
   final bool isSyncing;
@@ -80,11 +81,11 @@ final class SessionUsageState extends Equatable {
   final String? maintenanceError;
   final String? errorMessage;
 
-  /// Cursor account filter; null means every account combined.
-  final String? cursorAccountId;
+  /// Account filter; null means every account combined.
+  final String? accountId;
 
-  /// Accounts offered by the cursor filter, discovered from provider homes.
-  final List<CursorUsageAccount> cursorAccounts;
+  /// Accounts exposed by the active account-level usage capability.
+  final List<SessionUsageAccount> accounts;
 
   bool get hasData => dashboard.totalEventCount > 0;
   bool get hasSyncProblem => syncErrors.isNotEmpty || syncFailed;
@@ -97,7 +98,7 @@ final class SessionUsageState extends Equatable {
     int? customEndMs,
     bool clearCustomRange = false,
     bool? liveEnd,
-    CliTool? cli,
+    AgentId? cli,
     bool clearCli = false,
     UsageGroupBy? groupBy,
     String? query,
@@ -124,9 +125,9 @@ final class SessionUsageState extends Equatable {
     bool clearMaintenanceError = false,
     String? errorMessage,
     bool clearError = false,
-    String? cursorAccountId,
-    bool clearCursorAccount = false,
-    List<CursorUsageAccount>? cursorAccounts,
+    String? accountId,
+    bool clearAccount = false,
+    List<SessionUsageAccount>? accounts,
   }) {
     return SessionUsageState(
       status: status ?? this.status,
@@ -166,10 +167,8 @@ final class SessionUsageState extends Equatable {
           ? null
           : (maintenanceError ?? this.maintenanceError),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      cursorAccountId: clearCursorAccount
-          ? null
-          : (cursorAccountId ?? this.cursorAccountId),
-      cursorAccounts: cursorAccounts ?? this.cursorAccounts,
+      accountId: clearAccount ? null : (accountId ?? this.accountId),
+      accounts: accounts ?? this.accounts,
     );
   }
 
@@ -202,8 +201,8 @@ final class SessionUsageState extends Equatable {
     maintenanceBusy,
     maintenanceError,
     errorMessage,
-    cursorAccountId,
-    cursorAccounts,
+    accountId,
+    accounts,
   ];
 }
 
@@ -216,14 +215,7 @@ final class SessionUsageState extends Equatable {
 final class SessionUsageCubit extends Cubit<SessionUsageState> {
   SessionUsageCubit({
     required Future<UsageSource> Function() loadUsageSource,
-    Future<List<CursorUsageAccount>> Function()? loadCursorAccounts,
-    Future<void> Function(
-      UsageRange range,
-      int? startMs,
-      int? endMs,
-      bool full,
-    )?
-    syncCursorUsage,
+    SessionUsageAccountCapability? accountUsage,
     required Future<UsageSyncResult> Function() syncAll,
     UsageSyncHandle Function()? startSync,
     UsageSyncHandle Function()? startFullSync,
@@ -238,8 +230,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     UsageDataWorker? worker,
   }) : _loadUsageSource = loadUsageSource,
        _worker = worker ?? InlineUsageDataWorker(),
-       _loadCursorAccounts = loadCursorAccounts,
-       _syncCursorUsage = syncCursorUsage,
+       _accountUsage = accountUsage,
        _syncAll = syncAll,
        _startSync = startSync,
        _startFullSync = startFullSync,
@@ -262,16 +253,9 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
   final Future<UsageSource> Function() _loadUsageSource;
   final UsageDataWorker _worker;
-  final Future<List<CursorUsageAccount>> Function()? _loadCursorAccounts;
-  final Future<void> Function(
-    UsageRange range,
-    int? startMs,
-    int? endMs,
-    bool full,
-  )?
-  _syncCursorUsage;
-  int _cursorSyncGeneration = 0;
-  Future<void>? _cursorSyncFlight;
+  final SessionUsageAccountCapability? _accountUsage;
+  int _accountSyncGeneration = 0;
+  Future<void>? _accountSyncFlight;
   final Future<UsageSyncResult> Function() _syncAll;
   final UsageSyncHandle Function()? _startSync;
   final UsageSyncHandle Function()? _startFullSync;
@@ -350,8 +334,8 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       );
       _pricing = pricing;
       final accounts =
-          await (_loadCursorAccounts?.call() ??
-              Future<List<CursorUsageAccount>>.value(const []));
+          await (_accountUsage?.listAccounts() ??
+              Future<List<SessionUsageAccount>>.value(const []));
       if (isClosed) return;
       final load = _usageLoad(source);
       final dashboard = await _worker.load(load);
@@ -363,13 +347,13 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
           dashboard: dashboard,
           pricing: pricing,
           pricingCorrupted: pricingCorrupted,
-          cursorAccounts: accounts,
+          accounts: accounts,
           clearError: true,
         ),
       );
-      // Cursor rows come from the account caches; refresh them for the current
-      // range in the background, then reload the events they produce.
-      unawaited(_refreshCursorAccountUsage());
+      // Account-backed rows arrive from capability caches; refresh them for
+      // the current range in the background, then reload the events they produce.
+      unawaited(_refreshAccountUsage());
     } catch (error, stackTrace) {
       AppLogger.instance.e(
         '[usage] load failed',
@@ -394,10 +378,10 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
     _syncManual = manual;
     _syncFull = full;
-    // The sync buttons cover Cursor accounts too: the transcript scan and the
-    // account fetches run in sequence so one progress indicator covers both.
+    // The sync buttons cover account-backed usage too: the transcript scan and
+    // the account refreshes run in sequence so one progress indicator covers both.
     final future = _syncInternal().then(
-      (_) => _refreshCursorAccountUsage(full: full),
+      (_) => _refreshAccountUsage(full: full),
     );
     _syncFlight = future;
     return future.whenComplete(() {
@@ -520,49 +504,59 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
   void setRange(UsageRange range) {
     _updateFilter(range: range, clearCustomRange: true, liveEnd: false);
-    unawaited(_refreshCursorAccountUsage());
+    unawaited(_refreshAccountUsage());
   }
 
-  /// True when Cursor account rows can change what the page shows.
-  bool get _showsCursorRows => state.cli == null || state.cli == CliTool.cursor;
+  bool get _showsAccountRows =>
+      state.cli == null || state.cli == _accountUsage?.agentId;
 
-  /// Fetches Cursor account usage for the current range, then reloads the
-  /// events so the dashboard picks the new rows up.
-  ///
-  /// Runs off the hot path: the page keeps showing cached numbers while the
-  /// per-account caches fill in. Callers for the same range share one in-flight
-  /// request; a full sync may interrupt an incremental one.
-  Future<void> _refreshCursorAccountUsage({bool full = false}) {
-    if (!_showsCursorRows) return Future<void>.value();
-    final sync = _syncCursorUsage;
-    if (sync == null) return Future<void>.value();
-    final inFlight = _cursorSyncFlight;
+  bool get showsAccountFilter => _showsAccountRows && state.accounts.isNotEmpty;
+
+  SessionUsageRangeWindow get _accountWindow => SessionUsageRangeWindow(
+    preset: switch (state.range) {
+      UsageRange.today => SessionUsageRangePreset.today,
+      UsageRange.last24Hours => SessionUsageRangePreset.last24Hours,
+      UsageRange.sevenDays => SessionUsageRangePreset.sevenDays,
+      UsageRange.fourteenDays => SessionUsageRangePreset.fourteenDays,
+      UsageRange.thirtyDays => SessionUsageRangePreset.thirtyDays,
+      UsageRange.all => SessionUsageRangePreset.all,
+      UsageRange.custom => SessionUsageRangePreset.custom,
+    },
+    startMs: state.customStartMs,
+    endMs: state.customEndMs,
+  );
+
+  /// Refreshes account-backed usage for the current range, then reloads the
+  /// events so the dashboard picks up the new rows.
+  Future<void> _refreshAccountUsage({bool full = false}) {
+    final capability = _accountUsage;
+    if (capability == null || !_showsAccountRows) return Future<void>.value();
+    final inFlight = _accountSyncFlight;
     if (inFlight != null && !full) return inFlight;
-    final future = _runCursorRefresh(sync, full: full);
-    _cursorSyncFlight = future;
+    final future = _runAccountRefresh(capability, full: full);
+    _accountSyncFlight = future;
     return future.whenComplete(() {
-      if (identical(_cursorSyncFlight, future)) _cursorSyncFlight = null;
+      if (identical(_accountSyncFlight, future)) _accountSyncFlight = null;
     });
   }
 
-  Future<void> _runCursorRefresh(
-    Future<void> Function(UsageRange range, int? startMs, int? endMs, bool full)
-    sync, {
+  Future<void> _runAccountRefresh(
+    SessionUsageAccountCapability capability, {
     required bool full,
   }) async {
-    final generation = ++_cursorSyncGeneration;
+    final generation = ++_accountSyncGeneration;
     try {
-      await sync(state.range, state.customStartMs, state.customEndMs, full);
+      await capability.refresh(_accountWindow, full: full);
     } on Object {
       return;
     }
-    if (isClosed || generation != _cursorSyncGeneration) return;
+    if (isClosed || generation != _accountSyncGeneration) return;
     try {
       final source = await _loadUsageSource();
-      if (isClosed || generation != _cursorSyncGeneration) return;
+      if (isClosed || generation != _accountSyncGeneration) return;
       final load = _usageLoad(source);
       final dashboard = await _worker.load(load);
-      if (isClosed || generation != _cursorSyncGeneration) return;
+      if (isClosed || generation != _accountSyncGeneration) return;
       _remember(load.filter, load.nowMs, dashboard);
       emit(state.copyWith(dashboard: dashboard, isComputing: false));
     } on Object {
@@ -581,7 +575,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       customEndMs: endMs,
       liveEnd: liveEnd,
     );
-    unawaited(_refreshCursorAccountUsage());
+    unawaited(_refreshAccountUsage());
   }
 
   void refreshRangeNow() {
@@ -589,17 +583,19 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     _updateFilter();
   }
 
-  void setCli(CliTool? cli) {
-    _updateFilter(cli: cli, clearCli: cli == null);
-    // Switching into (or back out of) the Cursor filter can need its rows.
-    unawaited(_refreshCursorAccountUsage());
+  void setCli(AgentId? cli) {
+    final showsAccountRows = cli == null || cli == _accountUsage?.agentId;
+    _updateFilter(
+      cli: cli,
+      clearCli: cli == null,
+      clearAccount: !showsAccountRows,
+    );
+    unawaited(_refreshAccountUsage());
   }
 
-  /// Filters the dashboard to one Cursor account; null means all of them.
-  void setCursorAccount(String? accountId) => _updateFilter(
-    cursorAccountId: accountId,
-    clearCursorAccount: accountId == null,
-  );
+  /// Filters the dashboard to one account; null means all of them.
+  void setAccount(String? accountId) =>
+      _updateFilter(accountId: accountId, clearAccount: accountId == null);
 
   void setGroupBy(UsageGroupBy groupBy) => _updateFilter(groupBy: groupBy);
 
@@ -612,6 +608,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       clearCli: true,
       groupBy: UsageGroupBy.session,
       query: '',
+      clearAccount: true,
       clearCustomRange: true,
       liveEnd: false,
     );
@@ -635,11 +632,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       final nowMs = _now().millisecondsSinceEpoch;
       final filter = _filterFor(state);
       final generation = ++_computeGeneration;
-      final dashboard = await _worker.compute(
-        filter,
-        nowMs,
-        pricing: _pricing,
-      );
+      final dashboard = await _worker.compute(filter, nowMs, pricing: _pricing);
       if (isClosed || generation != _computeGeneration) return;
       _remember(filter, nowMs, dashboard);
       emit(
@@ -701,7 +694,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
   void _updateFilter({
     UsageRange? range,
-    CliTool? cli,
+    AgentId? cli,
     bool clearCli = false,
     UsageGroupBy? groupBy,
     String? query,
@@ -709,8 +702,8 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     int? customEndMs,
     bool clearCustomRange = false,
     bool? liveEnd,
-    String? cursorAccountId,
-    bool clearCursorAccount = false,
+    String? accountId,
+    bool clearAccount = false,
   }) {
     final next = state.copyWith(
       range: range,
@@ -722,8 +715,8 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       customEndMs: customEndMs,
       clearCustomRange: clearCustomRange,
       liveEnd: liveEnd,
-      cursorAccountId: cursorAccountId,
-      clearCursorAccount: clearCursorAccount,
+      accountId: accountId,
+      clearAccount: clearAccount,
     );
     final nowMs = _now().millisecondsSinceEpoch;
     final filter = _filterFor(next);
@@ -746,7 +739,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     query: current.query,
     customStartMs: current.customStartMs,
     customEndMs: current.customEndMs,
-    accountId: current.cursorAccountId,
+    accountId: current.accountId,
     liveEnd: current.liveEnd,
   );
 
@@ -758,11 +751,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     nowMs: _now().millisecondsSinceEpoch,
   );
 
-  void _remember(
-    UsageFilter filter,
-    int nowMs,
-    UsageDashboard dashboard,
-  ) {
+  void _remember(UsageFilter filter, int nowMs, UsageDashboard dashboard) {
     _computeGeneration++;
     _dashboards.clear();
     _dashboards[UsageDashboardEngine.keyFor(filter, nowMs)] = dashboard;

@@ -14,7 +14,7 @@ import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_flow.dart';
@@ -22,11 +22,16 @@ import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart'
 import 'package:teampilot/services/chat/launch/connect/session_connect_scheduler.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_coordinator.dart';
+import 'package:teampilot/services/git/auto_worktree_launch.dart';
+import 'package:teampilot/services/git/auto_worktree_plan.dart';
+import 'package:teampilot/services/git/git_worktree_service.dart';
 import 'package:teampilot/services/chat/launch/session/session_launch_workspace_index.dart';
 import 'package:teampilot/services/chat/launch/session/session_tab_surface_coordinator.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   group('SessionLaunchCoordinator', () {
@@ -95,6 +100,95 @@ void main() {
       expect(host.podViews['session-create'], SessionWorkbenchView.terminal);
     });
 
+    const deferredPlan = AutoWorktreePlan(
+      mainRepoPath: '/repo',
+      baseOid: 'abc',
+      branch: 'wt-abcdef',
+      worktreePath: '/tp/worktrees/teampilot/wt-abcdef',
+    );
+
+    test(
+      'planned auto-worktree create connects only after the gate proceeds',
+      () async {
+        final status = await coordinator.createAndOpen(
+          SessionCreateRequest(
+            workspace: workspace,
+            isPersonal: true,
+            fixedSessionId: 'session-deferred-ok',
+            workingDirectory: deferredPlan.worktreePath,
+            scheduleConnect: false,
+          ),
+        );
+        expect(status, SessionOpenStatus.opened);
+        expect(scheduler.jobs, isEmpty);
+
+        final gate = await runAutoWorktreeBeforeLaunch(
+          enabled: true,
+          plan: deferredPlan,
+          fallbackDirectory: '/workspace',
+          add: (_) async => const WorktreeAddLog(ok: true, log: 'ok'),
+          onStatus: (_, _) {},
+          cancelled: () => false,
+        );
+        expect(scheduler.jobs, isEmpty);
+
+        final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+          gate: gate,
+          sessionId: 'session-deferred-ok',
+          enqueue: (sessionId) async {
+            await coordinator.enqueueDeferredCreateConnect(sessionId);
+          },
+          discard: coordinator.discardDeferredCreateConnect,
+        );
+        expect(released, isTrue);
+        expect(scheduler.jobs, hasLength(1));
+        final job = scheduler.jobs.single;
+        expect(job.connectShell, isTrue);
+        expect(job.reason, LaunchReason.create);
+        expect(job.request.scheduleConnect, isTrue);
+        expect(job.request.persistParams, isNotNull);
+        expect(
+          job.request.persistParams!.workingDirectory,
+          deferredPlan.worktreePath,
+        );
+      },
+    );
+
+    test('a failed auto-worktree gate does not enqueue connect', () async {
+      final status = await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: true,
+          fixedSessionId: 'session-deferred-fail',
+          workingDirectory: deferredPlan.worktreePath,
+          scheduleConnect: false,
+        ),
+      );
+      expect(status, SessionOpenStatus.opened);
+      expect(scheduler.jobs, isEmpty);
+
+      final gate = await runAutoWorktreeBeforeLaunch(
+        enabled: true,
+        plan: deferredPlan,
+        fallbackDirectory: '/workspace',
+        add: (_) async => const WorktreeAddLog(ok: false, log: 'fatal'),
+        onStatus: (_, _) {},
+        cancelled: () => false,
+      );
+      final released = await releaseDeferredConnectAfterAutoWorktreeGate(
+        gate: gate,
+        sessionId: 'session-deferred-fail',
+        enqueue: (sessionId) async {
+          await coordinator.enqueueDeferredCreateConnect(sessionId);
+        },
+        discard: coordinator.discardDeferredCreateConnect,
+      );
+      expect(released, isFalse);
+      expect(scheduler.jobs, isEmpty);
+      await coordinator.enqueueDeferredCreateConnect('session-deferred-fail');
+      expect(scheduler.jobs, isEmpty);
+    });
+
     test('create persists the runtime-expanded roster for replicas', () async {
       const team = TeamProfile(
         id: 'team-replicas',
@@ -122,6 +216,53 @@ void main() {
         ),
         orderedEquals(['team-lead', 'builder-0', 'builder-1']),
       );
+    });
+
+    test('team create keeps the UI fallback off the staged display', () async {
+      const team = TeamProfile(
+        id: 'team-untitled',
+        name: 'Untitled',
+        members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
+      );
+
+      final status = await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: false,
+          team: team,
+          member: team.members.first,
+          emptyDisplayTitleFallback: 'New Chat',
+          fixedSessionId: 'session-team-untitled',
+        ),
+      );
+
+      expect(status, SessionOpenStatus.opened);
+      expect(
+        host.state.sessions.single.display,
+        isEmpty,
+        reason: 'a persisted "New Chat" placeholder blocks auto-naming',
+      );
+    });
+
+    test('an explicit initial title seeds the staged display', () async {
+      const team = TeamProfile(
+        id: 'team-destination',
+        name: 'Generated Team',
+        members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
+      );
+
+      await coordinator.createAndOpen(
+        SessionCreateRequest(
+          workspace: workspace,
+          isPersonal: false,
+          team: team,
+          member: team.members.first,
+          initialDisplayTitle: team.name,
+          fixedSessionId: 'session-team-destination',
+        ),
+      );
+
+      expect(host.state.sessions.single.display, 'Generated Team');
     });
 
     test('history-only open surfaces a tab without enqueueing a job', () async {
@@ -482,11 +623,17 @@ class _ReconnectBatchExecutor implements SessionConnectExecutorPort {
 
 class _CoordinatorHost implements SessionLaunchHost {
   _CoordinatorHost(this.state, {required this.tabStore})
-    : lifecycle = SessionLifecycleService(storage: fakeHomeStorage()),
+    : lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      ),
       dataStore = SessionDataStore(storage: fakeHomeStorage()),
       sessionRuntime = TabSessionRuntimeCoordinator(
         tabStore: tabStore,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -574,4 +721,8 @@ class _CoordinatorHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

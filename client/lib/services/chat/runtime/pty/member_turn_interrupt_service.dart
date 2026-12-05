@@ -1,7 +1,7 @@
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../terminal/terminal_session.dart';
 
 typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
@@ -10,7 +10,7 @@ typedef MemberPtyWriter = void Function(TerminalSession shell, String text);
 /// from [TerminalBehaviorCapability].
 final class MemberTurnInterruptService {
   MemberTurnInterruptService({
-    required CliToolRegistry cliToolRegistry,
+    required AgentExecutionCapabilities cliToolRegistry,
     required void Function(String sessionId, String memberId) abortMemberInject,
     Future<void> Function(Duration delay)? delay,
     MemberPtyWriter? writePty,
@@ -19,7 +19,7 @@ final class MemberTurnInterruptService {
        _delay = delay ?? Future<void>.delayed,
        _writePty = writePty ?? ((shell, text) => shell.input.writeToPty(text));
 
-  final CliToolRegistry _cliToolRegistry;
+  final AgentExecutionCapabilities _cliToolRegistry;
   final void Function(String sessionId, String memberId) _abortMemberInject;
   final Future<void> Function(Duration delay) _delay;
   final MemberPtyWriter _writePty;
@@ -28,7 +28,7 @@ final class MemberTurnInterruptService {
     required String sessionId,
     required String memberId,
     required TerminalSession? shell,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     // Always abort in-flight inject first — including Starting, when the shell
     // is not connected yet but a History continue may already be queued.

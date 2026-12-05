@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -10,6 +10,7 @@ import 'package:teampilot/widgets/workspace_status_bar/scheduled_tasks_status_it
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _host({required AutomationCubit cubit, required Widget child}) {
   final scheme = ColorScheme.fromSeed(seedColor: Colors.indigo);

@@ -1,9 +1,10 @@
-import '../../models/cli_preset.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/landing_launch_context.dart';
 import '../../models/simple_launch_identity.dart';
-import '../../models/team_config.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/home_workspace/landing_prefs_store.dart';
 import '../../services/storage/home_storage.dart';
 
@@ -14,8 +15,9 @@ bool landingDraftIsCustom(LandingLaunchContext draft) =>
 /// Landing Simple submit: preset wins; otherwise explicit four-tuple / defaults.
 SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
   String? presetId,
-  CliTool? cli,
+  AgentId? cli,
   String? provider,
   String? model,
   String? effort,
@@ -30,7 +32,9 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
       preset: preset,
       presetId: presetId,
       expertKey: expertKey,
-      officialProviderId: _officialProviderId,
+      officialProviderId: (cli) => registry
+          .capability<ProviderCapability>(cli)
+          ?.defaultOfficialProviderId,
     );
   }
   return SimpleLaunchIdentity.resolve(
@@ -40,12 +44,10 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
     effort: effort,
     presetId: '',
     expertKey: expertKey,
-    officialProviderId: _officialProviderId,
+    officialProviderId: (cli) =>
+        registry.capability<ProviderCapability>(cli)?.defaultOfficialProviderId,
   );
 }
-
-String? _officialProviderId(CliTool cli) =>
-    CliToolRegistry.builtIn().defaultOfficialProviderId(cli);
 
 /// Expands [identity.presetId] into provider/model/effort when the session
 /// still follows that preset.
@@ -56,6 +58,7 @@ String? _officialProviderId(CliTool cli) =>
 SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
   required SimpleLaunchIdentity identity,
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
 }) {
   final presetId = identity.presetId.trim();
   if (presetId.isEmpty) return identity;
@@ -67,7 +70,8 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
     presetId: presetId,
     cli: identity.cli,
     expertKey: identity.expertKey,
-    officialProviderId: _officialProviderId,
+    officialProviderId: (cli) =>
+        registry.capability<ProviderCapability>(cli)?.defaultOfficialProviderId,
   );
   return resolved.copyWith(cli: identity.cli);
 }
@@ -89,7 +93,7 @@ LandingLaunchContext landingDraftSelectingPreset(
 /// Confirm custom launch and clear preset provenance.
 LandingLaunchContext landingDraftSelectingCustom(
   LandingLaunchContext draft, {
-  required CliTool cli,
+  required AgentId cli,
   required String provider,
   required String model,
   required String effort,
@@ -133,6 +137,7 @@ Future<LandingLaunchContext> resolveLandingDraft({
   return LandingLaunchContext(
     isPersonal: prefs.isPersonal,
     generateLaunch: prefs.generateLaunch,
+    autoCreateWorktree: prefs.autoCreateWorktree,
     presetId: prefs.presetId,
     teamId: prefs.teamId,
     projectFolderPath: prefs.projectFolderPath,
@@ -156,6 +161,7 @@ Future<void> persistLandingDraft(
     LandingPrefs(
       isPersonal: draft.isPersonal,
       generateLaunch: draft.generateLaunch,
+      autoCreateWorktree: draft.autoCreateWorktree,
       presetId: draft.presetId,
       teamId: draft.teamId,
       projectFolderPath: draft.projectFolderPath,
@@ -166,5 +172,61 @@ Future<void> persistLandingDraft(
       model: draft.model,
       effort: draft.effort,
     ),
+  );
+}
+
+/// Landing: selecting a concrete expert switches to Simple and clears any team.
+/// A blank key means "no expert" and must not change the current mode or team.
+LandingLaunchContext landingDraftSelectingExpert(
+  LandingLaunchContext draft,
+  String? expertKey,
+) {
+  final key = expertKey?.trim() ?? '';
+  if (key.isEmpty) {
+    return draft.copyWith(expertKey: null);
+  }
+  return draft.copyWith(
+    isPersonal: true,
+    generateLaunch: false,
+    expertKey: key,
+    teamId: null,
+  );
+}
+
+/// Landing: selecting a concrete team switches to Team and clears any expert.
+LandingLaunchContext landingDraftSelectingTeam(
+  LandingLaunchContext draft,
+  String teamId,
+) {
+  return draft.copyWith(
+    isPersonal: false,
+    generateLaunch: false,
+    expertKey: null,
+    teamId: teamId,
+  );
+}
+
+/// Landing: switching to AI team generation keeps the last team id but clears
+/// any expert so the expert/simple/team states stay mutually exclusive.
+LandingLaunchContext landingDraftSelectingGenerate(LandingLaunchContext draft) {
+  return draft.copyWith(
+    isPersonal: false,
+    generateLaunch: true,
+    expertKey: null,
+  );
+}
+
+/// Landing: clearing the expert keeps Simple with no expert.
+LandingLaunchContext landingDraftClearingExpert(LandingLaunchContext draft) {
+  return draft.copyWith(expertKey: null);
+}
+
+/// Landing: clearing the team returns to Simple with no expert.
+LandingLaunchContext landingDraftClearingTeam(LandingLaunchContext draft) {
+  return draft.copyWith(
+    isPersonal: true,
+    generateLaunch: false,
+    teamId: null,
+    expertKey: null,
   );
 }

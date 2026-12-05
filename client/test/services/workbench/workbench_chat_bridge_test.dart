@@ -9,6 +9,7 @@ import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import '../../support/fake_terminal_session.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 const _ws = 'ws';
 final _s1 = WorkbenchTabId.session('s1');
@@ -21,6 +22,8 @@ void main() {
     setUpTestAppStorage();
     cubit = WorkbenchCubit();
     chat = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => '/bin/true',
       automationRepository: testAutomationRepository(),
       storage: testHomeStorage,

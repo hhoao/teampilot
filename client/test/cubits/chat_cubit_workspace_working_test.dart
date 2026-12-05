@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +12,10 @@ import '../support/in_memory_filesystem.dart';
 
 class _RunningFakeSession extends TerminalSession {
   _RunningFakeSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -36,10 +40,16 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('chat_ws_working_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       created.clear();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

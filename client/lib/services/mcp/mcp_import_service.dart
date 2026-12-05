@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../models/mcp_server.dart';
 import '../io/filesystem.dart';
 import '../io/local_filesystem.dart';
@@ -25,19 +27,22 @@ class McpImportPreview {
   bool get isEmpty => newServers.isEmpty && conflicts.isEmpty;
 }
 
-/// Reads machine-level Claude / FlashskyAI global MCP configs.
+/// Reads machine-level MCP configs declared by agent capabilities.
 class McpImportService {
   McpImportService({
     required HomeStorage storage,
     Filesystem? fs,
     String? homeDirectory,
+    List<McpImportSource> sources = const [],
   }) : _storage = storage,
        _fs = fs ?? LocalFilesystem(),
-       _homeDirectory = homeDirectory;
+       _homeDirectory = homeDirectory,
+       _sources = sources;
 
   final HomeStorage _storage;
   final Filesystem _fs;
   final String? _homeDirectory;
+  final List<McpImportSource> _sources;
 
   late final String _home = _homeDirectory ?? _storage.home;
 
@@ -92,8 +97,8 @@ class McpImportService {
     final results = <McpServer>[];
 
     for (final source in [
-      (path: ctx.join(home, '.claude.json'), from: 'claude-user'),
-      (path: ctx.join(home, '.flashskyai.json'), from: 'flashskyai-user'),
+      for (final spec in _sources)
+        (path: ctx.join(home, spec.fileName), from: spec.sourceId),
     ]) {
       final map = await _readMcpServersMap(source.path);
       for (final entry in map.entries) {

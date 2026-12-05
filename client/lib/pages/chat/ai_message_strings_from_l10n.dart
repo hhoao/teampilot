@@ -1,7 +1,8 @@
+import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/agent_localization.dart';
 
 /// Debug-only counters for the [aiMessageStringsFromL10n] memo.
 ///
@@ -126,10 +127,23 @@ AiMessageStrings _buildAiMessageStrings(
     cancelledTool: l10n.ai.messageCancelledTool,
     formatToolsUsed: (count) => l10n.ai.messageToolsUsed(count: count),
     reasoning: l10n.ai.messageReasoning,
+    reasoningInProgress: l10n.ai.messageReasoningInProgress,
+    compactionInProgress: l10n.ai.messageCompactingContext,
+    compactionCompleted: l10n.ai.messageContextCompacted,
+    compactionFailed: l10n.ai.messageCompactionFailed,
+    compactionCancelled: l10n.ai.messageCompactionCancelled,
+    compactionOther: l10n.ai.messageCompactionOther,
+    formatToolActivity: (category, {required running}) =>
+        _toolActivityLabel(l10n, category, running: running),
     result: l10n.ai.messageToolResult,
+    searchContent: l10n.ai.messageSearchContent,
+    searchContentRunning: l10n.ai.messageSearchContentRunning,
+    toolInput: l10n.ai.messageToolInput,
+    toolResponse: l10n.ai.messageToolResponse,
     copy: l10n.copy,
     copied: l10n.ai.messageCopied,
     attachFile: l10n.workspace.chatLandingAttach,
+    imageAttachment: l10n.ai.messageImageAttachment,
     retryDelivery: l10n.session.historyRetry,
     exportMarkdown: l10n.ai.messageExportMarkdown,
     messageIncomplete: l10n.ai.messageIncomplete,
@@ -183,11 +197,11 @@ AiMessageStrings _buildAiMessageStrings(
     permissionTitle: cliName.isEmpty
         ? l10n.agent.permissionTitleGeneric
         : l10n.agent.permissionTitle(cliName: cliName),
-    permissionAllowOnce: l10n.opencode.permissionAllowOnce,
-    permissionAllowAlways: l10n.opencode.permissionAllowAlways,
-    permissionReject: l10n.opencode.permissionReject,
-    permissionAnswerFailed: l10n.opencode.permissionAnswerFailed,
-    permissionAnswerInTerminal: l10n.opencode.permissionAnswerInTerminal,
+    permissionAllowOnce: l10n.agent.permissionAllowOnce,
+    permissionAllowAlways: l10n.agent.permissionAllowAlways,
+    permissionReject: l10n.agent.permissionReject,
+    permissionAnswerFailed: l10n.agent.permissionAnswerFailed,
+    permissionAnswerInTerminal: l10n.agent.permissionAnswerInTerminal,
     taskBoardTitle: l10n.cli.taskBoardTitle,
     formatTaskBoardCount: (completed, total) => l10n.cli.taskBoardCount(
       completed: completed as int,
@@ -197,6 +211,32 @@ AiMessageStrings _buildAiMessageStrings(
     taskBoardShowLess: l10n.cli.taskBoardShowLess,
   );
 }
+
+String _toolActivityLabel(
+  AppLocalizations l10n,
+  AiToolCallCategory category, {
+  required bool running,
+}) => switch (category) {
+  AiToolCallCategory.read =>
+    running ? l10n.ai.messageReadingFile : l10n.tool.categoryRead,
+  AiToolCallCategory.write =>
+    running ? l10n.ai.messageWritingFile : l10n.tool.categoryWrite,
+  AiToolCallCategory.edit =>
+    running ? l10n.ai.messageEditingFile : l10n.tool.categoryEdit,
+  AiToolCallCategory.command =>
+    running
+        ? l10n.ai.messageTerminalCommandRunning
+        : l10n.ai.messageTerminalCommandRan,
+  AiToolCallCategory.search => l10n.tool.categorySearch,
+  AiToolCallCategory.browser => l10n.tool.categoryBrowser,
+  AiToolCallCategory.subagent => l10n.tool.categorySubagent,
+  AiToolCallCategory.askUser => l10n.tool.categoryAskUser,
+  AiToolCallCategory.plan => l10n.tool.categoryPlan,
+  AiToolCallCategory.task => l10n.tool.categoryTask,
+  AiToolCallCategory.mcp => l10n.tool.categoryMcp,
+  AiToolCallCategory.other =>
+    running ? l10n.ai.messageToolRunning : l10n.ai.messageUsedTool,
+};
 
 String _thinkingProcessSummaryLabel(
   AppLocalizations l10n,

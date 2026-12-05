@@ -1,7 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/opencode/opencode_bin.dart';
 import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Map-based fake: returns a configured result per exact command, else exit 1.
 class _FakeRun {
@@ -43,16 +44,16 @@ class _FlakyRun {
   }
 }
 
-const _bins = {
-  CliTool.claude: 'claude',
-  CliTool.flashskyai: 'flashskyai',
-  CliTool.codex: 'codex',
-  CliTool.opencode: 'opencode',
-  CliTool.cursor: 'cursor-agent',
+final _bins = {
+  const AgentId('claude'): 'claude',
+  const AgentId('flashskyai'): 'flashskyai',
+  const AgentId('codex'): 'codex',
+  const AgentId('opencode'): 'opencode',
+  const AgentId('cursor'): 'cursor-agent',
 };
 
 void main() {
-  final locator = RemoteCliLocator();
+  final locator = RemoteCliLocator(registry: AgentCatalog.instance);
 
   test('locates each of the 5 CLIs via its `command -v <bin>` probe', () async {
     for (final entry in _bins.entries) {
@@ -75,7 +76,10 @@ void main() {
         stdout: '/opt/claude\n',
       ),
     });
-    final path = await locator.resolve(cli: CliTool.claude, run: run.call);
+    final path = await locator.resolve(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, '/opt/claude');
     expect(run.calls.first, 'command -v claude'); // direct tried first
   });
@@ -87,7 +91,10 @@ void main() {
         stdout: '/opt/claude\n',
       ),
     });
-    final path = await locator.resolve(cli: CliTool.claude, run: run.call);
+    final path = await locator.resolve(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, '/opt/claude');
   });
 
@@ -103,7 +110,10 @@ void main() {
         stdout: '/home/alice/.local/bin/opencode\n',
       ),
     });
-    final path = await locator.resolve(cli: CliTool.opencode, run: run.call);
+    final path = await locator.resolve(
+      cli: const AgentId('opencode'),
+      run: run.call,
+    );
     expect(path, '/home/alice/.opencode/bin/opencode');
     expect(run.calls.first, contains('.opencode/bin/opencode'));
   });
@@ -122,7 +132,7 @@ void main() {
         ),
       });
       final path = await locator.resolve(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         run: run.call,
         manualPathOverride: '/home/alice/.local/bin/opencode',
       );
@@ -136,7 +146,7 @@ void main() {
     () async {
       final run = _FakeRun({});
       final path = await locator.resolve(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         run: run.call,
         manualPathOverride: '/opt/opencode',
       );
@@ -153,14 +163,17 @@ void main() {
             stdout: '/home/testuser/.local/bin/claude\n',
           ),
     });
-    final path = await locator.resolve(cli: CliTool.claude, run: run.call);
+    final path = await locator.resolve(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, '/home/testuser/.local/bin/claude');
   });
 
   test('manual override wins without probing', () async {
     final run = _FakeRun({});
     final path = await locator.resolve(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       run: run.call,
       manualPathOverride: '/custom/claude',
     );
@@ -170,14 +183,20 @@ void main() {
 
   test('returns null when every probe fails', () async {
     final run = _FakeRun({});
-    expect(await locator.resolve(cli: CliTool.codex, run: run.call), isNull);
+    expect(
+      await locator.resolve(cli: const AgentId('codex'), run: run.call),
+      isNull,
+    );
   });
 
   test(
     'returns null without rethrowing when probes raise exec errors',
     () async {
       final run = _ThrowingRun();
-      expect(await locator.resolve(cli: CliTool.claude, run: run.call), isNull);
+      expect(
+        await locator.resolve(cli: const AgentId('claude'), run: run.call),
+        isNull,
+      );
       expect(run.calls, isNotEmpty); // all probes were attempted
     },
   );
@@ -192,7 +211,10 @@ void main() {
       },
       {'command -v claude'},
     );
-    final path = await locator.resolve(cli: CliTool.claude, run: run.call);
+    final path = await locator.resolve(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, '/opt/claude');
   });
 }

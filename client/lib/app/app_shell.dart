@@ -1,9 +1,12 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../cubits/app_bootstrap_cubit.dart';
@@ -53,6 +56,8 @@ import '../cubits/chat_cubit.dart';
 import '../cubits/session_usage_cubit.dart';
 import '../services/cursor_usage/cursor_usage_api_client.dart';
 import '../services/agent_runtime/agent_runtime.dart';
+import '../services/agent_runtime/production_agent_runtime.dart';
+import '../services/ai_generation/headless_ai_service.dart';
 import '../services/event/agent_presence_projection.dart';
 import '../services/event/agent_presence_sink.dart';
 import '../services/event/event_transport_controller.dart';
@@ -112,7 +117,7 @@ import '../cubits/workspace_project_config_cubit.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../services/storage/launch_profile_provisioner.dart';
 import '../cubits/cli_presets_cubit.dart';
-import '../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cubits/skill_cubit.dart';
 import '../services/hook/hook_repository.dart';
 import '../services/hook/import/hook_import_service.dart';
@@ -126,19 +131,16 @@ import '../cubits/github_account_cubit.dart';
 import '../cubits/launch_profile_cubit.dart';
 import '../cubits/team_hub_cubit.dart';
 import '../cubits/expert_hub_cubit.dart';
-import '../models/runtime_target.dart';
-import '../models/ssh_profile.dart';
-import '../models/team_config.dart';
 import '../l10n/l10n_extensions.dart';
+import '../services/cli/cli_display_name.dart';
 import '../services/acp/acp_chat_strings.dart';
 import '../repositories/app_settings_repository.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/ssh_credential_store.dart';
 import '../repositories/ssh_known_host_repository.dart';
 import '../repositories/ssh_profile_repository.dart';
-import '../repositories/combined_ssh_profile_repository.dart';
 import '../repositories/plane_ssh_profile_repository.dart';
-import '../repositories/ssh_server_profile_repository.dart';
+import '../repositories/catalog_store.dart';
 import '../repositories/workspace_project_config_repository.dart';
 import '../repositories/managed_provider_repository.dart';
 import '../repositories/managed_provider_usage_repository.dart';
@@ -148,7 +150,7 @@ import '../services/extension/extension_acquisition_engine.dart';
 import '../services/extension/extension_provisioner.dart';
 import '../services/storage/app_paths.dart';
 import '../services/storage/device_local_control_plane.dart';
-import '../services/storage/remote_target_migration.dart';
+import '../services/connect/connection_bootstrap.dart';
 import '../services/vault/credential_capture.dart';
 import '../services/vault/home_vault_service.dart';
 import '../services/vault/legacy_import.dart';
@@ -181,8 +183,8 @@ import '../services/floating_workspace/surfaces/html_preview_floating_surface.da
 import '../services/floating_workspace/surfaces/run_floating_surface.dart';
 import '../services/floating_workspace/surfaces/terminal_floating_surface.dart';
 import '../pages/home_workspace/workspace_chrome_commands.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
-import '../services/cli/grok/grok_bootstrap_entry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../services/host/host_interactive_shell.dart';
 import '../services/host/host_shell_path_resolver.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
@@ -190,7 +192,6 @@ import '../services/provider_usage/managed_provider_usage_coordinator.dart';
 import '../services/provider_usage/managed_provider_usage_registry.dart';
 import '../services/provider_usage/cli_credential_source.dart';
 import '../services/app/connection_mode_service.dart';
-import '../services/cli/remote_cli_locator.dart';
 import '../cubits/home_connection_cubit.dart';
 import '../services/storage/home_connect_attempt.dart';
 import '../services/storage/home_invalidation_service.dart';
@@ -207,7 +208,6 @@ import '../services/ssh/ssh_profile_connection_tester.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/plugin/plugin_repo_disk_cache_service.dart';
 import '../services/skill/registry/skill_registry_factory.dart';
-import '../services/storage/runtime_context.dart';
 import '../services/github/github_credentials_store.dart';
 import '../services/ssh/ssh_client_factory.dart';
 import '../services/ssh/ssh_connection_gate.dart';
@@ -217,8 +217,6 @@ import '../services/ssh/mcp/session_ssh_mcp_executor.dart';
 import '../services/ssh/mcp/session_ssh_mcp_http.dart';
 import '../services/ssh/mcp/session_ssh_mcp_operations.dart';
 import '../services/ssh/mcp/session_ssh_mcp_resolver.dart';
-import '../services/ssh/combined_ssh_profile_resolver.dart';
-import '../services/ssh/plane_ssh_profile_resolver.dart';
 import '../services/ssh/ssh_transport_close.dart';
 import '../services/ssh/android_ssh_connect_home.dart';
 import '../services/terminal/terminal_transport_factory.dart';
@@ -256,6 +254,8 @@ class AppShell {
     required this.seatLeaseCubit,
     required this.agentStatusSeatLookup,
     required this.agentRuntime,
+    required this.packageAgentRuntimeOwner,
+    required this.headlessAiService,
     required this.mailboxCubit,
     required this.boardCubit,
     required this.aiHistoryCubit,
@@ -274,7 +274,6 @@ class AppShell {
     required this.sessionRepo,
     required this.workspaceProjectConfigRepository,
     required this.sshProfileRepo,
-    required this.combinedSshProfileRepo,
     required this.sshCredentialStore,
     required this.sshKnownHostRepo,
     required this.transportFactory,
@@ -364,7 +363,7 @@ class AppShell {
     required this.uiZoomBaseline,
   });
 
-  final CliToolRegistry cliToolRegistry;
+  final AgentCapabilityCatalog cliToolRegistry;
   final HomeWorkspaceUiCache homeWorkspaceUiCache;
   final HomeTargetController homeTargetController;
   final WorkspaceDirectoryPicker directoryPicker;
@@ -381,6 +380,8 @@ class AppShell {
   final SeatLeaseCubit seatLeaseCubit;
   final AgentStatusSeatLookup agentStatusSeatLookup;
   final AgentRuntime agentRuntime;
+  final ProductionAgentRuntimeOwner packageAgentRuntimeOwner;
+  final HeadlessAiService headlessAiService;
   final MailboxCubit mailboxCubit;
   final BoardCubit boardCubit;
   final AiHistoryCubit aiHistoryCubit;
@@ -404,7 +405,6 @@ class AppShell {
   /// widget tree under its own type so workspace consumers get B hosts while
   /// the [SshProfileRepository] provider stays device-local A source for
   /// Remote Connections / onboarding / pairing.
-  final CombinedSshProfileRepository combinedSshProfileRepo;
   final SshCredentialStore sshCredentialStore;
   final SshKnownHostRepository sshKnownHostRepo;
   final TerminalTransportFactory transportFactory;
@@ -538,6 +538,7 @@ class AppShell {
     unawaited(_contentStreamSub?.cancel());
     unawaited(_attentionSub?.cancel());
     unawaited(_attentionInbox?.dispose());
+    unawaited(packageAgentRuntimeOwner.close());
     // The workload catalog owns a HomeStorage.changes subscription; closing it
     // here keeps that subscription tied to the shell lifetime.
     unawaited(sshWorkloadProfileCubit.close());
@@ -618,11 +619,15 @@ Future<AppShell> buildAppShell({
   final vaultAccess = vaultCore.access;
   final vaultCredentialCapture = vaultCore.credentialCapture;
   final vaultUnlockGate = vaultCore.unlockGate;
+  // Late-bound so the workload dial resolver can home-route a target once the
+  // home identity and its profile are resolved (well after this wiring runs).
+  SshProfile? Function()? homeProfileResolver;
   final sshTransport = wireSshTransport(
     sshCredentialStore: sshCredentialStore,
     preferences: preferences,
     vaultAccess: vaultAccess,
     vaultCredentialCapture: vaultCredentialCapture,
+    homeProfile: () => homeProfileResolver?.call(),
   );
   final pairedRelayTunnels = sshTransport.pairedRelayTunnels;
   final sshKnownHostRepo = sshTransport.sshKnownHosts;
@@ -654,26 +659,26 @@ Future<AppShell> buildAppShell({
   // follow the home context (Android Connect rebinds home onto SSH and would
   // otherwise reload an empty remote catalog → disconnect → gate again).
   final sshProfileRepo = deviceLocalSshProfileRepository(nativeAppDataPath);
-  // One-shot move of legacy `ssh_profiles/profiles.json` into the device-local
-  // remote-target catalog. Must finish before SshProfileCubit's first load()
-  // so the facade sees migrated targets on first render. This is a convenience
-  // migration: it must never gate startup. The marker is written only on
-  // success, so a failed attempt retries on the next launch.
+  // One-shot upgrade of every pre-v2 connection record (legacy `profiles.json`
+  // and `remote-targets.json` v1) into the device-local connection catalog.
+  // Must finish before SshProfileCubit's first load() so the facade sees the
+  // upgraded rows on first render. It must never gate startup; the marker is
+  // written only on success, so a failed attempt retries on the next launch.
   try {
-    await migrateSshProfiles(
+    await bootstrapConnections(
       nativeAppDataPath: nativeAppDataPath,
       localFs: LocalFilesystem(
         pathContext: AppPaths.pathContextForDataRoot(nativeAppDataPath),
       ),
-      targetRepo: deviceLocalRemoteTargetRepository(nativeAppDataPath),
+      connections: deviceLocalConnectionStore(nativeAppDataPath),
     );
   } on Object {
     // Content-free: never the caught error, no file bytes, no rethrow.
     appLogger.w(
-      '[boot] ssh profile migration failed; continuing with current targets',
+      '[boot] connection catalog upgrade failed; continuing with current rows',
     );
   }
-  Future<Map<CliTool, String>> locateRemoteClis(SshProfile profile) async {
+  Future<Map<AgentId, String>> locateRemoteClis(SshProfile profile) async {
     try {
       await sshClientFactory.ensureStorageConnected(profile);
       return await cliExecutableDiscovery.locateRemote(
@@ -748,7 +753,10 @@ Future<AppShell> buildAppShell({
     ),
     enableRemoteCliDiscovery: () =>
         Platform.isAndroid && defaultTargetResolver().kind == RuntimeKind.ssh,
-    remoteCliPathCache: deviceLocalRemoteCliPathCache(nativeAppDataPath),
+    remoteCliPathCache: deviceLocalRemoteCliPathCache(
+      nativeAppDataPath,
+      cliToolRegistry,
+    ),
     vaultCapture: vaultCredentialCapture,
   );
 
@@ -791,19 +799,10 @@ Future<AppShell> buildAppShell({
     return null;
   }
 
-  // Work-plane point resolver (combined B-first + A-fallback) for every
-  // execution chain that resolves a `ssh:<id>` machine: terminals, run/clone
-  // spawners, CLI readiness, and work-plane runtime contexts. The B-source
-  // workload cubit is only built after wireHomePlane produces homeStorage, so
-  // the real combined resolver is installed into this ref below. Consumers
-  // created before that point (RemoteCliReadinessService, wireHomePlane's
-  // RuntimeContextRegistry) hold this stable forward closure; all lookups are
-  // lazy (runtime), long after the ref is set. Until then it falls back to the
-  // A-source home resolver — correct for home binding and never consulted for
-  // B-only workload hosts at bootstrap.
-  SshProfile? Function(String id)? workPlaneResolverRef;
-  SshProfile? Function(String id) combinedProfileById =
-      (id) => (workPlaneResolverRef ?? sshProfileById)(id);
+  homeProfileResolver = () {
+    final id = homeTarget.sshProfileId;
+    return (id == null || id.isEmpty) ? null : sshProfileById(id);
+  };
 
   /// Identity fields that decide how an SSH home is reached. Deliberately
   /// excludes `updatedAt` and the persisted path cache: a successful connect
@@ -815,9 +814,8 @@ Future<AppShell> buildAppShell({
   final remoteCliReadiness = RemoteCliReadinessService(
     registry: cliToolRegistry,
     sshClientFactory: sshClientFactory,
-    // Work-plane machines are B-source workload hosts; the combined resolver
-    // (installed below) resolves them, with an A fallback for SSH homes.
-    profileById: combinedProfileById,
+    // Every machine this device can reach is a device connection.
+    profileById: sshProfileById,
     cliPathOverride: targetsRepo.cliPathOverride,
     setCliPathOverride: targetsRepo.setCliPathOverride,
     acpAdapterPathOverride: targetsRepo.acpAdapterPathOverride,
@@ -829,9 +827,6 @@ Future<AppShell> buildAppShell({
   final homePlane = await wireHomePlane(
     sshProfileRepo: sshProfileRepo,
     sshProfileById: sshProfileById,
-    // Work-plane runtime contexts resolve `ssh:<id>` workload hosts via the
-    // combined resolver; home binding stays on the A-source sshProfileById.
-    workProfileById: combinedProfileById,
     homeTargetFromId: homeTargetFromId,
     homeTarget: defaultTargetResolver,
     termuxConfigStore: termuxConfigStore,
@@ -860,51 +855,21 @@ Future<AppShell> buildAppShell({
   // targets only lend vault references — they are never written to the plane.
   final sshWorkloadProfileCubit = SshWorkloadProfileCubit(
     storage: homeStorage,
-    deviceTargets: sshProfileRepo.targetRepo,
+    connections: sshProfileRepo.connectionStore,
   );
   unawaited(sshWorkloadProfileCubit.load());
   // One B-source repository instance for resolving workload hosts. Its `_fs` /
   // `_root` are lazy getters over [homeStorage], so a home-plane swap needs no
-  // rebuild. [deviceTargets] only lends device vault references to plane rows
+  // rebuild. [connections] only lends device vault references to plane rows
   // (via `_deviceVaultRefs`, required for the subsequent connect); it is read
   // only and never written to the plane.
   final planeSshProfileRepo = PlaneSshProfileRepository(
     storage: homeStorage,
-    servers: SshServerProfileRepository(storage: homeStorage),
-    deviceTargets: sshProfileRepo.targetRepo,
-  );
-  // Live B-source resolver threaded to every `profileOf` consumer. Reads the
-  // catalog cubit's state on each call, so an unreachable plane (empty emit)
-  // resolves to null with no error and never falls back to the A source.
-  final planeProfileById = planeSshProfileResolver(
-    () => sshWorkloadProfileCubit.state.profiles,
-  );
-  // Combined id resolver for the remote-session / provisioning chain
-  // (wireChatSession -> ChatCubit.sshProfileById and
-  // buildSessionConnectOrchestrator(profileById:)). B source first (so a
-  // B-only workload host can run a remote session), then the device-local A
-  // source home profile on a miss. This is a point lookup, NOT the
-  // assembleSshHostProfiles list assembler. The A fallback preserves SSH home
-  // mode / offline home binding, and ChatSessionShellFactory._profileFor keeps
-  // its selected-profile fallback as the last resort (no B-only replacement).
-  final sessionProfileById = combinedSshProfileResolver(
-    workloadById: planeProfileById,
-    homeById: sshProfileById,
-  );
-  // Install the real combined resolver into the forward ref declared above the
-  // home plane. From here on, combinedProfileById (held by RemoteCliReadiness
-  // and the work-plane runtime-context registry) resolves B-first + A-fallback.
-  // Kept as one resolver with the remote-session chain (sessionProfileById).
-  workPlaneResolverRef = sessionProfileById;
-  // Read-oriented point-lookup repository for work-plane execution chains
-  // (terminals, run/clone SSH spawners, folder liveness). findById checks the
-  // B workload catalog first, then the A home-binding catalog; loadAll is
-  // B-only so machine lists never merge the two independent catalogs. Machine
-  // enumeration stays with workspaceTargetRegistry (B, targets.json).
-  final combinedSshProfileRepo = CombinedSshProfileRepository(
-    storage: homeStorage,
-    workload: planeSshProfileRepo,
-    home: sshProfileRepo,
+    connections: sshProfileRepo.connectionStore,
+    catalog: CatalogStore(storage: homeStorage),
+    // Adopting a schema-1 plane catalog seeds device connections; reload the
+    // device catalog so those machines become resolvable immediately.
+    onConnectionsSeeded: () => unawaited(sshProfileCubit.load()),
   );
   // Workspace machine catalog (B source). All workspace/mixed-workspace
   // machine pickers, the directory picker, and the team-generation target
@@ -943,6 +908,7 @@ Future<AppShell> buildAppShell({
   late final VaultLegacyImportService legacyImporter;
   vaultCubit = wireVaultCubit(
     homeStorage: homeStorage,
+    registry: cliToolRegistry,
     sshProfileRepo: sshProfileRepo,
     githubAccountCubit: githubAccountCubit,
     vaultService: vaultService,
@@ -954,6 +920,7 @@ Future<AppShell> buildAppShell({
   // exposed by AppShell and never create provider-specific state.
   final managedProv = wireManagedProviders(
     storage: homeStorage,
+    registry: cliToolRegistry,
     vaultCubit: () => vaultCubit,
     vaultAccess: vaultAccess,
     vaultService: vaultService,
@@ -996,6 +963,7 @@ Future<AppShell> buildAppShell({
 
   final vaultState = wireVaultState(
     homeStorage: homeStorage,
+    registry: cliToolRegistry,
     sshProfileRepo: sshProfileRepo,
     githubAccountCubit: githubAccountCubit,
     githubCredentialsStore: githubCredentialsStore,
@@ -1029,6 +997,7 @@ Future<AppShell> buildAppShell({
   StreamSubscription<AttentionEvent>? attentionSub;
   AttentionInbox? attentionInbox;
   SessionAuthority? sessionAuthority;
+  ProductionAgentRuntimeOwner? packageAgentRuntimeOwner;
 
   try {
     connectionModeService = ConnectionModeService(
@@ -1048,13 +1017,28 @@ Future<AppShell> buildAppShell({
       await homePlaneSwitch.persistSshHomePathCacheIfLive();
     };
 
-    wireCliBootstrap(
-      cliToolRegistry: cliToolRegistry,
+    final cliWiring = wireCliBootstrap(
       homeStorage: homeStorage,
       appProviderCubit: appProviderCubit,
       sessionPreferencesCubit: sessionPreferencesCubit,
       remoteDownloader: remoteDownloader,
       openCredentialLoginUrl: openCredentialLoginUrl,
+      linkedCredentialLookup: managedProv.linkedCredentialLookup,
+    );
+
+    final cliBootstrap = cliWiring.bootstrap;
+    final runtimeOwner = ProductionAgentRuntimeOwner(
+      storage: homeStorage,
+      registry: cliToolRegistry,
+      hostEnvironment: cliWiring.hostEnvironment,
+      bootstrap: cliBootstrap,
+    );
+    packageAgentRuntimeOwner = runtimeOwner;
+    await runtimeOwner.start();
+    final headlessAiService = HeadlessAiService(
+      storage: homeStorage,
+      runtimeOwner: runtimeOwner,
+      registry: cliToolRegistry,
     );
 
     final skillCatalog = wireSkillCatalog(storage: homeStorage);
@@ -1081,8 +1065,9 @@ Future<AppShell> buildAppShell({
     final identityWiring = wireIdentityRepository(storage: homeStorage);
     identityRepository = identityWiring.identityRepository;
 
-    final cliPresetsRepo = wireCliPresets(storage: homeStorage)
-        .cliPresetsRepository;
+    final cliPresetsRepo = wireCliPresets(
+      storage: homeStorage,
+    ).cliPresetsRepository;
 
     final sessionState = wireSessionState(
       storage: homeStorage,
@@ -1097,7 +1082,7 @@ Future<AppShell> buildAppShell({
       cliPresetsCubit: () => cliPresetsCubit,
       // Workspace MCP / remote-session `profileOf` resolves from the home
       // plane (B source). The device-local A source stays for home binding.
-      sshProfileById: planeProfileById,
+      sshProfileById: sshProfileById,
       identityRepository: () => identityRepository,
     );
     sessionLifecycleService = sessionState.sessionLifecycleService;
@@ -1122,6 +1107,7 @@ Future<AppShell> buildAppShell({
       fs: homeStorage.fs,
       teampilotRoot: homeStorage.paths.basePath,
       homeDir: Platform.environment['HOME'],
+      catalog: cliToolRegistry,
     );
     hookImportService = HookImportService(repository: hookRepository);
     identityProvisioner = LaunchProfileProvisioner(
@@ -1132,6 +1118,7 @@ Future<AppShell> buildAppShell({
       sessionRepository: sessionRepo,
       identityProvisioner: identityProvisioner,
       storage: homeStorage,
+      cliToolRegistry: cliToolRegistry,
       executableResolver: () => sessionPreferencesCubit.resolveExecutable(),
       llmConfigPathOverride: llmConfigPathOverrideForLaunch,
       storageRootsResolver: () async => homeStorage.context,
@@ -1169,7 +1156,7 @@ Future<AppShell> buildAppShell({
       // Repo clone / CLI install run on work-plane `ssh:<id>` targets (B
       // source). findById resolves the B workload host first, with the A home
       // binding as fallback; loadAll stays B-only.
-      sshProfiles: combinedSshProfileRepo,
+      sshProfiles: sshProfileRepo,
       sshClientFactory: sshClientFactory,
       runtimeContexts: runtimeContextRegistry,
       homeTarget: defaultTargetResolver,
@@ -1180,8 +1167,9 @@ Future<AppShell> buildAppShell({
       appUpdateService: appUpdateService,
       appSettings: appSettings,
       deferHomePlaneLoads: deferHomePlaneLoads,
+      appDataRoot: nativeAppDataPath,
       // CLI install jobs probe/install binaries on work-plane hosts.
-      sshProfileById: combinedProfileById,
+      sshProfileById: sshProfileById,
     );
     final repoCloneSshSpawner = installWiring.repoCloneSshSpawner;
     final repoCloneCubit = installWiring.repoCloneCubit;
@@ -1254,10 +1242,11 @@ Future<AppShell> buildAppShell({
       workspaceConfig: workspaceProjectConfigRepository,
       sessionLifecycleService: () => sessionLifecycleService,
       // Workspace run targets are `ssh:<id>` workload hosts (B source).
-      sshProfiles: combinedSshProfileRepo,
+      sshProfiles: sshProfileRepo,
       sshClientFactory: sshClientFactory,
       homeTarget: defaultTargetResolver,
       chatCubit: () => chatCubit,
+      headlessAiService: headlessAiService,
     );
     final layoutCubit = workspaces.layoutCubit;
     final floatingWorkspaceCubit = workspaces.floatingWorkspaceCubit;
@@ -1276,6 +1265,10 @@ Future<AppShell> buildAppShell({
     final configCubit = workspaces.configCubit;
     final connect = await wireConnectBackend(
       nativeAppDataPath: nativeAppDataPath,
+      // The home only relays to workload hosts it already knows (catalog-backed
+      // allowlist), so a paired device can never turn it into an open proxy.
+      allowRelayTarget: (host, port) => sshWorkloadProfileCubit.state.profiles
+          .any((p) => p.host == host && p.port == port),
     );
     ConnectCubit? connectCubit = connect.connectCubit;
     ConnectSshBackend? embeddedSshServer = connect.embeddedSshServer;
@@ -1285,13 +1278,14 @@ Future<AppShell> buildAppShell({
       storage: homeStorage,
       // Workspace terminal transports / shells connect to work-plane `ssh:<id>`
       // workload hosts (B source), with the A home binding as fallback.
-      sshProfileRepo: combinedSshProfileRepo,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
+      sshProfileRepo: sshProfileRepo,
       sshCredentialStore: sshCredentialStore,
       sshKnownHostRepo: sshKnownHostRepo,
       sshClientFactory: sshClientFactory,
       sessionPreferencesCubit: sessionPreferencesCubit,
       homeTarget: defaultTargetResolver,
-      sshProfileById: combinedProfileById,
+      sshProfileById: sshProfileById,
     );
     final commandBus = commands.commandBus;
     final shortcutCubit = commands.shortcutCubit;
@@ -1351,8 +1345,8 @@ Future<AppShell> buildAppShell({
       catalogRuntime.handler,
       resolveSession: catalogRuntime.resolveSession,
     );
-    final grokBootstrap = cliToolRegistry.bootstrap?.entry<GrokBootstrapEntry>(
-      CliTool.grok,
+    final grokBootstrap = cliBootstrap.entry<GrokBootstrapEntry>(
+      const AgentId('grok'),
     );
     if (grokBootstrap != null) {
       teammateBusMcpGateway.attachCredentialLeaseEndpoint(
@@ -1382,7 +1376,7 @@ Future<AppShell> buildAppShell({
           final profiles = <String, SshProfile>{};
           try {
             for (final id in profileIds) {
-              final profile = await planeSshProfileRepo.findById(id);
+              final profile = sshProfileById(id);
               if (profile != null) profiles[id] = profile;
             }
           } on Object catch (error, stackTrace) {
@@ -1426,6 +1420,8 @@ Future<AppShell> buildAppShell({
       lifecycle: () => sessionLifecycleService,
       runtimeContexts: runtimeContextRegistry,
       cliToolRegistry: cliToolRegistry,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
+      packageRuntimeOwner: runtimeOwner,
       sessionPreferences: sessionPreferencesCubit,
       identities: () => identityRepository,
       sshProfiles: () => sshProfileCubit,
@@ -1444,7 +1440,7 @@ Future<AppShell> buildAppShell({
       transportFactory: transportFactory,
       // Combined B-first + A-fallback id resolver so B-only workload hosts
       // can run remote sessions / provisioning (Task 4 wiring gap).
-      sshProfileById: sessionProfileById,
+      sshProfileById: sshProfileById,
       defaultTargetResolver: defaultTargetResolver,
       sshClientFactory: sshClientFactory,
       runtimePlanBuilder: sessionRuntimePlanBuilder,
@@ -1459,26 +1455,35 @@ Future<AppShell> buildAppShell({
       final l10n = lookupAppLocalizations(
         basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
-      final adapter = tool == CliTool.codex
-          ? l10n.codex.acpLaunchFailedAdapter
-          : l10n.acp.launchFailedAdapter;
-      final notLoggedIn = tool == CliTool.codex
-          ? l10n.codex.acpChatNotLoggedIn
-          : l10n.acp.chatNotLoggedIn;
+      final copy = cliToolRegistry.capability<AcpCopyStyleCapability>(tool);
+      final cliName = cliDisplayName(tool, l10n, registry: cliToolRegistry);
+      final adapterName = cliToolRegistry
+          .capability<AcpSettingsCapability>(tool)
+          ?.adapterExecutableName;
+      final adapter = copy == null || adapterName == null
+          ? l10n.translationText('acp.launchFailedGenericAdapter')
+          : l10n.translationText(
+              'acp.launchFailedAdapter',
+              namedArgs: {#cliName: cliName, #adapterName: adapterName},
+            );
+      final loginMethodName = copy?.loginMethodName;
+      final notLoggedIn = loginMethodName == null
+          ? l10n.translationText('acp.chatNotLoggedIn')
+          : l10n.translationText(
+              'acp.chatNotLoggedInWithLogin',
+              namedArgs: {#cliName: cliName, #loginName: loginMethodName},
+            );
       return AcpChatStrings(
         launchFailedVersion: l10n.acp.launchFailedVersion,
+        unsupportedProtocolVersion: l10n.acp.unsupportedProtocolVersion,
         launchFailedAdapter: adapter,
-        launchFailed: l10n.acp.chatLaunchFailed(
-          cliName: l10n.appProviderToolLabel(tool),
-        ),
+        launchFailed: l10n.acp.chatLaunchFailed(cliName: cliName),
+        workingDirectoryMissing: (path) =>
+            l10n.acp.chatWorkingDirectoryMissing(path: path),
         turnFailed: l10n.acp.chatTurnFailed,
-        processExited: l10n.acp.chatProcessExited(
-          cliName: l10n.appProviderToolLabel(tool),
-        ),
+        processExited: l10n.acp.chatProcessExited(cliName: cliName),
         notLoggedIn: notLoggedIn,
-        sessionOpenFailed: l10n.acp.chatSessionOpenFailed(
-          cliName: l10n.appProviderToolLabel(tool),
-        ),
+        sessionOpenFailed: l10n.acp.chatSessionOpenFailed(cliName: cliName),
       );
     };
     final agentRuntimeWiring = wireAgentRuntime(
@@ -1604,6 +1609,7 @@ Future<AppShell> buildAppShell({
     // disposes it on close — so a discarded shell can never kill a shared edge.
     memberPresenceCubit = MemberPresenceCubit(
       storage: homeStorage,
+      executionCapabilities: cliToolRegistry.executionCapabilities,
       presenceProjection: presenceProjection,
       presenceBridge: presenceSink == null || connectionModeService.isSshMode
           ? null
@@ -1697,6 +1703,7 @@ Future<AppShell> buildAppShell({
       chatCubit: () => chatCubit,
       sessionRepository: () => sessionRepo,
       sessionPreferences: sessionPreferencesCubit,
+      registry: cliToolRegistry,
       teamById: teamById,
       resolveCliPreset: resolveCliPreset,
       homeTarget: defaultTargetResolver,
@@ -1980,11 +1987,18 @@ Future<AppShell> buildAppShell({
     // remote boot), so hot recovery is preserved; an `up` that follows a
     // connecting/reconnecting/failed phase is the only thing that runs it.
     SshPhase? previousHomePhase;
+    String? projectedHomeProfileId;
     homeConnectivitySub = sshHomeConnectivity.changes.listen((state) {
       final cubit = homeConnectionCubit;
       if (cubit == null || cubit.isClosed) return;
       if (state.profileId != activeHomeProfileId) return;
-      final previous = previousHomePhase;
+      // Phase transitions are only meaningful within one home. A switch to a
+      // different profile starts a fresh baseline: otherwise a live replacement
+      // after a reconnecting home looks like `reconnecting → up` and replays
+      // hot recovery (remote boot + session reconnect) on a plain switch.
+      final sameHome = projectedHomeProfileId == state.profileId;
+      projectedHomeProfileId = state.profileId;
+      final previous = sameHome ? previousHomePhase : null;
       previousHomePhase = state.phase;
       if (state.planeRebinding) {
         cubit.markPlaneRebinding();
@@ -2013,16 +2027,14 @@ Future<AppShell> buildAppShell({
         case SshPhase.unreachable:
         case SshPhase.suspended:
         case SshPhase.failed:
-          cubit.markUnreachable(
-            switch (state.failure) {
-              SshFailureKind.hostIdentityChanged =>
-                HomeErrorKind.hostIdentityChanged,
-              SshFailureKind.authFailed => HomeErrorKind.authFailed,
-              SshFailureKind.transportError => HomeErrorKind.transportError,
-              SshFailureKind.unknown => HomeErrorKind.unknown,
-              null => HomeErrorKind.transportError,
-            },
-          );
+          cubit.markUnreachable(switch (state.failure) {
+            SshFailureKind.hostIdentityChanged =>
+              HomeErrorKind.hostIdentityChanged,
+            SshFailureKind.authFailed => HomeErrorKind.authFailed,
+            SshFailureKind.transportError => HomeErrorKind.transportError,
+            SshFailureKind.unknown => HomeErrorKind.unknown,
+            null => HomeErrorKind.transportError,
+          });
       }
     });
 
@@ -2078,6 +2090,7 @@ Future<AppShell> buildAppShell({
     // never copied.
     shellBoot = ShellBootController(
       homeStorage: homeStorage,
+      registry: cliToolRegistry,
       sshProfileCubit: sshProfileCubit,
       sshWorkloadProfileCubit: sshWorkloadProfileCubit,
       chatCubit: chatCubit,
@@ -2194,6 +2207,9 @@ Future<AppShell> buildAppShell({
           sessionPreferencesCubit.state.preferences.defaultSshWorkingDirectory,
       termuxConnected: () => termuxGateCubit?.state.connected ?? true,
       termuxWorkOpsBlockedMessage: TermuxWorkOpsMessage.disconnectedBlocked,
+      fallbackLocalShell: () => HostInteractiveShell.configuredOrDefault(
+        sessionPreferencesCubit.state.preferences.defaultTerminalShellPath,
+      ).executable,
     );
     workbenchShellLauncher = resolvedShellLauncher;
     final floatingSurfaceRegistry = FloatingSurfaceRegistry.withDefaults(
@@ -2292,7 +2308,7 @@ Future<AppShell> buildAppShell({
       }
       if (connectionModeService.isLocalMode) {
         sessionAuthority!.clear();
-        sessionActivitySource.start(sessionAuthority!);
+        sessionActivitySource.start(sessionAuthority);
       } else {
         sessionActivitySource.stop();
       }
@@ -2333,6 +2349,7 @@ Future<AppShell> buildAppShell({
       writeActiveHomeProfileId: (id) => activeHomeProfileId = id,
       writeWatchedConnectivityKey: (key) =>
           watchedHomeProfileConnectivityKey = key,
+      resetNavigation: () => appRouter.go('/home-v2'),
       homeInvalidationService: () => homeInvalidationService,
     );
 
@@ -2439,12 +2456,14 @@ Future<AppShell> buildAppShell({
       sessionRemoteActivityCubit: sessionRemoteActivityCubit,
       sessionProtocolController: sessionProtocolController,
       sessionActivitySource: sessionActivitySource,
-      sessionAuthority: sessionAuthority!,
+      sessionAuthority: sessionAuthority,
       sessionLifecycleHandler: sessionLifecycleHandler,
       agentAttentionCubit: agentAttentionCubit,
       seatLeaseCubit: seatLeaseCubit,
       agentStatusSeatLookup: agentStatusSeatLookup,
       agentRuntime: agentRuntime,
+      packageAgentRuntimeOwner: packageAgentRuntimeOwner,
+      headlessAiService: headlessAiService,
       mailboxCubit: mailboxCubit,
       boardCubit: boardCubit,
       aiHistoryCubit: aiHistoryCubit,
@@ -2463,7 +2482,7 @@ Future<AppShell> buildAppShell({
       sessionRepo: sessionRepo,
       workspaceProjectConfigRepository: workspaceProjectConfigRepository,
       sshProfileRepo: sshProfileRepo,
-      combinedSshProfileRepo: combinedSshProfileRepo,
+
       sshCredentialStore: sshCredentialStore,
       sshKnownHostRepo: sshKnownHostRepo,
       transportFactory: transportFactory,
@@ -2577,6 +2596,7 @@ Future<AppShell> buildAppShell({
     await attentionSub?.cancel();
     await attentionInbox?.dispose();
     await sessionAuthority?.dispose();
+    await packageAgentRuntimeOwner?.close();
     await memberPresenceCubit?.close();
     await catalogRuntime?.bus.close();
     await homeConnectionCubit?.close();

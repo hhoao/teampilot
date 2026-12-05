@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
@@ -10,6 +10,7 @@ import 'package:teampilot/pages/home_workspace/workspace/mixed_workspace_member_
 import 'package:teampilot/services/storage/home_target_controller.dart';
 
 import '../../support/test_home_target_controller.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const mixedFolders = [

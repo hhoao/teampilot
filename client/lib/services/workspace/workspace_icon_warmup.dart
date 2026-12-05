@@ -9,7 +9,7 @@ import '../../utils/workspace/workspace_geometry_catalog.dart';
 import '../../utils/workspace/workspace_icon_resolver.dart';
 import '../../utils/ui/yield_ui_frame.dart';
 import '../storage/home_storage.dart';
-import '../storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'workspace_icon_service.dart';
 import 'workspace_icon_storage.dart';
 

@@ -1,15 +1,16 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/services/chat/launch/session_launch_retry.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 
 AppSession _simpleSession() => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   folders: const [WorkspaceFolder(path: '/w')],
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   provider: 'anthropic',
   model: 'claude-sonnet',
   effort: 'high',

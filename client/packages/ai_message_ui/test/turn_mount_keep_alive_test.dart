@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 List<ThreadTurn> _turns(int n) => List.generate(
       n,
-      (i) => ThreadTurn(id: 't$i', messageIds: ['t$i']),
+      (i) => ThreadTurn(id: 't$i', entryIds: ['t$i']),
     );
 
 void main() {

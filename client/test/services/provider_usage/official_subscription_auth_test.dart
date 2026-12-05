@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/services/provider_usage/adapters/claude_official_subscription_auth.dart';
 import 'package:teampilot/services/provider_usage/adapters/codex_official_subscription_auth.dart';
-import 'package:teampilot/services/provider_usage/adapters/cursor_official_subscription_auth.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
+import 'package:teampilot/services/host/provider_usage/cursor_official_subscription_auth.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 
 import '../../support/in_memory_filesystem.dart';

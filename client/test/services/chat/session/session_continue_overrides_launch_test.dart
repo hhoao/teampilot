@@ -1,9 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_apply.dart';
@@ -45,7 +44,7 @@ void main() {
   const preset = CliPreset(
     id: 'p-template',
     name: 'Template',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'preset-provider',
     model: 'preset-model',
     effort: 'low',
@@ -58,7 +57,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'base-provider',
       model: 'base-model',
       activePresetId: 'p-template',
@@ -98,7 +97,7 @@ void main() {
     // The shell member must carry the effective provider/model.
     expect(shellMember.provider, 'override-provider');
     expect(shellMember.model, 'override-model');
-    expect(shellMember.cli, CliTool.claude);
+    expect(shellMember.cli, const AgentId('claude'));
 
     // Preset alone would have won without finalize-last:
     final presetOnly = _memberWithPreset(base, preset);
@@ -110,7 +109,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'base-provider',
       model: 'base-model',
       activePresetId: 'p-template',
@@ -146,7 +145,7 @@ void main() {
     final team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [base],
     );
     // Same path as stageTeamLaunch after orchestrator finalize.
@@ -166,7 +165,7 @@ void main() {
       const cursorPreset = CliPreset(
         id: 'p-template',
         name: 'Cursor template',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-provider',
         model: 'composer-2.5',
         createdAt: 1,
@@ -175,7 +174,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'base-provider',
         model: 'base-model',
       );
@@ -204,7 +203,7 @@ void main() {
         withPreset: _memberWithPreset,
       );
 
-      expect(finalized.cli, CliTool.claude);
+      expect(finalized.cli, const AgentId('claude'));
       expect(finalized.provider, 'snapshot-provider');
       expect(finalized.model, 'snapshot-model');
       expect(finalized.activePresetId, isNull);
@@ -215,7 +214,7 @@ void main() {
     const noEffortPreset = CliPreset(
       id: 'p-template',
       name: 'No effort',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'live-provider',
       model: 'live-model',
       effort: '',
@@ -225,7 +224,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'base-provider',
       model: 'base-model',
       effort: 'high',
@@ -268,7 +267,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'base',
         model: 'base-m',
       );
@@ -320,14 +319,14 @@ void main() {
     const base = TeamMemberConfig(
       id: 's1',
       name: 'Simple',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
     );
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
       createdAt: 1,
@@ -349,14 +348,14 @@ void main() {
 
     expect(shellMember.provider, 'openai');
     expect(shellMember.model, 'gpt');
-    expect(shellMember.cli, CliTool.codex);
+    expect(shellMember.cli, const AgentId('codex'));
   });
 
   test('plan.copyWith replaces member used for staging', () {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'old',
     );
     final session = AppSession(

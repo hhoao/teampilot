@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import '../../../../models/app_session.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'connect_shell_result.dart';
 import '../../../terminal/terminal_session.dart';
 import '../../../../utils/logging/logger.dart';
@@ -13,7 +14,7 @@ import 'session_shell_connect_port.dart';
 typedef ResolvedLaunchMembers = ({
   TeamProfile? team,
   TeamMemberConfig member,
-  CliTool cli,
+  AgentId cli,
 });
 
 /// Application-owned preparation steps required before shell attachment.
@@ -59,7 +60,7 @@ abstract interface class SessionConnectPreparationPort {
   /// Whether [cli] can still launch over a PTY shell when member ACP attach
   /// declines. An ACP-only CLI (no PTY transport) must not fall through to a
   /// shell; the executor settles such a connect as failed instead.
-  bool supportsPtyTransport(CliTool cli);
+  bool supportsPtyTransport(AgentId cli);
 
   TerminalSession shellForLaunch(
     SessionConnectJob job,
@@ -69,7 +70,15 @@ abstract interface class SessionConnectPreparationPort {
 
   bool isValid(SessionConnectJob job);
 
-  void rollback(SessionConnectJob job, AppSession session);
+  /// Surfaces a failure that happened before anything was attached. The tab
+  /// stays open with the launch-error banner, so the user can retry the same
+  /// session instead of losing it.
+  void reportConnectFailure(
+    SessionConnectJob job,
+    AppSession session,
+    Object error,
+    StackTrace stackTrace,
+  );
 }
 
 /// Executes the shared preparation and shell-attachment workflow for one job.
@@ -198,7 +207,12 @@ class SessionConnectExecutor implements SessionConnectExecutorPort {
       } else if (attachedMemberId != null) {
         preparation.markConnectFailed(job, attachedMemberId);
       } else if (reportFailure) {
-        preparation.rollback(job, activeSession);
+        preparation.reportConnectFailure(
+          job,
+          activeSession,
+          error,
+          stackTrace,
+        );
       }
       appLogger.e(
         '[session-launch] connect job failed',

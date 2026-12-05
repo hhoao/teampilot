@@ -1,13 +1,10 @@
 import '../../../models/app_session.dart';
 import '../../../models/member_remote_provision_progress.dart';
-import '../../../models/team_config.dart';
 import '../launch/staging/session_connect_orchestrator.dart';
 import '../../acp/acp_chat_strings.dart';
 import '../../agent_status/agent_status_seat_lookup_port.dart';
-import '../../agent_status/ask_user_answer_pending_port.dart';
-import '../../agent_status/agent_attention_port.dart';
-import '../../agent_status/seat_lease_port.dart';
-import '../team_bus/mcp/teammate_bus_mcp_gateway_port.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../team_bus/remote/remote_member_bus_setup.dart';
 import '../session/session_workbench_view.dart';
 import '../session/session_data_store.dart';
@@ -18,6 +15,7 @@ import 'chat_state_port.dart';
 import 'launch_environment_port.dart';
 import '../session/session_repository_port.dart';
 import '../session/tab_port.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Connect-state transitions owned by [ChatCubit] (via [ChatConnectStateMixin]).
 abstract interface class SessionConnectStatePort {
@@ -33,7 +31,10 @@ abstract interface class SessionConnectStatePort {
   void finishSessionConnect(String sessionId);
   void clearLaunchError(String sessionId);
   void setLaunchError(String sessionId, String rawMessage);
-  void emitLaunchWarnings(List<String> warnings);
+  void emitLaunchWarnings(
+    List<SessionHomeWarning> warnings, {
+    required AgentId agentId,
+  });
   void updateTabRunning(String tabId);
 
   /// Sets the pod's chat-vs-terminal view for [sessionId] (thin-ChatCubit: the
@@ -97,6 +98,9 @@ abstract interface class SessionLaunchHost
   TabMemberMaterializer get memberMaterializer;
   SessionDataStore get dataStore;
 
+  /// Package-owned execution capabilities for launch/runtime services.
+  AgentExecutionCapabilities get executionCapabilities;
+
   /// P3b (#1): reverse-tunnel bus bind for remote members. Null when
   /// remote-member-over-tunnel is not wired (then all members use local
   /// transport — pre-P3b behavior).
@@ -126,10 +130,10 @@ abstract interface class SessionLaunchHost
   /// Localized copy for terminal-less ACP chat sessions (gemini phase 1).
   /// Null in tests / before the app shell wires l10n — the launch service
   /// falls back to bare diagnostic strings.
-  AcpChatStrings? Function(CliTool tool)? get acpChatStrings => null;
+  AcpChatStrings? Function(AgentId tool)? get acpChatStrings => null;
 
   /// Boot-time located ACP adapter paths for spawn (null in tests).
-  String Function(CliTool tool)? get discoveredAcpAdapterPath => null;
+  String Function(AgentId tool)? get discoveredAcpAdapterPath => null;
 
   /// Per-target ACP adapter path override (`targets.json`), used to spawn a
   /// remote adapter by absolute path. Null in tests / when not wired.

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_ui/shared_ui.dart';
@@ -279,7 +279,8 @@ class _Content extends StatelessWidget {
       left: spec.left,
       right: spec.right,
     );
-    final text = await cubit.diffFor(change.path, fullContext: true) ?? '';
+    // Limited context matches DiffViewer's default; "show all lines" refetches.
+    final text = await cubit.diffFor(change.path, fullContext: false) ?? '';
     if (!context.mounted) return;
     context.read<WorkbenchEditorOpener>().openDiff(
       workspaceId: workspaceId,

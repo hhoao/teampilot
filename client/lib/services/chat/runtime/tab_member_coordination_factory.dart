@@ -1,5 +1,6 @@
-import '../../../models/cli_preset.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/session_working_resolver.dart';
 import '../../terminal/terminal_session.dart';
 import '../session/chat_tab_store.dart';
@@ -28,7 +29,7 @@ final class TabMemberCoordinationFactory {
   void endTurnForMember(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     if (tab == null) return;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null) return;
     final isPersonal = _sessionWorking.isPersonalTab(tab);
     forTabMember(
@@ -46,7 +47,7 @@ final class TabMemberCoordinationFactory {
   }) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     if (tab == null) return null;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     if (shell == null || !shell.isConnected) return null;
 
     final isPersonal = _sessionWorking.isPersonalTab(tab);
@@ -120,12 +121,16 @@ final class TabMemberCoordinationFactory {
   TeamProfile _fallbackTeam(ChatTab tab, bool isPersonal) {
     final session = tab.persistedSession;
     if (isPersonal) {
-      return TeamProfile(id: '', name: '', cli: session?.cli ?? CliTool.claude);
+      return TeamProfile(
+        id: '',
+        name: '',
+        cli: session?.cli ?? kDefaultAgentId,
+      );
     }
     return TeamProfile(
       id: session?.sessionTeam.trim() ?? '',
       name: '',
-      cli: session?.cli ?? CliTool.claude,
+      cli: session?.cli ?? kDefaultAgentId,
       teamMode: tab.teamBus != null ? TeamMode.mixed : TeamMode.native,
     );
   }

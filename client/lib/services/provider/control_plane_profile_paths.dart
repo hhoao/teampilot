@@ -2,8 +2,7 @@ import 'package:path/path.dart' as p;
 
 import '../io/filesystem.dart';
 import '../storage/runtime_context.dart';
-import '../storage/runtime_layout.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
+import '../chat/launch/config_profile_context.dart';
 
 /// Control-plane [ConfigProfilePaths] for reading provider catalog, credentials,
 /// and other home-resident configuration. Work-plane writes use

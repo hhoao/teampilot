@@ -1,9 +1,8 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'package:path/path.dart' as p;
 
-import '../../models/plugin.dart';
 import '../../utils/logging/logger.dart';
-import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
 import '../storage/remote_file_store.dart';
@@ -17,11 +16,11 @@ class PluginRepoService {
     PluginMarketplace(owner: 'anthropics', name: 'claude-plugins-official'),
   ];
 
-  /// Local-only marketplace list read through an injected [Filesystem] (no
+  /// Local-only marketplace list read through an injected [AgentWritableFileSystem] (no
   /// global storage singleton). Falls back to [defaultMarketplaces] when the
   /// manifest is missing or unreadable.
   static Future<List<PluginMarketplace>> loadMarketplacesFor(
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String teampilotRoot,
   ) async {
     final path = AppPaths.pluginMarketplacesConfigPathForTeampilotRoot(

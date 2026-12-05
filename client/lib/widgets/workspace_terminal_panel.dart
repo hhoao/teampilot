@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubits/chat_cubit.dart';
 import '../cubits/layout_cubit.dart';
+import '../cubits/session_preferences_cubit.dart';
 import '../cubits/termux_cubit.dart';
 import '../l10n/l10n_extensions.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_folder.dart';
 import '../models/workspace_terminal_session_spec.dart';
 import '../services/selection_ai/selection_ai_context.dart';
@@ -211,7 +212,13 @@ class _WorkspaceTerminalPanelState extends State<WorkspaceTerminalPanel> {
       defaultSessionSpecFor(
         cwd: cwd,
         folders: _folders,
-        fallbackLocalShell: HostInteractiveShell.defaultExecutable(),
+        fallbackLocalShell: HostInteractiveShell.configuredOrDefault(
+          context
+              .read<SessionPreferencesCubit>()
+              .state
+              .preferences
+              .defaultTerminalShellPath,
+        ).executable,
         home: context.read<HomeTargetController>().current,
         usesPosixPaths: _usesPosixPaths,
       );

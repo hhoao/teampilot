@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -8,13 +9,13 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
@@ -24,12 +25,13 @@ import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_member_materializer.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 TeamProfile _withBuiltinMembers(TeamProfile team) =>
     ExpertMemberMaterializer.materializeTeam(
@@ -44,7 +46,7 @@ void main() {
   test(
     'in-flight commitTurn settles before the tip is resolved and restored',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final layout = testHomeStorage.context.layout;
       final workTree = layout.workspace.sessionRuntimeDir(
         env.session.workspaceId,
@@ -76,7 +78,10 @@ void main() {
       await live.writeAsString('turn-two');
 
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async =>
             testHomeStorage.context,
       );
@@ -100,7 +105,7 @@ void main() {
             parts: [AiTextPart(text: 'two')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       final started = Completer<void>();
@@ -168,7 +173,7 @@ void main() {
   test(
     'ACP rewind closes the runtime once and restores only after close finishes',
     () async {
-      final env = await _openPersonal(acp: true, cli: CliTool.claude);
+      final env = await _openPersonal(acp: true, cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalAcp,
@@ -177,7 +182,7 @@ void main() {
       final acp = _GatedAcpCubit(
         runtime: _FakeAcpRuntime(),
         sessionId: env.session.sessionId,
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
       );
       await acp.start(
         executable: 'claude',
@@ -185,7 +190,9 @@ void main() {
         workingDirectory: '/w',
       );
       env.tab.acpRuntime = acp;
-      env.tab.persistedSession = env.tab.persistedSession!.copyWith(acp: true);
+      env.tab.persistedSession = env.tab.persistedSession!.copyWith(
+        protocol: AgentProtocol.acp,
+      );
 
       final rewind = env.cubit.switchSeatVersion(
         sessionId: env.session.sessionId,
@@ -206,9 +213,48 @@ void main() {
   );
 
   test(
+    'ACP rewind loads the target session instead of closing the runtime',
+    () async {
+      final env = await _openPersonal(acp: true, cli: const AgentId('claude'));
+      final seeded = await _seedPersonal(
+        session: env.session,
+        kind: SeatRewindKind.personalAcp,
+        siblingTurns: true,
+      );
+      final runtime = _SwitchableFakeAcpRuntime();
+      final acp = AcpChatRuntimeCubit(
+        runtime: runtime,
+        sessionId: env.session.sessionId,
+        tool: const AgentId('claude'),
+      );
+      await acp.start(
+        executable: 'claude',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      env.tab.acpRuntime = acp;
+      env.tab.persistedSession = env.tab.persistedSession!.copyWith(
+        protocol: AgentProtocol.acp,
+      );
+
+      await env.cubit.switchSeatVersion(
+        sessionId: env.session.sessionId,
+        memberId: env.session.sessionId,
+        commit: seeded.first.commit,
+      );
+
+      // The agent process stayed alive; only the session was swapped.
+      expect(runtime.closeCalls, 0);
+      expect(runtime.reloadedTo, 'native-1');
+      expect(await seeded.liveFile.readAsString(), 'one');
+      await acp.close();
+    },
+  );
+
+  test(
     'rewind records the checkpoint native session id before relaunch',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -217,7 +263,7 @@ void main() {
         siblingTurns: true,
       );
       env.tab.persistedSession = env.tab.persistedSession!.withNativeSessionId(
-        CliTool.claude.value,
+        const AgentId('claude').value,
         'live-native',
       );
       env.cubit.replaceSessionSnapshot(env.tab.persistedSession!);
@@ -234,7 +280,7 @@ void main() {
         env.session.sessionId,
       );
       expect(
-        loaded!.nativeSessionIds[CliTool.claude.value],
+        loaded!.nativeSessionIds[const AgentId('claude').value],
         'checkpoint-native',
       );
     },
@@ -243,7 +289,7 @@ void main() {
   test(
     'personal PTY stop disconnects resumeSession and waits until it exits',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -300,7 +346,7 @@ void main() {
   );
 
   test('switch failure sets cubit error and busy clears', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     await _seedPersonal(session: env.session, kind: SeatRewindKind.personalPty);
 
     await expectLater(
@@ -321,7 +367,7 @@ void main() {
   test(
     'switchSeatVersion restores the branch tip, not the version commit',
     () async {
-      final env = await _openPersonal(cli: CliTool.claude);
+      final env = await _openPersonal(cli: const AgentId('claude'));
       final seeded = await _seedPersonal(
         session: env.session,
         kind: SeatRewindKind.personalPty,
@@ -347,7 +393,7 @@ void main() {
   );
 
   test('loadSeatBranches groups sibling turns into versions', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     final seeded = await _seedPersonal(
       session: env.session,
       kind: SeatRewindKind.personalPty,
@@ -383,7 +429,7 @@ void main() {
   });
 
   test('rewindActionsAllowed is false when git is not on PATH', () async {
-    final env = await _openPersonal(cli: CliTool.claude);
+    final env = await _openPersonal(cli: const AgentId('claude'));
     env.cubit.debugGitOnPath = false;
     expect(
       env.cubit.rewindActionsAllowed(env.session, env.session.sessionId),
@@ -417,7 +463,7 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
   ]);
   final session = (await repo.createSession(
     workspace.workspaceId,
-    cli: CliTool.claude,
+    cli: const AgentId('claude'),
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(
@@ -469,8 +515,11 @@ Future<void> _expectForkCleansUp({required String throwOn}) async {
   expect(after, before);
 }
 
-Future<_Env> _openPersonal({CliTool? cli, bool acp = false}) async {
-  final repo = SessionRepository(storage: testHomeStorage);
+Future<_Env> _openPersonal({AgentId? cli, bool acp = false}) async {
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -515,7 +564,10 @@ Future<_Env> _openMixed() async {
       roster: TeamMemberNaming.defaultRoster(),
     ),
   );
-  final repo = SessionRepository(storage: testHomeStorage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -527,7 +579,7 @@ Future<_Env> _openMixed() async {
     workspace.workspaceId,
     sessionTeam: team.id,
     rosterMembers: team.members,
-    memberClis: {for (final m in team.members) m.id: CliTool.claude},
+    memberClis: {for (final m in team.members) m.id: const AgentId('claude')},
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(
@@ -672,6 +724,8 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         cliToolRegistry: AgentCatalog.instance,
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),
          sessionRepository: repo,
@@ -702,7 +756,7 @@ final class _HarnessCubit extends ChatCubit {
         break;
       }
     }
-    nativeAtRelaunch = session?.nativeSessionIds[CliTool.claude.value];
+    nativeAtRelaunch = session?.nativeSessionIds[const AgentId('claude').value];
     relaunchCalls.add(
       'retry:$sessionId:${tabStore.getOpenTabBySessionId(sessionId)?.selectedMemberId ?? ''}',
     );
@@ -718,7 +772,8 @@ final class _HarnessCubit extends ChatCubit {
 }
 
 final class _ThrowingForkRepo extends SessionRepository {
-  _ThrowingForkRepo({required this.throwOn}) : super(storage: testHomeStorage);
+  _ThrowingForkRepo({required this.throwOn})
+    : super(registry: AgentCatalog.instance, storage: testHomeStorage);
 
   final String throwOn;
 
@@ -800,7 +855,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -808,6 +863,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }
@@ -856,4 +912,27 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> close() async {}
+}
+
+/// [_FakeAcpRuntime] that can load another session on the live process, like
+/// the package runtime does for a rewind version switch.
+class _SwitchableFakeAcpRuntime extends _FakeAcpRuntime
+    implements AcpSessionReloadApi {
+  String? reloadedTo;
+  int closeCalls = 0;
+
+  @override
+  bool get supportsSessionReload => true;
+
+  @override
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId) async {
+    reloadedTo = nativeSessionId;
+    return const [];
+  }
+
+  @override
+  Future<void> close() async {
+    closeCalls++;
+    return super.close();
+  }
 }

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'host_tty_wrap.dart';
 import 'process_run_handle.dart';
 
@@ -42,7 +42,7 @@ class LocalHostProcessStarter implements HostProcessStarter {
   }) async {
     final cwd = workingDirectory?.trim() ?? '';
     final process = await Process.start(
-      executable,
+      CliSpawnPath(environment: environment).resolve(executable),
       arguments,
       workingDirectory: cwd.isEmpty ? null : cwd,
       environment: environment,

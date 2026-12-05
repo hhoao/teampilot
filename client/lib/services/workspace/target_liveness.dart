@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_profile_repository.dart';
 
 abstract class TargetLiveness {
@@ -30,7 +30,6 @@ class DefaultTargetLiveness implements TargetLiveness {
         if (profileId == null || profileId.isEmpty) return false;
         return (await _sshProfiles.findById(profileId)) != null;
       case RuntimeKind.termux:
-        if (!id.startsWith('termux:')) return false;
         return _hasTermuxConfig?.call() ?? true;
     }
   }

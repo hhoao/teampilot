@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'message.dart';
 import 'subagent_attachment.dart';
+import 'tool_edit_hunk.dart';
 
 /// Per-instance part fingerprints.
 ///
@@ -11,6 +12,14 @@ import 'subagent_attachment.dart';
 /// hundreds of parts and megabytes of tool output: unchanged parts hit the
 /// cache instead of re-serialising their payload.
 final Expando<String> _partDigestCache = Expando<String>('aiMessagePartDigest');
+
+/// Per-instance edit hunk fingerprints.
+///
+/// Hunks are immutable and `copyWith` allocates a fresh part, so the digest of
+/// one hunk instance is stable and can be memoised the same way as parts.
+final Expando<String> _editHunkDigestCache = Expando<String>(
+  'aiEditHunkDigest',
+);
 
 /// Length + hash of a payload string.
 ///
@@ -54,6 +63,14 @@ String _partDigest(AiMessagePart part) {
   final digest = switch (part) {
     AiTextPart(:final text) => 't:${_payloadDigest(text)}',
     AiReasoningPart(:final text) => 'r:${_payloadDigest(text)}',
+    AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ) =>
+      'k:$compactionId:${status.name}:${_payloadDigest(summary)}:'
+          '${_payloadDigest(error)}',
     AiToolCallPart(
       :final toolCallId,
       :final toolName,
@@ -62,11 +79,53 @@ String _partDigest(AiMessagePart part) {
       :final status,
       :final isError,
       :final result,
+      :final editHunk,
+      :final editHunks,
     ) =>
       'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
-          '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}',
+          '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
+          '${_editHunksDigest(editHunk, editHunks)}',
   };
   _partDigestCache[part] = digest;
+  return digest;
+}
+
+/// Fingerprint of every hunk a tool card renders, in order.
+///
+/// [hunks] wins when non-empty; otherwise the single [hunk] is digested, so a
+/// part built before multi-file support keeps its digest.
+String _editHunksDigest(AiEditHunk? hunk, List<AiEditHunk> hunks) {
+  if (hunks.isEmpty) return _editHunkDigest(hunk);
+  final buf = StringBuffer('${hunks.length}');
+  for (final item in hunks) {
+    buf
+      ..write('#')
+      ..write(_editHunkDigest(item));
+  }
+  return buf.toString();
+}
+
+/// Fingerprint of an edit hunk, including every line's kind and text.
+///
+/// The metadata alone (path / counts / start line) cannot distinguish two hunks
+/// whose line bodies differ, so the encoded lines are folded in. Line text goes
+/// through [_payloadDigest] to keep the digest fixed-size.
+String _editHunkDigest(AiEditHunk? hunk) {
+  if (hunk == null) return '-';
+  final cached = _editHunkDigestCache[hunk];
+  if (cached != null) return cached;
+  final buf = StringBuffer(
+    '${hunk.path}:${hunk.addedCount}:${hunk.removedCount}:${hunk.startLine}',
+  );
+  for (final line in hunk.lines) {
+    buf
+      ..write('|')
+      ..write(line.kind.name)
+      ..write(':')
+      ..write(_payloadDigest(line.text));
+  }
+  final digest = buf.toString();
+  _editHunkDigestCache[hunk] = digest;
   return digest;
 }
 
@@ -102,6 +161,14 @@ bool _toolCallsCheapEqual(AiToolCallPart a, AiToolCallPart b) {
   } else if ((a.args?.length ?? 0) != (b.args?.length ?? 0)) {
     return false;
   }
+  final aHunks = a.effectiveEditHunks;
+  final bHunks = b.effectiveEditHunks;
+  if (aHunks.length != bHunks.length) return false;
+  for (var i = 0; i < aHunks.length; i++) {
+    if (_editHunkDigest(aHunks[i]) != _editHunkDigest(bHunks[i])) {
+      return false;
+    }
+  }
   return cheapStringEqual(_toolResultText(a.result), _toolResultText(b.result));
 }
 
@@ -125,6 +192,13 @@ bool messagesCheapEqual(AiMessage a, AiMessage b) {
         if (!cheapStringEqual(text, (pb as AiReasoningPart).text)) return false;
       case AiToolCallPart():
         if (!_toolCallsCheapEqual(pa, pb as AiToolCallPart)) return false;
+      case AiCompactionPart(:final status, :final summary, :final error):
+        final other = pb as AiCompactionPart;
+        if (status != other.status ||
+            !cheapStringEqual(summary, other.summary) ||
+            !cheapStringEqual(error ?? '', other.error ?? '')) {
+          return false;
+        }
     }
   }
   return true;

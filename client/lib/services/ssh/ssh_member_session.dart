@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../chat/team_bus/remote/reverse_tunnel.dart';
 import 'ssh_client_factory.dart';
 import 'worker/ssh_worker_member_session.dart';

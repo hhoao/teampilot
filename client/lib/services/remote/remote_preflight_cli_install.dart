@@ -1,11 +1,7 @@
-import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../cli/cli_installer_service.dart';
 import '../cli/remote_cli_installer.dart';
-import '../cli/registry/capabilities/cli_executable_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import '../cli/registry/installer/acp_adapter_installer.dart';
-import '../host/host_execution_environment.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Runs the full remote CLI install path (npm locate → Node bootstrap →
 /// `npm install -g`) over an existing [SshCommandRunner] during P3c preflight.
@@ -13,9 +9,9 @@ import '../host/host_execution_environment.dart';
 /// Reuses [CliInstallerService] with an injected [SshCliInstallRunner] so the
 /// install shares the preflight SSH session instead of opening a second client.
 RemoteInstallAction buildRemotePreflightCliInstall({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required SshProfile profile,
-  required CliTool cli,
+  required AgentId cli,
   String? Function()? preferredNodePath,
 }) {
   return ({required run, required onProgress}) async {
@@ -52,12 +48,14 @@ RemoteInstallAction buildRemotePreflightCliInstall({
 /// over an existing preflight [SshCommandRunner]. Twin of
 /// [buildRemotePreflightCliInstall] for `CliInstallerService.installAdapter`.
 RemoteInstallAction buildRemotePreflightAdapterInstall({
+  required AgentCapabilityCatalog registry,
   required AcpAdapterInstaller installer,
   required SshProfile profile,
   String? Function()? preferredNodePath,
 }) {
   return ({required run, required onProgress}) async {
     final service = CliInstallerService(
+      cliToolRegistry: registry,
       hostEnvironment: HostExecutionEnvironment.resolve(
         isWindowsHost: false,
         forceRemoteUnix: true,

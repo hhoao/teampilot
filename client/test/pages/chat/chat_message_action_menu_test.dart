@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/chat_message_action_menu.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _textMessage = AiMessage(
   id: 'm1',

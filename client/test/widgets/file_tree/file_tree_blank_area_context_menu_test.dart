@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_ui/shared_ui.dart';
@@ -11,8 +11,9 @@ import 'package:teampilot/cubits/file_tree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/widgets/file_tree/file_tree_context_menu.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FakeFilesystem(Map<String, List<FsDirEntry>> dirs) : _dirs = dirs;

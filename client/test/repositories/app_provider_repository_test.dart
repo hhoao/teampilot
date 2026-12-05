@@ -1,14 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late Directory root;
@@ -17,7 +19,11 @@ void main() {
   setUp(() async {
     setUpTestAppStorage();
     root = await Directory.systemTemp.createTemp('app_providers_');
-    repo = AppProviderRepository(basePath: root.path, storage: testHomeStorage);
+    repo = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      basePath: root.path,
+      storage: testHomeStorage,
+    );
   });
 
   tearDown(() async {
@@ -28,40 +34,125 @@ void main() {
   });
 
   test('loads empty list when cli providers file is missing', () async {
-    expect(await repo.loadProviders(CliTool.claude), isEmpty);
-    expect(await repo.loadProviders(CliTool.codex), isEmpty);
-    expect(await repo.loadProviders(CliTool.flashskyai), isEmpty);
+    expect(await repo.loadProviders(const AgentId('claude')), isEmpty);
+    expect(await repo.loadProviders(const AgentId('codex')), isEmpty);
+    expect(await repo.loadProviders(const AgentId('flashskyai')), isEmpty);
+  });
+
+  test('recovers a catalog from an interrupted atomic write temp', () async {
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await dir.create(recursive: true);
+    await File(p.join(dir.path, 'providers.json.tmp.1000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'older': {'id': 'older', 'cli': 'claude', 'name': 'Older'},
+        },
+      }),
+    );
+    await File(p.join(dir.path, 'providers.json.tmp.2000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'deepseek': {'id': 'deepseek', 'cli': 'claude', 'name': 'DeepSeek'},
+        },
+      }),
+    );
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
+    final primary = File(p.join(dir.path, 'providers.json'));
+    expect(await primary.readAsString(), contains('deepseek'));
+    final leftovers = await dir
+        .list()
+        .where((entity) => entity.path.contains('.tmp.'))
+        .toList();
+    expect(leftovers, isEmpty);
+  });
+
+  test('skips a corrupt temp and adopts the newest decodable one', () async {
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await dir.create(recursive: true);
+    await File(p.join(dir.path, 'providers.json.tmp.1000')).writeAsString(
+      jsonEncode({
+        'providers': {
+          'deepseek': {'id': 'deepseek', 'cli': 'claude', 'name': 'DeepSeek'},
+        },
+      }),
+    );
+    // Killed before flush: a truncated document cannot be adopted.
+    await File(
+      p.join(dir.path, 'providers.json.tmp.2000'),
+    ).writeAsString('{"providers": {"half');
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
+  });
+
+  test('ignores orphaned temps while the primary catalog exists', () async {
+    const provider = AppProviderConfig(
+      id: 'deepseek',
+      cli: AgentId('claude'),
+      name: 'DeepSeek',
+    );
+    await repo.saveProviders(const AgentId('claude'), [provider]);
+
+    final dir = Directory(p.join(root.path, 'providers', 'claude'));
+    await File(
+      p.join(dir.path, 'providers.json.tmp.999999999999999'),
+    ).writeAsString(
+      jsonEncode({
+        'providers': {
+          'resurrected': {
+            'id': 'resurrected',
+            'cli': 'claude',
+            'name': 'Resurrected',
+          },
+        },
+      }),
+    );
+
+    final loaded = await repo.loadProviders(
+      const AgentId('claude'),
+      reconcileCredentials: false,
+    );
+
+    expect(loaded.map((provider) => provider.id), ['deepseek']);
   });
 
   test('saves and reloads providers under cli-specific catalogs', () async {
     const claudeProvider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/anthropic',
-      defaultModel: 'deepseek-v4-pro',
     );
     const codexProvider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/v1',
-      defaultModel: 'gpt-5.4',
     );
 
-    await repo.saveProviders(CliTool.claude, [claudeProvider]);
-    await repo.saveProviders(CliTool.codex, [codexProvider]);
+    await repo.saveProviders(const AgentId('claude'), [claudeProvider]);
+    await repo.saveProviders(const AgentId('codex'), [codexProvider]);
 
     expect(
       await File(p.join(root.path, 'providers', 'providers.json')).exists(),
       isFalse,
     );
     expect(
-      (await repo.loadProviders(CliTool.claude)).single.baseUrl,
+      (await repo.loadProviders(const AgentId('claude'))).single.baseUrl,
       'https://api.deepseek.com/anthropic',
     );
     expect(
-      (await repo.loadProviders(CliTool.codex)).single.baseUrl,
+      (await repo.loadProviders(const AgentId('codex'))).single.baseUrl,
       'https://api.deepseek.com/v1',
     );
   });
@@ -77,7 +168,7 @@ void main() {
 }
 ''');
 
-    expect(await repo.loadProviders(CliTool.claude), isEmpty);
+    expect(await repo.loadProviders(const AgentId('claude')), isEmpty);
   });
 
   test(
@@ -85,33 +176,50 @@ void main() {
     () async {
       const original = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         apiKey: 'sk-secret',
       );
-      await repo.saveProviders(CliTool.claude, [original]);
+      await repo.saveProviders(const AgentId('claude'), [original]);
 
-      await repo.saveProviders(CliTool.claude, [
+      await repo.saveProviders(const AgentId('claude'), [
         original.copyWith(name: 'DeepSeek Renamed', apiKey: ''),
       ]);
 
-      final loaded = await repo.loadProviders(CliTool.claude);
+      final loaded = await repo.loadProviders(const AgentId('claude'));
       expect(loaded.single.apiKey, 'sk-secret');
       expect(loaded.single.name, 'DeepSeek Renamed');
     },
   );
 
+  test('clears a stored apiKey when the save drops it on purpose', () async {
+    const original = AppProviderConfig(
+      id: 'xai',
+      cli: AgentId('grok'),
+      name: 'xAI',
+      apiKey: 'xai-secret',
+    );
+    await repo.saveProviders(const AgentId('grok'), [original]);
+
+    await repo.saveProviders(const AgentId('grok'), [
+      original.copyWith(apiKey: '', credentialLink: '', replaceApiKey: true),
+    ]);
+
+    final loaded = await repo.loadProviders(const AgentId('grok'));
+    expect(loaded.single.apiKey, isEmpty);
+    expect(loaded.single.replaceApiKey, isFalse);
+  });
+
   test('writes native codex files for codex providers only', () async {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',
-      defaultModel: 'gpt-5.4',
     );
 
-    await repo.saveProviders(CliTool.codex, [provider]);
+    await repo.saveProviders(const AgentId('codex'), [provider]);
 
     expect(
       await File(
@@ -132,15 +240,14 @@ void main() {
     () async {
       const provider = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'DeepSeek',
         apiKey: 'sk-test',
         baseUrl: 'https://api.deepseek.com',
-        defaultModel: 'deepseek-chat',
         config: {'provider_type': 'openai'},
       );
 
-      await repo.saveProviders(CliTool.flashskyai, [provider]);
+      await repo.saveProviders(const AgentId('flashskyai'), [provider]);
 
       final appFile = File(
         p.join(root.path, 'cli-defaults', 'flashskyai', 'llm_config.json'),
@@ -169,34 +276,43 @@ void main() {
 
       final storage = bindTestNativeHome(rootA.path);
 
-      final dynamicRepo = AppProviderRepository(storage: storage);
+      final dynamicRepo = createAppProviderRepository(
+        linkedCredentialLookup: null,
+        storage: storage,
+      );
       const provider = AppProviderConfig(
         id: 'test',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Test Provider',
       );
-      await dynamicRepo.saveProviders(CliTool.claude, [provider]);
-      expect(await dynamicRepo.loadProviders(CliTool.claude), hasLength(1));
+      await dynamicRepo.saveProviders(const AgentId('claude'), [provider]);
+      expect(
+        await dynamicRepo.loadProviders(const AgentId('claude')),
+        hasLength(1),
+      );
 
       await storage.swap(testRuntimeContext(rootB.path));
 
-      expect(await dynamicRepo.loadProviders(CliTool.claude), isEmpty);
+      expect(await dynamicRepo.loadProviders(const AgentId('claude')), isEmpty);
 
       await storage.swap(testRuntimeContext(rootA.path));
 
-      expect(await dynamicRepo.loadProviders(CliTool.claude), hasLength(1));
+      expect(
+        await dynamicRepo.loadProviders(const AgentId('claude')),
+        hasLength(1),
+      );
     },
   );
 
   test('removes stale codex provider directories', () async {
     const provider = AppProviderConfig(
       id: 'deepseek',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'DeepSeek',
       apiKey: 'sk-test',
       baseUrl: 'https://api.deepseek.com/v1',
     );
-    await repo.saveProviders(CliTool.codex, [provider]);
+    await repo.saveProviders(const AgentId('codex'), [provider]);
 
     expect(
       await Directory(
@@ -205,7 +321,7 @@ void main() {
       isTrue,
     );
 
-    await repo.saveProviders(CliTool.codex, const []);
+    await repo.saveProviders(const AgentId('codex'), const []);
 
     expect(
       await Directory(
@@ -214,4 +330,37 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'persistence resolver receives the repository storage context',
+    () async {
+      final resolver = _RecordingPersistenceResolver();
+      final contextualRepo = AppProviderRepository(
+        basePath: root.path,
+        storage: testHomeStorage,
+        persistenceResolver: resolver,
+        linkedCredentialLookup: null,
+      );
+
+      await contextualRepo.loadProviders(const AgentId('claude'));
+
+      expect(resolver.contexts, hasLength(1));
+      expect(resolver.contexts.single.basePath, root.path);
+      expect(resolver.contexts.single.storage, same(testHomeStorage));
+    },
+  );
+}
+
+class _RecordingPersistenceResolver
+    implements ProviderPersistenceStrategyResolver {
+  final contexts = <ProviderPersistenceContext>[];
+
+  @override
+  ProviderPersistenceStrategy? resolve(
+    AgentId cli,
+    ProviderPersistenceContext context,
+  ) {
+    contexts.add(context);
+    return null;
+  }
 }

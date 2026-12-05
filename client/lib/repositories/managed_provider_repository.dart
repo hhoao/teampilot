@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
+
 import '../models/managed_provider.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
 import 'managed_provider_id_deletion_barrier.dart';
-import 'managed_provider_storage_lock.dart';
 
 /// Persists the CLI-independent managed provider catalog.
 ///
@@ -35,11 +36,18 @@ class ManagedProviderRepository {
   String get _configPath =>
       _configPathOverride ?? _storage.paths.managedProviderConfigFile;
 
-  /// Monotonic process-local revision shared by repository instances that
+  LockPool get _catalogLock => _storage.locks.pool('managed-provider-catalog');
+
+  ManagedProviderIdDeletionBarrier get _deletionBarrier =>
+      _storage.locks.helper(ManagedProviderIdDeletionBarrier.new);
+
+  /// Monotonic plane-local revision shared by repository instances that
   /// address the same catalog path. Coordinators use it to reject results
   /// produced from a configuration that changed while a request was running.
-  int get mutationRevision =>
-      _ManagedProviderMutationRevisions.current(_configPath);
+  int get mutationRevision => _revisions.current(_configPath);
+
+  _ManagedProviderMutationRevisions get _revisions =>
+      _storage.locks.helper(_ManagedProviderMutationRevisions.new);
 
   /// Runs [action] while holding the catalog mutation lock, but only if the
   /// provider still matches the revision captured before a request started.
@@ -49,7 +57,7 @@ class ManagedProviderRepository {
     required ManagedProvider expectedProvider,
     required Future<void> Function() action,
   }) async {
-    return ManagedProviderStorageLock.run(_configPath, () async {
+    return _catalogLock.synchronized(_configPath, () async {
       final current = await _readStore();
       final actual = current.providers[expectedProvider.id];
       if (mutationRevision != expectedRevision || actual != expectedProvider) {
@@ -72,7 +80,7 @@ class ManagedProviderRepository {
       if (normalized == null) return;
       normalizedProviders.add(normalized);
     }
-    await ManagedProviderStorageLock.run(_configPath, () async {
+    await _catalogLock.synchronized(_configPath, () async {
       final current = await _readStore();
       final merged = <String, ManagedProvider>{};
       for (final normalized in normalizedProviders) {
@@ -96,13 +104,10 @@ class ManagedProviderRepository {
       if (removedIds.isEmpty) {
         await write();
       } else {
-        await ManagedProviderIdDeletionBarrier.runDeletion(
-          removedIds,
-          () async {
-            await _onProvidersDeleted(removedIds);
-            await write();
-          },
-        );
+        await _deletionBarrier.runDeletion(removedIds, () async {
+          await _onProvidersDeleted(removedIds);
+          await write();
+        });
       }
     });
   }
@@ -110,7 +115,7 @@ class ManagedProviderRepository {
   Future<void> upsert(ManagedProvider provider) async {
     final normalized = _normalizeProvider(provider);
     if (normalized == null) return;
-    await ManagedProviderStorageLock.run(_configPath, () async {
+    await _catalogLock.synchronized(_configPath, () async {
       final current = await _readStore();
       final previous = current.providers[normalized.id];
       final providers = Map<String, ManagedProvider>.from(current.providers);
@@ -132,7 +137,7 @@ class ManagedProviderRepository {
   Future<void> delete(String providerId) async {
     final id = providerId.trim();
     if (id.isEmpty) return;
-    await ManagedProviderStorageLock.run(_configPath, () async {
+    await _catalogLock.synchronized(_configPath, () async {
       final current = await _readStore();
       final hasRawEntry = current.rawProviderEntries.keys.any(
         (key) => key.trim() == id,
@@ -143,7 +148,7 @@ class ManagedProviderRepository {
       final rawProviderEntries = Map<String, Object?>.from(
         current.rawProviderEntries,
       )..removeWhere((key, _) => key.trim() == id);
-      await ManagedProviderIdDeletionBarrier.runDeletion([id], () async {
+      await _deletionBarrier.runDeletion([id], () async {
         await _onProvidersDeleted([id]);
         await _writeStore(
           current.copyWith(
@@ -225,7 +230,7 @@ class ManagedProviderRepository {
       path,
       const JsonEncoder.withIndent('  ').convert(json),
     );
-    _ManagedProviderMutationRevisions.bump(path);
+    _revisions.bump(path);
   }
 
   static ManagedProvider? _normalizeProvider(ManagedProvider provider) {
@@ -303,11 +308,11 @@ class ManagedProviderRepository {
 }
 
 class _ManagedProviderMutationRevisions {
-  static final _values = <String, int>{};
+  final _values = <String, int>{};
 
-  static int current(String path) => _values[path] ?? 0;
+  int current(String path) => _values[path] ?? 0;
 
-  static void bump(String path) {
+  void bump(String path) {
     _values[path] = current(path) + 1;
   }
 }

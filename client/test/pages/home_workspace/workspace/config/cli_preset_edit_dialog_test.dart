@@ -1,21 +1,22 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -31,7 +32,7 @@ void main() {
     final preset = CliPreset(
       id: 'preset-1',
       name: name,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: provider,
       model: model,
       effort: 'high',
@@ -52,7 +53,12 @@ void main() {
             'name': 'Anthropic',
             'category': 'official',
             'isOfficial': true,
-            'defaultModel': 'claude-sonnet-4-5',
+            'config': {
+              'models': {
+                'claude-sonnet-4-5': {'model': 'claude-sonnet-4-5'},
+                'claude-opus-4-1': {'model': 'claude-opus-4-1'},
+              },
+            },
           },
         },
       }),
@@ -64,7 +70,9 @@ void main() {
     repo = CliPresetsRepository(fs: fs, presetsPath: '/cli-presets.json');
     cubit = CliPresetsCubit(repository: repo);
     appProviderCubit = AppProviderCubit(
-      repository: AppProviderRepository(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: '/tmp',
         fs: fs,
         storage: fakeHomeStorage(filesystem: fs),
@@ -88,8 +96,8 @@ void main() {
     await cubit.load();
     await appProviderCubit.load(reconcileCredentials: false);
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),
@@ -303,7 +311,7 @@ void main() {
         CliPreset(
           id: 'preset-long',
           name: longName,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet-4-5',
           createdAt: 1,
@@ -314,8 +322,8 @@ void main() {
     await seedProviderCatalog();
     await cubit.load();
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),
@@ -356,7 +364,7 @@ void main() {
         CliPreset(
           id: 'preset-long-model',
           name: 'long-model preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: longModel,
           createdAt: 1,
@@ -368,8 +376,8 @@ void main() {
     await cubit.load();
     await appProviderCubit.load(reconcileCredentials: false);
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: appProviderCubit),
@@ -413,7 +421,7 @@ void main() {
       find.byKey(const Key('preset-cli-select')),
     );
     expect(editCli.enabled, isFalse);
-    expect(editCli.initialItem, CliTool.claude.value);
+    expect(editCli.initialItem, const AgentId('claude').value);
 
     final l10n = tester.element(find.byType(Scaffold).first).l10n;
     await tester.tap(find.widgetWithText(TextButton, l10n.cancel).last);

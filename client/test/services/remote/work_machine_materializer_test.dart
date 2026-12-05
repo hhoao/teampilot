@@ -1,8 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/remote/materialization_manifest.dart';
 import 'package:teampilot/services/remote/work_machine_materializer.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -35,15 +41,58 @@ class _ConcurrencyProbeFs extends InMemoryFilesystem {
   }
 }
 
+final class _CacheExecutionCapabilities implements AgentExecutionCapabilities {
+  _CacheExecutionCapabilities(Map<String, List<String>> discardPaths)
+    : _capabilities = {
+        for (final entry in discardPaths.entries)
+          AgentId(entry.key): CacheLayoutCapability(
+            [],
+            remoteDiscardPaths: entry.value,
+          ),
+      };
+
+  final Map<AgentId, CacheLayoutCapability> _capabilities;
+
+  @override
+  T? capability<T extends AgentCapability>(AgentId id) {
+    final capability = _capabilities[id];
+    return capability is T ? capability as T : null;
+  }
+
+  @override
+  Iterable<T> capabilitiesOf<T extends AgentCapability>(AgentId id) {
+    final capability = _capabilities[id];
+    return capability is T ? <T>[capability as T] : <T>[];
+  }
+
+  @override
+  kernel.AgentDefinition? definition(AgentId id) => null;
+
+  @override
+  kernel.AgentManifest? manifest(AgentId id) => null;
+
+  @override
+  Iterable<kernel.AgentDefinition> get all => const [];
+}
+
+_CacheExecutionCapabilities _cacheCapabilities(
+  Map<String, List<String>> discardPaths,
+) => _CacheExecutionCapabilities(discardPaths);
+
 WorkMachineMaterializer _materializer(
   InMemoryFilesystem homeFs,
-  InMemoryFilesystem workFs,
-) => WorkMachineMaterializer(
+  InMemoryFilesystem workFs, {
+  String homeRoot = '/home',
+  String machineRoot = '/remote',
+  String tool = 'claude',
+  List<String> remoteDiscardPaths = const [],
+}) => WorkMachineMaterializer(
   homeFs: homeFs,
-  homeRoot: '/home',
+  homeRoot: homeRoot,
   workFs: workFs,
-  machineRoot: '/remote',
-  manifest: MaterializationManifest(fs: workFs, machineRoot: '/remote'),
+  machineRoot: machineRoot,
+  manifest: MaterializationManifest(fs: workFs, machineRoot: machineRoot),
+  executionCapabilities: _cacheCapabilities({tool: remoteDiscardPaths}),
 );
 
 void main() {
@@ -107,12 +156,11 @@ void main() {
       const homeRoot = r'C:\tp';
       await homeFs.writeString(r'C:\tp\cli-defaults\cursor\agents\x.md', 'A');
       final workFs = _CountingFs();
-      final m = WorkMachineMaterializer(
-        homeFs: homeFs,
+      final m = _materializer(
+        homeFs,
+        workFs,
         homeRoot: homeRoot,
-        workFs: workFs,
-        machineRoot: '/remote',
-        manifest: MaterializationManifest(fs: workFs, machineRoot: '/remote'),
+        tool: 'cursor',
       );
 
       await m.reconcile(tools: {'cursor'}, workspaceId: 'w1');
@@ -200,12 +248,17 @@ void main() {
         'approval_policy = "never"',
       );
 
-      await WorkMachineMaterializer(
-        homeFs: home,
+      await work.writeString(
+        '$workRoot/cli-defaults/codex/.tmp/stale',
+        'stale',
+      );
+      await _materializer(
+        home,
+        work,
         homeRoot: homeRoot,
-        workFs: work,
         machineRoot: workRoot,
-        manifest: MaterializationManifest(fs: work, machineRoot: workRoot),
+        tool: 'codex',
+        remoteDiscardPaths: const ['.tmp'],
       ).reconcile(tools: {'codex'}, workspaceId: 'ws');
 
       expect(
@@ -229,9 +282,114 @@ void main() {
         isNull,
       );
       expect(
+        await work.readString('$workRoot/cli-defaults/codex/.tmp/stale'),
+        isNull,
+      );
+      expect(
         await work.readString('$workRoot/cli-defaults/codex/.git/config'),
         isNull,
       );
     },
   );
+
+  test('discards only paths declared by each tool capability', () async {
+    final home = InMemoryFilesystem();
+    final work = InMemoryFilesystem();
+    await home.writeString('/home/cli-defaults/alpha/config.toml', 'alpha');
+    await home.writeString('/home/cli-defaults/beta/config.toml', 'beta');
+    await work.writeString('/remote/cli-defaults/alpha/scratch/stale', 'stale');
+    await work.writeString(
+      '/remote/cli-defaults/alpha/nested/cache/stale',
+      'stale',
+    );
+    await work.writeString('/remote/cli-defaults/alpha/keep/config', 'keep');
+    await work.writeString('/remote/cli-defaults/beta/scratch/stale', 'keep');
+    final m = WorkMachineMaterializer(
+      homeFs: home,
+      homeRoot: '/home',
+      workFs: work,
+      machineRoot: '/remote',
+      manifest: MaterializationManifest(fs: work, machineRoot: '/remote'),
+      executionCapabilities: _cacheCapabilities({
+        'alpha': ['scratch', 'nested/cache'],
+        'beta': [],
+      }),
+    );
+
+    await m.reconcile(tools: {'alpha', 'beta'}, workspaceId: 'w1');
+
+    expect(
+      await work.readString('/remote/cli-defaults/alpha/scratch/stale'),
+      isNull,
+    );
+    expect(
+      await work.readString('/remote/cli-defaults/alpha/nested/cache/stale'),
+      isNull,
+    );
+    expect(
+      await work.readString('/remote/cli-defaults/alpha/keep/config'),
+      'keep',
+    );
+    expect(
+      await work.readString('/remote/cli-defaults/beta/scratch/stale'),
+      'keep',
+    );
+  });
+
+  // Regression: SFTP lists a symlink to a directory as a non-directory entry
+  // (so it becomes a copy candidate), but reading it fails with EISDIR —
+  // surfaced as `SftpStatusError(failure)` / `sftp_error` — and aborted the
+  // whole launch. The symlink must be skipped, not read.
+  test('a symlink to a directory is skipped, not read as a file', () async {
+    final homeFs = _DirSymlinkHomeFs();
+    await homeFs.writeString('/home/cli-defaults/claude/agents/x.md', 'A');
+    await homeFs.directories.add('/home/ai/agents');
+    homeFs.symlinks['/home/cli-defaults/claude/agents/agents'] =
+        '/home/ai/agents';
+    final workFs = _CountingFs();
+    final m = _materializer(homeFs, workFs);
+
+    await m.reconcile(tools: {'claude'}, workspaceId: 'w1');
+
+    expect(
+      (await workFs.stat('/remote/cli-defaults/claude/agents/x.md')).isFile,
+      isTrue,
+      reason: 'regular files next to the symlink still copy',
+    );
+    expect(
+      await workFs.stat('/remote/cli-defaults/claude/agents/agents'),
+      isA<FsStat>().having((s) => s.exists, 'exists', isFalse),
+      reason: 'the directory symlink is not materialized as a file',
+    );
+  });
+}
+
+/// InMemoryFilesystem that behaves like SFTP around a symlink to a directory:
+/// the link appears in recursive listings as a non-directory entry, and
+/// reading it throws (EISDIR).
+class _DirSymlinkHomeFs extends InMemoryFilesystem {
+  @override
+  Future<List<FsDirEntry>> listDirRecursive(String path) async {
+    final entries = await super.listDirRecursive(path);
+    for (final key in symlinks.keys) {
+      if (key != path && pathContext.isWithin(path, key)) {
+        entries.add(
+          FsDirEntry(
+            name: pathContext.relative(key, from: path),
+            isDirectory: false,
+          ),
+        );
+      }
+    }
+    return entries;
+  }
+
+  @override
+  Future<List<int>?> readBytes(String path) async {
+    final target = symlinks[path];
+    if (target != null && directories.contains(target)) {
+      throw const FileSystemException('Is a directory');
+    }
+    return super.readBytes(path);
+  }
 }

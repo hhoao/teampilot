@@ -1,18 +1,9 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
-import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_paths.dart';
-import 'package:teampilot/services/extension/extension_provisioner.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
+import 'package:teampilot/services/chat/launch/config_profile_context.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_workspace_trust.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -34,7 +25,7 @@ void main() {
   TeamProfile mixedCursorTeam() => TeamProfile(
     id: 'superpowers',
     name: 'Superpowers',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     teamMode: TeamMode.mixed,
     members: const [
       TeamMemberConfig(id: TeamMemberNaming.teamLeadName, name: 'Team Lead'),
@@ -49,7 +40,7 @@ void main() {
     return CliSessionPersistContext(
       workspaceId: workspaceId,
       sessionId: sessionId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       paths: pathsDelegate,
       team: team ?? mixedCursorTeam(),
       workingDirectory: workingDirectory,
@@ -152,7 +143,7 @@ void main() {
           team: TeamProfile(
             id: 'superpowers',
             name: 'Superpowers',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             teamMode: TeamMode.mixed,
             members: const [
               TeamMemberConfig(

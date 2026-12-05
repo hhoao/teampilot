@@ -1,20 +1,18 @@
 import '../../cubits/progress_activity_cubit.dart';
 import '../../cubits/repo_clone_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
-import '../../models/runtime_target.dart';
 import '../../models/session_preferences.dart';
 import '../../models/skill_registry_source.dart';
-import '../../models/ssh_profile.dart';
 import '../../repositories/app_settings_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/app/app_update_service.dart';
 import '../../services/cli/cli_installer_service.dart';
-import '../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/file_tree_import/workspace_import_service.dart';
 import '../../services/host/process_run_handle.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/install/install_job_runner_registry.dart';
+import '../../services/install/job_log_store.dart';
 import '../../services/install/runners/app_update_install_job_runner.dart';
 import '../../services/install/runners/cli_install_job_runner.dart';
 import '../../services/install/runners/file_tree_import_install_job_runner.dart';
@@ -50,12 +48,13 @@ Future<InstallWiring> wireInstallJobs({
   required RuntimeContextRegistry runtimeContexts,
   required RuntimeTarget Function() homeTarget,
   required ProgressActivityCubit progressActivity,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required SessionPreferencesCubit sessionPreferences,
   required WorkspaceImportService importService,
   required AppUpdateService appUpdateService,
   required AppSettingsRepository appSettings,
   required bool deferHomePlaneLoads,
+  required String appDataRoot,
   required SshProfile? Function(String id) sshProfileById,
 }) async {
   // Repo clone executor: one shared SSH exec spawner for both the clone
@@ -89,12 +88,15 @@ Future<InstallWiring> wireInstallJobs({
   final installJobRunnerRegistry = InstallJobRunnerRegistry(
     runners: [
       CliInstallJobRunner(
+        registry: cliToolRegistry,
         installerFactory: () => CliInstallerService(
           sshClientFactory: sshClientFactory,
           cliToolRegistry: cliToolRegistry,
           preferredNodePath: () => sessionPreferences.toolchainPath(
             SessionPreferences.toolchainNode,
           ),
+          defaultTerminalShellPath: () =>
+              sessionPreferences.state.preferences.defaultTerminalShellPath,
         ),
         sshProfileById: sshProfileById,
         adapterResolver: (target) {
@@ -116,9 +118,11 @@ Future<InstallWiring> wireInstallJobs({
       AppUpdateInstallJobRunner(service: appUpdateService),
     ],
   );
+  final jobLogs = JobLogStore(appDataRoot: appDataRoot);
   final installJobRegistry = InstallJobRegistry(
     progressCubit: progressActivity,
     runnerRegistry: installJobRunnerRegistry,
+    logs: jobLogs,
   );
 
   final skillRegistryConfigService = SkillRegistryConfigService(

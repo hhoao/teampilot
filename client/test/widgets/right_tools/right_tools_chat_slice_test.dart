@@ -2,10 +2,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/widgets/right_tools/right_tools_tool_views.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   group('RightToolsChatSlice.memberSelectionVersion', () {
@@ -66,6 +67,8 @@ void main() {
     setUp(() {
       setUpTestAppStorage();
       chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

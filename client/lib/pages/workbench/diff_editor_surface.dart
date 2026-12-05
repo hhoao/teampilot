@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -158,7 +158,11 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
     return ColoredBox(
       color: cs.workspaceCardChrome(WorkspacePageChrome.workspace),
       child: DiffViewer.fromUnifiedDiff(
-        key: ValueKey(Object.hash(widget.diffKey, tab.diffText, tab.title)),
+        // Stable per tab: a reload replaces diffText, and keying on it would
+        // remount the viewer and reset the toolbar toggles (show-all flipped
+        // itself back on after one click). The viewer adopts new rows in
+        // didUpdateWidget instead.
+        key: ValueKey(widget.diffKey),
         title: '${tab.title}$stagedLabel',
         diffText: tab.diffText,
         filePath: tab.absolutePath,

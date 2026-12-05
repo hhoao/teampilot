@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/config_profile/agent_status_hooks.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   const endpointUrl = 'http://127.0.0.1:12345/agent-status';

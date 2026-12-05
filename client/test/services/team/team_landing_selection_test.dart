@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 import 'package:teampilot/services/team_config/team_landing_selection.dart';
 
@@ -100,7 +100,7 @@ void main() {
 
   test('resolveHub forwards teamMode/cli overrides to the cloner', () async {
     TeamMode? seenMode;
-    CliTool? seenCli;
+    AgentId? seenCli;
     final selection = TeamLandingSelection(
       cloneTeam: (t, {teamMode, cli}) async {
         seenMode = teamMode;
@@ -117,9 +117,9 @@ void main() {
       team: hub('o/r/s'),
       teams: const [],
       teamMode: TeamMode.mixed,
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
     );
     expect(seenMode, TeamMode.mixed);
-    expect(seenCli, CliTool.opencode);
+    expect(seenCli, const AgentId('opencode'));
   });
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/acp/acp_model_ref.dart';
@@ -33,15 +32,15 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
   required AcpModelState modelState,
   required String agentSectionLabel,
   required String launchSectionLabel,
+  String? Function(String modelId)? modelContextWindowLabel,
 }) {
   return [
     TpActionMenuSpec.item(label: agentSectionLabel, enabled: false),
     for (final option in modelState.options)
-      TpActionMenuSpec.item(
-        value: AcpModelPick(option.id),
-        label: option.name,
-        subtitle: option.description == null ? null : Text(option.description!),
-        selected: option.id == modelState.currentId,
+      _agentModelSpec(
+        option,
+        currentId: modelState.currentId,
+        contextLabel: modelContextWindowLabel?.call(option.id),
       ),
     if (launchSpecs.isNotEmpty) ...[
       TpActionMenuSpec.divider(),
@@ -51,6 +50,29 @@ List<TpActionMenuSpec> buildSessionModelMenuSpecs({
       ),
     ],
   ];
+}
+
+/// One agent model row: the capability tags sit compact on the label line and
+/// the structured credit multiplier at the row's trailing edge.
+TpActionMenuSpec _agentModelSpec(
+  AcpModelOption option, {
+  required String currentId,
+  String? contextLabel,
+}) {
+  return TpActionMenuSpec.item(
+    value: AcpModelPick(option.id),
+    label: option.name,
+    trailingSubtitle: _agentModelTags(option.description, contextLabel),
+    trailingLabel: option.creditMultiplier,
+    selected: option.id == currentId,
+  );
+}
+
+/// The agent's own description plus the configured context window (if any).
+String? _agentModelTags(String? description, String? contextLabel) {
+  if (contextLabel == null || contextLabel.isEmpty) return description;
+  if (description == null || description.isEmpty) return contextLabel;
+  return '$description · $contextLabel';
 }
 
 /// The live agent model id for a launch-config [namespace] / [model] pair.

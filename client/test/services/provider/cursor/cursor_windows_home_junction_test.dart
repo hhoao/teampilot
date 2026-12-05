@@ -5,13 +5,18 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executor.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_session_config_dir.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
-import 'package:teampilot/services/storage/windows_cli_runtime_junction.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/io/filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
+  final environment = AgentHostEnvironment(
+    diskFileSystem: (fs) => fs is Filesystem ? filesystemDisk(fs) : fs,
+    isSymlinkStat: (stat) => stat is FsStat && stat.isSymlink,
+  );
+
   group('WindowsCliRuntimeJunction', () {
     const cursorSpec = WindowsCliRuntimeJunctionSpec(
       toolId: 'cursor',
@@ -62,6 +67,7 @@ void main() {
           canonicalHome: canonical,
           localAppDataRoot: localRoot,
           forceJunction: true,
+          environment: environment,
         );
         await const ManifestExecutor().flush(
           manifest: manifest,

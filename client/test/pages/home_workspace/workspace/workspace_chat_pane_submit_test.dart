@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -22,8 +22,8 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_pane.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
@@ -34,6 +34,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 
@@ -146,8 +147,8 @@ void main() {
               BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
               BlocProvider<WorkbenchCubit>.value(value: workbenchCubit),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: MaterialApp(
                 theme: theme,
                 localizationsDelegates: appLocalizationsDelegates,
@@ -196,6 +197,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => false,
         drafts: drafts,
       ),
@@ -225,6 +228,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => true,
         drafts: drafts,
       ),
@@ -259,6 +264,8 @@ void main() {
                 workingDirectory,
                 expertKey,
                 void Function(String sessionId)? onSessionOpened,
+                autoWorktree,
+                autoCreateWorktree = false,
               }) async {
                 onSessionOpened?.call('session-1');
                 return delivery.future;
@@ -293,6 +300,8 @@ void main() {
               workingDirectory,
               expertKey,
               onSessionOpened,
+              autoWorktree,
+              autoCreateWorktree = false,
             }) async => false,
         drafts: _LandingDrafts(),
         workbenchCubit: workbench,
@@ -376,8 +385,8 @@ Widget _pane({
         RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
         BlocProvider<WorkbenchCubit>.value(value: workbench),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MaterialApp(
           theme: theme,
           localizationsDelegates: appLocalizationsDelegates,

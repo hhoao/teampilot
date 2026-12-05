@@ -2,15 +2,13 @@ import 'dart:async';
 
 import '../../cubits/home_connection_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/ssh/ssh_connection_failure.dart';
 import '../../services/ssh/ssh_home_connectivity_supervisor.dart';
 import '../../services/storage/home_connect_attempt.dart';
 import '../../services/storage/home_invalidation_service.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/storage/home_target_store.dart';
-import '../../services/storage/runtime_context.dart';
 import '../../services/storage/runtime_context_registry.dart';
 import '../../utils/logging/logger.dart';
 import 'managed_provider_control_plane.dart';
@@ -51,6 +49,7 @@ class HomePlaneSwitchController {
     required this.readActiveHomeProfileId,
     required this.writeActiveHomeProfileId,
     required this.writeWatchedConnectivityKey,
+    required this.resetNavigation,
     required this.homeInvalidationService,
   });
 
@@ -71,6 +70,12 @@ class HomePlaneSwitchController {
   final String? Function() readActiveHomeProfileId;
   final void Function(String? profileId) writeActiveHomeProfileId;
   final void Function(String? key) writeWatchedConnectivityKey;
+
+  /// Resets the navigator to the home route. Workspace routes (and the tabs
+  /// they render) are scoped to the home plane: after a switch they reference
+  /// the outgoing plane's workspace ids, which the shell cannot resolve on the
+  /// replacement and renders as an empty body.
+  final void Function() resetNavigation;
   final HomeInvalidationService Function() homeInvalidationService;
 
   Future<void> persistSshHomePathCacheIfLive() async {
@@ -162,9 +167,21 @@ class HomePlaneSwitchController {
     writeWatchedConnectivityKey(
       pendingProfile == null ? null : sshProfileConnectivityKey(pendingProfile),
     );
+    final previousContext = storage.context;
     await setHomeTarget(
       id,
     ); // persists + rebinds home + republishes HomeStorage
+    final nextContext = storage.context;
+    if (previousContext.target.id != nextContext.target.id ||
+        previousContext.appDataRoot != nextContext.appDataRoot) {
+      // The plane identity changed: any workspace route/tab still pointing at
+      // one of the outgoing plane's ids can no longer render (the shell has no
+      // matching workspace and paints an empty body). Reset navigation as soon
+      // as the replacement is published; the cubit/transport rebind below does
+      // not depend on the route. A same-identity reinstall (reconnect) keeps
+      // the current route.
+      resetNavigation();
+    }
     final nextSshProfileId = readActiveHomeProfileId();
     if (previousSshProfileId != nextSshProfileId) {
       // Latch the abandoned profile (in-flight attempts back out, timer is

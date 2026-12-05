@@ -5,12 +5,11 @@ import 'package:mcp_dart/mcp_dart.dart' hide McpServer;
 import '../../models/mcp_probe_snapshot.dart';
 import '../../models/mcp_registry_source.dart';
 import '../../models/mcp_server.dart';
-import '../../models/mcp_server_spec.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../utils/logging/logger.dart';
 import '../storage/home_storage.dart';
-import 'mcp_credentials_store.dart';
-import 'mcp_oauth_flow.dart';
-import 'mcp_oauth_server_key.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'mcp_oauth_service.dart';
 import 'mcp_probe_handshake.dart';
 import 'mcp_probe_headers.dart';
 import 'mcp_registry_config_service.dart';
@@ -49,10 +48,11 @@ bool mcpProbeShouldListTools(ServerCapabilities? caps) => caps?.tools != null;
 class McpDartProbeHandshake implements McpProbeHandshake {
   McpDartProbeHandshake({
     required HomeStorage storage,
+    required McpOAuthService oauthService,
     McpCredentialsStore? credentials,
     McpRegistryConfigService? registryConfig,
     String? Function(String name)? readEnv,
-  }) : _storage = storage,
+  }) : _oauthService = oauthService,
        _credentials = credentials ?? McpCredentialsStore(fs: storage.fs),
        _registryConfig =
            registryConfig ??
@@ -62,7 +62,7 @@ class McpDartProbeHandshake implements McpProbeHandshake {
            ),
        _readEnv = readEnv ?? ((name) => Platform.environment[name]);
 
-  final HomeStorage _storage;
+  final McpOAuthService _oauthService;
   final McpCredentialsStore _credentials;
   final McpRegistryConfigService _registryConfig;
   final String? Function(String name) _readEnv;
@@ -125,9 +125,7 @@ class McpDartProbeHandshake implements McpProbeHandshake {
     String serverName,
     Map<String, Object?> spec,
   ) async {
-    final data = await _credentials.read(
-      McpOAuthFlow.claudeAppConfigDir(_storage),
-    );
+    final data = await _credentials.read(_oauthService.configDir);
     final entry = _credentials.oauthEntry(
       data,
       mcpOAuthServerKey(serverName, spec),

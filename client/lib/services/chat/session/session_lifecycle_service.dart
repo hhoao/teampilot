@@ -1,43 +1,29 @@
-import 'package:flutter/foundation.dart';
-
 import 'dart:io' show Platform;
+
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../models/workspace.dart';
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
 import '../../../models/session_member_binding.dart';
-import '../../../models/skill.dart';
-import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
 import '../../../models/member_instance.dart';
-import '../../../models/launch_profile.dart';
 import '../../../repositories/cli_presets_repository.dart';
 import '../../../repositories/launch_profile_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
-import '../../../models/config_bundle.dart';
-import '../../../utils/team/team_member_naming.dart';
 import '../../../utils/logging/logger.dart';
 import '../../../models/workspace_topology.dart';
 import '../../../models/workspace_launch_context.dart';
-import '../team_bus/member_bus_idle_endpoint.dart';
-import '../../agent_status/member_agent_status_endpoint.dart';
-import '../../resource/resource_provider_set.dart';
 import '../../storage/app_paths.dart';
 import '../../storage/home_storage.dart';
-import '../../storage/runtime_layout.dart';
 import '../../storage/work_target_canonicalizer.dart';
-import '../../cli/registry/capabilities/ai_history_capability.dart';
-import '../../cli/registry/capabilities/resume/pinned_transcript_probe.dart';
-import '../../cli/registry/capabilities/workspace_base_info_capability.dart';
+import '../launch/workspace/workspace_base_info_capability.dart';
 import '../../cli/preset_resolver.dart';
+import '../../cli/cli_session_capability.dart';
 import '../../agent_runtime/agent_runtime.dart';
-import '../../cli/registry/launch/cli_launch_context.dart';
-import '../../cli/registry/cli_tool_registry.dart';
-import '../../cli/flashskyai/capabilities/provider.dart';
-import '../../cli/codebuddy/capabilities/provider.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../provider/control_plane_profile_paths.dart';
 import '../launch/config_profile_service.dart';
-import '../../../models/runtime_target.dart';
 import '../../io/local_filesystem.dart';
 import '../../storage/runtime_context.dart';
 import '../../host/host_one_shot_runner_for_context.dart';
@@ -48,9 +34,9 @@ import '../launch/staging/session_runtime_plan_builder.dart';
 import '../../expert_hub/builtin_member_templates.dart';
 import '../../skill/skill_pack_install_store.dart';
 import 'session_continue_overrides_apply.dart';
-import '../launch/session/shell_launch_spec.dart';
+import '../launch/session/seat_launch_config.dart';
 
-export '../launch/session/shell_launch_spec.dart';
+export '../launch/session/seat_launch_config.dart';
 
 typedef StorageRootsResolver = Future<RuntimeContext> Function();
 typedef SessionResourceProviderResolver =
@@ -60,11 +46,6 @@ typedef SessionResourceProviderResolver =
     );
 
 class SessionLifecycleService {
-  static final _defaultCliRegistry = () {
-    final registry = CliToolRegistry.builtIn();
-    return registry;
-  }();
-
   SessionLifecycleService({
     required HomeStorage storage,
     String? appDataBasePath,
@@ -74,7 +55,7 @@ class SessionLifecycleService {
     Future<RuntimeContext> Function()? catalogContextResolver,
     Future<Set<String>> Function({String? teamId, String? workspaceId})?
     loadEnabledExtensionIds,
-    CliToolRegistry? cliToolRegistry,
+    required AgentCapabilityCatalog cliToolRegistry,
     LaunchProfileRepository? identityRepository,
     Future<List<Skill>> Function()? loadInstalledSkills,
     CliPresetsRepository? cliPresetsRepository,
@@ -82,7 +63,7 @@ class SessionLifecycleService {
     WorkspaceProjectConfigRepository? projectConfigRepository,
     SessionRuntimePlanBuilder? runtimePlanBuilder,
     RuntimeTarget Function()? homeTarget,
-    String Function(CliTool cli)? cliExecutableResolver,
+    String Function(AgentId cli)? cliExecutableResolver,
     String Function()? toolchainNodeResolver,
     SessionResourceProviderResolver? resourceProviderResolver,
     this.sshProfileById,
@@ -93,7 +74,7 @@ class SessionLifecycleService {
        _workContextResolver = workContextResolver,
        _catalogContextResolver = catalogContextResolver,
        _loadEnabledExtensionIds = loadEnabledExtensionIds,
-       _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry,
+       _cliToolRegistry = cliToolRegistry,
        _identityRepository = identityRepository,
        _loadInstalledSkills = loadInstalledSkills,
        _cliPresetsRepository = cliPresetsRepository,
@@ -124,14 +105,14 @@ class SessionLifecycleService {
   final Future<RuntimeContext> Function()? _catalogContextResolver;
   final Future<Set<String>> Function({String? teamId, String? workspaceId})?
   _loadEnabledExtensionIds;
-  final CliToolRegistry _cliToolRegistry;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final LaunchProfileRepository? _identityRepository;
   final Future<List<Skill>> Function()? _loadInstalledSkills;
   final CliPresetsRepository? _cliPresetsRepository;
   final List<CliPreset> Function()? _loadPresets;
   final WorkspaceProjectConfigRepository? _projectConfigRepository;
   final RuntimeTarget Function() _homeTarget;
-  final String Function(CliTool cli)? _cliExecutableResolver;
+  final String Function(AgentId cli)? _cliExecutableResolver;
 
   /// Resolves the effective node executable (user-configured, then startup
   /// discovery). Used to prepend node's bin dir so `#!/usr/bin/env node`
@@ -210,7 +191,7 @@ class SessionLifecycleService {
   /// Global CLI presets used by [resolveMemberLaunch] and launch validation.
   List<CliPreset> get globalPresets => _loadPresets?.call() ?? const [];
 
-  CliToolRegistry get cliToolRegistry => _cliToolRegistry;
+  AgentCapabilityCatalog get cliToolRegistry => _cliToolRegistry;
 
   /// Resolves a global CLI preset by id.
   Future<CliPreset?> resolvePresetById(String presetId) async {
@@ -234,7 +215,7 @@ class SessionLifecycleService {
     return null;
   }
 
-  Future<LaunchPlan> prepareLaunch({
+  Future<SeatLaunchConfig> prepareLaunch({
     required AppSession session,
     required TeamProfile team,
     TeamMemberConfig? member,
@@ -256,7 +237,7 @@ class SessionLifecycleService {
     )).plan;
   }
 
-  Future<ShellLaunchSpec> prepareShellLaunch({
+  Future<PreparedSeatLaunch> prepareShellLaunch({
     required AppSession session,
     required TeamProfile team,
     TeamMemberConfig? member,
@@ -277,8 +258,8 @@ class SessionLifecycleService {
       agentStatus: agentStatus,
     );
 
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -296,8 +277,8 @@ class SessionLifecycleService {
     );
   }
 
-  /// Prepare PTY [LaunchPlan] from an already-built [SessionRuntimePlan].
-  Future<LaunchPlan> prepareLaunchFromRuntimePlan({
+  /// Prepare PTY [SeatLaunchConfig] from an already-built [SessionRuntimePlan].
+  Future<SeatLaunchConfig> prepareLaunchFromRuntimePlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -321,8 +302,8 @@ class SessionLifecycleService {
     )).plan;
   }
 
-  /// Prepare [ShellLaunchSpec] from an already-built [SessionRuntimePlan].
-  Future<ShellLaunchSpec> prepareShellLaunchFromRuntimePlan({
+  /// Prepare [PreparedSeatLaunch] from an already-built [SessionRuntimePlan].
+  Future<PreparedSeatLaunch> prepareShellLaunchFromRuntimePlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -344,8 +325,8 @@ class SessionLifecycleService {
       busIdle: busIdle,
       agentStatus: agentStatus,
     );
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -357,9 +338,9 @@ class SessionLifecycleService {
     );
   }
 
-  /// Builds [ShellLaunchSpec] after session config was applied on the work
+  /// Builds [PreparedSeatLaunch] after session config was applied on the work
   /// machine (Phase B). Consumes [SessionRuntimePlan] for member + bundle.
-  Future<ShellLaunchSpec> prepareShellLaunchFromEnvironmentPlan({
+  Future<PreparedSeatLaunch> prepareShellLaunchFromEnvironmentPlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -383,8 +364,8 @@ class SessionLifecycleService {
       busIdle: busIdle,
       agentStatus: agentStatus,
     );
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -396,16 +377,16 @@ class SessionLifecycleService {
     );
   }
 
-  /// Builds [ShellLaunchSpec] for team sessions after config was applied on the
+  /// Builds [PreparedSeatLaunch] for team sessions after config was applied on the
   /// work machine (Phase B). Only resolves resume ids and assembles launch context.
-  Future<ShellLaunchSpec> prepareTeamShellLaunchFromEnvironment({
+  Future<PreparedSeatLaunch> prepareTeamShellLaunchFromEnvironment({
     required AppSession session,
     required TeamProfile team,
     required TeamMemberConfig member,
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
     required Map<String, String> environment,
-    List<String> launchWarnings = const [],
+    List<SessionHomeWarning> launchWarnings = const [],
   }) async {
     final prepared = await _prepareTeamLaunchPlanFromEnvironment(
       session: session,
@@ -437,8 +418,8 @@ class SessionLifecycleService {
       member: prepared.resolvedMember,
     );
 
-    return ShellLaunchSpec(
-      plan: prepared.plan,
+    return (
+      config: prepared.plan,
       launchContext: _buildShellLaunchContextFromPlan(
         session: session,
         plan: prepared.plan,
@@ -549,7 +530,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
     })
@@ -617,10 +598,10 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              CliTool.claude)
+              kDefaultAgentId)
         : (team != null
               ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? CliTool.claude));
+              : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
 
@@ -672,7 +653,7 @@ class SessionLifecycleService {
       packEnv,
     );
 
-    final memberConfigDir = _memberConfigDirFromEnv(launchEnv);
+    final memberConfigDir = _memberConfigDirFromEnv(launchEnv, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -699,7 +680,7 @@ class SessionLifecycleService {
       teamId: isSimple ? null : teamId,
     );
 
-    final launchPlan = LaunchPlan(
+    final launchPlan = SeatLaunchConfig(
       env: launchEnv,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -727,7 +708,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
     })
@@ -785,10 +766,10 @@ class SessionLifecycleService {
         ? (session.cli ??
               memberForLaunch.cli ??
               activePreset?.cli ??
-              CliTool.claude)
+              kDefaultAgentId)
         : (team != null
               ? _memberLaunchCli(team, memberForLaunch, session: session)
-              : (memberForLaunch.cli ?? CliTool.claude));
+              : (memberForLaunch.cli ?? kDefaultAgentId));
     final tools = [cli.value];
     final teamId = (team?.id ?? plan.teamId ?? session.sessionTeam).trim();
     final transcriptRoots = isSimple
@@ -820,7 +801,7 @@ class SessionLifecycleService {
       ),
       packEnv,
     );
-    final memberConfigDir = _memberConfigDirFromEnv(launchEnv);
+    final memberConfigDir = _memberConfigDirFromEnv(launchEnv, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -847,7 +828,7 @@ class SessionLifecycleService {
       teamId: isSimple ? null : teamId,
     );
 
-    final launchPlan = LaunchPlan(
+    final launchPlan = SeatLaunchConfig(
       env: launchEnv,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -965,7 +946,7 @@ class SessionLifecycleService {
 
   CliLaunchContext _buildShellLaunchContextFromPlan({
     required AppSession session,
-    required LaunchPlan plan,
+    required SeatLaunchConfig plan,
     required SessionRuntimePlan runtimePlan,
     required Workspace workspace,
     TeamProfile? team,
@@ -982,11 +963,23 @@ class SessionLifecycleService {
       preset: preset,
       withPreset: _memberWithPreset,
     );
-    final catalog = WorkspaceLaunchContext(
+    final launchCtx = WorkspaceLaunchContext(
       session: session,
       workspace: workspace,
       usesPosixPaths: _storage.usesPosixPaths,
-    ).folderCatalog;
+    );
+    final catalog = launchCtx.folderCatalog;
+    // The shell's directories are written on the launch target's plane: a
+    // WSL/SSH member addresses POSIX, a local member whatever this machine is.
+    final memberTarget = isSimple
+        ? _workTargetFor(session)
+        : _workTargetForMember(launchCtx, member.id);
+    final addressing = switch (memberTarget.kind) {
+      RuntimeKind.wsl ||
+      RuntimeKind.ssh ||
+      RuntimeKind.termux => PathAddressing.posix,
+      RuntimeKind.local => _storage.fs.addressing,
+    };
 
     if (runtimePlan.mode == SessionRuntimeMode.simple) {
       final personalDirs = session.workDirsForMember(
@@ -999,7 +992,7 @@ class SessionLifecycleService {
         name: plan.cliTeamName.trim().isNotEmpty
             ? plan.cliTeamName.trim()
             : session.sessionId,
-        cli: member.cli ?? session.cli ?? CliTool.claude,
+        cli: session.cli ?? member.cli ?? kDefaultAgentId,
         members: [member],
         skillIds: runtimePlan.runtimeBundle.skillIds,
         pluginIds: runtimePlan.runtimeBundle.pluginIds,
@@ -1014,6 +1007,7 @@ class SessionLifecycleService {
         sessionTeam: plan.cliTeamName,
         workingDirectory: personalDirs.workingDirectory,
         additionalDirectories: personalDirs.addDirs,
+        addressing: addressing,
         // Synthetic 1-member native profile is argv plumbing only — do not
         // enable Claude agent-team "manual mode" (causes multi-call loops).
         nativeAgentTeam: false,
@@ -1045,6 +1039,7 @@ class SessionLifecycleService {
           ? memberDirs.workingDirectory
           : session.firstFolderPath,
       additionalDirectories: memberDirs.addDirs,
+      addressing: addressing,
     );
   }
 
@@ -1068,7 +1063,7 @@ class SessionLifecycleService {
     );
   }
 
-  Future<({LaunchPlan plan, TeamMemberConfig resolvedMember})>
+  Future<({SeatLaunchConfig plan, TeamMemberConfig resolvedMember})>
   _prepareTeamLaunchPlanFromEnvironment({
     required AppSession session,
     required TeamProfile team,
@@ -1076,7 +1071,7 @@ class SessionLifecycleService {
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
     required Map<String, String> environment,
-    List<String> launchWarnings = const [],
+    List<SessionHomeWarning> launchWarnings = const [],
   }) async {
     final sessionId = session.sessionId.trim();
     final teamId = team.id.trim();
@@ -1116,7 +1111,7 @@ class SessionLifecycleService {
       profileId: teamId,
       tools: [cli.value],
     );
-    final memberConfigDir = _memberConfigDirFromEnv(environment);
+    final memberConfigDir = _memberConfigDirFromEnv(environment, cli);
     final rootsForResume = <String>{
       ...transcriptRoots,
       if (memberConfigDir.isNotEmpty) memberConfigDir,
@@ -1139,7 +1134,7 @@ class SessionLifecycleService {
       teamId: teamId,
     );
 
-    final plan = LaunchPlan(
+    final plan = SeatLaunchConfig(
       env: environment,
       resume: resume.resumeSessionId != null,
       taskId: taskId,
@@ -1163,7 +1158,7 @@ class SessionLifecycleService {
 
   Future<
     ({
-      LaunchPlan plan,
+      SeatLaunchConfig plan,
       SessionRuntimePlan runtimePlan,
       CliPreset? activePreset,
       TeamMemberConfig resolvedMember,
@@ -1296,7 +1291,7 @@ class SessionLifecycleService {
   Future<bool> hasCliState(
     AppSession session, {
     String? teamId,
-    CliTool? cli,
+    AgentId? cli,
     SessionMemberBinding? memberBinding,
     Workspace? workspace,
   }) async {
@@ -1312,9 +1307,9 @@ class SessionLifecycleService {
         : session.sessionId.trim();
     final cliSessionId =
         memberBinding?.taskId.trim() ?? session.sessionId.trim();
-    CliTool? resolvedCli;
+    AgentId? resolvedCli;
     if (isPersonal) {
-      resolvedCli = session.cli ?? CliTool.claude;
+      resolvedCli = session.cli ?? kDefaultAgentId;
     } else {
       resolvedCli = cli;
     }
@@ -1384,9 +1379,7 @@ class SessionLifecycleService {
     if (trimmedTeamId.isEmpty) return;
 
     final roots = await _resolveRoots();
-    final teamRoot = roots.fs.pathContext.dirname(
-      roots.layout.identityToolDir(trimmedTeamId, 'flashskyai'),
-    );
+    final teamRoot = roots.layout.identityRuntimeDir(trimmedTeamId);
     await _removeTree(roots, teamRoot);
   }
 
@@ -1400,7 +1393,7 @@ class SessionLifecycleService {
 
   String _resolveSessionTeam(
     AppSession session,
-    LaunchPlan plan,
+    SeatLaunchConfig plan,
     bool isPersonal,
   ) {
     if (isPersonal) return plan.cliTeamName;
@@ -1441,6 +1434,10 @@ class SessionLifecycleService {
     final catalog = catalogRoots.appDataRoot == roots.appDataRoot
         ? null
         : ControlPlaneProfilePaths(catalogRoots);
+    final sidecarCli = _cliToolRegistry
+        .withCapability<NativeConfigSidecarCapability>()
+        .firstOrNull
+        ?.id;
     return ConfigProfileService(
       basePath: roots.teampilotRoot,
       home: roots.home,
@@ -1460,7 +1457,9 @@ class SessionLifecycleService {
       loadInstalledSkills: _loadInstalledSkills,
       loadGlobalPresets: () async => _loadPresets?.call() ?? const [],
       hostOneShotRunner: hostOneShotRunnerForContext(roots),
-      cliExecutable: _cliExecutableResolver?.call(CliTool.codex),
+      cliExecutable: sidecarCli == null
+          ? null
+          : _cliExecutableResolver?.call(sidecarCli),
       preferredNodePath: _toolchainNodeResolver,
     );
   }
@@ -1613,7 +1612,7 @@ class SessionLifecycleService {
   /// docs/session-resume-architecture.md.
   Future<_ResumeResolution> _resolveResume({
     required RuntimeContext roots,
-    required CliTool? cli,
+    required AgentId? cli,
     required String taskId,
     required Map<String, String> env,
     required List<String> transcriptRoots,
@@ -1679,7 +1678,7 @@ class SessionLifecycleService {
     required String runtimeSessionId,
     required String cliSessionId,
     String? fallbackSessionId,
-    CliTool? cli,
+    AgentId? cli,
     String? workspaceId,
   }) async {
     final id = cliSessionId.trim();
@@ -1687,7 +1686,11 @@ class SessionLifecycleService {
       return const _CliStateProbeResult(exists: false);
     }
 
-    final tools = cli != null ? [cli.value] : runtimeLayoutDefaultTools;
+    final tools = cli != null
+        ? [cli.value]
+        : _cliToolRegistry.all
+              .map((definition) => definition.id.value)
+              .toList();
     final trimmedWorkspaceId = workspaceId?.trim() ?? '';
     final toolRoots = trimmedWorkspaceId.isNotEmpty
         ? _standaloneTranscriptSearchRoots(
@@ -1750,7 +1753,7 @@ class SessionLifecycleService {
 
   List<CliPreset> get _globalPresets => _loadPresets?.call() ?? const [];
 
-  CliTool _memberLaunchCli(
+  AgentId _memberLaunchCli(
     TeamProfile team,
     TeamMemberConfig member, {
     AppSession? session,
@@ -1769,15 +1772,12 @@ class SessionLifecycleService {
     }
   }
 
-  String _memberConfigDirFromEnv(Map<String, String> env) {
-    final home = env['HOME']?.trim() ?? '';
-    if (home.isNotEmpty) return home;
-    return env['CLAUDE_CONFIG_DIR'] ??
-        env[CodebuddyProviderCapability.configDirEnvKey] ??
-        env[FlashskyaiProviderCapability.configDirEnvKey] ??
-        env[FlashskyaiProviderCapability.sessionHomeDirEnvKey] ??
-        env['CODEX_HOME'] ??
-        '';
+  String _memberConfigDirFromEnv(Map<String, String> env, AgentId cli) {
+    final locator = sessionConfigLocatorForTool(
+      cli,
+      registry: _cliToolRegistry,
+    );
+    return locator.configDirFromEnvironment(env) ?? '';
   }
 }
 
@@ -1785,7 +1785,7 @@ class _PreparedLaunch {
   const _PreparedLaunch({required this.env, this.warnings = const []});
 
   final Map<String, String> env;
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 }
 
 class _CliStateProbeResult {

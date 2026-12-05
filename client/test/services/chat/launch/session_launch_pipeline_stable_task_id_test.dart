@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
@@ -14,10 +15,9 @@ import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -31,6 +31,11 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   group('stable member taskId staging', () {
@@ -50,7 +55,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
 
       final host = _CapturingHost(
@@ -105,6 +110,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -118,7 +124,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
 
       final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -127,6 +133,7 @@ void main() {
         ChatState(workspaces: [workspace]),
         tabStore: tabStore,
         lifecycle: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: fakeHomeStorage(),
           loadPresets: () => const [],
         ),
@@ -185,7 +192,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final capturer = _CapturingSessionRepository();
         final tabStore = ChatTabStore(storage: fakeHomeStorage())
@@ -194,6 +201,7 @@ void main() {
           ChatState(workspaces: [workspace]),
           tabStore: tabStore,
           lifecycle: SessionLifecycleService(
+            cliToolRegistry: AgentCatalog.instance,
             storage: fakeHomeStorage(),
             loadPresets: () => const [],
           ),
@@ -252,7 +260,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder'),
         ],
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final capturer = _CapturingSessionRepository()
         ..createGate = Completer<void>();
@@ -262,6 +270,7 @@ void main() {
         ChatState(workspaces: [workspace]),
         tabStore: tabStore,
         lifecycle: SessionLifecycleService(
+          cliToolRegistry: AgentCatalog.instance,
           storage: fakeHomeStorage(),
           loadPresets: () => const [],
         ),
@@ -392,8 +401,8 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -405,12 +414,9 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
     List<SessionMemberBinding>? members,
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     bool acp = false,
     TeamMode teamMode = TeamMode.native,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = false,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     createCalls.add(
@@ -427,7 +433,7 @@ class _CapturingSessionRepository extends Fake implements SessionRepository {
       sessionTeam: sessionTeam,
       members: members ?? const [],
       memberTargets: memberTargets ?? const {},
-      acp: acp,
+      protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
       createdAt: 1,
       updatedAt: 1,
     );
@@ -449,14 +455,18 @@ class _CapturingHost implements SessionLaunchHost {
        lifecycle =
            lifecycle ??
            SessionLifecycleService(
+             cliToolRegistry: AgentCatalog.instance,
              storage: fakeHomeStorage(),
              loadPresets: () => const [],
            ),
        shellFactory = ChatSessionShellFactory(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'true',
          terminalSessionFactory:
              ({required executable, scrollbackLines = 10000}) =>
                  TerminalSession(
+                   executionCapabilities:
+                       AgentCatalog.instance.executionCapabilities,
                    executable: executable,
                    fs: InMemoryFilesystem(),
                  ),
@@ -465,6 +475,7 @@ class _CapturingHost implements SessionLaunchHost {
        sessionRuntime = TabSessionRuntimeCoordinator(
          tabStore: tabStore,
          shellFactory: ChatSessionShellFactory(
+           executionCapabilities: AgentCatalog.instance.executionCapabilities,
            executableResolver: () => 'true',
          ),
          globalPresets: () => const [],
@@ -620,4 +631,8 @@ class _CapturingHost implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

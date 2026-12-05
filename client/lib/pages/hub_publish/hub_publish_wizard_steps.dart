@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/hub_publish/hub_publish_record_store.dart';
 import '../../widgets/github/github_device_flow_panel.dart';
 import 'package:shared_ui/shared_ui.dart';

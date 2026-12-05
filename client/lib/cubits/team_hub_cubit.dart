@@ -1,9 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
-import '../models/discoverable_team.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/catalog/catalog_source_aggregation.dart';
 import '../services/team_config/team_clone_service.dart';
 import '../services/team_hub/team_hub_source.dart';
@@ -22,7 +21,7 @@ typedef TeamCloner =
     Future<CloneResult> Function(
       DiscoverableTeam team, {
       TeamMode? teamMode,
-      CliTool? cli,
+      AgentId? cli,
     });
 
 /// Loads the set of local skill/plugin/MCP ids already installed, so the detail
@@ -242,7 +241,7 @@ class TeamHubCubit extends Cubit<TeamHubState> {
   Future<CloneResult> clone(
     DiscoverableTeam team, {
     TeamMode? teamMode,
-    CliTool? cli,
+    AgentId? cli,
   }) async {
     emit(state.copyWith(cloningKeys: {...state.cloningKeys, team.key}));
     try {

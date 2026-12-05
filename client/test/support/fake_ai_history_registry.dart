@@ -1,13 +1,8 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/subagent_side_resolver.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
-import 'package:teampilot/services/cli/registry/capabilities/shared_tool_call_resolvers.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'test_agent_catalog.dart';
 
 /// Minimal [AiHistoryCapability] for loader/locator tests.
 final class FakeAiHistoryCapability implements AiHistoryCapability {
@@ -89,24 +84,24 @@ final class FakeAiHistoryCapability implements AiHistoryCapability {
       _resolvers.categoryResolver;
 }
 
-class _FakeHistoryCliTool implements CliToolDefinition {
+class _FakeHistoryCliTool implements TestCliTool {
   const _FakeHistoryCliTool(this.id, this._history);
 
   final AiHistoryCapability _history;
 
   @override
-  final CliTool id;
+  final AgentId id;
 
   @override
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [_history];
+  Iterable<AgentCapability> get capabilities => [_history];
 }
 
 /// Registers a single CLI with the given history capability.
-CliToolRegistry fakeAiHistoryRegistry({
-  required CliTool cli,
+AgentCapabilityCatalog fakeAiHistoryRegistry({
+  required AgentId cli,
   required AiTranscriptAdapter adapter,
   Future<AiTranscriptBundle?> Function(SessionHistoryContext ctx)? locate,
   SubagentSideResolver subagentSideResolver = const NullSubagentSideResolver(),
@@ -116,7 +111,7 @@ CliToolRegistry fakeAiHistoryRegistry({
   AiTranscriptLineAppend? lineAppend,
   AiTranscriptPageReader? pageReader,
 }) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(
     _FakeHistoryCliTool(
       cli,

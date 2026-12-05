@@ -1,20 +1,14 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/noop_cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/services/chat/launch/connect/session_lifecycle_connect_coordinator.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_job.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
@@ -25,16 +19,20 @@ import 'package:teampilot/services/ssh/mcp/session_ssh_mcp_transport.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   test(
     'ssh launch without binding does not leave Remote projects after overlay rematerialize',
     () async {
       final fs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: fs);
       final capturing = _CapturingLifecycle();
-      final registry = CliToolRegistry()
-        ..register(_LifecycleTool(CliTool.cursor, capturing));
+      final registry = TestAgentCatalog()
+        ..register(_LifecycleTool(const AgentId('cursor'), capturing));
       const profile = SshProfile(
         id: 'home-server',
         name: 'Home',
@@ -66,7 +64,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [member],
       );
       final session = AppSession(
@@ -79,7 +77,7 @@ void main() {
         extra: const {},
         session: session,
         memberId: member.id,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         launchKind: RuntimeKind.ssh,
         cliRegistry: registry,
         catalogEndpoint: Uri.parse('http://127.0.0.1:9/catalog/mcp'),
@@ -97,6 +95,7 @@ void main() {
           cliToolRegistry: registry,
           sshProfileById: (id) => id == profile.id ? profile : null,
           configProfileService: ConfigProfileService(
+            cliRegistry: AgentCatalog.instance,
             basePath: '/tp',
             home: '/home/test',
             storage: storage,
@@ -122,7 +121,15 @@ void main() {
 
       const memberHome = '/data/tp/members/m1/cursor/home';
       final layout = CursorHomeLayout(pathContext: fs.pathContext);
-      final provisioner = CursorHomeProvisioner(fs: fs);
+      final provisioner = CursorHomeProvisioner(
+        fs: fs,
+        environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
+      );
       const staleInjected = WorkspaceBaseInfoPromptInputs(
         sshMcpInjected: true,
         remoteFolders: [
@@ -188,18 +195,18 @@ final class _CapturingLifecycle extends NoopCliSessionCapability {
   }
 }
 
-class _LifecycleTool implements CliToolDefinition {
+class _LifecycleTool implements TestCliTool {
   const _LifecycleTool(this.id, this._lifecycle);
 
   @override
-  final CliTool id;
+  final AgentId id;
   final CliSessionCapability _lifecycle;
 
   @override
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [_lifecycle];
+  Iterable<AgentCapability> get capabilities => [_lifecycle];
 }
 
 class _Host implements SessionLaunchHost {
@@ -213,7 +220,7 @@ class _Host implements SessionLaunchHost {
   final SessionLifecycleService lifecycle;
 
   @override
-  final CliToolRegistry cliRegistry;
+  final AgentCapabilityCatalog cliRegistry;
 
   @override
   final TeammateBusMcpGateway teammateBusMcpGateway;
@@ -231,4 +238,8 @@ class _Host implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

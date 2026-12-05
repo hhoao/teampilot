@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/installer_types.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'workspace_provision_types.dart';
 import 'workspace_provisioner.dart';
@@ -41,7 +41,7 @@ class WorkspaceProvisionCoordinator {
   void schedule({
     required RuntimeTarget target,
     required String workspaceId,
-    required CliTool cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
   }) {
     final key = WorkspaceProvisionKey(
@@ -70,7 +70,7 @@ class WorkspaceProvisionCoordinator {
   Future<WorkspaceProvisionResult> ensureReady({
     required RuntimeTarget target,
     required String workspaceId,
-    required CliTool cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
@@ -167,7 +167,7 @@ class WorkspaceProvisionCoordinator {
   void invalidate({
     required String targetId,
     required String workspaceId,
-    CliTool? cli,
+    AgentId? cli,
   }) {
     final prefix = cli == null
         ? '$targetId|$workspaceId|'

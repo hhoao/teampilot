@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -12,22 +13,26 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_tab.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/member_presence.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/runtime/member_presence_service.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
-import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/services/workbench/workbench_shell_actions.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var _running = false;
 
@@ -37,10 +42,7 @@ class _FakeTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -67,7 +69,8 @@ class _FakeTerminalSession extends TerminalSession {
 }
 
 class _DelayedPresenceService extends MemberPresenceService {
-  _DelayedPresenceService(this.result) : super(storage: fakeHomeStorage());
+  _DelayedPresenceService(this.result)
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   static const _delay = Duration(milliseconds: 80);
 
@@ -76,11 +79,11 @@ class _DelayedPresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required CliTool teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
-    required Map<String, TerminalSession> memberShells,
+    required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
     computeCalls++;
@@ -90,18 +93,19 @@ class _DelayedPresenceService extends MemberPresenceService {
 }
 
 class _TrackingPresenceService extends MemberPresenceService {
-  _TrackingPresenceService() : super(storage: fakeHomeStorage());
+  _TrackingPresenceService()
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required CliTool teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
-    required Map<String, TerminalSession> memberShells,
+    required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
     computeCalls++;
@@ -120,7 +124,8 @@ class _TrackingPresenceService extends MemberPresenceService {
 /// the target supplied a matching shell — so a stale target (another
 /// workspace's session) reads as offline instead of silently succeeding.
 class _ShellAwarePresenceService extends MemberPresenceService {
-  _ShellAwarePresenceService() : super(storage: fakeHomeStorage());
+  _ShellAwarePresenceService()
+    : super(executionCapabilities: AgentCatalog.instance.executionCapabilities);
 
   var computeCalls = 0;
   List<TeamMemberConfig>? lastMembers;
@@ -128,20 +133,20 @@ class _ShellAwarePresenceService extends MemberPresenceService {
 
   @override
   Future<Map<String, MemberPresence>> compute({
-    required CliTool teamCli,
+    required AgentId teamCli,
     required List<TeamMemberConfig> members,
     required String cliTeamName,
     required String? memberToolConfigDir,
-    required Map<String, TerminalSession> memberShells,
+    required Map<String, TerminalSession> shells,
     PresenceSessionContext? session,
   }) async {
     computeCalls++;
     lastMembers = members;
-    lastShells = memberShells;
+    lastShells = shells;
     return {
       for (final m in members)
         m.id: MemberPresence(
-          connection: memberShells.containsKey(m.id)
+          connection: shells.containsKey(m.id)
               ? MemberConnection.connected
               : MemberConnection.offline,
         ),
@@ -159,6 +164,7 @@ void main() {
       final harness = PostFrameTestHarness();
       final cubit = MemberPresenceCubit(
         storage: fakeHomeStorage(),
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         memberPresenceService: service,
       );
       addTearDown(cubit.close);
@@ -184,12 +190,15 @@ void main() {
         final harness = PostFrameTestHarness();
         final presenceCubit = MemberPresenceCubit(
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
-          storage: fakeHomeStorage(),
           postFrameScheduler: harness.scheduler,
           terminalSessionFactory:
               ({required String executable, int scrollbackLines = 10000}) =>
@@ -241,6 +250,7 @@ void main() {
           });
           final cubit = MemberPresenceCubit(
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           addTearDown(() async {
@@ -257,7 +267,7 @@ void main() {
           PresenceTarget target() => PresenceTarget(
             cliTeamName: 'team-a-1',
             memberToolConfigDir: '/tmp/cfg',
-            memberShells: {'m-lead': shell},
+            shells: {'m-lead': shell},
           );
 
           void pumpFrame() {
@@ -328,12 +338,15 @@ void main() {
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            cliToolRegistry: AgentCatalog.instance,
+            storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
-            storage: fakeHomeStorage(),
             postFrameScheduler: harness.scheduler,
             terminalSessionFactory:
                 ({required String executable, int scrollbackLines = 10000}) =>
@@ -372,7 +385,7 @@ void main() {
             info: ChatTabInfo(id: 'a1', title: 'a1', subtitle: ''),
             cliTeamName: 'a1',
           );
-          tabA.memberShells['m-lead'] = _FakeTerminalSession(executable: 'a');
+          tabA.attachShell('m-lead', _FakeTerminalSession(executable: 'a'));
           chatCubit.tabStore.registerSession(tabA);
           bridge.onSessionTabOpened('A', 'a1');
 
@@ -382,7 +395,7 @@ void main() {
             info: ChatTabInfo(id: 'b1', title: 'b1', subtitle: ''),
             cliTeamName: 'b1',
           );
-          tabB.memberShells['b-lead'] = _FakeTerminalSession(executable: 'b');
+          tabB.attachShell('b-lead', _FakeTerminalSession(executable: 'b'));
           chatCubit.tabStore.registerSession(tabB);
           bridge.onSessionTabOpened('B', 'b1');
 
@@ -452,12 +465,15 @@ void main() {
           final harness = PostFrameTestHarness();
           final presenceCubit = MemberPresenceCubit(
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           final chatCubit = ChatCubit(
+            cliToolRegistry: AgentCatalog.instance,
+            storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
             automationRepository: testAutomationRepository(),
-            storage: fakeHomeStorage(),
             postFrameScheduler: harness.scheduler,
             terminalSessionFactory:
                 ({required String executable, int scrollbackLines = 10000}) =>
@@ -514,9 +530,7 @@ void main() {
             sessionTeam: team.id,
             createdAt: 0,
           );
-          teamTab.memberShells['m-lead'] = _FakeTerminalSession(
-            executable: 't',
-          );
+          teamTab.attachShell('m-lead', _FakeTerminalSession(executable: 't'));
           chatCubit.tabStore.registerSession(teamTab);
           bridge.onSessionTabOpened(workspaceId, 'team-sess');
 
@@ -533,8 +547,9 @@ void main() {
             workspaceId: workspaceId,
             createdAt: 0,
           );
-          simpleTab.memberShells['simple-sess'] = _FakeTerminalSession(
-            executable: 's',
+          simpleTab.attachShell(
+            'simple-sess',
+            _FakeTerminalSession(executable: 's'),
           );
           chatCubit.tabStore.registerSession(simpleTab);
           bridge.onSessionTabOpened(workspaceId, 'simple-sess');
@@ -607,6 +622,7 @@ void main() {
           });
           final cubit = MemberPresenceCubit(
             storage: fakeHomeStorage(),
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             memberPresenceService: service,
           );
           addTearDown(() async {
@@ -627,7 +643,7 @@ void main() {
             PresenceTarget(
               cliTeamName: 'team-a-1',
               memberToolConfigDir: '/tmp/cfg',
-              memberShells: {'m-lead': shell},
+              shells: {'m-lead': shell},
             ),
           );
 
@@ -671,7 +687,7 @@ void main() {
             PresenceTarget(
               cliTeamName: 'team-a-1',
               memberToolConfigDir: '/tmp/cfg',
-              memberShells: {'m-lead': shell},
+              shells: {'m-lead': shell},
             ),
           );
           pumpFrame();
@@ -695,6 +711,7 @@ void main() {
         });
         final cubit = MemberPresenceCubit(
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {
@@ -715,7 +732,7 @@ void main() {
           PresenceTarget(
             cliTeamName: 'team-a-1',
             memberToolConfigDir: '/tmp/cfg',
-            memberShells: {'m-lead': shell},
+            shells: {'m-lead': shell},
           ),
         );
 
@@ -735,6 +752,7 @@ void main() {
         });
         final cubit = MemberPresenceCubit(
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {
@@ -755,7 +773,7 @@ void main() {
           PresenceTarget(
             cliTeamName: 'team-a-1',
             memberToolConfigDir: '/tmp/cfg',
-            memberShells: {'m-lead': shell},
+            shells: {'m-lead': shell},
           ),
         );
 
@@ -779,12 +797,19 @@ void main() {
         // cubit's data store (separate fakeHomeStorage() calls would create
         // separate in-memory filesystems).
         final storage = fakeHomeStorage();
-        final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+        final repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: storage,
+        );
         final presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           storage: storage,
           memberPresenceService: service,
         );
         final chatCubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: storage,
@@ -887,6 +912,7 @@ void main() {
         final service = _TrackingPresenceService();
         final cubit = MemberPresenceCubit(
           storage: fakeHomeStorage(),
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           memberPresenceService: service,
         );
         addTearDown(() async {
@@ -911,7 +937,7 @@ void main() {
           PresenceTarget(
             cliTeamName: 'team-a-1',
             memberToolConfigDir: '/tmp/cfg',
-            memberShells: {'m-lead': shell},
+            shells: {'m-lead': shell},
           ),
         );
 

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/plugin_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/github/skill_repo_parse.dart';
 import '../../widgets/catalog/catalog_registry_row_actions.dart';

@@ -1,11 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -14,12 +16,13 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     appCubit = AppProviderCubit(
-      repository: AppProviderRepository(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         fs: fs,
         basePath: '/tp',
         storage: fakeHomeStorage(filesystem: fs),
       ),
-      basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),
     );
   });
@@ -29,7 +32,7 @@ void main() {
   });
 
   AppProviderConfig row(String id) =>
-      AppProviderConfig(id: id, cli: CliTool.cursor, name: 'Row $id');
+      AppProviderConfig(id: id, cli: AgentId('cursor'), name: 'Row $id');
 
   ManagedProvider entry(String id, String source) => ManagedProvider(
     id: id,
@@ -55,14 +58,18 @@ void main() {
       );
 
       await ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
-      ).removeDedicatedRow(cli: CliTool.cursor, rowId: 'cursor-mp-managed-1');
+      ).removeDedicatedRow(
+        cli: const AgentId('cursor'),
+        rowId: 'cursor-mp-managed-1',
+      );
 
       expect(
         appCubit.state
-            .providersFor(CliTool.cursor)
+            .providersFor(const AgentId('cursor'))
             .any((row) => row.id == 'cursor-mp-managed-1'),
         isFalse,
       );
@@ -75,10 +82,11 @@ void main() {
 
   test('removeDedicatedRow tolerates a missing row and directory', () async {
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
-    ).removeDedicatedRow(cli: CliTool.codex, rowId: 'codex-mp-none');
+    ).removeDedicatedRow(cli: const AgentId('codex'), rowId: 'codex-mp-none');
     // No throw; nothing to assert beyond reaching here.
   });
 
@@ -93,13 +101,14 @@ void main() {
       await fs.ensureDir('/tp/providers/cursor/cursor-account/home');
 
       await ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
       ).sweep(entries: [entry('managed-live', 'cli:cursor-mp-managed-live')]);
 
       final remaining = appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .map((r) => r.id)
           .toSet();
       expect(remaining, {'cursor-mp-managed-live', 'cursor-other'});
@@ -119,6 +128,7 @@ void main() {
     await fs.ensureDir('/tp/providers/cursor/cursor-account/home');
 
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -132,7 +142,7 @@ void main() {
     );
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((r) => r.id == 'cursor-account'),
       isFalse,
     );
@@ -144,6 +154,7 @@ void main() {
       await appCubit.upsertProvider(row('cursor-account'));
 
       final janitor = ManagedProviderCliRowJanitor(
+        registry: AgentCatalog.instance,
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
@@ -164,7 +175,7 @@ void main() {
 
       expect(
         appCubit.state
-            .providersFor(CliTool.cursor)
+            .providersFor(const AgentId('cursor'))
             .any((r) => r.id == 'cursor-account'),
         isTrue,
       );
@@ -177,6 +188,7 @@ void main() {
 
   test('second sweep still reclaims orphan -mp- rows', () async {
     final janitor = ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -190,7 +202,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.cursor)
+          .providersFor(const AgentId('cursor'))
           .any((row) => row.id == 'cursor-mp-managed-late'),
       isFalse,
     );
@@ -204,13 +216,14 @@ void main() {
     await appCubit.upsertProvider(
       AppProviderConfig(
         id: 'codebuddy-mp-managed-1',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         name: 'CodeBuddy row',
       ),
     );
     await fs.ensureDir('/tp/providers/codebuddy/codebuddy-mp-managed-1');
 
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
@@ -218,7 +231,7 @@ void main() {
 
     expect(
       appCubit.state
-          .providersFor(CliTool.codebuddy)
+          .providersFor(const AgentId('codebuddy'))
           .any((row) => row.id == 'codebuddy-mp-managed-1'),
       isFalse,
     );
@@ -230,10 +243,11 @@ void main() {
 
   test('sweep is a no-op on empty catalogs', () async {
     await ManagedProviderCliRowJanitor(
+      registry: AgentCatalog.instance,
       fs: fs,
       basePath: '/tp',
       appProviderCubit: appCubit,
     ).sweep(entries: const []);
-    expect(appCubit.state.providersFor(CliTool.cursor), isEmpty);
+    expect(appCubit.state.providersFor(const AgentId('cursor')), isEmpty);
   });
 }

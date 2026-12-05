@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,12 +8,13 @@ import '../../../cubits/cli_presets_cubit.dart';
 import '../../../cubits/member_config_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_launch_context.dart';
 import '../../../pages/home_workspace/workspace/member_config_directory_opener.dart';
 import '../../../services/cli/member_config/member_config_detail.dart';
 import '../../../services/chat/session/session_lifecycle_service.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../services/storage/runtime_context.dart';
 import '../home_workspace_content_header.dart';
@@ -35,7 +36,10 @@ Future<void> showMemberDetailDialog(
       create: (_) {
         final storage = context.read<HomeStorage>();
         final globalPresets = context.read<CliPresetsCubit>().state.presets;
-        final cubit = MemberConfigCubit(storage: storage);
+        final cubit = MemberConfigCubit(
+          storage: storage,
+          registry: AgentCatalogScope.of(context),
+        );
         unawaited(() async {
           RuntimeContext? workContext;
           if (lifecycle != null && session != null) {

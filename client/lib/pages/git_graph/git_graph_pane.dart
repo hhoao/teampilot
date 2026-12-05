@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -225,7 +225,10 @@ class _PaneBodyState extends State<_PaneBody> {
                   _StatusBar(state: state),
               ],
             ),
-            second: GitGraphDetailPane(onBack: () => cubit.selectCommit(null)),
+            second: GitGraphDetailPane(
+              workspaceId: widget.workspaceId,
+              onBack: () => cubit.selectCommit(null),
+            ),
           );
         }
         return Column(

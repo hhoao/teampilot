@@ -2,9 +2,88 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
+  test('maps private session updates to subagent lifecycle updates', () {
+    final update = handleCursorNotification('session/update', const {
+      'sessionUpdate': 'subagent_spawned',
+      'subagentSessionId': 'child-1',
+      'name': 'explore',
+      '_meta': {
+        'cursor': {'toolCallId': 'task-1'},
+      },
+    });
+    expect(update, isA<AcpSubagentUpdate>());
+    final subagent = update! as AcpSubagentUpdate;
+    expect(subagent.subagentSessionId, 'child-1');
+    expect(subagent.toolCallId, 'task-1');
+    expect(subagent.spawned, isTrue);
+  });
+
+  test('maps provider-neutral parent tool ids to subagent updates', () {
+    final update = handleCursorNotification('session/update', const {
+      'sessionUpdate': 'subagent_state_update',
+      'subagentSessionId': 'qoder-child',
+      'parentToolCallId': 'call-agent',
+      'state': 'completed',
+    });
+
+    expect(update, isA<AcpSubagentUpdate>());
+    final subagent = update! as AcpSubagentUpdate;
+    expect(subagent.subagentSessionId, 'qoder-child');
+    expect(subagent.toolCallId, 'call-agent');
+    expect(subagent.terminal, isTrue);
+  });
+
+  test('parses auth notices only from structured auth fields', () {
+    final notice = parseAcpAuthNotice(const {
+      'authStatus': {'kind': 'account', 'label': 'user@example.test'},
+    }, method: '_auth/status_update');
+    expect(
+      notice,
+      const AcpAuthNotice(loggedIn: true, message: 'user@example.test'),
+    );
+
+    final nested = parseAcpAuthNotice(const {
+      'update': {
+        'sessionUpdate': '_auth/status_update',
+        'authStatus': {'kind': 'none', 'message': 'Not logged in'},
+      },
+    }, method: 'session/update');
+    expect(
+      nested,
+      const AcpAuthNotice(loggedIn: false, message: 'Not logged in'),
+    );
+  });
+
+  test('auth-looking message text alone is not an auth notice', () {
+    expect(
+      parseAcpAuthNotice(const {
+        'sessionUpdate': 'agent_message_chunk',
+        'message': 'Not logged in',
+      }, method: 'session/update'),
+      isNull,
+    );
+    expect(
+      parseAcpAuthNotice(const {
+        'kind': 'account',
+        'message': 'Not logged in',
+      }, method: 'session/update'),
+      isNull,
+    );
+  });
+
+  test(
+    'unknown structured auth kinds remain reporting-only logged-out notices',
+    () {
+      final notice = parseAcpAuthNotice(const {
+        'authStatus': {'kind': 'future_provider', 'message': 'Ready'},
+      }, method: '_auth/status_update');
+      expect(notice, const AcpAuthNotice(loggedIn: false, message: 'Ready'));
+    },
+  );
+
   test('parses ask_question and encodes answered option ids', () {
     final pending = parseCursorBlockingRequest('cursor/ask_question', {
       'toolCallId': 'call_1',

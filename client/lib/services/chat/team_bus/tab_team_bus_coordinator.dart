@@ -1,11 +1,7 @@
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
-import '../../../models/runtime_target.dart';
-import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'agent_node.dart';
 import 'artifacts/artifact_transfer_service.dart';
 import 'bus_user_line_capture.dart';
@@ -20,7 +16,6 @@ import 'team_bus.dart';
 import 'teammate_roster_profile.dart';
 import '../../storage/home_storage.dart';
 import '../../../utils/logging/logger.dart';
-import '../../../utils/team/team_member_naming.dart';
 import '../session/chat_tab_store.dart';
 import '../session/chat_tab.dart';
 import 'team_bus_user_input_port.dart';
@@ -45,6 +40,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
     void Function(String sessionId, String memberId)? onMemberWaitEntered,
     ArtifactTransferService Function(AppSession session)?
     artifactServiceFactory,
+    required AgentExecutionCapabilities executionCapabilities,
   }) : _storage = storage,
        _gateway = gateway,
        _tabStore = tabStore,
@@ -55,7 +51,8 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
        _sshProfileById = sshProfileById,
        _onAfterTurnLatched = onAfterTurnLatched,
        _onMemberWaitEntered = onMemberWaitEntered,
-       _artifactServiceFactory = artifactServiceFactory;
+       _artifactServiceFactory = artifactServiceFactory,
+       _executionCapabilities = executionCapabilities;
 
   final HomeStorage _storage;
   final TeammateBusMcpGateway _gateway;
@@ -79,6 +76,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
   /// the three artifact MCP tools are not advertised (single-machine / tests).
   final ArtifactTransferService Function(AppSession session)?
   _artifactServiceFactory;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   @override
   Future<void> installBusForTab(
@@ -114,7 +112,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
             member: m,
             globalPresets: presets,
           );
-          final canWait = CliToolRegistry.builtIn()
+          final canWait = _executionCapabilities
               .capability<TeamBehaviorCapability>(launchCli)
               ?.longBlockingWaitForMessage;
           return m.effectiveForceWaitBeforeStop(team, cliDefault: canWait);
@@ -213,7 +211,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
     final bus = tab.teamBus;
     if (team.teamMode != TeamMode.mixed || bus == null) return null;
     final memberId = member.id;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     return BusUserInputRouting(
       shouldIntercept: () => bus.isWaitingForMessage(memberId),
       onUserLine: (line) => bus.deliverUserCommand(memberId, line),

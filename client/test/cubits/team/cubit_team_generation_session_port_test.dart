@@ -3,15 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/launch_profile/team/cubit_team_generation_session_port.dart';
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/fake_ai_history_registry.dart';
 import '../../support/post_frame_test_harness.dart';
@@ -25,7 +25,7 @@ class _FakeAdapter implements AiTranscriptAdapter {
 }
 
 AiHistoryLoader _stubLoader() => AiHistoryLoader(
-  contextBuilder: const SessionHistoryContextBuilder(),
+  contextBuilder: SessionHistoryContextBuilder(registry: AgentCatalog.instance),
   resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
     target: RuntimeTarget.local(),
     filesystem: LocalFilesystem(),
@@ -34,17 +34,20 @@ AiHistoryLoader _stubLoader() => AiHistoryLoader(
     appDataRoot: '/tmp/team-generation-port',
     paths: AppPaths('/tmp/team-generation-port'),
   ),
-  registry: fakeAiHistoryRegistry(cli: CliTool.claude, adapter: _FakeAdapter()),
+  registry: fakeAiHistoryRegistry(
+    cli: const AgentId('claude'),
+    adapter: _FakeAdapter(),
+  ),
 );
 
 class _SessionRepository extends Fake implements SessionRepository {
   _SessionRepository(this.session);
 
-  final AppSession session;
+  final AppSession? session;
 
   @override
   Future<AppSession?> findById(String sessionId) async =>
-      sessionId == session.sessionId ? session : null;
+      sessionId == session?.sessionId ? session : null;
 }
 
 void main() {
@@ -52,16 +55,14 @@ void main() {
   tearDown(tearDownTestAppStorage);
 
   test(
-    'history seed fails when ChatCubit cannot persist a pending record',
+    'history seed fails when the builder session is missing',
     () async {
       final chatCubit = testChatCubit(executableResolver: () => 'true');
       addTearDown(chatCubit.close);
       final port = CubitTeamGenerationSessionPort(
         chatCubit: chatCubit,
         workbenchCubit: WorkbenchCubit(),
-        sessionRepository: _SessionRepository(
-          AppSession(sessionId: 'builder', workspaceId: 'ws', createdAt: 1),
-        ),
+        sessionRepository: _SessionRepository(null),
       );
 
       await expectLater(
@@ -104,11 +105,12 @@ void main() {
         deliveryId: 'teamgen-prompt-123',
       );
 
-      final records = await FailedMessageStore(
-        fs: testHomeStorage.fs,
-        rootPath: testHomeStorage.appDataRoot,
-      ).load('ws', sessionId);
-      expect(records.single.text, originalPrompt);
+      final tx = chatCubit
+          .podRuntime(sessionId)
+          ?.sendStore
+          ?.state
+          .byId('teamgen-prompt-123');
+      expect(tx?.intent.text, originalPrompt);
     },
   );
 }

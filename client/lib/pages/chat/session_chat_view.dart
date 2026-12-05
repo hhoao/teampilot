@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -11,6 +13,7 @@ import 'package:tp_markdown/tp_markdown.dart';
 import '../../cubits/ai_history_cubit.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
+import '../../cubits/session/session_pod.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/layout_cubit.dart';
@@ -18,54 +21,51 @@ import '../../cubits/launch_profile_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/app_session.dart';
-import '../../models/cli_preset.dart';
-import '../../models/config_bundle.dart';
-import '../../models/failed_message_record.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/member_presence.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_launch_context.dart';
 import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/cli/preset_resolver.dart';
 import '../../services/commands/key_chord.dart';
 import '../../services/commands/shortcut_focus.dart';
-import '../../services/cli/registry/capabilities/ai_history_capability.dart';
-import '../../services/cli/registry/capabilities/terminal_behavior_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
 import '../../services/cli/tasks/cli_task_board_controller.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
 import '../../services/chat/conversation/compose/compose_draft.dart';
 import '../../services/chat/conversation/compose/compose_draft_cache.dart';
 import '../../services/chat/conversation/compose/compose_text_controller.dart';
 import '../../services/chat/conversation/compose/compose_file_attach.dart';
+import '../../services/file_selection/show_local_file_selection.dart';
 import 'acp_seat_message_sync.dart';
 import 'session_chat_voice_controller.dart';
 import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
 import '../../services/chat/conversation/history/acp_seat_transcript_reader.dart';
-import '../../services/io/filesystem.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/chat/conversation/history/ai_history_live_refresh_controller.dart';
-import '../../services/chat/conversation/history/failed_message_store.dart';
 import '../../services/chat/conversation/history/chat_transcript_find_controller.dart';
 import '../../services/acp/acp_chat_transcript_replay.dart';
+import '../../services/acp/acp_tool_bubble.dart';
 import '../../services/chat/conversation/history/history_seat_key.dart';
 import '../../services/session_sync/session_content_invalidation_bus.dart';
 import '../../services/session_sync/session_content_stream_bus.dart';
 import '../../widgets/remote_activity_builder.dart';
+import '../../services/chat/send/send_channels.dart';
+import '../../services/chat/send/send_intent.dart';
+import '../../services/chat/send/send_ports.dart';
+import '../../services/chat/send/send_state.dart';
+import '../../services/chat/send/send_transaction.dart';
+import '../../services/chat/send/send_transcript_probe.dart';
 import '../../services/chat/session/chat_tab.dart';
 import 'ai_message_strings_from_l10n.dart';
 import '../../services/chat/conversation/history/history_hydration_scope.dart';
 import '../../services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'pinned_session_history_column_width.dart';
 import '../../widgets/home_storage_scope.dart';
-import '../../services/chat/runtime/pty/pending_user_message.dart';
 import '../../utils/debug/debug_bloc_rebuild.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/session/session_chat_identity.dart';
-import '../../utils/team/team_member_naming.dart';
-import 'launch_error_card_retry.dart';
 import 'session_chat_compose_section.dart';
 import 'session_seat_working.dart';
 import 'acp_runtime_scope.dart';
@@ -73,11 +73,12 @@ import 'session_chat_message_area.dart';
 import 'agent_permission_attention_banner.dart';
 import 'chat_find_bar.dart';
 import 'chat_message_locator.dart';
+import 'chat_outline.dart';
 import 'chat_reveal_controller.dart';
+import 'chat_user_message_jump_dialog.dart';
 import 'session_follow_up_compose_submit.dart';
 import 'history_continue_delivery.dart';
-import 'operator_history_send.dart';
-import 'session_history_review_submit.dart';
+import '../home_workspace/workspace/workspace_session_actions.dart';
 import 'subagent_preview_controller.dart';
 
 /// Fired by Mod+F (Ctrl+F / Cmd+F) in [SessionChatView] to toggle the find
@@ -94,6 +95,16 @@ class _ChatFindToggleIntent extends Intent {
 /// [pty] loaded a CLI transcript; [acp] republished the app-owned transcript.
 enum _HistoryLoadOutcome { deferred, pty, acp }
 
+/// The workspace that owns a chat session's send journal.
+///
+/// A session reopened from the sidebar can be a list-row stub with an empty
+/// workspaceId. Rooting its pod at an empty workspace silently reads the wrong
+/// journal path, so fall back to the workspace the view is rendering.
+String chatSessionWorkspaceId(AppSession session, Workspace workspace) {
+  final fromSession = session.workspaceId.trim();
+  return fromSession.isNotEmpty ? fromSession : workspace.workspaceId;
+}
+
 class SessionChatView extends StatefulWidget {
   const SessionChatView({
     required this.session,
@@ -106,11 +117,9 @@ class SessionChatView extends StatefulWidget {
     this.onRetry,
     this.sessionConnectInProgress = false,
     this.isSubmitting = false,
-    this.isMailboxUnread,
     this.peekContinueChannel,
     this.routeActive = true,
     this.projectConfigRepository,
-    this.failedMessageStore,
     this.acpRuntime,
     this.viewToggle,
     super.key,
@@ -121,16 +130,13 @@ class SessionChatView extends StatefulWidget {
   final String selectedMemberId;
   final TeamProfile? team;
 
-  /// Connect+deliver outcome so compose can clear and latch mailbox Queued rows.
+  /// Connect+deliver outcome for the history compose.
   final Future<HistoryContinueSubmitResult> Function(String message) onSubmit;
   final String? launchError;
   final VoidCallback? onRemapDeadTarget;
   final VoidCallback? onRetry;
   final bool sessionConnectInProgress;
   final bool isSubmitting;
-
-  /// When non-null, mailbox Queued rows poll this until the member consumes mail.
-  final bool Function(String mailId)? isMailboxUnread;
 
   /// Optional pre-submit channel peek so mailbox continues skip optimistic
   /// thread pending (confirmed again after connect inside [onSubmit]).
@@ -142,9 +148,6 @@ class SessionChatView extends StatefulWidget {
 
   /// Injectable for tests; defaults to the app storage-backed repository.
   final WorkspaceProjectConfigRepository? projectConfigRepository;
-
-  /// Injectable persisted delivery state for restart-safe optimistic bubbles.
-  final FailedMessageStore? failedMessageStore;
 
   /// Terminal-less ACP runtime (gemini phase 1) driving this view's history
   /// seat; null for regular PTY-backed sessions.
@@ -183,9 +186,12 @@ class _SessionChatViewState extends State<SessionChatView> {
   AiHistorySeat? _seat;
   CliTaskBoardController? _taskBoardController;
 
-  final _submitLock = HistoryContinueSubmitLock();
-  final _mailboxQueued = StreamController<PendingUserMessage>.broadcast();
-  late final StreamSubscription<OperatorMailboxQueuedEvent> _operatorMailboxSub;
+  /// Journal recovery runs once per bound seat, after its first completed load.
+  var _sendRecoveryDone = false;
+  var _sendRecoveryInFlight = false;
+  Listenable? _podRegistry;
+  SessionPod? _boundPod;
+
 
   /// Streams [AcpChatRuntimeCubit] state into the history seat (ACP sessions).
   StreamSubscription<AcpChatRuntimeState>? _acpRuntimeSub;
@@ -194,15 +200,19 @@ class _SessionChatViewState extends State<SessionChatView> {
   /// against re-reading the file on every refresh/rebuild for an unattached
   /// runtime (history-only open, reclaimed runtime).
   String? _acpSnapshotSeatKey;
-  FsStat? _acpSnapshotStat;
 
-  /// Seat key of the transcript read currently in flight, if any.
-  ///
-  /// The 2s poll can overlap a slow read; letting both finish lets an older
-  /// snapshot adopt last while the newer stamp is already stored, freezing the
-  /// view until the file changes again.
-  String? _acpSnapshotReadKey;
+  /// Fingerprint of the transcript file the last successful read decoded, and
+  /// the seat it belongs to. The 2 s poll compares one `stat` against this so
+  /// an unchanged multi-MB transcript is never read + decoded again.
+  AcpTranscriptFingerprint? _acpSnapshotFingerprint;
+  String? _acpSnapshotFingerprintKey;
   Timer? _acpSnapshotPoll;
+
+  /// At most one transcript read in flight. A burst of content invalidation /
+  /// poll ticks coalesces onto it instead of each re-reading the whole
+  /// transcript over SFTP (which hammered the storage plane into retiring).
+  Future<void>? _acpSnapshotReadInFlight;
+  bool _acpSnapshotRerunRequested = false;
   StreamSubscription<SessionContentInvalidation>? _contentInvalidationSub;
   StreamSubscription<SessionContentStreamChunk>? _contentStreamSub;
   DateTime? _lastContentStreamAt;
@@ -216,9 +226,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   var _composeDraftSeedGeneration = 0;
   var _suppressComposeDraftPersistence = false;
 
-  /// mailId → seat key at queue time (guards wrong-seat timeline refresh).
-  final Map<String, String> _mailboxQueuedSeats = {};
-  var _mailboxQueuedClearToken = 0;
   final _submitBusy = ValueNotifier(false);
 
   /// Hides compose Stop immediately; PTY idleAfter can stay "working" after Ctrl+C.
@@ -229,9 +236,6 @@ class _SessionChatViewState extends State<SessionChatView> {
   ConfigBundle _workspaceBundle = const ConfigBundle();
   int _workspaceBundleGeneration = 0;
   late final WorkspaceProjectConfigRepository _projectConfigRepository;
-  late final FailedMessageStore _failedMessageStore;
-  FailedMessageRecord? _editingFailedMessage;
-  final Set<String> _retryingFailedMessageIds = <String>{};
 
   /// Host-owned Timer for [historyAwaitingIdleGrace]; latch lives on the seat.
   Timer? _awaitingIdleGraceTimer;
@@ -273,13 +277,6 @@ class _SessionChatViewState extends State<SessionChatView> {
         // Bare widget tests may construct this view without a repository;
         // homeStorageOf falls back to the native default there.
         WorkspaceProjectConfigRepository(storage: homeStorageOf(context));
-    final homeStorage = homeStorageOf(context);
-    _failedMessageStore =
-        widget.failedMessageStore ??
-        FailedMessageStore(
-          fs: homeStorage.fs,
-          rootPath: homeStorage.appDataRoot,
-        );
     _locator = ChatMessageLocator(
       loadedMessages: () => _seat?.loadedMessages ?? const [],
       runtime: () => _seat?.runtime ?? _emptyRuntime,
@@ -299,21 +296,12 @@ class _SessionChatViewState extends State<SessionChatView> {
       },
     );
     _bindSeat();
-    _operatorMailboxSub = context
-        .read<ChatCubit>()
-        .operatorMailboxQueued
-        .listen((event) {
-          if (!mounted ||
-              event.sessionId != widget.session.sessionId ||
-              event.memberId != _shellMemberId) {
-            return;
-          }
-          _mailboxQueuedSeats[event.mailId] = _mailboxSeatKey();
-          _mailboxQueued.add(
-            PendingUserMessage(id: event.mailId, content: event.text),
-          );
-        });
     unawaited(_loadHistoryThenHydratePersistedPendingUsers());
+    // A kept-alive seat can outlive its pod (closing the session disposes it,
+    // reopening reuses the widget). Rebind as soon as a pod disappears so the
+    // journal-backed rows (the created-worktree system message) come back.
+    _podRegistry = context.read<ChatCubit>().podRegistry;
+    _podRegistry!.addListener(_onPodRegistryChanged);
     _bindAcpRuntime();
     _syncAcpSnapshotPoll();
     _contentInvalidationSub = SessionContentInvalidationBus.stream.listen((
@@ -333,15 +321,15 @@ class _SessionChatViewState extends State<SessionChatView> {
         // Speculative snapshot: during lazy attach it can predate the just-sent
         // turn, so keep the optimistic bubble until the hydrated publish.
         _seat?.adoptExternalMessages(
-          decodeAcpChatTranscript(chunk.payload),
+          _refineAcpHistorySnapshot(
+            decodeAcpChatTranscript(chunk.payload),
+            session: widget.session,
+          ),
           dropPendings: false,
         );
         return;
       }
-      _seat?.applyExternalTranscriptDelta(
-        chunk.payload,
-        dropPendings: false,
-      );
+      _seat?.applyExternalTranscriptDelta(chunk.payload, dropPendings: false);
     });
     unawaited(_loadWorkspaceProjectBundle());
   }
@@ -366,6 +354,14 @@ class _SessionChatViewState extends State<SessionChatView> {
   void _syncAcpMessages(AcpChatRuntimeCubit runtime) {
     final seat = _seat;
     if (seat == null || seat.isClosed) return;
+    final session = _locateSession;
+    seat.bindExternalContext(
+      session: session,
+      memberId: widget.selectedMemberId,
+      launchContext: _launchContextFor(session),
+      team: widget.team,
+      workingDirectory: _workspaceRootFor(session),
+    );
     if (shouldShowAcpHistoryLoading(
       cubitMessages: runtime.state.messages,
       historyHydrated: runtime.state.historyHydrated,
@@ -385,6 +381,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (seat.state.awaitingAssistant != runtime.state.inTurn) {
       seat.setAwaitingAssistant(runtime.state.inTurn);
     }
+    // Hydration is the moment a journal-restored accepted row becomes
+    // answerable; recovery keeps its latch open while it is not.
+    if (runtime.state.historyHydrated) {
+      unawaited(_recoverSendsOnce(context.read<ChatCubit>()));
+    }
   }
 
   /// Cold ACP seat with no attached runtime (history-only open, or a runtime
@@ -393,110 +394,164 @@ class _SessionChatViewState extends State<SessionChatView> {
   ///
   /// Opening a session to read its history must never spawn the agent — the
   /// runtime attaches lazily on the first send (see [_deliverComposeMessage]).
+  ///
+  /// Coalesces concurrent requests (poll tick + content invalidation burst):
+  /// while one read is in flight, every further call joins it and asks for a
+  /// single trailing re-read, so a delta burst can no longer turn into one full
+  /// SFTP transcript read per invalidation.
   Future<void> _loadAcpTranscriptSnapshot({
+    AppSession? session,
+    bool force = false,
+  }) {
+    final inFlight = _acpSnapshotReadInFlight;
+    if (inFlight != null) {
+      _acpSnapshotRerunRequested = true;
+      return inFlight;
+    }
+    final future = _runAcpSnapshotRead(session: session, force: force);
+    _acpSnapshotReadInFlight = future;
+    return future.whenComplete(() {
+      if (!identical(_acpSnapshotReadInFlight, future)) return;
+      _acpSnapshotReadInFlight = null;
+      if (_acpSnapshotRerunRequested) {
+        _acpSnapshotRerunRequested = false;
+        if (mounted) {
+          unawaited(_loadAcpTranscriptSnapshot(session: session, force: true));
+        }
+      }
+    });
+  }
+
+  Future<void> _runAcpSnapshotRead({
     AppSession? session,
     bool force = false,
   }) async {
     final seat = _seat;
     if (seat == null || seat.isClosed) return;
     final source = session ?? widget.session;
+    seat.bindExternalContext(
+      session: source,
+      memberId: widget.selectedMemberId,
+      launchContext: _launchContextFor(source),
+      team: widget.team,
+      workingDirectory: _workspaceRootFor(source),
+    );
     final key = historySeatKey(
       sessionId: widget.session.sessionId,
       selectedMemberId: widget.selectedMemberId,
     );
     if (!force && _acpSnapshotSeatKey == key) return;
-    if (_acpSnapshotSeatKey != key) _acpSnapshotStat = null;
     _acpSnapshotSeatKey = key;
+    if (_acpSnapshotFingerprintKey != key) {
+      _acpSnapshotFingerprint = null;
+      _acpSnapshotFingerprintKey = null;
+    }
     // A reclaimed runtime leaves its transcript on the seat; re-reading the
     // file would only replace identical content and drop pendings. A poll must
     // bypass this because the file may have grown after the first snapshot.
     if (!force && seat.loadedMessages.isNotEmpty) return;
-    // The poll can overlap a slow read; overlapping reads could land out of
-    // order (an older snapshot adopting last with the newest stamp already
-    // stored), freezing the view until the file changes again.
-    if (_acpSnapshotReadKey == key) return;
-    _acpSnapshotReadKey = key;
-    try {
-      if (!force) seat.markExternalLoading();
-      final reader = AcpSeatTranscriptReader(storage: homeStorageOf(context));
-      final personal = isAcpChatSession(source);
-      // A poll re-reads and decodes the whole transcript; on a large session
-      // that costs about a second per tick. The file only changes when a turn
-      // lands, so an unchanged stamp (size + mtime) skips the read entirely.
-      // The stamp is captured before the read: content newer than the stamp is
-      // re-read by the next poll, older content is never skipped. Seeding it on
-      // the first load also spares the first poll a redundant full decode.
-      FsStat? stamp;
+    if (!force) seat.markExternalLoading();
+    final reader = AcpSeatTranscriptReader(storage: homeStorageOf(context));
+    final personal = isAcpChatSession(source);
+    // A poll tick must not re-read + re-decode a multi-MB transcript that has
+    // not moved: one stat is enough to tell. Only forced reads (poll ticks and
+    // content invalidation) probe; the first open still reads unconditionally.
+    if (force && _acpSnapshotFingerprintKey == key) {
+      AcpTranscriptFingerprint? probe;
       try {
-        stamp = await reader.stat(
+        probe = await reader.fingerprint(
           session: source,
           memberId: widget.selectedMemberId,
           personal: personal,
         );
       } on Object {
-        stamp = null;
+        // A stat failure is not fatal: fall through and let the read surface
+        // the real error (the cached transcript stays on screen meanwhile).
+        probe = null;
       }
-      if (force &&
-          seat.loadedMessages.isNotEmpty &&
-          stamp != null &&
-          sameAcpSnapshotStamp(stamp, _acpSnapshotStat)) {
-        return;
-      }
-      List<AiMessage>? messages;
-      try {
-        messages = await reader.load(
-          session: source,
-          memberId: widget.selectedMemberId,
-          personal: personal,
-        );
-      } on Object catch (error, stackTrace) {
-        _acpSnapshotStat = null;
-        if (isSshProfileDown(error)) {
-          // The poll will retry after the coordinator brings the gate up; the
-          // cached transcript stays on screen meanwhile.
-          appLogger.d(
-            '[acp-history] transcript snapshot waiting for transport '
-            'session=${widget.session.sessionId} '
-            'member=${widget.selectedMemberId}',
-            error: error,
-            stackTrace: stackTrace,
-          );
-        } else {
-          appLogger.w(
-            '[acp-history] transcript snapshot read failed '
-            'session=${widget.session.sessionId} '
-            'member=${widget.selectedMemberId}',
-            error: error,
-            stackTrace: stackTrace,
-          );
-        }
-      }
-      if (messages != null) _acpSnapshotStat = stamp;
-      // The runtime may have attached while the read was in flight — it owns
-      // the transcript from then on (and may already have newer live turns).
-      if (!mounted || _seat != seat || widget.acpRuntime != null) return;
-      final hasContent = seat.loadedMessages.isNotEmpty;
-      // On a mobile SSH home the poll reads the transcript remotely: a dropped
-      // connection (or a transient empty/missing snapshot) is not "no
-      // messages". Publishing an empty snapshot would wipe the thread the user
-      // is reading; keep the cached transcript and let the next poll retry.
-      // Only a cold, non-forced seat releases its loading state with an empty
-      // snapshot.
-      if (messages == null || (messages.isEmpty && hasContent)) {
-        if (!force && !hasContent) {
-          seat.adoptExternalMessages(
-            const <AiMessage>[],
-            dropPendings: false,
-          );
-        }
-        return;
-      }
-      // File snapshot read: still speculative during lazy attach — do not drop
-      // the optimistic bubble before the hydrated runtime publish.
-      seat.adoptExternalMessages(messages, dropPendings: false);
-    } finally {
-      if (_acpSnapshotReadKey == key) _acpSnapshotReadKey = null;
+      if (probe != null && probe == _acpSnapshotFingerprint) return;
     }
+    AcpSeatTranscriptSnapshot? snapshot;
+    try {
+      snapshot = await reader.load(
+        session: source,
+        memberId: widget.selectedMemberId,
+        personal: personal,
+      );
+    } on Object catch (error, stackTrace) {
+      if (isSshProfileDown(error)) {
+        // The poll will retry after the coordinator brings the gate up; the
+        // cached transcript stays on screen meanwhile.
+        appLogger.d(
+          '[acp-history] transcript snapshot waiting for transport '
+          'session=${widget.session.sessionId} '
+          'member=${widget.selectedMemberId}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      } else {
+        appLogger.w(
+          '[acp-history] transcript snapshot read failed '
+          'session=${widget.session.sessionId} '
+          'member=${widget.selectedMemberId}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
+    // The runtime may have attached while the read was in flight — it owns the
+    // transcript from then on (and may already have newer live turns).
+    if (!mounted || _seat != seat || widget.acpRuntime != null) return;
+    final messages = snapshot?.messages;
+    final hasContent = seat.loadedMessages.isNotEmpty;
+    // On a mobile SSH home the poll reads the transcript remotely: a dropped
+    // connection (or a transient empty/missing snapshot) is not "no messages".
+    // Publishing an empty snapshot would wipe the thread the user is reading;
+    // keep the cached transcript and let the next poll retry. Only a cold,
+    // non-forced seat releases its loading state with an empty snapshot.
+    if (messages == null) {
+      if (!force && !hasContent) {
+        seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
+      }
+      return;
+    }
+    // Remember what we decoded so the next tick can skip an unchanged file.
+    _acpSnapshotFingerprintKey = key;
+    _acpSnapshotFingerprint = snapshot!.fingerprint;
+    if (messages.isEmpty) {
+      if (!force && !hasContent) {
+        seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
+      }
+      return;
+    }
+    // File snapshot read: still speculative during lazy attach — do not drop
+    // the optimistic bubble before the hydrated runtime publish.
+    // History-only open never starts the runtime, so this is the only place
+    // the owning agent's mapper can turn stored titles into bubble cards.
+    // The file itself stays as the writer left it.
+    seat.adoptExternalMessages(
+      _refineAcpHistorySnapshot(messages, session: source),
+      dropPendings: false,
+    );
+  }
+
+  /// Maps a stored ACP transcript through the session agent's own
+  /// [AcpToolCallMapper]. A missing mapper, or a call that mapper declines,
+  /// keeps the stored part.
+  List<AiMessage> _refineAcpHistorySnapshot(
+    List<AiMessage> messages, {
+    required AppSession session,
+  }) {
+    final execution = AgentCatalogScope.of(context).executionCapabilities;
+    final cli = _lockedCli(
+      session: session,
+      team: _liveTeamFor(session, context.read<LaunchProfileCubit>()),
+      presets: context.read<CliPresetsCubit>().state.presets,
+    );
+    return AcpToolBubbleAdapter.forAgent(
+      mapper: execution.capability<AcpToolCallMapper>(cli),
+      history: execution.capability<AiHistoryCapability>(cli),
+    ).refineMessages(messages);
   }
 
   Future<void> _loadWorkspaceProjectBundle() async {
@@ -513,9 +568,68 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
+  /// Rebinds when this session's pod instance changed (closed and reopened).
+  ///
+  /// A teardown removes the tab before disposing the pod, so a closed session
+  /// is never resurrected here; an open one is rebound and its journal read.
+  void _onPodRegistryChanged() {
+    if (!mounted) return;
+    final chat = context.read<ChatCubit>();
+    final pod = chat.podRuntime(widget.session.sessionId);
+    if (identical(pod, _boundPod)) return;
+    final open =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    // A closed session must not be resurrected here; its kept-alive view
+    // rebinds on the next open, when the tab (and workspace) is back.
+    if (!open) {
+      _boundPod = null;
+      return;
+    }
+    appLogger.d(
+      '[send] rebind seat session=${widget.session.sessionId} '
+      'pod=${pod != null} open=$open',
+    );
+    _sendRecoveryDone = false;
+    _bindSeat();
+    unawaited(_recoverSendsOnce(chat));
+  }
+
+  /// Re-seeds the pod (and its journal-backed send state) after a teardown.
+  void _ensureSeatPod() {
+    final chat = context.read<ChatCubit>();
+    if (chat.podRuntime(widget.session.sessionId) != null) return;
+    _onPodRegistryChanged();
+  }
+
   void _bindSeat() {
     final chat = context.read<ChatCubit>();
-    final store = chat.podRuntime(widget.session.sessionId)?.history;
+    // Reopening a closed session has no pod (it is disposed with its tab), so
+    // seed one here: the pod owns the send journal and the History store. A
+    // pod-less bind would read history from the fallback cubit with an empty
+    // send state, dropping the journal rows the transcript renders as system
+    // messages (the created-worktree line) and never running send recovery.
+    //
+    // Session-list previews mount this view for every row: never seed a pod
+    // for one (that would read a journal per session at startup). Only an
+    // open tab or the active route seeds.
+    final openTab =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    final pod = openTab || widget.routeActive
+        ? chat.ensurePodRuntime(
+            widget.session.sessionId,
+            workspaceId: chatSessionWorkspaceId(
+              widget.session,
+              widget.workspace,
+            ),
+          )
+        : chat.podRuntime(widget.session.sessionId);
+    _boundPod = pod;
+    appLogger.d(
+      '[send] bind seat session=${widget.session.sessionId} '
+      'pod=${pod != null} open=$openTab '
+      'sends=${pod?.state.sends.transactions.length ?? 0}',
+    );
+    final store = pod?.history;
     _seat = store != null
         ? store.memberSeat(
             sessionId: widget.session.sessionId,
@@ -554,14 +668,13 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
     if (seatChanged) {
       _userStoppedTurn.value = false;
+      _sendRecoveryDone = false;
       _acpSnapshotSeatKey = null;
       _lastContentStreamAt = null;
       _locator.cancel();
       _visibleOwnerId.value = null;
       _locateHighlightId = null;
       unawaited(_stopLiveRefreshForSeatChange());
-      _clearMailboxQueuedUi();
-      _editingFailedMessage = null;
       _subagentPreview.clear();
       _bindSeat();
       // The single-flight is seat-scoped: if the previous seat's non-forced
@@ -579,6 +692,7 @@ class _SessionChatViewState extends State<SessionChatView> {
         unawaited(_loadHistoryThenHydratePersistedPendingUsers());
       });
     } else if (oldWidget.routeActive != widget.routeActive) {
+      if (widget.routeActive) _ensureSeatPod();
       unawaited(_refreshWhenHot());
     }
     _syncAcpSnapshotPoll();
@@ -609,16 +723,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     });
   }
 
-  Future<void> _hydratePersistedPendingUsers() async {
-    final seat = _seat;
-    if (seat == null) return;
-    await seat.hydratePendingUsers(
-      store: _failedMessageStore,
-      workspaceId: widget.session.workspaceId,
-      sessionId: widget.session.sessionId,
-    );
-  }
-
   /// The CLI snapshot establishes the user-turn baseline used by FIFO
   /// confirmation. Hydrating before it completes lets existing transcript
   /// turns consume restored records as though they were freshly sent.
@@ -640,23 +744,91 @@ class _SessionChatViewState extends State<SessionChatView> {
         )) {
       return;
     }
-    // Terminal-less ACP: the cubit owns the app-side message table; the
-    // failed-message store is a PTY delivery concern and must not resurrect
-    // stale pending bubbles. Deferred seats have not loaded anything yet.
-    if (outcome != _HistoryLoadOutcome.pty) return;
-    await _hydratePersistedPendingUsers();
+    // A journal row is only ambiguous once its transcript is on screen: a
+    // deferred (cold/offstage) seat has not loaded, so it must not be marked
+    // interrupted yet.
+    if (outcome != _HistoryLoadOutcome.deferred) {
+      await _recoverSendsOnce(context.read<ChatCubit>());
+      if (!mounted ||
+          !scope.isCurrent(
+            seat: _seat,
+            sessionId: widget.session.sessionId,
+            memberId: widget.selectedMemberId,
+          )) {
+        return;
+      }
+    }
   }
 
-  String _mailboxSeatKey() => historySeatKey(
-    sessionId: widget.session.sessionId,
-    selectedMemberId: widget.selectedMemberId,
-  );
-
-  /// Drop Queued rows on seat change without promoting them as consumed.
-  void _clearMailboxQueuedUi() {
-    _mailboxQueuedSeats.clear();
-    _mailboxQueuedClearToken++;
+  /// Reconciles journal rows whose send pipeline died with the app.
+  ///
+  /// Runs once per bound seat, after the first load completes so [hasLanded]
+  /// can see the transcript. Any in-flight row becomes a retryable failure;
+  /// accepted rows whose turn already landed are dropped.
+  Future<void> _recoverSendsOnce(ChatCubit chat) async {
+    if (_sendRecoveryDone || _sendRecoveryInFlight) return;
+    // Previews and offstage seats must not seed a pod (and read its journal)
+    // just to reconcile sends nobody can see.
+    final openTab =
+        chat.tabStore.getOpenTabBySessionId(widget.session.sessionId) != null;
+    if (!openTab && !widget.routeActive) return;
+    final store = chat
+        .ensurePodRuntime(
+          widget.session.sessionId,
+          workspaceId: chatSessionWorkspaceId(widget.session, widget.workspace),
+        )
+        .sendStore;
+    if (store == null) return;
+    // A send created in this process still has its ports registered. Never
+    // rebuild from the journal over a live pipeline; journal-restored rows
+    // (including an unresolved accepted row) are safe to reconcile again.
+    if (chat.liveSendIds(widget.session.sessionId).isNotEmpty) {
+      _sendRecoveryDone = true;
+      return;
+    }
+    _sendRecoveryInFlight = true;
+    try {
+      _sendRecoveryDone = await store.restoreWithRecovery(
+        hasLanded: (tx) => _recoverHasLanded(chat, tx),
+      );
+      appLogger.d(
+        '[send] recover session=${widget.session.sessionId} '
+        'rows=${store.state.transactions.length} '
+        'landed=${store.state.transactions.where((t) => t.phase == SendPhase.landed).length}',
+      );
+    } finally {
+      _sendRecoveryInFlight = false;
+    }
+    // Restored rows (the created-worktree system message) are read through
+    // the pod's send state; repaint once the journal has been reconciled.
     if (mounted) setState(() {});
+  }
+
+  /// Whether a recovered `accepted` row already landed.
+  ///
+  /// An ACP runtime that has not hydrated its transcript yet cannot answer:
+  /// report null so the row stays accepted and recovery runs again after the
+  /// seat hydrates, instead of failing the row and risking a duplicate send.
+  Future<bool?> _recoverHasLanded(ChatCubit chat, SendTransaction tx) async {
+    final tab = chat.tabStore.getOpenTabBySessionId(widget.session.sessionId);
+    final runtime = tab == null
+        ? null
+        : acpRuntimeForView(
+            session: widget.session,
+            tab: tab,
+            selectedMemberId: widget.selectedMemberId,
+          );
+    if (runtime != null &&
+        !runtime.state.historyHydrated &&
+        runtime.state.messages.isEmpty) {
+      return null;
+    }
+    return sendTransactionLanded(
+      chat,
+      widget.session,
+      widget.selectedMemberId,
+      tx,
+    );
   }
 
   void _toggleFind() {
@@ -667,6 +839,40 @@ class _SessionChatViewState extends State<SessionChatView> {
       _closeFind();
     }
   }
+
+  /// Opens the find bar without toggling it closed (transcript right-click
+  /// menu). The bar's field autofocuses when newly mounted.
+  void _openFind() {
+    if (!_findVisible) {
+      setState(() => _findVisible = true);
+    }
+    _findFocusNode.requestFocus();
+  }
+
+  /// Opens the user-message jump dialog and locates the chosen bubble (the
+  /// transcript right-click menu). Uses the same outline data as the rail.
+  Future<void> _openUserMessageJump() async {
+    final seat = _seat;
+    if (seat == null) return;
+    final entries = buildChatOutline(
+      seat.loadedMessages,
+      emptyPreview: context.l10n.chat.userMessageRailEmptyPreview,
+    );
+    final picked = await showUserMessageJumpDialog(
+      context: context,
+      entries: entries,
+      initialId: _visibleOwnerId.value,
+    );
+    if (picked == null || !mounted) return;
+    await _locateOutlineEntry(picked);
+  }
+
+  Future<void> _locateOutlineEntry(ChatOutlineEntry entry) => _locator.locate(
+    id: entry.id,
+    index: entry.messageIndex,
+    highlight: false,
+    animate: true,
+  );
 
   void _closeFind() {
     _findController.clear();
@@ -692,10 +898,11 @@ class _SessionChatViewState extends State<SessionChatView> {
     _contentInvalidationSub = null;
     unawaited(_contentStreamSub?.cancel());
     _contentStreamSub = null;
-    unawaited(_operatorMailboxSub.cancel());
     unawaited(_acpRuntimeSub?.cancel());
     _acpRuntimeSub = null;
     _controller.removeListener(_onComposeChanged);
+    _podRegistry?.removeListener(_onPodRegistryChanged);
+    _podRegistry = null;
     _voice.dispose();
     final live = _liveRefresh;
     _liveRefresh = null;
@@ -703,7 +910,6 @@ class _SessionChatViewState extends State<SessionChatView> {
     unawaited(live?.stop() ?? Future<void>.value());
     _taskBoardController?.dispose();
     _taskBoardController = null;
-    unawaited(_mailboxQueued.close());
     _subagentPreview.dispose();
     _clip.dispose();
     _controller.dispose();
@@ -785,6 +991,12 @@ class _SessionChatViewState extends State<SessionChatView> {
     _composeDraftSeedGeneration++;
     _suppressComposeDraftPersistence = true;
     composeDraftCache.clearSessionDraft(widget.session.sessionId);
+    // Clear the visible field on the tap frame. The persistent clear below is
+    // disk I/O and must not keep already-sent text on screen while it runs.
+    if (mounted) {
+      _controller.clear();
+      _clip.clear();
+    }
     try {
       await composeDraftCache.clearSessionPersistent(
         widget.session.workspaceId,
@@ -801,15 +1013,13 @@ class _SessionChatViewState extends State<SessionChatView> {
       );
     }
     if (!mounted) return;
-    _controller.clear();
-    _clip.clear();
     if (!holdListenerSuppress) {
       _suppressComposeDraftPersistence = false;
     }
   }
 
   bool get _isSubmitting =>
-      _submitBusy.value || _submitLock.isBusy || widget.isSubmitting;
+      _submitBusy.value || _historyContinueInFlight || widget.isSubmitting;
 
   String get _workspaceRoot => _workspaceRootFor(_locateSession);
 
@@ -1002,9 +1212,26 @@ class _SessionChatViewState extends State<SessionChatView> {
     if (_userStoppedTurn.value) return;
     _userStoppedTurn.value = true;
     _seat?.flushHeldTip(endAwaiting: true);
-    context.read<ChatCubit>().endOperatorDeliveryInFlight(
-      widget.session.sessionId,
-    );
+    final chat = context.read<ChatCubit>();
+    final sessionId = widget.session.sessionId;
+    // Stop during a send: cancel the send transaction (not just the PTY turn)
+    // and hand the prompt back to the compose field. A failed row is already
+    // retryable — Stop there must not overwrite the draft. `endOperatorDeliveryInFlight`
+    // below still owns the PTY turn-stop path.
+    final tx = chat.podFor(sessionId)?.sends.head;
+    final cancellable =
+        tx != null &&
+        (tx.phase == SendPhase.submitted ||
+            tx.phase == SendPhase.launching ||
+            tx.phase == SendPhase.delivering ||
+            tx.phase == SendPhase.accepted);
+    if (cancellable) {
+      chat.cancelSend(sessionId, tx.id);
+      if (tx.intent.text.isNotEmpty) {
+        _controller.text = tx.intent.text;
+      }
+    }
+    chat.endOperatorDeliveryInFlight(sessionId);
   }
 
   /// Starting tip without PTY working yet — still offer Stop to cancel wait.
@@ -1290,13 +1517,15 @@ class _SessionChatViewState extends State<SessionChatView> {
     return team.members.where((m) => m.id == mid).firstOrNull;
   }
 
-  CliTool _lockedCli({
+  AgentId _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,
   }) {
-    if (session.isSimple) return session.cli ?? CliTool.claude;
-    if (team == null) return CliTool.claude;
+    if (session.isSimple) {
+      return session.cli == null ? kDefaultAgentId : session.cli!;
+    }
+    if (team == null) return kDefaultAgentId;
     final memberId = _effectiveMemberId(team);
     final member = _selectedMember(team);
     return SessionMemberCliResolver.resolve(
@@ -1332,6 +1561,10 @@ class _SessionChatViewState extends State<SessionChatView> {
       workspaceRoot: _workspaceRoot,
       usesPosixPaths: homeStorageOf(context).usesPosixPaths,
       filesystem: homeStorageOf(context).fs,
+      pickPaths: () => showLocalFileSelection(
+        context,
+        options: const TpFileSelectionOptions(allowMultiple: true),
+      ),
     );
     if (!mounted) return;
     _focusNode.requestFocus();
@@ -1339,11 +1572,18 @@ class _SessionChatViewState extends State<SessionChatView> {
 
   /// Attach picker for the inline user-message editor: same path rules as the
   /// composer, but the editor inserts the returned refs into its own field.
-  Future<List<String>> _pickEditAttachments() {
-    return pickComposeFileReferences(
+  Future<List<String>> _pickEditAttachments() async {
+    final storage = homeStorageOf(context);
+    final paths = await showLocalFileSelection(
+      context,
+      options: const TpFileSelectionOptions(allowMultiple: true),
+    );
+    if (paths == null || paths.isEmpty) return const [];
+    return composeFileReferencesFromPaths(
+      paths: paths,
       workspaceRoot: _workspaceRoot,
-      usesPosixPaths: homeStorageOf(context).usesPosixPaths,
-      filesystem: homeStorageOf(context).fs,
+      usesPosixPaths: storage.usesPosixPaths,
+      filesystem: storage.fs,
     );
   }
 
@@ -1371,8 +1611,7 @@ class _SessionChatViewState extends State<SessionChatView> {
     final memberWorking =
         chat.isMemberWorking(widget.session.sessionId, _shellMemberId) &&
         !_userStoppedTurn.value;
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     final lockedCli = _lockedCli(
       session: _readDisplaySession(context),
       team: _readLiveTeam(context),
@@ -1406,181 +1645,130 @@ class _SessionChatViewState extends State<SessionChatView> {
     );
     if (!delivered) return const HistoryContinueSubmitResult.failed();
 
-    return await _deliverComposeMessage(
-      trimmed,
-      retryRecord: _editingFailedMessage,
-    );
+    return await _deliverComposeMessage(trimmed);
   }
 
   Future<HistoryContinueSubmitResult> _deliverComposeMessage(
     String text, {
-    FailedMessageRecord? retryRecord,
     bool clearCompose = true,
+    SendOrigin origin = SendOrigin.history,
   }) async {
     if (text.isEmpty) return const HistoryContinueSubmitResult.failed();
-    // Read before any await so the ACP race fallback below does not touch
-    // BuildContext across an async gap.
     final chat = context.read<ChatCubit>();
-    // Terminal-less ACP session: the ACP runtime owns the turn and the
-    // app-side transcript. The failed-message store is a PTY delivery concern —
-    // a persisted pending record here would never be reconciled (the cubit's
-    // messages are the single source) and would leak a stale bubble. Deliver
-    // straight to the runtime and skip the pending-record machinery entirely.
-    // Do not fall through to PTY inject when the runtime cubit is not
-    // attached yet — that path waits up to 10 minutes for a shell that
-    // ACP sessions never spawn.
-    if (_usesAcpTranscript) {
-      final acpRuntime = widget.acpRuntime;
-      if (acpRuntime == null && !isAcpChatSession(widget.session)) {
-        // A mixed ACP seat has no lazy attach-then-send funnel; failing is
-        // safer than leaking into the host's PTY delivery (which waits for a
-        // shell these seats never spawn).
+    if (_usesAcpTranscript &&
+        widget.acpRuntime == null &&
+        !isAcpChatSession(widget.session)) {
+      // Mixed ACP seat without a lazy-attach funnel: failing is safer than
+      // leaking into the host's PTY delivery (waits for a shell it never spawns).
+      return const HistoryContinueSubmitResult.failed();
+    }
+    if (!_usesAcpTranscript) {
+      if (_seat == null) return const HistoryContinueSubmitResult.failed();
+      if (AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+        attention: context.read<AgentAttentionCubit>(),
+        session: widget.session,
+        selectedMemberId: widget.selectedMemberId,
+      )) {
         return const HistoryContinueSubmitResult.failed();
       }
-      // Paint the optimistic user bubble on the tap frame, before ANY await:
-      // clearing the compose draft is disk/SSH I/O and lazy attach / hydrate
-      // can take seconds. Both ACP branches own the turn through the same seat
-      // overlay; the hydrated runtime publish is the only point that replaces
-      // it (adoptExternalMessages with dropPendings=true).
-      final seat = _seat;
-      seat?.enqueuePendingUser(text);
-      if (clearCompose) {
-        await _discardComposeDraftForSubmit();
-      }
-      if (acpRuntime == null) {
-        final result = await widget.onSubmit(text);
-        if (!result.ok) seat?.removePendingMatching(text);
-        return result;
-      }
-      final sent = acpRuntime.sendPrompt(text);
-      if (!sent) {
-        // sendPrompt refused the turn (already in turn / ended). Drop the
-        // overlay so a message that never started leaves no fake bubble.
-        seat?.removePendingMatching(text);
-        if (!acpRuntime.isClosed && acpRuntime.state.inTurn) {
-          // Race: the compose gate saw an idle seat, but the runtime latched a
-          // turn before `sendPrompt` ran. Queue it instead of losing it.
-          chat.followUpQueue.enqueue(_followUpSeatKey, text);
-          _notifyFollowUpMemberWorking(chat);
-          return const HistoryContinueSubmitResult(
-            ok: true,
-            channel: HistoryContinueChannel.pty,
-          );
-        }
-        return const HistoryContinueSubmitResult(
-          ok: false,
-          channel: HistoryContinueChannel.pty,
-        );
-      }
-      return const HistoryContinueSubmitResult(
-        ok: true,
-        channel: HistoryContinueChannel.pty,
-      );
     }
-    final selectedMemberId = widget.selectedMemberId;
-    if (AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-      attention: context.read<AgentAttentionCubit>(),
-      session: widget.session,
-      selectedMemberId: selectedMemberId,
-    )) {
+    final peek = _usesAcpTranscript
+        ? HistoryContinueChannel.pty
+        : (widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty);
+    final mailbox = peek == HistoryContinueChannel.mailbox;
+
+    // Flip busy before beginSend so the send button reacts on the tap frame.
+    _historyContinueInFlight = true;
+    _submitBusy.value = true;
+    if (clearCompose) {
+      await _discardComposeDraftForSubmit();
+    }
+    if (!mounted) {
+      _historyContinueInFlight = false;
+      _submitBusy.value = false;
       return const HistoryContinueSubmitResult.failed();
     }
 
-    final seat = _seat;
-    if (seat == null) return const HistoryContinueSubmitResult.failed();
-    // Peek before connect so mailbox continues skip optimistic thread pending.
-    // onSubmit re-resolves after connect; rollback if peek was wrong.
-    final peek =
-        widget.peekContinueChannel?.call() ?? HistoryContinueChannel.pty;
-    final optimisticPty = peek == HistoryContinueChannel.pty;
-    final retryingRecord = retryRecord?.copyWith(text: text);
-    final pendingRecord = retryingRecord != null
-        ? await seat.retryPendingUser(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            record: retryingRecord,
-          )
-        : optimisticPty
-        ? await seat.persistPendingUser(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            text: text,
-          )
-        : null;
-    if (!mounted) return const HistoryContinueSubmitResult.failed();
-    _historyContinueInFlight = true;
-    _submitBusy.value = true;
+    final tx = chat.beginSend(
+        SendIntent(
+          workspaceId: widget.session.workspaceId,
+          sessionId: widget.session.sessionId,
+          memberId: widget.selectedMemberId,
+          text: text,
+          origin: origin,
+          channelHint: mailbox
+              ? SendChannelKind.mailbox
+              : _usesAcpTranscript
+              ? SendChannelKind.acp
+              : SendChannelKind.pty,
+          ),
+        _historySendPorts(mailbox: mailbox),
+      );
+    if (!_usesAcpTranscript) {
+      _syncAwaitingFromWorkingSessions(chat.state);
+    }
+
     try {
-      if (optimisticPty) {
-        _syncAwaitingFromWorkingSessions(context.read<ChatCubit>().state);
-      }
-      // Clear drafts as soon as send starts. Recovery for failed delivery is
-      // the optimistic / failed history bubble — not the compose field.
-      if (clearCompose) {
-        await _discardComposeDraftForSubmit();
-      }
-
-      final result = await _submitLock.run(() => widget.onSubmit(text));
-      if (!mounted) return const HistoryContinueSubmitResult.failed();
-      if (!result.ok) {
-        _suppressComposeDraftPersistence = false;
-        _cancelAwaitingIdleGrace();
-        if (pendingRecord != null) {
-          await seat.markPendingFailed(
-            store: _failedMessageStore,
-            workspaceId: widget.session.workspaceId,
-            sessionId: widget.session.sessionId,
-            record: pendingRecord,
+      final phase = await chat.awaitSendAccepted(
+        widget.session.sessionId,
+        tx.id,
+      );
+      // Stop cancels the row; _onUserStoppedTurn restores the draft.
+      final failed =
+          phase == SendPhase.failed || phase == SendPhase.cancelled;
+      if (!failed) {
+        if (!mounted) return const HistoryContinueSubmitResult.failed();
+        if (mailbox) {
+          _cancelAwaitingIdleGrace();
+          final mailId = chat
+              .podRuntime(widget.session.sessionId)
+              ?.sendStore
+              ?.state
+              .byId(tx.id)
+              ?.mailId;
+          return HistoryContinueSubmitResult(
+            ok: true,
+            channel: HistoryContinueChannel.mailbox,
+            mailId: mailId,
           );
         }
-        if (retryingRecord != null) {
-          _editingFailedMessage = retryingRecord.copyWith(
-            status: FailedMessageStatus.failed,
-          );
-        }
-        setState(() {});
-        return result;
+        unawaited(_startLiveRefresh());
+        return const HistoryContinueSubmitResult(
+          ok: true,
+          channel: HistoryContinueChannel.pty,
+        );
       }
 
-      if (retryingRecord != null) _editingFailedMessage = null;
-      if (!mounted) return result;
-
-      if (result.isMailbox) {
-        _cancelAwaitingIdleGrace();
-        if (optimisticPty) seat.removePendingMatching(text);
-        if (pendingRecord != null) {
-          await _failedMessageStore.remove(
-            widget.session.workspaceId,
-            widget.session.sessionId,
-            pendingRecord.id,
-          );
-        }
-        final mailId = result.mailId!;
-        _mailboxQueuedSeats[mailId] = _mailboxSeatKey();
-        _mailboxQueued.add(PendingUserMessage(id: mailId, content: text));
-        setState(() {});
-        // Mailbox text is not in the CLI transcript — skip live refresh churn.
-        return result;
+      _suppressComposeDraftPersistence = false;
+      _cancelAwaitingIdleGrace();
+      final runtime = widget.acpRuntime;
+      if (phase == SendPhase.failed &&
+          _usesAcpTranscript &&
+          runtime != null &&
+          !runtime.isClosed &&
+          runtime.state.inTurn) {
+        // Race: the compose gate saw an idle seat, but the runtime latched a
+        // turn before the prompt could be sent. Queue instead of losing it.
+        chat.dismissSend(widget.session.sessionId, tx.id);
+        chat.followUpQueue.enqueue(_followUpSeatKey, text);
+        _notifyFollowUpMemberWorking(chat);
+        return const HistoryContinueSubmitResult(
+          ok: true,
+          channel: HistoryContinueChannel.pty,
+        );
       }
-
-      if (!optimisticPty && pendingRecord == null) {
-        // Peek said mailbox but post-connect path was PTY — show the bubble now.
-        seat.enqueuePendingUser(text);
-        _syncAwaitingFromWorkingSessions(context.read<ChatCubit>().state);
-      }
-      // Keep the optimistic bubble until the CLI transcript gains a user turn
-      // (_reconcilePendings). Removing here left History blank while the CLI
-      // was still processing.
-      unawaited(_startLiveRefresh());
-      return result;
+      if (mounted) setState(() {});
+      return HistoryContinueSubmitResult(
+        ok: false,
+        channel: mailbox
+            ? HistoryContinueChannel.mailbox
+            : HistoryContinueChannel.pty,
+      );
     } finally {
       _historyContinueInFlight = false;
       if (mounted) {
         _submitBusy.value = false;
         _suppressComposeDraftPersistence = false;
-        // Stop during Starting may race deliver settle — keep tip cleared.
         if (_userStoppedTurn.value) {
           _seat?.flushHeldTip(endAwaiting: true);
         }
@@ -1588,82 +1776,75 @@ class _SessionChatViewState extends State<SessionChatView> {
     }
   }
 
-  Future<FailedMessageRecord?> _loadFailedMessage(String messageId) async {
-    final seat = _seat;
-    if (seat == null) return null;
-    final scope = HistoryHydrationScope(
-      seat: seat,
-      sessionId: widget.session.sessionId,
-      memberId: widget.selectedMemberId,
-    );
-    final records = await _failedMessageStore.load(
-      widget.session.workspaceId,
+  /// Re-runs a failed send transaction in place.
+  ///
+  /// The cubit prefers the ports recorded at send time; [_historySendPorts] is
+  /// the fallback for a row recovered from the journal after a restart.
+  void _retrySend(String id) {
+    context.read<ChatCubit>().retrySend(
       widget.session.sessionId,
+      id,
+      ports: _historySendPorts(),
     );
-    if (!mounted ||
-        !scope.isCurrent(
-          seat: _seat,
-          sessionId: widget.session.sessionId,
-          memberId: widget.selectedMemberId,
-        )) {
-      return null;
-    }
-    for (final record in records) {
-      if (record.id == messageId &&
-          record.status == FailedMessageStatus.failed) {
-        return record;
-      }
-    }
-    return null;
   }
 
-  Future<void> _retryFailedMessage(String messageId) async {
-    if (_isSubmitting || !_retryingFailedMessageIds.add(messageId)) return;
-    try {
-      final record = await _loadFailedMessage(messageId);
-      if (record == null || !mounted) return;
-      await _deliverComposeMessage(
-        record.text,
-        retryRecord: record,
-        clearCompose: false,
-      );
-    } finally {
-      _retryingFailedMessageIds.remove(messageId);
-    }
+  /// Ports for re-sending on an already-open history seat.
+  ///
+  /// The channel reuses [SessionChatView.onSubmit], which already routes ACP vs
+  /// PTY and connects on demand. Only the restart fallback needs this: a row
+  /// recorded in this process's store keeps its original ports.
+  SendPorts _historySendPorts({bool mailbox = false}) {
+    final chat = context.read<ChatCubit>();
+    return SendPorts(
+      session: const _RecoveredSendSessionPort(),
+      channel: mailbox
+          ? MailboxSendChannel(
+              (tx) => widget.onSubmit(tx.intent.text).then((r) => r.mailId),
+            )
+          : (_usesAcpTranscript && widget.acpRuntime != null)
+          ? AcpSendChannel(
+              (tx) =>
+                  widget.acpRuntime?.sendPrompt(
+                    tx.intent.text,
+                    clientTurnId: tx.id,
+                  ) ??
+                  false,
+            )
+          : PtySendChannel(
+              (tx) async => (await widget.onSubmit(tx.intent.text)).ok,
+            ),
+      transcript: SendTranscriptProbe(
+        hasLanded: (tx) => sendTransactionLanded(
+          chat,
+          widget.session,
+          widget.selectedMemberId,
+          tx,
+        ),
+      ),
+    );
   }
 
   Future<void> _retryLaunchOrLatestFailed() async {
-    await runLaunchErrorCardRetry(
-      loadRecords: () => _failedMessageStore.load(
-        widget.session.workspaceId,
-        widget.session.sessionId,
-      ),
-      retryFailed: (record) async {
-        if (!mounted) return true;
-        final permissionWaiting =
-            AgentPermissionAttentionBanner.isSelectedSeatWaiting(
-              attention: context.read<AgentAttentionCubit>(),
-              session: widget.session,
-              selectedMemberId: widget.selectedMemberId,
-            );
-        if (_seat == null || permissionWaiting) return false;
-        if (_isSubmitting || !_retryingFailedMessageIds.add(record.id)) {
-          return true;
-        }
-        try {
-          if (!mounted) return true;
-          await _deliverComposeMessage(
-            record.text,
-            retryRecord: record,
-            clearCompose: false,
-          );
-          return true;
-        } finally {
-          _retryingFailedMessageIds.remove(record.id);
-        }
-      },
-      reconnectOnly: () => widget.onRetry?.call(),
-    );
+    if (!mounted) return;
+    final permissionWaiting =
+        AgentPermissionAttentionBanner.isSelectedSeatWaiting(
+          attention: context.read<AgentAttentionCubit>(),
+          session: widget.session,
+          selectedMemberId: widget.selectedMemberId,
+        );
+    final sends = context
+        .read<ChatCubit>()
+        .podFor(widget.session.sessionId)
+        ?.sends;
+    SendTransaction? failed;
+    for (final tx in sends?.transactions ?? const <SendTransaction>[]) {
+      if (tx.phase == SendPhase.failed) failed = tx;
+    }
+    if (_seat == null || permissionWaiting || failed == null) {
+      widget.onRetry?.call();
+      return;
+    }
+    _retrySend(failed.id);
   }
 
   void _cancelAwaitingIdleGrace() {
@@ -1785,8 +1966,15 @@ class _SessionChatViewState extends State<SessionChatView> {
     final team = _watchLiveTeam(context);
     final selectedMemberId = widget.selectedMemberId;
 
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final sends =
+        context.read<ChatCubit>().podFor(widget.session.sessionId)?.sends ??
+        const SendState();
+    final mailboxMails = [
+      for (final tx in sends.transactions)
+        if (tx.mailId != null && tx.phase == SendPhase.accepted) tx,
+    ];
+
+    final registry = AgentCatalogScope.of(context);
 
     // lockedCli is still needed by the parent for historyCap (subagent tools).
     final presets = seatSelect<CliPresetsCubit, List<CliPreset>>(
@@ -1999,6 +2187,20 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                   _userStoppedTurn.value,
                                               state: state,
                                               historySeat: historySeat,
+                                              // ACP owns its hydration pane;
+                                              // only PTY cold seats defer.
+                                              historyLoadDeferred:
+                                                  _usesAcpTranscript ||
+                                                  (!widget.routeActive &&
+                                                      !context
+                                                          .read<ChatCubit>()
+                                                          .isMemberRunning(
+                                                            sessionId: widget
+                                                                .session
+                                                                .sessionId,
+                                                            memberId:
+                                                                _shellMemberId,
+                                                          )),
                                               top: top,
                                               previewTitle: previewTitle,
                                               subagentPreview: _subagentPreview,
@@ -2010,12 +2212,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               visibleOwnerId: _visibleOwnerId,
                                               remoteBusy: remoteBusy,
                                               onLocateOutline: (e) => unawaited(
-                                                _locator.locate(
-                                                  id: e.id,
-                                                  index: e.messageIndex,
-                                                  highlight: false,
-                                                  animate: true,
-                                                ),
+                                                _locateOutlineEntry(e),
                                               ),
                                               findController: _findController,
                                               findQueryController:
@@ -2026,14 +2223,22 @@ class _SessionChatViewState extends State<SessionChatView> {
                                               historyCap: historyCap,
                                               onRetry: () =>
                                                   _loadHistory(force: true),
-                                              onRetryFailedMessage: (id) =>
-                                                  unawaited(
-                                                    _retryFailedMessage(id),
-                                                  ),
+                                              onRetrySend: _retrySend,
                                               onPickEditAttachments:
                                                   _pickEditAttachments,
                                               onCloseFind: _closeFind,
                                               onNavigateFind: _navigateFindTo,
+                                              onFindRequested: _openFind,
+                                              hasLoadedUserMessages: historySeat
+                                                  .loadedMessages
+                                                  .any(
+                                                    (m) =>
+                                                        m.role == AiRole.user,
+                                                  ),
+                                              onJumpToUserRequested: () =>
+                                                  unawaited(
+                                                    _openUserMessageJump(),
+                                                  ),
                                             );
                                           },
                                         ),
@@ -2086,21 +2291,7 @@ class _SessionChatViewState extends State<SessionChatView> {
                                                       sessionConnectInProgress:
                                                           widget
                                                               .sessionConnectInProgress,
-                                                      isMailboxUnread: widget
-                                                          .isMailboxUnread,
-                                                      mailboxQueued:
-                                                          _mailboxQueued,
-                                                      mailboxQueuedSeats:
-                                                          _mailboxQueuedSeats,
-                                                      mailboxQueuedClearToken:
-                                                          _mailboxQueuedClearToken,
-                                                      onMailboxConsumed: (mailId) {
-                                                        if (!mounted) return;
-                                                        unawaited(
-                                                          _seat
-                                                              ?.refreshMailboxTimeline(),
-                                                        );
-                                                      },
+                                                      mailboxMails: mailboxMails,
                                                       onAttach: () => unawaited(
                                                         _attachFiles(),
                                                       ),
@@ -2179,4 +2370,22 @@ List<String> _runningSubagentIds(AiHistorySeat seat, AiHistoryCapability? cap) {
     }
   }
   return out;
+}
+
+/// Session port for a send replayed on an already-open history seat.
+///
+/// The session exists and [SessionChatView.onSubmit] connects on demand, so
+/// both steps are no-ops. Only used as the restart fallback for journal rows
+/// that have no recorded ports.
+class _RecoveredSendSessionPort implements SendSessionPort {
+  const _RecoveredSendSessionPort();
+
+  @override
+  Future<void> ensureSession(SendTransaction tx) async {}
+
+  @override
+  Future<void> ensureConnected(
+    SendTransaction tx, {
+    required bool Function() cancelled,
+  }) async {}
 }

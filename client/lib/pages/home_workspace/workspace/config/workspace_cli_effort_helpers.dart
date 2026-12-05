@@ -1,11 +1,11 @@
-import '../../../../models/app_provider_config.dart';
-import '../../../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Show effort picker when the tool exposes any effort UI for [provider]/[model].
 bool workspaceCliShowsEffortPicker({
-  required CliToolRegistry registry,
-  required CliTool cli,
+  required AgentCapabilityCatalog registry,
+  required AgentId cli,
   required AppProviderConfig? provider,
   required String model,
 }) {
@@ -18,15 +18,12 @@ bool workspaceCliShowsEffortPicker({
           EffortPickerPlacement.hidden) {
     return false;
   }
-  final resolvedModel = model.trim().isNotEmpty
-      ? model.trim()
-      : provider.defaultModel.trim();
-  return capability.isApplicable(model: resolvedModel);
+  return capability.isApplicable(model: model.trim());
 }
 
 List<String> workspaceCliEffortCandidates({
-  required CliToolRegistry registry,
-  required CliTool cli,
+  required AgentCapabilityCatalog registry,
+  required AgentId cli,
   required AppProviderConfig? provider,
   required String model,
 }) {
@@ -36,8 +33,8 @@ List<String> workspaceCliEffortCandidates({
 }
 
 String workspaceCliDefaultEffort({
-  required CliToolRegistry registry,
-  required CliTool cli,
+  required AgentCapabilityCatalog registry,
+  required AgentId cli,
   required AppProviderConfig? provider,
   required String model,
 }) {

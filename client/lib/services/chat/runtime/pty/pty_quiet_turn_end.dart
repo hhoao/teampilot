@@ -1,9 +1,11 @@
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
-bool ptyQuietEndsTurn(CliTool cli, {CliToolRegistry? registry}) {
-  final cap = (registry ?? CliToolRegistry.builtIn())
-      .capability<TeamBehaviorCapability>(cli);
+bool ptyQuietEndsTurn(
+  AgentId cli, {
+  required AgentExecutionCapabilities registry,
+}) {
+  final cap = registry.capability<TeamBehaviorCapability>(cli);
   return cap?.requiresPtyFallback ?? false;
 }

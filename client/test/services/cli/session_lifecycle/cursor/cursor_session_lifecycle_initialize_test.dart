@@ -1,23 +1,13 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/resource/prompt_hub_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/config_profile/config_profile_context.dart';
-import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle_paths.dart';
-import 'package:teampilot/services/extension/extension_provisioner.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
+import 'package:teampilot/services/chat/launch/config_profile_context.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -34,6 +24,7 @@ void main() {
   late CursorHomeLayout homeLayout;
   late _TestPaths pathsDelegate;
   late _RecordingAuthSync authSync;
+  late AgentHostEnvironment hostEnvironment;
 
   const busIdle = MemberBusIdleEndpoint(
     url: 'http://127.0.0.1:9100/idle',
@@ -43,7 +34,7 @@ void main() {
   TeamProfile mixedCursorTeam() => TeamProfile(
     id: 'superpowers',
     name: 'Superpowers',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     teamMode: TeamMode.mixed,
     providerIdsByTool: const {'cursor': providerId},
     members: const [
@@ -63,7 +54,7 @@ void main() {
       workspaceId: workspaceId,
       sessionId: sessionId,
       memberId: memberId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
       paths: pathsDelegate,
       team: team ?? mixedCursorTeam(),
       busIdle: busIdle,
@@ -76,6 +67,7 @@ void main() {
   Future<CursorSessionLifecycleCapability> capability() async {
     return CursorSessionLifecycleCapability(
       storage: fakeHomeStorage(filesystem: fs),
+      environment: hostEnvironment,
       manifestStore: store,
       authSync: authSync.call,
       resolveProviderId: (_) async => providerId,
@@ -85,6 +77,7 @@ void main() {
   Future<void> seedPersisted() async {
     final cap = CursorSessionLifecycleCapability(
       storage: fakeHomeStorage(filesystem: fs),
+      environment: hostEnvironment,
       manifestStore: store,
       authSync: authSync.call,
       resolveProviderId: (_) async => providerId,
@@ -93,7 +86,7 @@ void main() {
       CliSessionPersistContext(
         workspaceId: workspaceId,
         sessionId: sessionId,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         paths: pathsDelegate,
         team: mixedCursorTeam(),
         workingDirectory: workingDirectory,
@@ -103,6 +96,15 @@ void main() {
   }
 
   setUp(() {
+    hostEnvironment = AgentHostEnvironment(
+      promptHub: ({required cli, required ctx, capability, providers}) =>
+          PromptHubService(registry: AgentCatalog.instance).provisionForCli(
+            cli: cli,
+            ctx: ctx,
+            capability: capability,
+            providers: providers,
+          ),
+    );
     fs = InMemoryFilesystem();
     layout = RuntimeLayout(teampilotRoot: '/tp', fs: fs);
     store = CliSessionManifestStore(fs: fs, layout: layout);

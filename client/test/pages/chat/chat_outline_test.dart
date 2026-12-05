@@ -114,22 +114,25 @@ void main() {
   });
 
   test('owningUserTurnId is the user turn at firstVisibleTurnIndex', () {
-    final messages = [
+    final entries = [
       _user('u0', 'a'),
       _assistant('a0', 'b'),
       _user('u1', 'c'),
       _assistant('a1', 'd'),
-    ];
-    expect(owningUserTurnId(messages, 0), 'u0');
-    expect(owningUserTurnId(messages, 1), 'u1');
-    expect(owningUserTurnId(messages, -1), isNull);
-    expect(owningUserTurnId(messages, 99), isNull);
+    ].map(MessageEntry.new).toList();
+    expect(owningUserTurnId(entries, 0), 'u0');
+    expect(owningUserTurnId(entries, 1), 'u1');
+    expect(owningUserTurnId(entries, -1), isNull);
+    expect(owningUserTurnId(entries, 99), isNull);
   });
 
   test('owningUserTurnId is null for a leading assistant-only turn', () {
-    final messages = [_assistant('a0', 'orphan'), _user('u0', 'later')];
-    expect(owningUserTurnId(messages, 0), isNull);
-    expect(owningUserTurnId(messages, 1), 'u0');
+    final entries = [
+      _assistant('a0', 'orphan'),
+      _user('u0', 'later'),
+    ].map(MessageEntry.new).toList();
+    expect(owningUserTurnId(entries, 0), isNull);
+    expect(owningUserTurnId(entries, 1), 'u0');
   });
 
   test('shouldShowChatOutline hides empty, subagent, and non-thread', () {

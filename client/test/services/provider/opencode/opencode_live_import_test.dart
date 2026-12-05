@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_data_layout.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_live_import.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -35,7 +34,6 @@ void main() {
       expect(provider.apiKey, 'sk-test');
       expect(provider.config['opencodeSubscription'], 'opencode-go');
       expect(provider.baseUrl, 'https://opencode.ai/zen/go/v1');
-      expect(provider.defaultModel, 'deepseek-v4.1-flash-free');
     },
   );
 
@@ -81,7 +79,7 @@ void main() {
       expect(provider.name, 'Custom LLM');
       expect(provider.apiKey, 'sk-live');
       expect(provider.baseUrl, 'https://api.custom.example/v1');
-      expect(provider.defaultModel, 'gpt-4');
+      expect(provider.config['models'], contains('gpt-4'));
       expect(provider.config['npm'], 'aisdk:@ai-sdk/openai-compatible');
     },
   );

@@ -1,9 +1,7 @@
-import '../../models/team_config.dart';
-import '../cli/registry/capabilities/team_behavior_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../chat/team_bus/mcp/bus_bridge_locator.dart';
-import '../chat/team_bus/mcp/teammate_bus_mcp_config.dart';
-import '../chat/team_bus/remote/member_bus_mcp_config.dart';
 import 'catalog_mcp_constants.dart';
 
 /// Catalog MCP transport for one seat (parallel to [resolveMemberBusMcpTransportConfig]).
@@ -15,11 +13,11 @@ import 'catalog_mcp_constants.dart';
 /// [isLocalNative] reports whether the home plane is a native local backend
 /// (the host loopback bridge exe is only reachable from a local native PTY).
 Map<String, Object?> resolveCatalogMcpTransportConfig({
-  required CliToolRegistry cliRegistry,
+  required AgentCapabilityCatalog cliRegistry,
   required Uri catalogEndpoint,
   required String sessionId,
   required String memberId,
-  required CliTool cli,
+  required AgentId cli,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,
   String? Function()? bridgeLocator,

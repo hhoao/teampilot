@@ -1,26 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/extension/extension_detector.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
 import 'package:teampilot/services/host/script_file_hook_provisioner.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/models/config_bundle.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 const _testWorkspaceId = 'workspace-1';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   group('ConfigProfileService extension settings hooks', () {
     late Directory base;
     late ConfigProfileService service;
@@ -38,10 +35,9 @@ void main() {
         home: base.path,
         cwd: base.path,
       );
-      CliToolRegistry.builtIn().configure(
-        CliBootstrap(const {}, storage: homeStorage),
-      );
+      AgentCatalog.instance.configure(storage: homeStorage);
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -94,7 +90,7 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: 'team-a',
         cliTeamName: 'team-a',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         runtimeBundle: const ConfigBundle(),
       );
 
@@ -138,7 +134,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         members: [member],
         forceTeamLeadDelegateMode: false,
       );
@@ -160,6 +156,7 @@ void main() {
 
     test('emits warning when extension enabled but binary missing', () async {
       service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: LocalFilesystem(),
         layout: RuntimeLayout(teampilotRoot: base.path, fs: LocalFilesystem()),
@@ -173,11 +170,14 @@ void main() {
         sessionId: configProfileAdhocSessionId,
         teamId: 'team-b',
         cliTeamName: 'team-b',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         runtimeBundle: const ConfigBundle(),
       );
 
-      expect(outcome.warnings, contains('rtk_enabled_not_found'));
+      expect(
+        outcome.warnings.map((warning) => warning.diagnosticCode),
+        contains('rtk_enabled_not_found'),
+      );
     });
   });
 }

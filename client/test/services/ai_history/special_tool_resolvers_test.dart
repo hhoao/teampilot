@@ -56,6 +56,20 @@ void main() {
       expect((target as AiTaskUpdateTarget).status, AiTaskStatus.inProgress);
     });
 
+    test('fills TaskUpdate subject from the task board', () {
+      const filled = TranscriptAiTaskToolResolver(
+        contentById: {'9': 'Wire builders'},
+      );
+      final target = filled.resolve(
+        const AiToolCallPart(
+          toolCallId: 'u',
+          toolName: 'TaskUpdate',
+          args: {'taskId': '9', 'status': 'completed'},
+        ),
+      );
+      expect((target! as AiTaskUpdateTarget).subject, 'Wire builders');
+    });
+
     test('ignores unrelated tools', () {
       expect(
         resolver.resolve(

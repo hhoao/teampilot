@@ -1,3 +1,4 @@
+import '../../cubits/chat_cubit.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
 import '../../models/app_session.dart';
 import '../chat/launch/session/tab_member_materializer.dart';
@@ -23,6 +24,7 @@ class TabTeamBusGateway implements AutomationBusGateway {
     required TabMemberMaterializer memberMaterializer,
     required TabSessionRuntimeCoordinator sessionRuntime,
     required ChatTabStore tabStore,
+    ChatCubit? chat,
     Future<void> Function(String sessionId)? activatePersonalAcp,
     Future<void> Function(String sessionId, String memberId)?
     activateMemberSeat,
@@ -32,6 +34,7 @@ class TabTeamBusGateway implements AutomationBusGateway {
   }) : _memberMaterializer = memberMaterializer,
        _sessionRuntime = sessionRuntime,
        _tabStore = tabStore,
+       _chat = chat,
        _activatePersonalAcp = activatePersonalAcp,
        _activateMemberSeat = activateMemberSeat,
        _acpActivationTimeout = acpActivationTimeout;
@@ -39,6 +42,7 @@ class TabTeamBusGateway implements AutomationBusGateway {
   final TabMemberMaterializer _memberMaterializer;
   final TabSessionRuntimeCoordinator _sessionRuntime;
   final ChatTabStore _tabStore;
+  final ChatCubit? _chat;
   final Future<void> Function(String sessionId)? _activatePersonalAcp;
   final Future<void> Function(String sessionId, String memberId)?
   _activateMemberSeat;
@@ -67,6 +71,7 @@ class TabTeamBusGateway implements AutomationBusGateway {
       )?.sendPrompt,
       acpReadiness: () => _acpReadiness(session, tab, memberId),
       activateAcp: () => _activate(session, memberId),
+      chat: _chat,
       ptySubmit: (sessionId, memberId, text) =>
           _sessionRuntime.deliverUserCommandToMember(
             sessionId,

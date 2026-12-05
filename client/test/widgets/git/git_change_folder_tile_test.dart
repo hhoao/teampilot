@@ -1,7 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
@@ -9,6 +10,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/widgets/git/git_change_folder_tile.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FolderGitStub extends GitService {
   @override
@@ -44,7 +46,10 @@ void main() {
     VoidCallback? onDiscardFolder,
     ValueChanged<GitCubit>? onCubit,
   }) {
-    final cubit = GitCubit(service: _FolderGitStub())..setRepoRoot('/repo');
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _FolderGitStub(),
+    )..setRepoRoot('/repo');
     onCubit?.call(cubit);
     return MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,

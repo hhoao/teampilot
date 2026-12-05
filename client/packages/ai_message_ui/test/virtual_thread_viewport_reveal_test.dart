@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<AiMessage> _messages(int count) => [
@@ -27,7 +27,7 @@ void main() {
           home: SingleChildScrollView(
             controller: controller,
             child: VirtualThreadViewport(
-              messages: _messages(20),
+              entries: [for (final m in _messages(20)) MessageEntry(m)],
               scrollController: controller,
               mountTurns: true,
               // Mirrors SessionHistoryThread: retain+fill keeps the window
@@ -35,9 +35,9 @@ void main() {
               // terminates once the fill reaches the full data window.
               retainMountedTurns: true,
               fillDataWindow: true,
-              messageBuilder: (context, message) => SizedBox(
+              entryBuilder: (context, entry) => SizedBox(
                 height: 40,
-                child: Text(message.id),
+                child: Text((entry as MessageEntry).message.id),
               ),
               onRevealOffset: offsets.add,
               revealMessageId: 'm-15',
@@ -78,7 +78,7 @@ void main() {
             home: SingleChildScrollView(
               controller: controller,
               child: VirtualThreadViewport(
-                messages: _messages(20),
+                entries: [for (final m in _messages(20)) MessageEntry(m)],
                 scrollController: controller,
                 // Estimate matches the real 40px turn height so the cache
                 // offset is exact whether or not a turn has been measured.
@@ -89,9 +89,9 @@ void main() {
                   width: double.infinity,
                   child: Text('HEADER'),
                 ),
-                messageBuilder: (context, message) => SizedBox(
+                entryBuilder: (context, entry) => SizedBox(
                   height: 40,
-                  child: Text(message.id),
+                  child: Text((entry as MessageEntry).message.id),
                 ),
                 onRevealOffset: offsets.add,
                 revealMessageId: revealId ?? 'm-0',
@@ -141,7 +141,7 @@ void main() {
             home: SingleChildScrollView(
               controller: controller,
               child: VirtualThreadViewport(
-                messages: messages,
+                entries: [for (final m in messages) MessageEntry(m)],
                 scrollController: controller,
                 mountTurns: true,
                 // Mirrors SessionHistoryThread: retain+fill keeps the window
@@ -150,9 +150,12 @@ void main() {
                 retainMountedTurns: true,
                 fillDataWindow: true,
                 buildKey: buildKey,
-                messageBuilder: (context, message) {
+                entryBuilder: (context, entry) {
                   builds++;
-                  return SizedBox(height: 40, child: Text(message.id));
+                  return SizedBox(
+                    height: 40,
+                    child: Text((entry as MessageEntry).message.id),
+                  );
                 },
               ),
             ),

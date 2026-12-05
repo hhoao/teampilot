@@ -1,4 +1,4 @@
-import '../../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/skill_registry_source.dart';
 import '../marketplace/skill_marketplace_source.dart';
 import 'skill_registry_source.dart';

@@ -1,4 +1,4 @@
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 typedef VaultCredentialReader =
     Future<String?> Function(String entryId, String field);

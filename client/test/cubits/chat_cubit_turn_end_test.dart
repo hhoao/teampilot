@@ -4,26 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../integration/support/session_idle_busy_harness.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('simple cursor: PTY quiet clears the attention working seat', () async {
     final tmp = await Directory.systemTemp.createTemp('cubit_turn_end_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -40,7 +42,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
     )).session;
     await cubit.loadWorkspaceData(repo);
     await cubit.requestOpenSession(
@@ -53,7 +55,7 @@ void main() {
     );
     await drainPendingAsyncWork();
     final tab = cubit.activeTab!;
-    final shell = tab.memberShells.values.single;
+    final shell = tab.shells.values.single;
     shell.activityTracker.latchBootFrameReadyForTest(
       DateTime.now().subtract(const Duration(seconds: 5)),
     );
@@ -100,12 +102,15 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_end_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -132,8 +137,8 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
-      final shell = tab.memberShells[memberId]!;
+      final memberId = tab.shells.keys.single;
+      final shell = tab.shells[memberId]!;
       shell.activityTracker.latchBootFrameReadyForTest(
         DateTime.now().subtract(const Duration(seconds: 5)),
       );

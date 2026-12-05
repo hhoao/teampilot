@@ -1,20 +1,27 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/widgets/app_provider/app_provider_form_sheet.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -35,7 +42,10 @@ void main() {
       configPath: '/tp/managed-providers.json',
       onProvidersDeleted: usageRepository.deleteMany,
     );
-    managedCubit = ManagedProviderCubit(repository: managedRepository);
+    managedCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: managedRepository,
+    );
   });
 
   tearDown(() async {
@@ -53,17 +63,23 @@ void main() {
   Widget wrapForm(Widget form) {
     return MaterialApp(
       localizationsDelegates: const [
-        const AppLocalizationsCompatDelegate(),
+        AppLocalizationsCompatDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: appLocalizationsSupportedLocales,
-      home: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      home: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => AppProviderCubit(storage: storage)),
+            BlocProvider(
+              create: (_) => AppProviderCubit(
+                cliToolRegistry: AgentCatalog.instance,
+                storage: storage,
+                repository: testAppProviderRepository(storage: storage),
+              ),
+            ),
             BlocProvider.value(value: managedCubit),
           ],
           child: Scaffold(
@@ -90,7 +106,8 @@ void main() {
       await tester.pumpWidget(
         wrapForm(
           AppProviderFormPage(
-            cli: CliTool.claude,
+            registry: AgentCatalog.instance,
+            cli: const AgentId('claude'),
             onCancel: () {},
             onSaved: (provider) => saved = provider,
           ),

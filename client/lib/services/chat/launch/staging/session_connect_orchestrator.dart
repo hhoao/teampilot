@@ -1,29 +1,20 @@
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../../../models/app_session.dart';
-import '../../../../models/cli_preset.dart';
-import '../../../../models/runtime_target.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
-import '../../../../models/team_roster_slot.dart';
 import '../../../../models/workspace.dart';
-import '../../../../utils/team/team_member_naming.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
-import '../../../cli/installer_types.dart';
-import '../../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../cli/registry/capabilities/mcp_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../cli/preset_resolver.dart';
 import '../config_profile_service.dart';
-import '../../../resource/resource_provider_set.dart';
 import '../../session/session_continue_overrides_apply.dart';
 import '../session/session_launch_config_snapshot.dart';
 import '../../session/session_lifecycle_service.dart';
-import '../../../cli/registry/capabilities/workspace_base_info_capability.dart';
+import '../workspace/workspace_base_info_capability.dart';
 import '../../../storage/runtime_context.dart';
-import '../../team_bus/member_bus_idle_endpoint.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
+import '../../../resource/config_plan_applier.dart';
 import '../../../../utils/logging/logger.dart';
 import 'manifest/launch_manifest.dart';
-import 'manifest/launch_manifest_paths.dart';
 import 'manifest/manifest_executor.dart';
 import 'session_runtime_plan.dart';
 import 'session_runtime_plan_builder.dart';
@@ -38,7 +29,7 @@ typedef ConfigProfileServiceFactory =
 class SessionBootstrapResult {
   const SessionBootstrapResult({this.warnings = const []});
 
-  final List<String> warnings;
+  final List<SessionHomeWarning> warnings;
 
   bool get hasWarnings => warnings.isNotEmpty;
 }
@@ -54,8 +45,8 @@ class SessionConnectOrchestrator {
     required this.homeContext,
     required this.manifestExecutor,
     required this.runtimePlanBuilder,
-    CliToolRegistry? registry,
-  }) : registry = registry ?? CliToolRegistry.builtIn();
+    AgentCapabilityCatalog? registry,
+  }) : registry = registry ?? lifecycle.cliToolRegistry;
 
   final SessionLifecycleService lifecycle;
   final WorkspaceProvisionCoordinator workspaceProvision;
@@ -63,7 +54,7 @@ class SessionConnectOrchestrator {
   final RuntimeContext Function() homeContext;
   final ManifestExecutor manifestExecutor;
   final SessionRuntimePlanBuilder runtimePlanBuilder;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
 
   final _inFlight = <String, Future<SessionBootstrapResult>>{};
   final _done = <String, SessionBootstrapResult>{};
@@ -104,7 +95,9 @@ class SessionConnectOrchestrator {
         stackTrace: st,
       );
       // Cache failures too so concurrent waiters don't retry forever.
-      final failure = SessionBootstrapResult(warnings: ['$e']);
+      final failure = SessionBootstrapResult(
+        warnings: [SessionHomeWarning.generic('$e')],
+      );
       _done[sessionId] = failure;
       return failure;
     } finally {
@@ -112,10 +105,7 @@ class SessionConnectOrchestrator {
     }
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
-  prepareSimpleConnect({
+  Future<PreparedSeatConnect> prepareSimpleConnect({
     required AppSession session,
     required Workspace workspace,
     required RuntimeTarget launchTarget,
@@ -128,8 +118,9 @@ class SessionConnectOrchestrator {
     // Back-fill the official default provider for legacy rows persisted before
     // provider resolution existed.
     final identity = enrichSimpleLaunchIdentityFromPreset(
+      registry: registry,
       identity: session.simpleIdentity.withOfficialDefaultProvider(
-        CliToolRegistry.builtIn().defaultOfficialProviderId,
+        registry.defaultOfficialProviderId,
       ),
       presets: lifecycle.globalPresets,
     );
@@ -164,10 +155,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
-  prepareTeamConnect({
+  Future<PreparedSeatConnect> prepareTeamConnect({
     required AppSession session,
     required TeamProfile team,
     required TeamMemberConfig member,
@@ -236,10 +224,7 @@ class SessionConnectOrchestrator {
     );
   }
 
-  Future<
-    ({ShellLaunchSpec shellLaunch, List<String> warnings, String remoteCliPath})
-  >
-  _prepareConnectFromPlan({
+  Future<PreparedSeatConnect> _prepareConnectFromPlan({
     required AppSession session,
     required Workspace workspace,
     required SessionRuntimePlan plan,
@@ -256,7 +241,7 @@ class SessionConnectOrchestrator {
     final isSimple = plan.mode == SessionRuntimeMode.simple;
     final member = plan.member;
     final cli = isSimple
-        ? (session.cli ?? member.cli ?? CliTool.claude)
+        ? (session.cli ?? member.cli ?? kDefaultAgentId)
         : sessionMemberLaunchCli(
             session: session,
             team: team!,
@@ -383,14 +368,19 @@ class SessionConnectOrchestrator {
         agentStatus: agentStatus,
       );
 
-      await registry
-          .capability<McpCapability>(cli)
-          ?.maybeRemoveStaleProjectTeammateBus(
-            fs: workContext.fs,
-            extraServers: extraMcpServers,
-            workingDirectory: workingDirectory,
-            additionalDirectories: additionalDirectories,
-          );
+      final cleanupPlans =
+          await registry
+              .capability<McpCapability>(cli)
+              ?.planStaleProjectTeammateBusRemoval(
+                fs: workContext.fs,
+                extraServers: extraMcpServers,
+                workingDirectory: workingDirectory,
+                additionalDirectories: additionalDirectories,
+              ) ??
+          const <ApplyPlan>[];
+      for (final plan in cleanupPlans) {
+        await ConfigPlanApplier(workContext.fs).apply(plan);
+      }
     }
 
     appLogger.d(
@@ -472,7 +462,7 @@ class SessionConnectOrchestrator {
         ? normalizeWorkEnvironment(workContext.fs, staged.outcome.environment)
         : staged.outcome.environment;
 
-    final shellLaunch = await lifecycle.prepareShellLaunchFromEnvironmentPlan(
+    final launch = await lifecycle.prepareShellLaunchFromEnvironmentPlan(
       session: session,
       workspace: workspace,
       plan: plan,
@@ -485,8 +475,8 @@ class SessionConnectOrchestrator {
     );
 
     return (
-      shellLaunch: shellLaunch,
-      warnings: [...staged.outcome.warnings, ...shellLaunch.plan.warnings],
+      launch: launch,
+      warnings: [...staged.outcome.warnings, ...launch.config.warnings],
       remoteCliPath: remoteCliPath,
     );
   }

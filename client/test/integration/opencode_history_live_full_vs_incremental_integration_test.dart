@@ -30,25 +30,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import 'support/integration_prerequisites.dart';
 import '../support/post_frame_test_harness.dart';
@@ -107,7 +105,9 @@ void main() {
 
       final locator = _RecordingLocator();
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
           target: RuntimeTarget.local(),
           filesystem: fs,
@@ -116,7 +116,7 @@ void main() {
           appDataRoot: base.path,
           paths: AppPaths(base.path),
         ),
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         locator: locator,
         // null → 真实 opencodeLiveCacheToken
         resolveCacheToken: null,
@@ -125,7 +125,7 @@ void main() {
         sessionId: 'sess-ui',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work/project')],
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         createdAt: 1,
         updatedAt: 1,
       );
@@ -309,7 +309,9 @@ void main() {
 
         final locator = _RecordingLocator();
         final loader = AiHistoryLoader(
-          contextBuilder: const SessionHistoryContextBuilder(),
+          contextBuilder: SessionHistoryContextBuilder(
+            registry: AgentCatalog.instance,
+          ),
           resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
             target: RuntimeTarget.local(),
             filesystem: fs,
@@ -318,7 +320,7 @@ void main() {
             appDataRoot: base.path,
             paths: AppPaths(base.path),
           ),
-          registry: CliToolRegistry.builtIn(),
+          registry: AgentCatalog.instance,
           locator: locator,
           // null → 真实 opencodeLiveCacheToken;session 无 nativeSessionIds
           // → _resolveSessionId 走"最新会话"回退,复现无绑定场景。
@@ -328,7 +330,7 @@ void main() {
           sessionId: 'sess-ui',
           workspaceId: 'ws-1',
           folders: const [WorkspaceFolder(path: '/work/project')],
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           createdAt: 1,
           updatedAt: 1,
         );
@@ -480,7 +482,8 @@ class _Poll {
 }
 
 class _RecordingLocator extends AiHistoryLocator {
-  _RecordingLocator() : super();
+  _RecordingLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
 
   int calls = 0;
   AiTranscriptBundle? lastBundle;
@@ -488,7 +491,7 @@ class _RecordingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     calls++;
     final bundle = await super.locate(ctx: ctx, cli: cli);

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -20,6 +20,8 @@ import 'package:teampilot/services/search/workspace_search_indexes.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 AppSession _session(
   String id,
@@ -78,7 +80,10 @@ Widget _host({
             body: WorkspaceSearchDialog(
               workspace: workspace,
               sessions: sessions,
-              indexes: WorkspaceSearchIndexes(storage: buildTestHomeStorage()),
+              indexes: WorkspaceSearchIndexes(
+                registry: AgentCatalog.instance,
+                storage: buildTestHomeStorage(),
+              ),
               slices: [
                 ContentSearchSlice(
                   fs: LocalFilesystem(),
@@ -122,11 +127,16 @@ void main() {
       _session('s1', 'Flutter test runner', updatedAt: 2000),
       _session('s2', 'Codex review', updatedAt: 1000),
     ];
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),
@@ -172,11 +182,16 @@ void main() {
     (tester) async {
       final workspace = Workspace(workspaceId: 'ws-1', createdAt: 1);
       final sessions = [_session('s1', 'Flutter test runner', updatedAt: 2000)];
-      final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+      final sessionRepo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final automation = testAutomationCubit(sessionRepository: sessionRepo);
       final workbench = WorkbenchCubit();
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'claude',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),
@@ -235,11 +250,16 @@ void main() {
       for (var i = 0; i < 10; i++)
         _session('s$i', 'Session $i', createdAt: 1000 + i),
     ];
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),
@@ -300,11 +320,16 @@ void main() {
       ],
       createdAt: 1,
     );
-    final sessionRepo = SessionRepository(storage: buildTestHomeStorage());
+    final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final automation = testAutomationCubit(sessionRepository: sessionRepo);
     final workbench = WorkbenchCubit();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: buildTestHomeStorage(),
       automationRepository: testAutomationRepository(),

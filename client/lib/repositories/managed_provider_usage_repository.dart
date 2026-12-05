@@ -1,12 +1,15 @@
 import 'dart:convert';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
+
+import '../models/managed_provider_usage_status_bar_preferences.dart';
 import '../models/provider_usage_snapshot.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
 import 'managed_provider_id_deletion_barrier.dart';
-import 'managed_provider_storage_lock.dart';
 
-/// Persists normalized usage snapshots independently from provider config.
+/// Persists normalized usage snapshots and status-bar preferences independently
+/// from provider config.
 class ManagedProviderUsageRepository {
   ManagedProviderUsageRepository({
     required HomeStorage storage,
@@ -25,38 +28,69 @@ class ManagedProviderUsageRepository {
   String get _cachePath =>
       _cachePathOverride ?? _storage.paths.managedProviderUsageCacheFile;
 
-  Future<List<ProviderUsageSnapshot>> load() async {
+  LockPool get _cacheLock => _storage.locks.pool('managed-provider-usage');
+
+  ManagedProviderIdDeletionBarrier get _deletionBarrier =>
+      _storage.locks.helper(ManagedProviderIdDeletionBarrier.new);
+
+  Future<List<ProviderUsageSnapshot>> load() async =>
+      (await loadData()).snapshots;
+
+  Future<
+    ({
+      List<ProviderUsageSnapshot> snapshots,
+      ManagedProviderUsageStatusBarPreferences statusBar,
+    })
+  >
+  loadData() async {
     final store = await _readStore();
-    return store.snapshots.values.toList(growable: false);
+    return (
+      snapshots: store.snapshots.values.toList(growable: false),
+      statusBar: store.statusBar,
+    );
+  }
+
+  Future<bool> saveStatusBarPreferences(
+    ManagedProviderUsageStatusBarPreferences preferences, {
+    bool Function()? shouldCommit,
+  }) async {
+    final normalized = preferences.normalized();
+    return _deletionBarrier.runStatusBarMutation(
+      () => _cacheLock.synchronized(_cachePath, () async {
+        final current = await _readStore();
+        if (current.statusBar == normalized) return true;
+        return _writeStore(
+          current.copyWith(statusBar: normalized),
+          shouldCommit: shouldCommit,
+        );
+      }),
+    );
   }
 
   Future<void> save(ProviderUsageSnapshot snapshot) async {
     final normalized = _normalizeSnapshot(snapshot);
     if (normalized == null) return;
-    await ManagedProviderIdDeletionBarrier.runUsageMutation(
-      normalized.providerId,
-      () async {
-        await ManagedProviderStorageLock.run(_cachePath, () async {
-          final current = await _readStore();
-          final previous = current.snapshots[normalized.providerId];
-          final snapshots = Map<String, ProviderUsageSnapshot>.from(
-            current.snapshots,
-          );
-          snapshots[normalized.providerId] = previous == null
-              ? normalized
-              : _mergeSnapshot(previous, normalized);
-          final rawSnapshotEntries = Map<String, Object?>.from(
-            current.rawSnapshotEntries,
-          )..remove(normalized.providerId);
-          await _writeStore(
-            current.copyWith(
-              snapshots: snapshots,
-              rawSnapshotEntries: rawSnapshotEntries,
-            ),
-          );
-        });
-      },
-    );
+    await _deletionBarrier.runUsageMutation(normalized.providerId, () async {
+      await _cacheLock.synchronized(_cachePath, () async {
+        final current = await _readStore();
+        final previous = current.snapshots[normalized.providerId];
+        final snapshots = Map<String, ProviderUsageSnapshot>.from(
+          current.snapshots,
+        );
+        snapshots[normalized.providerId] = previous == null
+            ? normalized
+            : _mergeSnapshot(previous, normalized);
+        final rawSnapshotEntries = Map<String, Object?>.from(
+          current.rawSnapshotEntries,
+        )..remove(normalized.providerId);
+        await _writeStore(
+          current.copyWith(
+            snapshots: snapshots,
+            rawSnapshotEntries: rawSnapshotEntries,
+          ),
+        );
+      });
+    });
   }
 
   /// Conditionally persists a snapshot while holding the same cache lock as
@@ -68,10 +102,10 @@ class ManagedProviderUsageRepository {
   }) async {
     final normalized = _normalizeSnapshot(snapshot);
     if (normalized == null) return false;
-    return ManagedProviderIdDeletionBarrier.runConditionalUsageMutation(
+    return _deletionBarrier.runConditionalUsageMutation(
       normalized.providerId,
       () async {
-        return ManagedProviderStorageLock.run(_cachePath, () async {
+        return _cacheLock.synchronized(_cachePath, () async {
           final current = await _readStore();
           final previous = current.snapshots[normalized.providerId];
           final snapshots = Map<String, ProviderUsageSnapshot>.from(
@@ -104,12 +138,13 @@ class ManagedProviderUsageRepository {
         .where((id) => id.isNotEmpty)
         .toSet();
     if (ids.isEmpty) return;
-    await ManagedProviderStorageLock.run(_cachePath, () async {
+    await _cacheLock.synchronized(_cachePath, () async {
       final current = await _readStore();
       final hasMatchingEntry = ids.any(
         (id) =>
             current.snapshots.containsKey(id) ||
-            current.rawSnapshotEntries.containsKey(id),
+            current.rawSnapshotEntries.containsKey(id) ||
+            current.statusBar.providerIds.contains(id),
       );
       if (!hasMatchingEntry) return;
       final snapshots = Map<String, ProviderUsageSnapshot>.from(
@@ -122,16 +157,25 @@ class ManagedProviderUsageRepository {
         current.copyWith(
           snapshots: snapshots,
           rawSnapshotEntries: rawSnapshotEntries,
+          statusBar: current.statusBar.copyWith(
+            providerIds: current.statusBar.providerIds
+                .where((id) => !ids.contains(id))
+                .toList(growable: false),
+          ),
         ),
       );
     });
   }
 
   Future<void> clear() async {
-    await ManagedProviderStorageLock.run(_cachePath, () async {
+    await _cacheLock.synchronized(_cachePath, () async {
       final current = await _readStore();
       await _writeStore(
-        current.copyWith(snapshots: {}, rawSnapshotEntries: {}),
+        current.copyWith(
+          snapshots: {},
+          rawSnapshotEntries: {},
+          statusBar: const ManagedProviderUsageStatusBarPreferences(),
+        ),
       );
     });
   }
@@ -181,9 +225,14 @@ class ManagedProviderUsageRepository {
         schemaVersion: json.containsKey('schemaVersion')
             ? json['schemaVersion']
             : 1,
+        statusBar: ManagedProviderUsageStatusBarPreferences.fromJson(
+          json['statusBar'],
+        ),
         unknownFields: _sanitizeDocumentFields({
           for (final entry in json.entries)
-            if (entry.key != 'snapshots' && entry.key != 'schemaVersion')
+            if (entry.key != 'snapshots' &&
+                entry.key != 'schemaVersion' &&
+                entry.key != 'statusBar')
               entry.key: entry.value,
         }),
       );
@@ -206,6 +255,7 @@ class ManagedProviderUsageRepository {
       ...store.unknownFields,
       'schemaVersion': store.schemaVersion,
       'snapshots': snapshots,
+      'statusBar': store.statusBar.toJson(),
     };
     if (shouldCommit != null && !shouldCommit()) return false;
     await _fs.atomicWrite(
@@ -288,23 +338,27 @@ class _ManagedProviderUsageStore {
     this.snapshots = const {},
     this.rawSnapshotEntries = const {},
     this.schemaVersion = 1,
+    this.statusBar = const ManagedProviderUsageStatusBarPreferences(),
     this.unknownFields = const {},
   });
 
   final Map<String, ProviderUsageSnapshot> snapshots;
   final Map<String, Object?> rawSnapshotEntries;
   final Object? schemaVersion;
+  final ManagedProviderUsageStatusBarPreferences statusBar;
   final Map<String, Object?> unknownFields;
 
   _ManagedProviderUsageStore copyWith({
     Map<String, ProviderUsageSnapshot>? snapshots,
     Map<String, Object?>? rawSnapshotEntries,
     Object? schemaVersion,
+    ManagedProviderUsageStatusBarPreferences? statusBar,
     Map<String, Object?>? unknownFields,
   }) => _ManagedProviderUsageStore(
     snapshots: snapshots ?? this.snapshots,
     rawSnapshotEntries: rawSnapshotEntries ?? this.rawSnapshotEntries,
     schemaVersion: schemaVersion ?? this.schemaVersion,
+    statusBar: statusBar ?? this.statusBar,
     unknownFields: unknownFields ?? this.unknownFields,
   );
 }

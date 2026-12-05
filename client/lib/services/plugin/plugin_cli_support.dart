@@ -1,7 +1,7 @@
-import '../../models/plugin.dart';
-import '../../models/team_config.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import './plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 enum PluginCliSupportLevel { fullySupported, partiallySupported, notApplicable }
 
@@ -12,7 +12,7 @@ class PluginCliSupportStatus {
     this.dropped = const {},
   });
 
-  final CliTool tool;
+  final AgentId tool;
   final PluginCliSupportLevel level;
   final Set<PluginComponentKind> dropped;
 }
@@ -29,8 +29,8 @@ Set<PluginComponentKind> presentPluginComponentKinds(PluginCapabilities caps) {
 
 PluginCliSupportStatus analyzePluginCliSupport({
   required PluginCapabilities capabilities,
-  required CliTool tool,
-  CliToolRegistry? registry,
+  required AgentId tool,
+  required AgentCapabilityCatalog registry,
 }) {
   final present = presentPluginComponentKinds(capabilities);
   if (present.isEmpty) {
@@ -74,15 +74,14 @@ PluginCliSupportStatus analyzePluginCliSupport({
 
 List<PluginCliSupportStatus> analyzePluginCliSupportForLaunchClis(
   PluginCapabilities capabilities, {
-  CliToolRegistry? registry,
+  required AgentCapabilityCatalog registry,
 }) {
-  final reg = registry ?? CliToolRegistry.builtIn();
   return [
-    for (final def in reg.launchable)
+    for (final def in registry.launchable)
       analyzePluginCliSupport(
         capabilities: capabilities,
         tool: def.id,
-        registry: reg,
+        registry: registry,
       ),
   ];
 }

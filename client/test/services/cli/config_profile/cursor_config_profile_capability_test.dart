@@ -1,27 +1,23 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_workspace_trust.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/claude/team_roster_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   Future<SessionHomeContribution> contribute(
-    CursorProviderCapability capability,
+    CursorProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.cursor),
+    sessionHomeContextFromLaunch(ctx, const AgentId('cursor')),
   );
 
-  late CursorProviderCapability capability;
+  late CursorProviderHost capability;
   const base = '/data/tp';
   const member = TeamMemberConfig(
     id: 'planner',
@@ -34,12 +30,31 @@ void main() {
   late CursorHomeLayout layout;
 
   setUp(() {
+    AgentCatalog.instance.configureForTestWithNoopPorts();
+    final hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
+      storage: null,
+      sessionCapability: (id) =>
+          AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+          const DefaultCliConfigLayout(),
+    );
     fs = InMemoryFilesystem();
-    capability = CursorProviderCapability(
-      storage: fakeHomeStorage(filesystem: fs),
+    final storage = fakeHomeStorage(filesystem: fs);
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      basePath: base,
+      fs: fs,
+      storage: storage,
+    );
+    capability = CursorProviderHost(
+      storage: storage,
+      catalog: repository,
+      environment: hostEnvironment,
     );
     layout = CursorHomeLayout(pathContext: fs.pathContext);
     paths = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base,
       home: '/fake/user/home',
       fs: fs,
@@ -109,7 +124,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -142,7 +157,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -183,7 +198,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -203,23 +218,38 @@ void main() {
           ),
         );
 
-        expect(contribution.warnings, contains('cursor_provider_missing'));
-        expect(contribution.warnings, contains('cursor_bus_idle_missing'));
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.providerMissing(
+              diagnosticCode: 'cursor_provider_missing',
+            ),
+          ),
+        );
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.unavailable(
+              diagnosticCode: 'cursor_bus_idle_missing',
+            ),
+          ),
+        );
       },
     );
 
     test(
       'mixed warns cursor_credentials_missing when provider not ready',
       () async {
-        final repository = AppProviderRepository(
+        final repository = createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base,
           fs: fs,
           storage: fakeHomeStorage(filesystem: fs),
         );
-        await repository.saveProviders(CliTool.cursor, [
+        await repository.saveProviders(const AgentId('cursor'), [
           const AppProviderConfig(
             id: 'work',
-            cli: CliTool.cursor,
+            cli: AgentId('cursor'),
             name: 'work',
             category: AppProviderCategory.thirdParty,
             config: {},
@@ -228,7 +258,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           providerIdsByTool: {'cursor': 'work'},
         );
@@ -252,9 +282,22 @@ void main() {
 
         expect(
           contribution.warnings,
-          isNot(contains('cursor_provider_missing')),
+          isNot(
+            contains(
+              const SessionHomeWarning.providerMissing(
+                diagnosticCode: 'cursor_provider_missing',
+              ),
+            ),
+          ),
         );
-        expect(contribution.warnings, contains('cursor_credentials_missing'));
+        expect(
+          contribution.warnings,
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'cursor_credentials_missing',
+            ),
+          ),
+        );
       },
     );
 
@@ -264,7 +307,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();
@@ -299,7 +342,7 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
         );
         final scope = mixedScope();

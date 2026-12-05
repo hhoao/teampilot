@@ -1,24 +1,47 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  // Windows validates that a configured path is spawnable (a native extension
+  // and an existing file), so the precedence tests use real temp executables
+  // instead of POSIX-looking strings.
+  late Directory spawnDir;
+  setUp(() {
+    spawnDir = Directory.systemTemp.createTempSync('tp_session_prefs_');
+  });
+  tearDown(() {
+    if (spawnDir.existsSync()) spawnDir.deleteSync(recursive: true);
+  });
+
+  String executableNamed(String name) {
+    final file = File(
+      p.join(spawnDir.path, Platform.isWindows ? '$name.cmd' : name),
+    );
+    file.writeAsStringSync('');
+    return file.path;
+  }
+
   Future<SessionPreferencesCubit> makeCubit({
-    Map<CliTool, String> locatedExecutables = const {},
-    Map<CliTool, String> locatedAcpAdapters = const {},
+    Map<AgentId, String> locatedExecutables = const {},
+    Map<AgentId, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
   }) async {
     final prefs = await SharedPreferences.getInstance();
     return SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
       locatedExecutables: locatedExecutables,
       locatedAcpAdapters: locatedAcpAdapters,
@@ -40,37 +63,27 @@ void main() {
   });
 
   test('resolveExecutable prefers user path over located path', () async {
+    final located = executableNamed('flashskyai-located');
+    final user = executableNamed('flashskyai-user');
     final cubit = await makeCubit(
-      locatedExecutables: const {
-        CliTool.flashskyai: '/usr/local/bin/flashskyai',
-      },
+      locatedExecutables: {const AgentId('flashskyai'): located},
     );
     await cubit.load();
-    await cubit.setCliExecutablePathFor(
-      CliTool.flashskyai,
-      '/opt/custom/flashskyai',
-    );
+    await cubit.setCliExecutablePathFor(const AgentId('flashskyai'), user);
 
-    expect(
-      cubit.resolveExecutable(CliTool.flashskyai),
-      '/opt/custom/flashskyai',
-    );
+    expect(cubit.resolveExecutable(const AgentId('flashskyai')), user);
   });
 
   test(
     'resolveExecutable falls back to located path when user path empty',
     () async {
+      final located = executableNamed('flashskyai');
       final cubit = await makeCubit(
-        locatedExecutables: const {
-          CliTool.flashskyai: '/usr/local/bin/flashskyai',
-        },
+        locatedExecutables: {const AgentId('flashskyai'): located},
       );
       await cubit.load();
 
-      expect(
-        cubit.resolveExecutable(CliTool.flashskyai),
-        '/usr/local/bin/flashskyai',
-      );
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), located);
     },
   );
 
@@ -80,7 +93,10 @@ void main() {
       final cubit = await makeCubit();
       await cubit.load();
 
-      expect(cubit.resolveExecutable(CliTool.flashskyai), 'flashskyai');
+      expect(
+        cubit.resolveExecutable(const AgentId('flashskyai')),
+        'flashskyai',
+      );
     },
   );
 
@@ -90,7 +106,7 @@ void main() {
       final cubit = await makeCubit();
       await cubit.load();
       await cubit.setCliExecutablePathFor(
-        CliTool.flashskyai,
+        const AgentId('flashskyai'),
         '/a/b/flashskyai',
       );
 
@@ -119,54 +135,90 @@ void main() {
   test('setClaudePersonalAcpDefault persists the flag', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.claude), true);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('claude')),
+      true,
+    );
 
-    await cubit.setClaudePersonalAcpDefault(false);
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.claude), false);
+    await cubit.setAcpDefaultFor(const AgentId('claude'), false);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('claude')),
+      false,
+    );
 
     final cubit2 = await makeCubit();
     await cubit2.load();
-    expect(cubit2.state.preferences.acpDefaultFor(CliTool.claude), false);
+    expect(
+      cubit2.state.preferences.acpDefaultFor(const AgentId('claude')),
+      false,
+    );
   });
 
   test('setCursorPersonalAcpDefault persists the flag', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), true);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('cursor')),
+      true,
+    );
 
-    await cubit.setCursorPersonalAcpDefault(false);
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), false);
+    await cubit.setAcpDefaultFor(const AgentId('cursor'), false);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('cursor')),
+      false,
+    );
 
     final cubit2 = await makeCubit();
     await cubit2.load();
-    expect(cubit2.state.preferences.acpDefaultFor(CliTool.cursor), false);
+    expect(
+      cubit2.state.preferences.acpDefaultFor(const AgentId('cursor')),
+      false,
+    );
   });
 
   test('setOpencodePersonalAcpDefault persists the flag', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.opencode), true);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('opencode')),
+      true,
+    );
 
-    await cubit.setOpencodePersonalAcpDefault(false);
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.opencode), false);
+    await cubit.setAcpDefaultFor(const AgentId('opencode'), false);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('opencode')),
+      false,
+    );
 
     final cubit2 = await makeCubit();
     await cubit2.load();
-    expect(cubit2.state.preferences.acpDefaultFor(CliTool.opencode), false);
+    expect(
+      cubit2.state.preferences.acpDefaultFor(const AgentId('opencode')),
+      false,
+    );
   });
 
   test('setCodexPersonalAcpDefault persists the flag', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.codex), true);
+    expect(cubit.state.preferences.acpDefaultFor(const AgentId('codex')), true);
 
-    await cubit.setCodexPersonalAcpDefault(false);
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.codex), false);
+    await cubit.setAcpDefaultFor(const AgentId('codex'), false);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('codex')),
+      false,
+    );
 
     final cubit2 = await makeCubit();
     await cubit2.load();
-    expect(cubit2.state.preferences.acpDefaultFor(CliTool.codex), false);
-    expect(cubit2.state.preferences.acpDefaultFor(CliTool.claude), true);
+    expect(
+      cubit2.state.preferences.acpDefaultFor(const AgentId('codex')),
+      false,
+    );
+    expect(
+      cubit2.state.preferences.acpDefaultFor(const AgentId('claude')),
+      true,
+    );
   });
 
   test('setAcpPermissionDefault persists ask', () async {
@@ -276,66 +328,69 @@ void main() {
   test(
     'setCliExecutablePathFor flashskyai trims whitespace and treats blank as cleared',
     () async {
+      final located = executableNamed('flashskyai');
       final cubit = await makeCubit(
-        locatedExecutables: const {CliTool.flashskyai: '/located'},
+        locatedExecutables: {const AgentId('flashskyai'): located},
       );
       await cubit.load();
-      await cubit.setCliExecutablePathFor(CliTool.flashskyai, '   ');
+      await cubit.setCliExecutablePathFor(const AgentId('flashskyai'), '   ');
 
       expect(cubit.state.preferences.cliExecutablePathFor('flashskyai'), '');
-      expect(cubit.resolveExecutable(CliTool.flashskyai), '/located');
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), located);
     },
   );
 
   test(
     'resolveExecutable resolves non-flashskyai tools independently',
     () async {
+      final flashskyai = executableNamed('flashskyai');
+      final claude = executableNamed('claude');
       final cubit = await makeCubit(
-        locatedExecutables: const {
-          CliTool.flashskyai: '/usr/local/bin/flashskyai',
-          CliTool.claude: '/usr/local/bin/claude',
+        locatedExecutables: {
+          const AgentId('flashskyai'): flashskyai,
+          const AgentId('claude'): claude,
         },
       );
       await cubit.load();
 
-      expect(
-        cubit.resolveExecutable(CliTool.flashskyai),
-        '/usr/local/bin/flashskyai',
-      );
-      expect(cubit.resolveExecutable(CliTool.claude), '/usr/local/bin/claude');
-      expect(cubit.resolveExecutable(CliTool.codex), 'codex');
+      expect(cubit.resolveExecutable(const AgentId('flashskyai')), flashskyai);
+      expect(cubit.resolveExecutable(const AgentId('claude')), claude);
+      expect(cubit.resolveExecutable(const AgentId('codex')), 'codex');
     },
   );
 
   test('setCliExecutablePathFor persists tool-specific paths', () async {
+    final user = executableNamed('claude');
     final cubit = await makeCubit(
-      locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+      locatedExecutables: {
+        const AgentId('claude'): executableNamed('claude-located'),
+      },
     );
     await cubit.load();
-    await cubit.setCliExecutablePathFor(CliTool.claude, ' /opt/claude ');
+    await cubit.setCliExecutablePathFor(const AgentId('claude'), ' $user ');
 
-    expect(cubit.state.preferences.cliExecutablePaths, {
-      'claude': '/opt/claude',
-    });
-    expect(cubit.resolveExecutable(CliTool.claude), '/opt/claude');
+    expect(cubit.state.preferences.cliExecutablePaths, {'claude': user});
+    expect(cubit.resolveExecutable(const AgentId('claude')), user);
 
     final cubit2 = await makeCubit();
     await cubit2.load();
-    expect(cubit2.state.preferences.cliExecutablePaths, {
-      'claude': '/opt/claude',
-    });
+    expect(cubit2.state.preferences.cliExecutablePaths, {'claude': user});
   });
 
   test('setCliExecutablePathFor clears blank non-flashskyai paths', () async {
+    final located = executableNamed('claude-located');
     final cubit = await makeCubit(
-      locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+      locatedExecutables: {const AgentId('claude'): located},
     );
     await cubit.load();
-    await cubit.setCliExecutablePathFor(CliTool.claude, '/opt/claude');
-    await cubit.setCliExecutablePathFor(CliTool.claude, '   ');
+    await cubit.setCliExecutablePathFor(
+      const AgentId('claude'),
+      executableNamed('claude-user'),
+    );
+    await cubit.setCliExecutablePathFor(const AgentId('claude'), '   ');
 
     expect(cubit.state.preferences.cliExecutablePaths, isEmpty);
-    expect(cubit.resolveExecutable(CliTool.claude), '/usr/local/bin/claude');
+    expect(cubit.resolveExecutable(const AgentId('claude')), located);
   });
 
   test('mergeLocatedExecutables bumps revision when paths change', () async {
@@ -343,14 +398,14 @@ void main() {
     await cubit.load();
     expect(cubit.state.locatedExecutablesRevision, 0);
 
-    cubit.mergeLocatedExecutables(const {
-      CliTool.claude: '/usr/local/bin/claude',
+    cubit.mergeLocatedExecutables({
+      const AgentId('claude'): '/usr/local/bin/claude',
     });
     expect(cubit.state.locatedExecutablesRevision, 1);
-    expect(cubit.hasKnownCliExecutable(CliTool.claude), isTrue);
+    expect(cubit.hasKnownCliExecutable(const AgentId('claude')), isTrue);
 
-    cubit.mergeLocatedExecutables(const {
-      CliTool.claude: '/usr/local/bin/claude',
+    cubit.mergeLocatedExecutables({
+      const AgentId('claude'): '/usr/local/bin/claude',
     });
     expect(cubit.state.locatedExecutablesRevision, 1);
   });
@@ -359,16 +414,16 @@ void main() {
     final cubit = await makeCubit();
     await cubit.load();
 
-    expect(cubit.hasKnownCliExecutable(CliTool.claude), isFalse);
-    expect(cubit.resolveExecutable(CliTool.claude), 'claude');
+    expect(cubit.hasKnownCliExecutable(const AgentId('claude')), isFalse);
+    expect(cubit.resolveExecutable(const AgentId('claude')), 'claude');
   });
 
   test('hasKnownCliExecutable is true for configured path', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    await cubit.setCliExecutablePathFor(CliTool.claude, '/opt/claude');
+    await cubit.setCliExecutablePathFor(const AgentId('claude'), '/opt/claude');
 
-    expect(cubit.hasKnownCliExecutable(CliTool.claude), isTrue);
+    expect(cubit.hasKnownCliExecutable(const AgentId('claude')), isTrue);
   });
 
   test('mergeLocatedToolchains bumps revision and resolves path', () async {
@@ -414,19 +469,19 @@ void main() {
     () async {
       final cubit = await makeCubit();
       await cubit.load();
-      cubit.mergeLocatedAcpAdapters(const {
-        CliTool.claude: '/opt/claude-agent-acp',
-        CliTool.codex: 'codex-acp',
+      cubit.mergeLocatedAcpAdapters({
+        const AgentId('claude'): '/opt/claude-agent-acp',
+        const AgentId('codex'): 'codex-acp',
       });
       expect(
-        cubit.discoveredAcpAdapterPath(CliTool.claude),
+        cubit.discoveredAcpAdapterPath(const AgentId('claude')),
         '/opt/claude-agent-acp',
       );
-      expect(cubit.hasKnownAcpAdapter(CliTool.claude), isTrue);
-      expect(cubit.hasKnownAcpAdapter(CliTool.codex), isFalse);
+      expect(cubit.hasKnownAcpAdapter(const AgentId('claude')), isTrue);
+      expect(cubit.hasKnownAcpAdapter(const AgentId('codex')), isFalse);
       final rev = cubit.state.locatedExecutablesRevision;
-      cubit.mergeLocatedAcpAdapters(const {
-        CliTool.claude: '/opt/claude-agent-acp',
+      cubit.mergeLocatedAcpAdapters({
+        const AgentId('claude'): '/opt/claude-agent-acp',
       });
       expect(cubit.state.locatedExecutablesRevision, rev);
     },
@@ -436,22 +491,27 @@ void main() {
     final cubit = await makeCubit();
     await cubit.load();
     cubit.mergeLocatedAcpAdapters({
-      CliTool.claude: '/discovered/claude-agent-acp',
+      const AgentId('claude'): '/discovered/claude-agent-acp',
     });
-    await cubit.setAcpAdapterPathFor(CliTool.claude, '/opt/claude-agent-acp');
-    expect(
-      cubit.configuredAcpAdapterPath(CliTool.claude),
+    await cubit.setAcpAdapterPathFor(
+      const AgentId('claude'),
       '/opt/claude-agent-acp',
     );
     expect(
-      cubit.resolveAcpAdapterPath(CliTool.claude),
+      cubit.configuredAcpAdapterPath(const AgentId('claude')),
       '/opt/claude-agent-acp',
     );
-    expect(cubit.hasKnownAcpAdapter(CliTool.claude), isTrue);
+    expect(
+      cubit.resolveAcpAdapterPath(const AgentId('claude')),
+      '/opt/claude-agent-acp',
+    );
+    expect(cubit.hasKnownAcpAdapter(const AgentId('claude')), isTrue);
 
-    cubit.mergeLocatedAcpAdapters({CliTool.claude: '/other/claude-agent-acp'});
+    cubit.mergeLocatedAcpAdapters({
+      const AgentId('claude'): '/other/claude-agent-acp',
+    });
     expect(
-      cubit.resolveAcpAdapterPath(CliTool.claude),
+      cubit.resolveAcpAdapterPath(const AgentId('claude')),
       '/opt/claude-agent-acp',
     );
     expect(
@@ -464,15 +524,18 @@ void main() {
     'resolveAcpAdapterPath falls back to discovery when stored empty',
     () async {
       final cubit = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(
           await SharedPreferences.getInstance(),
         ),
-        locatedAcpAdapters: const {CliTool.claude: '/usr/bin/claude-agent-acp'},
+        locatedAcpAdapters: {
+          const AgentId('claude'): '/usr/bin/claude-agent-acp',
+        },
       );
       await cubit.load();
-      expect(cubit.configuredAcpAdapterPath(CliTool.claude), '');
+      expect(cubit.configuredAcpAdapterPath(const AgentId('claude')), '');
       expect(
-        cubit.resolveAcpAdapterPath(CliTool.claude),
+        cubit.resolveAcpAdapterPath(const AgentId('claude')),
         '/usr/bin/claude-agent-acp',
       );
     },
@@ -482,20 +545,43 @@ void main() {
     final cubit = await makeCubit();
     await cubit.load();
     cubit.mergeBinaryVersion(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.cli,
       installed: '2.1.4',
       latest: '2.2.0',
     );
-    expect(cubit.installedVersion(CliTool.claude, CliBinaryKind.cli), '2.1.4');
-    expect(cubit.latestVersion(CliTool.claude, CliBinaryKind.cli), '2.2.0');
+    expect(
+      cubit.installedVersion(const AgentId('claude'), CliBinaryKind.cli),
+      '2.1.4',
+    );
+    expect(
+      cubit.latestVersion(const AgentId('claude'), CliBinaryKind.cli),
+      '2.2.0',
+    );
   });
 
   test('setAcpDefaultFor writes the matching preference', () async {
     final cubit = await makeCubit();
     await cubit.load();
-    await cubit.setAcpDefaultFor(CliTool.cursor, false);
-    expect(cubit.acpDefaultFor(CliTool.cursor), isFalse);
-    expect(cubit.state.preferences.acpDefaultFor(CliTool.cursor), isFalse);
+    await cubit.setAcpDefaultFor(const AgentId('cursor'), false);
+    expect(cubit.acpDefaultFor(const AgentId('cursor')), isFalse);
+    expect(
+      cubit.state.preferences.acpDefaultFor(const AgentId('cursor')),
+      isFalse,
+    );
+  });
+
+  test('setDefaultTerminalShellPath persists and emits', () async {
+    final cubit = await makeCubit();
+    await cubit.load();
+    final seen = <String>[];
+    final sub = cubit.stream.listen(
+      (state) => seen.add(state.preferences.defaultTerminalShellPath),
+    );
+    await cubit.setDefaultTerminalShellPath('/bin/bash');
+    expect(cubit.state.preferences.defaultTerminalShellPath, '/bin/bash');
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, contains('/bin/bash'));
+    await sub.cancel();
   });
 }

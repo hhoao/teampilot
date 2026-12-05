@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/terminal_observation_contributor.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
+import 'package:teampilot/services/terminal/observation/terminal_observation_contributor.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_bus.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_events.dart';
 import 'package:teampilot/services/terminal/observation/terminal_observation_installer.dart';
@@ -80,7 +80,7 @@ void main() {
 }
 
 final class _NamedContributor
-    implements CliCapability, TerminalObservationContributor {
+    implements AgentCapability, TerminalObservationContributor {
   _NamedContributor(this.name, this.order);
 
   final String name;
@@ -112,4 +112,4 @@ final class _NamedOutputObserver implements TerminalOutputObserver {
   }
 }
 
-final class _PlainCapability implements CliCapability {}
+final class _PlainCapability implements AgentCapability {}

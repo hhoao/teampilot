@@ -1,16 +1,18 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/links/terminal_link_provider.dart';
 import 'package:flutter_alacritty/links/url_link_provider.dart';
 import 'package:teampilot/services/terminal/file_path_link_provider.dart';
 import 'package:teampilot/services/terminal/terminal_export.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/terminal/terminal_transport.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../support/seat_launch_fixture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
@@ -73,6 +75,7 @@ void main() {
     final handle = _FakeTransport();
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -111,6 +114,7 @@ void main() {
 
   test('transportReadyForIo is false before connect', () {
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -124,6 +128,7 @@ void main() {
     final handle = _FakeTransport();
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(milliseconds: 50),
@@ -160,6 +165,7 @@ void main() {
     final handle = _FakeTransport();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -204,6 +210,7 @@ void main() {
     final starter = Completer<TerminalTransport>();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       startupDeadline: const Duration(milliseconds: 80),
@@ -240,6 +247,7 @@ void main() {
   test('missing absolute executable fails fast without starting pty', () async {
     var started = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/tmp/teampilot-missing-flashskyai-executable',
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -276,6 +284,7 @@ void main() {
     handle.doneCompleter = exitNever;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -309,6 +318,7 @@ void main() {
     var exited = false;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -356,6 +366,7 @@ void main() {
     String? failedMessage;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -401,6 +412,7 @@ void main() {
     String? failedMessage;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -449,6 +461,7 @@ void main() {
     var exited = false;
 
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -488,6 +501,7 @@ void main() {
     final handle = _FakeTransport();
     var failed = false;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       confirmFallback: const Duration(seconds: 5),
@@ -529,6 +543,7 @@ void main() {
       final handle = _FakeTransport();
       var failed = false;
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         fs: InMemoryFilesystem(),
         confirmFallback: const Duration(seconds: 5),
@@ -586,6 +601,7 @@ void main() {
     final handle = _FakeTransport();
     String? failedMessage;
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: '/root/.local/bin/cursor-agent',
       fs: InMemoryFilesystem(),
       validateLaunch: false,
@@ -635,7 +651,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'default-team-0',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       const lead = TeamMemberConfig(id: 'team-lead', name: 'team-lead');
       const dev = TeamMemberConfig(id: 'dev', name: 'developer');
@@ -643,6 +659,7 @@ void main() {
 
       TerminalSession sessionFor(TeamMemberConfig member) {
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: _ptyTestExecutable,
           fs: InMemoryFilesystem(),
           transportStarter:
@@ -667,21 +684,23 @@ void main() {
         devSession.dispose();
       });
 
-      final shellLaunch = ShellLaunchSpec.teamMember(
+      final shellLaunch = testTuiLaunchCommand(
         team: team,
         member: lead,
         workingDirectory: Directory.systemTemp.path,
+        executable: _ptyTestExecutable,
       );
       leadSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: shellLaunch,
+        launchCommand: shellLaunch,
       );
       devSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -710,7 +729,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'default-team-0',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       );
       const lead = TeamMemberConfig(id: 'team-lead', name: 'team-lead');
       const dev = TeamMemberConfig(id: 'dev', name: 'developer');
@@ -718,6 +737,7 @@ void main() {
 
       TerminalSession sessionFor(TeamMemberConfig member) {
         return TerminalSession(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executable: _ptyTestExecutable,
           fs: InMemoryFilesystem(),
           transportStarter:
@@ -744,18 +764,20 @@ void main() {
 
       leadSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: lead,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       devSession.connect(
         workingDirectory: Directory.systemTemp.path,
-        shellLaunch: ShellLaunchSpec.teamMember(
+        launchCommand: testTuiLaunchCommand(
           team: team,
           member: dev,
           workingDirectory: Directory.systemTemp.path,
+          executable: _ptyTestExecutable,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -782,6 +804,7 @@ void main() {
       final starts = <({int columns, int rows})>[];
       final handle = _FakeTransport();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: _ptyTestExecutable,
         fs: InMemoryFilesystem(),
         transportStarter:
@@ -815,6 +838,7 @@ void main() {
     List<String>? startedArguments;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -850,6 +874,7 @@ void main() {
     String? startedWorkingDirectory;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -871,12 +896,7 @@ void main() {
       await handle.outputController.close();
     });
 
-    session.connect(
-      workingDirectory: Directory.systemTemp.path,
-      additionalDirectories: const ['/tmp/shared'],
-      fixedSessionId: 'fixed-id',
-      resumeSessionId: 'resume-id',
-    );
+    session.connect(workingDirectory: Directory.systemTemp.path);
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect(startedArguments, isEmpty);
@@ -888,6 +908,7 @@ void main() {
     final starts = <({int columns, int rows})>[];
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -922,6 +943,7 @@ void main() {
   test('terminal resize resizes an already-started pty', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -957,6 +979,7 @@ void main() {
   test('pty output is written to the terminal buffer', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -989,6 +1012,7 @@ void main() {
   test('decodes pty output across utf8 chunk boundaries', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -1029,6 +1053,7 @@ void main() {
   test('pty output schedules viewport sync resize', () async {
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       transportStarter:
@@ -1073,9 +1098,11 @@ void main() {
       String? capturedWorkingDirectory;
       List<String>? capturedArguments;
       final handle = _FakeTransport();
+      const executable =
+          r'\\wsl.localhost\Ubuntu\home\hhoa\flashskyai\dist\flashskyai';
       final session = TerminalSession(
-        executable:
-            r'\\wsl.localhost\Ubuntu\home\hhoa\flashskyai\dist\flashskyai',
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: executable,
         fs: InMemoryFilesystem(),
         transportStarter:
             (
@@ -1097,8 +1124,20 @@ void main() {
         await handle.outputController.close();
       });
 
+      const team = TeamProfile(
+        id: 'team',
+        name: 'default-team-0',
+        cli: AgentId('flashskyai'),
+      );
+      const member = TeamMemberConfig(id: 'member', name: 'team-lead');
       session.connect(
         workingDirectory: r'\\wsl.localhost\Ubuntu\home\hhoa\workspace',
+        launchCommand: testTuiLaunchCommand(
+          team: team,
+          member: member,
+          workingDirectory: r'\\wsl.localhost\Ubuntu\home\hhoa\workspace',
+          executable: executable,
+        ),
       );
       session.onViewportResize(80, 24);
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -1119,9 +1158,11 @@ void main() {
     String? capturedExecutable;
     List<String>? capturedArguments;
     final handle = _FakeTransport();
+    const executable =
+        r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai';
     final session = TerminalSession(
-      executable:
-          r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      executable: executable,
       fs: InMemoryFilesystem(),
       transportStarter:
           (
@@ -1142,7 +1183,22 @@ void main() {
       await handle.outputController.close();
     });
 
-    session.connect(workingDirectory: r'C:\Users\haung\git\teampilot\client');
+    const team = TeamProfile(
+      id: 'team',
+      name: 'default-team-0',
+      cli: AgentId('flashskyai'),
+    );
+    const member = TeamMemberConfig(id: 'member', name: 'team-lead');
+    const workspace = r'C:\Users\haung\git\teampilot\client';
+    session.connect(
+      workingDirectory: workspace,
+      launchCommand: testTuiLaunchCommand(
+        team: team,
+        member: member,
+        workingDirectory: workspace,
+        executable: executable,
+      ),
+    );
     session.onViewportResize(80, 24);
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
@@ -1164,6 +1220,7 @@ void main() {
     List<String>? capturedArguments;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable:
           r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       fs: InMemoryFilesystem(),
@@ -1189,15 +1246,17 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'default-team-0',
-      cli: CliTool.flashskyai,
+      cli: AgentId('flashskyai'),
     );
     const member = TeamMemberConfig(id: 'member', name: 'team-lead');
     session.connect(
       workingDirectory: r'C:\Users\haung\git\teampilot\client',
-      shellLaunch: ShellLaunchSpec.teamMember(
+      launchCommand: testTuiLaunchCommand(
         team: team,
         member: member,
         workingDirectory: r'C:\Users\haung\git\teampilot\client',
+        executable:
+            r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       ),
     );
     session.onViewportResize(80, 24);
@@ -1224,6 +1283,7 @@ void main() {
     Map<String, String>? capturedEnvironment;
     final handle = _FakeTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable:
           r'\wsl.localhost\Ubuntu\home\hhoa\flashskai-ubuntu-wsl\dist\flashskyai',
       fs: InMemoryFilesystem(),
@@ -1268,6 +1328,7 @@ void main() {
 
   group('linkProviders', () {
     TerminalSession makeSession() => TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: _ptyTestExecutable,
       fs: InMemoryFilesystem(),
       validateLaunch: false,

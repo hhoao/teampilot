@@ -1,46 +1,43 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show WorkTargetKind;
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show ExecutionTransport;
 
 import '../../../../models/app_session.dart';
-import '../../../../models/runtime_target.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_launch_context.dart';
 import '../../../acp/acp_chat_strings.dart';
 import '../../../acp/acp_chat_transcript.dart';
 import '../../../acp/acp_agent_session_store.dart';
-import '../../../acp/acp_background_liveness.dart';
-import '../../../acp/acp_background_transcript.dart';
 import '../../../acp/acp_frame_logger.dart';
 import '../../../acp/acp_mcp_servers.dart';
 import '../../../acp/acp_session_files.dart';
 import '../../../acp/acp_proxy_install.dart';
 import '../../../acp/acp_proxy_route.dart';
 import '../../../acp/acp_session_runtime.dart';
+import '../../../acp/acp_tool_bubble.dart';
+import '../../../acp/package_acp_session_runtime.dart';
+import '../../../agent_runtime/acp_transport_byte_adapter.dart';
+import '../../../agent_runtime/production_seat_connector.dart';
 import '../../../acp/acp_ssh_transport.dart';
-import '../../../agent_status/member_agent_status_endpoint.dart';
-import '../../../agent_status/seat_lease_port.dart';
-import '../../../cli/registry/capabilities/acp_background_liveness_capability.dart';
-import '../../../cli/registry/capabilities/acp_background_transcript_capability.dart';
-import '../../../cli/registry/capabilities/acp_capability.dart';
-import '../../../cli/registry/capabilities/session_credential_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../../../io/filesystem.dart';
 import '../../../ssh/ssh_client_factory.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../../storage/home_storage.dart';
-import '../../../storage/runtime_context.dart';
 import '../../team_bus/mcp/member_bus_mcp_transport_resolver.dart';
-import '../../team_bus/remote/member_bus_mcp_config.dart';
 import '../../team_bus/remote/remote_member_bus_setup.dart';
-import '../../team_bus/mcp/teammate_bus_mcp_config.dart';
-import '../../team_bus/mcp/teammate_bus_mcp_gateway_port.dart';
 import '../../runtime/runtime_extra_mcp_servers.dart';
 import '../../rewind/rewind_work_gate.dart';
 import '../../rewind/seat_rewind_policy.dart';
 import '../../rewind/seat_rewind_store.dart';
 import '../../../../cubits/session/acp/acp_chat_runtime_cubit.dart';
-import '../../../../cubits/session/acp/acp_launch_wiring.dart';
 import '../../../../cubits/session/acp/acp_transport_wiring.dart';
 import '../../../../utils/logging/logger.dart';
 import '../session/member_acp_stamp.dart';
@@ -70,20 +67,6 @@ typedef AcpMemberLifecycleGate =
       Map<String, Map<String, Object?>>? extraMcpServers,
     });
 
-/// Adapter-path resolver for one ACP launch plan.
-///
-/// Remote launches use the per-target absolute override (or `null` → the plain
-/// adapter name via PATH). Local launches use the boot-discovered map.
-String? Function(CliTool tool) acpAdapterPathResolverFor({
-  required bool remote,
-  required String? remoteAdapterPath,
-  String Function(CliTool tool)? localResolver,
-}) {
-  if (remote) return (_) => remoteAdapterPath;
-  final resolve = localResolver;
-  return resolve == null ? (_) => null : (tool) => resolve(tool);
-}
-
 /// Personal and mixed-seat ACP attach. [SessionLaunchService] delegates here
 /// so the service does not grow the spawn path.
 class AcpRuntimeAttach {
@@ -92,6 +75,7 @@ class AcpRuntimeAttach {
     required HomeStorage storage,
     required this.workspaceById,
     required this.launchWorkTarget,
+    this.packageRuntimeOwner,
     this.runtimeFactory,
     this.preparePersonalContribution,
     this.prepareTeamConnect,
@@ -102,14 +86,27 @@ class AcpRuntimeAttach {
     this.touchUserActivity,
     this.rewindGate,
     this.rewindPolicy,
+    this.terminalResources,
+    AgentExecutionCapabilities? executionCapabilities,
   }) : _host = host,
-       _storage = storage;
+       _storage = storage,
+       _executionCapabilities =
+           executionCapabilities ?? host.executionCapabilities;
 
   final SessionLaunchHost _host;
   final HomeStorage _storage;
+  final AgentExecutionCapabilities _executionCapabilities;
+
+  /// Host-owned registry for long-running services the agent declares.
+  /// Injected by the app composition root; null in fixture/test hosts.
+  final TerminalResourceHost? terminalResources;
   final Workspace? Function(String workspaceId) workspaceById;
   final RuntimeTarget Function(AppSession session, {String? memberId})
   launchWorkTarget;
+
+  /// App-owned package runtime. Null is only valid when [runtimeFactory]
+  /// injects a test runtime; production always passes an owner.
+  final PackageAcpRuntimeOwner? packageRuntimeOwner;
   final AcpRuntimeFactory? runtimeFactory;
   final AcpContributionEnvBuilder? preparePersonalContribution;
   final AcpTeamConnectPrepare? prepareTeamConnect;
@@ -244,7 +241,6 @@ class AcpRuntimeAttach {
       probeProxy: proxyHooks?.probe,
       openForward: proxyHooks?.openForward,
       remoteAdapterPath: remoteAdapterPath,
-      processWorkingDirectory: workingDirectory,
       launchProvider: session.provider,
       launchModel: session.model,
       onTurnCheckpoint: _turnCheckpointCallback(
@@ -262,6 +258,11 @@ class AcpRuntimeAttach {
     // `start()` dispatches it instead of running a launch-time history replay
     // (`session/load`), which would swallow the turn's live updates.
     if (firstPrompt.isNotEmpty) cubit.sendPrompt(firstPrompt);
+    await _ensureHostedTerminalResources(
+      cli: cli,
+      executable: executable,
+      remote: remote,
+    );
     await cubit.start(
       executable: executable,
       sessionToolDir: sessionToolDir,
@@ -269,6 +270,7 @@ class AcpRuntimeAttach {
       baseEnv: baseEnv,
       mcpServers: acpMcpServersFromExtra(extraMcpServers),
       permissionPolicy: session.acpPermission,
+      additionalDirectories: [_storage.context.skillsRoot],
     );
     if (_host.isClosed) return true;
     _host.finishSessionConnect(session.sessionId);
@@ -294,7 +296,7 @@ class AcpRuntimeAttach {
   /// Reads the per-target ACP adapter override for a remote launch. `null`
   /// keeps today's behavior (resolve the bare adapter name via remote PATH).
   Future<String?> _resolveRemoteAdapterPath(
-    CliTool cli,
+    AgentId cli,
     RuntimeTarget launchTarget,
   ) async {
     final resolver = _host.acpAdapterPathOverride;
@@ -362,10 +364,10 @@ class AcpRuntimeAttach {
       );
     }
     final key = memberId ?? session.sessionId;
-    final existing = tab.memberSshSessions[key];
+    final existing = tab.sshSessions[key];
     if (existing != null) return existing;
     final opened = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[key] = opened;
+    tab.attachSshSession(key, opened);
     return opened;
   }
 
@@ -439,6 +441,7 @@ class AcpRuntimeAttach {
     final launchTarget = _memberLaunchTarget(session, workspace, member.id);
     if (team == null ||
         !shouldAttachMemberAcp(
+          executionCapabilities: _executionCapabilities,
           session: session,
           memberId: member.id,
           targetId: launchTarget.id,
@@ -447,7 +450,7 @@ class AcpRuntimeAttach {
     }
     final tab = _host.tabStore.getOpenTabBySessionId(session.sessionId);
     if (tab == null) return false;
-    final existing = tab.memberAcpRuntimes[member.id];
+    final existing = tab.acpRuntimes[member.id];
     if (existing != null) {
       _host.updateTabRunning(tab.sessionId);
       return true;
@@ -580,7 +583,6 @@ class AcpRuntimeAttach {
       probeProxy: proxyHooks?.probe,
       openForward: proxyHooks?.openForward,
       remoteAdapterPath: remoteAdapterPath,
-      processWorkingDirectory: staged.workingDirectory,
       launchProvider: member.provider,
       launchModel: member.model,
       onTurnCheckpoint: _turnCheckpointCallback(
@@ -590,7 +592,7 @@ class AcpRuntimeAttach {
         launchTarget: launchTarget,
       ),
     );
-    tab.memberAcpRuntimes[member.id] = cubit;
+    tab.attachAcp(member.id, cubit);
     _listenForMemberIdle(tab, member.id, cubit);
     _host.updateTabRunning(tab.sessionId);
     // Same moment as PTY `onProcessStarted`: unblock send()'s materialize
@@ -599,6 +601,11 @@ class AcpRuntimeAttach {
     // `materializing` until Cursor's 60s MCP timeout.
     tab.teamBus?.markMemberRunning(member.id);
     _host.memberMaterializer.markMemberReady(session.sessionId, member.id);
+    await _ensureHostedTerminalResources(
+      cli: cli,
+      executable: executable,
+      remote: remote,
+    );
     await cubit.start(
       executable: executable,
       sessionToolDir: _memberSessionToolDir(
@@ -616,6 +623,7 @@ class AcpRuntimeAttach {
       permissionPolicy:
           session.bindingFor(member.id)?.acpPermission ??
           LaunchSecurityPolicy.fullAccess,
+      additionalDirectories: [_storage.context.skillsRoot],
     );
     if (_host.isClosed) return true;
     _host.finishSessionConnect(session.sessionId);
@@ -667,54 +675,97 @@ class AcpRuntimeAttach {
     });
   }
 
+  /// Starts any long-running host terminal resources the agent declares
+  /// before the ACP process spawns, so Resource Manager can show them.
+  ///
+  /// Remote launches are skipped: the registry tracks local OS pids only.
+  Future<void> _ensureHostedTerminalResources({
+    required AgentId cli,
+    required String executable,
+    required bool remote,
+  }) async {
+    if (remote) return;
+    final host = terminalResources;
+    if (host == null) return;
+    final specs =
+        _executionCapabilities
+            .capability<HostedTerminalResourceCapability>(cli)
+            ?.hostedTerminalResources ??
+        const <HostedTerminalResourceSpec>[];
+    for (final spec in specs) {
+      try {
+        await host.ensureStarted(spec, executable: executable);
+      } on Object catch (error, stackTrace) {
+        appLogger.w(
+          '[acp] hosted terminal resource ${spec.id} failed: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
+  }
+
   AcpChatRuntimeCubit _cubit({
     required AppSession session,
-    required CliTool cli,
+    required AgentId cli,
     required bool personal,
     required String? memberId,
     required RuntimeTarget launchTarget,
-    required String processWorkingDirectory,
     String launchProvider = '',
     String launchModel = '',
     AcpSshLaunch? sshLaunch,
     AcpProxyRouteProbe? probeProxy,
     AcpProxyForwardOpener? openForward,
     String? remoteAdapterPath,
-    Future<void> Function(String messageId, String userMessageId)?
-    onTurnCheckpoint,
+    AcpTurnCheckpoint? onTurnCheckpoint,
   }) {
     final remote = usesSshTransport(launchTarget.kind);
     final logger = AcpFrameLogger();
-    final runtime =
-        runtimeFactory?.call(logger: logger, tool: cli) ??
-        AcpSessionRuntime(
-          spawner: productionAcpSpawner(
-            registry: _host.cliRegistry,
-            tool: cli,
-            workingDirectory: processWorkingDirectory,
-            logger: logger,
-            transportStarter: acpStarterForTarget(
-              launchTarget: launchTarget,
-              sshLaunch: sshLaunch,
-              probeProxy: probeProxy,
-              openForward: openForward,
-              onKeepAliveUnavailable: (reason) {
-                appLogger.i(
-                  '[acp-proxy] keep-alive unavailable: $reason cli=${cli.value}',
-                );
-              },
-            ),
-          ),
-          logger: logger,
-          launchPlanFor: acpLaunchPlanResolver(
-            _host.cliRegistry,
-            discoveredAdapterPath: acpAdapterPathResolverFor(
-              remote: remote,
-              remoteAdapterPath: remoteAdapterPath,
-              localResolver: _host.discoveredAcpAdapterPath,
-            ),
-          ),
+    final localFs = remote ? null : filesystemDisk(_storage.fs);
+    final AcpSessionRuntimeApi runtime;
+    final injectedRuntime = runtimeFactory?.call(logger: logger, tool: cli);
+    if (injectedRuntime != null) {
+      runtime = injectedRuntime;
+    } else {
+      final owner = packageRuntimeOwner;
+      if (owner == null) {
+        throw StateError(
+          'ACP launch for ${cli.value} requires a package runtime owner',
         );
+      }
+      if (_executionCapabilities.capability<AcpCapability>(cli)
+          is! api.PackageAcpExecutionCapability) {
+        throw StateError(
+          'ACP launch for ${cli.value} requires a '
+          'PackageAcpExecutionCapability',
+        );
+      }
+      final remoteTransport = remote
+          ? AcpTransportByteTransport(
+              acpStarterForTarget(
+                launchTarget: launchTarget,
+                sshLaunch: sshLaunch,
+                probeProxy: probeProxy,
+                openForward: openForward,
+              )!,
+            )
+          : null;
+      runtime = PackageAcpSessionRuntime(
+        runtimeOwner: owner,
+        logger: logger,
+        sessionId: session.sessionId,
+        memberId: personal ? session.sessionId : memberId!,
+        transport: remote
+            ? ExecutionTransport.sshExec
+            : ExecutionTransport.localPipe,
+        targetKind: remote ? WorkTargetKind.ssh : WorkTargetKind.local,
+        transportOverride: remoteTransport,
+        contentRouterFactory: _contentRouterFactory(cli, remote: remote),
+        discoveredAdapterPath: remote
+            ? ((_) => remoteAdapterPath?.trim() ?? '')
+            : _host.discoveredAcpAdapterPath,
+      );
+    }
     return AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
@@ -752,15 +803,19 @@ class AcpRuntimeAttach {
       // seat lease through it instead of dropping it on the first resumed
       // output.
       holdsLeaseForOutOfTurnRun:
-          _host.cliRegistry
+          _executionCapabilities
               .capability<AcpCapability>(cli)
               ?.translator
               .reportsOutOfTurnRunEnd ??
           false,
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: _executionCapabilities.capability<AcpToolCallMapper>(cli),
+        history: _executionCapabilities.capability<AiHistoryCapability>(cli),
+      ),
       // `auth_required` from `session/new`: re-mint the launch lease through
       // the CLI's credential capability, then retry the launch once.
       authRecovery: (sessionId) async {
-        final capability = _host.cliRegistry
+        final capability = _executionCapabilities
             .capability<SessionCredentialCapability>(cli);
         if (capability == null) return false;
         return capability.onAuthRequired(
@@ -768,13 +823,18 @@ class AcpRuntimeAttach {
           sessionId: sessionId,
         );
       },
+      // ACP bypasses the PTY executable validator, so preflight the local cwd
+      // here: a deleted project folder would otherwise surface as the same
+      // ENOENT as a missing CLI.
+      localDirectoryExists: localFs == null
+          ? null
+          : (path) async => (await localFs.stat(path)).isDirectory,
     )..ensureStrings(_host.acpChatStrings?.call(cli) ?? defaultAcpChatStrings);
   }
 
-  Future<void> Function(String messageId, String userMessageId)?
-  _turnCheckpointCallback({
+  AcpTurnCheckpoint? _turnCheckpointCallback({
     required AppSession session,
-    required CliTool cli,
+    required AgentId cli,
     required String? memberId,
     required RuntimeTarget launchTarget,
   }) {
@@ -788,7 +848,7 @@ class AcpRuntimeAttach {
     );
     if (!eligibility.allowed) return null;
     final store = eligibility.store!;
-    return (messageId, userMessageId) async {
+    return (messageId, userMessageId, nativeSessionId) async {
       final gitDir = store.gitDir;
       final gate = rewindGate;
       Future<void> commit() async {
@@ -796,6 +856,7 @@ class AcpRuntimeAttach {
           await store.commitTurn(
             messageId: messageId,
             userMessageId: userMessageId,
+            nativeSessionId: nativeSessionId,
             gate: gate,
           );
         } on RewindTurnSkipped {
@@ -817,11 +878,11 @@ class AcpRuntimeAttach {
   /// (SSH / Termux) transcripts live on the work plane, which this watch does
   /// not read yet — those keep the `session/load` reconciliation.
   AcpBackgroundTranscriptSourceFactory? _backgroundTranscriptFactory(
-    CliTool cli, {
+    AgentId cli, {
     required bool remote,
   }) {
     if (remote) return null;
-    final capability = _host.cliRegistry
+    final capability = _executionCapabilities
         .capability<AcpBackgroundTranscriptCapability>(cli);
     if (capability == null) return null;
     final fs = _storage.fs;
@@ -833,14 +894,35 @@ class AcpRuntimeAttach {
         );
   }
 
-  /// Same constraint as the transcript source: the agent's metadata lives on
-  /// the machine the CLI runs on, so a remote seat keeps the replay watch.
-  AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory(
-    CliTool cli, {
+  AcpContentRouterFactory? _contentRouterFactory(
+    AgentId cli, {
     required bool remote,
   }) {
     if (remote) return null;
-    final capability = _host.cliRegistry
+    final capability = _executionCapabilities
+        .capability<AcpContentRoutingCapability>(cli);
+    if (capability == null) return null;
+    final fs = _storage.fs;
+    return ({
+      required String sessionToolDir,
+      required String sessionId,
+      required String workingDirectory,
+    }) => capability.createContentRouter(
+      fs: fs,
+      sessionToolDir: sessionToolDir,
+      sessionId: sessionId,
+      workingDirectory: workingDirectory,
+    );
+  }
+
+  /// Same constraint as the transcript source: the agent's metadata lives on
+  /// the machine the CLI runs on, so a remote seat keeps the replay watch.
+  AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory(
+    AgentId cli, {
+    required bool remote,
+  }) {
+    if (remote) return null;
+    final capability = _executionCapabilities
         .capability<AcpBackgroundLivenessCapability>(cli);
     if (capability == null) return null;
     final fs = _storage.fs;
@@ -862,7 +944,7 @@ class AcpRuntimeAttach {
     return workspace?.firstFolderPath ?? '';
   }
 
-  String _sessionToolDir(AppSession session, CliTool cli) {
+  String _sessionToolDir(AppSession session, AgentId cli) {
     return _storage.context.layout.sessionRuntimeToolDir(
       session.workspaceId,
       session.sessionId,
@@ -872,7 +954,7 @@ class AcpRuntimeAttach {
 
   String _memberSessionToolDir(
     AppSession session,
-    CliTool cli,
+    AgentId cli,
     String stagedDir,
   ) {
     final staged = stagedDir.trim();
@@ -930,7 +1012,7 @@ class AcpRuntimeAttach {
   Map<String, Map<String, Object?>> _personalExtraMcp({
     required AppSession session,
     required Workspace workspace,
-    required CliTool cli,
+    required AgentId cli,
     required RuntimeTarget launchTarget,
     required MemberAgentStatusEndpoint? agentStatus,
   }) {
@@ -969,13 +1051,13 @@ class AcpRuntimeAttach {
 
   /// Merges the CLI's declared agent-status env once the plugin is staged.
   Map<String, String> _withAgentStatusEnvironment(
-    CliTool cli,
+    AgentId cli,
     bool agentStatusStaged,
     Map<String, String> env,
   ) {
     if (!agentStatusStaged) return env;
     final extra =
-        CliToolRegistry.builtIn()
+        _executionCapabilities
             .capability<AcpCapability>(cli)
             ?.agentStatusEnvironment ??
         const <String, String>{};
@@ -992,7 +1074,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     required bool skipPermissions,
   }) async {
     if (usesSshTransport(launchTarget.kind)) {
@@ -1072,7 +1154,7 @@ class AcpRuntimeAttach {
     if (prepareTeamConnect != null) {
       final id = session.memberTargets[memberId]?.trim();
       if (id == null || id.isEmpty) return RuntimeTarget.local();
-      return RuntimeTarget(id: id, label: id, kind: runtimeKindOfId(id));
+      return RuntimeTarget(id: id, label: id);
     }
     if (workspace == null) return RuntimeTarget.local();
     return launchWorkTarget(session, memberId: memberId);
@@ -1084,7 +1166,7 @@ class AcpRuntimeAttach {
     required RuntimeTarget launchTarget,
     required String key,
   }) async {
-    final existing = tab.memberSshSessions[key];
+    final existing = tab.sshSessions[key];
     if (existing != null) return existing;
     final factory = _host.shellFactory.sshClientFactory;
     final profile = _host.shellFactory.profileFor(launchTarget);
@@ -1094,7 +1176,7 @@ class AcpRuntimeAttach {
       );
     }
     final opened = await SshMemberSession.open(factory, profile);
-    tab.memberSshSessions[key] = opened;
+    tab.attachSshSession(key, opened);
     return opened;
   }
 
@@ -1103,7 +1185,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required RuntimeTarget launchTarget,
     required TeamMemberConfig member,
-    required CliTool cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
   }) async {
     final setup = _host.remoteBusSetup;
@@ -1134,7 +1216,7 @@ class AcpRuntimeAttach {
     required AppSession session,
     required TeamProfile? team,
     required TeamMemberConfig member,
-    required CliTool cli,
+    required AgentId cli,
     required RuntimeTarget launchTarget,
     required Workspace workspace,
     RemoteBusBinding? mixedRemoteBinding,
@@ -1177,7 +1259,7 @@ class AcpRuntimeAttach {
 
   AcpChatTranscriptWriter _transcript(
     AppSession session, {
-    required CliTool cli,
+    required AgentId cli,
     required String? memberId,
     required bool personal,
   }) {
@@ -1193,7 +1275,7 @@ class AcpRuntimeAttach {
       // Only CLIs with an ACP usage-log capability sink samples; leaving it
       // unwired elsewhere avoids dead I/O on every other ACP chat.
       usagePath:
-          _host.cliRegistry.capability<AcpUsageLogCapability>(cli) == null
+          _executionCapabilities.capability<AcpUsageLogCapability>(cli) == null
           ? null
           : _storage.context.layout.pathContext.join(
               _storage.context.layout.sessionRuntimeToolDir(

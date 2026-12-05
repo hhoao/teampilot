@@ -1,16 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 typedef OpenSimpleTurnResult = ({
   String sessionId,
@@ -20,12 +19,14 @@ typedef OpenSimpleTurnResult = ({
 });
 
 Future<OpenSimpleTurnResult> openSimpleTurnSession({
-  required CliTool cli,
+  required AgentId cli,
   required SessionRepository repo,
   required PostFrameTestHarness postFrame,
 }) async {
   final attention = AgentAttentionCubit(pruneInterval: null);
   final cubit = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: () => 'true',
     automationRepository: testAutomationRepository(),
     sessionRepository: repo,
@@ -53,7 +54,7 @@ Future<OpenSimpleTurnResult> openSimpleTurnSession({
   await drainPendingAsyncWork();
   await postFrame.flush();
   final tab = cubit.activeTab!;
-  final shell = tab.memberShells.values.single;
+  final shell = tab.shells.values.single;
   shell.activityTracker.latchBootFrameReadyForTest(
     DateTime.now().subtract(const Duration(seconds: 5)),
   );

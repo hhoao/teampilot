@@ -4,10 +4,11 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
@@ -16,15 +17,16 @@ import '../support/connected_recording_shell.dart';
 import '../support/integration_test_setup.dart';
 import '../support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 const kCursorMixedTeam = TeamProfile(
   id: 'tc-cursor-mixed',
   name: 'Cursor Mixed',
   teamMode: TeamMode.mixed,
-  cli: CliTool.cursor,
+  cli: AgentId('cursor'),
   members: [
     TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
-    TeamMemberConfig(id: 'worker-1', name: 'developer', cli: CliTool.cursor),
+    TeamMemberConfig(id: 'worker-1', name: 'developer', cli: AgentId('cursor')),
   ],
 );
 
@@ -39,7 +41,7 @@ Future<({String sessionId, ChatCubit cubit})> openCursorMixedSession({
     sessionTeam: kCursorMixedTeam.id,
     rosterMembers: kCursorMixedTeam.members,
     memberClis: {
-      for (final m in kCursorMixedTeam.members) m.id: CliTool.cursor,
+      for (final m in kCursorMixedTeam.members) m.id: const AgentId('cursor'),
     },
   )).session;
   await cubit.requestOpenSession(
@@ -57,7 +59,7 @@ Future<({String sessionId, ChatCubit cubit})> openCursorMixedSession({
   final tab = cubit.activeTab!;
   final bus = tab.teamBus!;
   final workerShell = await ConnectedRecordingShell.connect();
-  tab.memberShells['worker-1'] = workerShell.session;
+  tab.attachShell('worker-1', workerShell.session);
   final bootAt = DateTime.now().subtract(const Duration(seconds: 5));
   workerShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);
   bus.markMemberRunning('worker-1');
@@ -75,11 +77,14 @@ void main() {
   test('mixed cursor: /idle ends bus turn and clears working', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -125,11 +130,14 @@ void main() {
   test('mixed cursor: PTY quiet ends bus turn and clears busy', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -147,7 +155,7 @@ void main() {
       postFrame: postFrame,
     );
     final bus = cubit.activeTab!.teamBus!;
-    final shell = cubit.activeTab!.memberShells['worker-1']!;
+    final shell = cubit.activeTab!.shells['worker-1']!;
 
     bus.markTurnStarted('worker-1');
     cubit.debugTickIdleWatch();
@@ -170,11 +178,14 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('tc_mixed_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,

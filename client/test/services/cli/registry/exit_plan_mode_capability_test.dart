@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  final registry = CliToolRegistry.builtIn();
+  final registry = AgentCatalog.instance;
 
   test('claude + flashskyai support in-chat approval', () {
-    for (final cli in [CliTool.claude, CliTool.flashskyai]) {
+    for (final cli in [const AgentId('claude'), const AgentId('flashskyai')]) {
       final cap = registry.capability<ChatInteractionCapability>(cli);
       expect(cap, isNotNull);
       expect(cap!.supportsInChatApproval, isTrue);
@@ -16,7 +16,11 @@ void main() {
   });
 
   test('codex + opencode + cursor do not support in-chat approval', () {
-    for (final cli in [CliTool.codex, CliTool.opencode, CliTool.cursor]) {
+    for (final cli in [
+      const AgentId('codex'),
+      const AgentId('opencode'),
+      const AgentId('cursor'),
+    ]) {
       final cap = registry.capability<ChatInteractionCapability>(cli);
       expect(cap, isNotNull);
       expect(cap!.supportsInChatApproval, isFalse);

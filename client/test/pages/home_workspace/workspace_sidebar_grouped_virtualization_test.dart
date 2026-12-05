@@ -1,5 +1,6 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ import 'package:teampilot/widgets/sidebar_session_tile.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _workspace = Workspace(
   workspaceId: 'ws-1',
@@ -61,7 +63,10 @@ void main() {
 
   setUp(() {
     setUpTestAppStorage();
-    sessionRepository = SessionRepository(storage: testHomeStorage);
+    sessionRepository = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     chatCubit = testChatCubit(
       executableResolver: () => 'claude',
       sessionRepository: sessionRepository,
@@ -106,7 +111,11 @@ void main() {
               providers: [
                 BlocProvider<ChatCubit>(lazy: false, create: (_) => chatCubit),
                 BlocProvider(
-                  create: (_) => MemberPresenceCubit(storage: testHomeStorage),
+                  create: (_) => MemberPresenceCubit(
+                    executionCapabilities:
+                        AgentCatalog.instance.executionCapabilities,
+                    storage: testHomeStorage,
+                  ),
                 ),
                 BlocProvider<WorkbenchCubit>(create: (_) => WorkbenchCubit()),
                 BlocProvider<AutomationCubit>.value(value: automationCubit),

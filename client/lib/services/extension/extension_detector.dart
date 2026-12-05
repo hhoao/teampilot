@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import '../../models/extension_manifest.dart';
-import '../host/host_executable_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../host/host_execution_environment.dart';
 import '../storage/home_storage.dart';
 import 'extension_probe.dart';
@@ -115,7 +115,7 @@ class ExtensionDetector {
   HostExecutableLocator _pathLocator() {
     final storage = _storage;
     final env = storage != null
-        ? HostExecutionEnvironment.fromStorage(storage.context)
+        ? hostEnvironmentFromStorage(storage.context)
         : HostExecutionEnvironment.resolve();
     return HostExecutableLocator(env);
   }

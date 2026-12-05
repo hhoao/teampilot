@@ -1,6 +1,7 @@
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Recording [TerminalSession] for cubit / smoke tests that assert connect args.
 class FakeTerminalSession extends TerminalSession {
@@ -8,7 +9,9 @@ class FakeTerminalSession extends TerminalSession {
     required super.fs,
     super.executable = 'flashskyai',
     super.scrollbackLines = 10000,
-  });
+  }) : super(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
+       );
 
   var _running = false;
   final connectedMembers = <String>[];
@@ -25,10 +28,7 @@ class FakeTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -39,27 +39,25 @@ class FakeTerminalSession extends TerminalSession {
     String? executableOverride,
     TerminalObservationAttach? observation,
   }) {
+    final fixedSessionId = launchCommand?.fixedSessionId;
+    final resumeSessionId = launchCommand?.resumeSessionId;
     lastFixedSessionIds.add(fixedSessionId);
     lastResumeSessionIds.add(resumeSessionId);
     lastAdditionalDirectoriesLists.add(
-      List<String>.from(
-        shellLaunch?.launchContext.additionalDirectories ??
-            additionalDirectories,
-      ),
+      List<String>.from(launchCommand?.additionalDirectories ?? const []),
     );
+    final environment = launchCommand?.environment ?? extraEnvironment;
     lastExtraEnvironments.add(
-      extraEnvironment == null
-          ? null
-          : Map<String, String>.from(extraEnvironment),
+      environment == null ? null : Map<String, String>.from(environment),
     );
     lastObservations.add(observation);
     _running = true;
     if (resumeSessionId != null && resumeSessionId.isNotEmpty) {
       resumedSessions.add(resumeSessionId);
     }
-    final member = shellLaunch?.launchContext.member;
-    if (member != null) {
-      connectedMembers.add(member.id);
+    final memberId = launchCommand?.memberId;
+    if (memberId != null && memberId.isNotEmpty) {
+      connectedMembers.add(memberId);
     }
     onProcessStarted?.call();
   }

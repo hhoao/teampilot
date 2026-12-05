@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../app_toast/app_toast.dart';
@@ -9,17 +9,16 @@ import '../../theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/app_provider_cubit.dart';
-import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/llm_config.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../l10n/agent_localization.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../cli/agent_catalog_scope.dart';
 import '../../services/provider/credential_binding.dart';
-import '../../services/provider/tool_config_generator.dart';
 import '../../theme/workspace_surface_layers.dart';
 import 'provider_brand_icon.dart';
-import '../../services/cli/claude/provider/claude_credential_binding_field.dart';
+
 import 'provider_credential_action_bar.dart';
+import 'provider_credential_messages.dart';
 
 class AppProviderDetailPanel extends StatelessWidget {
   const AppProviderDetailPanel({
@@ -38,11 +37,10 @@ class AppProviderDetailPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final registry = AgentCatalogScope.of(context);
     final styles = TpTextStyles.of(context);
     final requiresKey = provider.requiresApiKey;
-    final display = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      provider.cli,
-    );
+    final display = registry.capability<ProviderCapability>(provider.cli);
     final modelCount = display?.showModelCount == true
         ? providerModelCount(provider)
         : 0;
@@ -68,7 +66,10 @@ class AppProviderDetailPanel extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(provider.name, style: styles.lgBold),
-                    if (_credentialCapability(provider)?.appliesTo(provider) ==
+                    if (_credentialCapability(
+                          provider,
+                          registry,
+                        )?.appliesTo(provider) ==
                         true)
                       ProviderCredentialStatusBadge(
                         cli: provider.cli,
@@ -106,9 +107,8 @@ class AppProviderDetailPanel extends StatelessWidget {
             _InfoRow(label: l10n.notes, value: provider.notes),
           if (requiresKey && provider.baseUrl.isNotEmpty)
             _InfoRow(label: l10n.baseUrl, value: provider.baseUrl),
-          if (provider.defaultModel.isNotEmpty)
-            _InfoRow(label: l10n.defaultModel, value: provider.defaultModel),
-          if (_bindingCapability(provider)?.appliesTo(provider) == true)
+          if (_bindingCapability(provider, registry)?.appliesTo(provider) ==
+              true)
             BlocBuilder<AppProviderCubit, AppProviderState>(
               buildWhen: (prev, next) {
                 final before = prev
@@ -131,14 +131,54 @@ class AppProviderDetailPanel extends StatelessWidget {
                     provider;
                 return Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: ClaudeCredentialBindingField(
-                    value: resolveCredentialBinding(current),
-                    onChanged: (binding) {
-                      context
-                          .read<AppProviderCubit>()
-                          .setProviderCredentialBinding(current, binding);
-                    },
-                  ),
+                  child: _bindingCapability(current, registry)!
+                      .buildCredentialBindingSection(
+                        context,
+                        ProviderCredentialBindingSectionProps(
+                          value: resolveCredentialBinding(
+                            current,
+                            registry: registry,
+                          ),
+                          title: providerCredentialBindingText(
+                            context.l10n,
+                            current.cli,
+                            _bindingCapability(current, registry)!,
+                            'credentialBinding',
+                            registry: registry,
+                          ),
+                          linkedLabel: providerCredentialBindingText(
+                            context.l10n,
+                            current.cli,
+                            _bindingCapability(current, registry)!,
+                            'credentialBindingLinked',
+                            registry: registry,
+                          ),
+                          isolatedLabel: providerCredentialBindingText(
+                            context.l10n,
+                            current.cli,
+                            _bindingCapability(current, registry)!,
+                            'credentialBindingIsolated',
+                            registry: registry,
+                          ),
+                          linkedHint: providerCredentialBindingHintText(
+                            context.l10n,
+                            current.cli,
+                            'credentialBindingLinkedHint',
+                            registry: registry,
+                          ),
+                          isolatedHint: providerCredentialBindingHintText(
+                            context.l10n,
+                            current.cli,
+                            'credentialBindingIsolatedHint',
+                            registry: registry,
+                          ),
+                          onChanged: (binding) {
+                            context
+                                .read<AppProviderCubit>()
+                                .setProviderCredentialBinding(current, binding);
+                          },
+                        ),
+                      ),
                 );
               },
             ),
@@ -195,7 +235,7 @@ class _ProviderJsonPreviewState extends State<_ProviderJsonPreview> {
     Future<void>.microtask(() {
       if (!mounted || generation != _loadGeneration) return;
       final json =
-          CliToolRegistry.builtIn()
+          AgentCatalogScope.of(context)
                   .capability<ProviderCapability>(widget.provider.cli)
                   ?.usesLlmConfigJsonPreview ==
               true
@@ -248,7 +288,7 @@ class _ProviderJsonPreviewCopyButtonState
 
   Future<void> _copy(BuildContext context) async {
     final json =
-        CliToolRegistry.builtIn()
+        AgentCatalogScope.of(context)
                 .capability<ProviderCapability>(widget.provider.cli)
                 ?.usesLlmConfigJsonPreview ==
             true
@@ -336,23 +376,27 @@ class AppProviderModelsBridge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<AppProviderCubit>();
-    final config = cubit.flashskyaiLlmConfigFor(provider);
+    final config = cubit.llmConfigFor(provider);
     return child(
       context,
       config,
-      (models) => cubit.updateFlashskyaiModels(provider.id, models),
+      (models) => cubit.updateModels(provider.cli, provider.id, models),
     );
   }
 }
 
-ProviderCapability? _credentialCapability(AppProviderConfig provider) {
-  return CliToolRegistry.builtIn().capability<ProviderCapability>(provider.cli);
+ProviderCapability? _credentialCapability(
+  AppProviderConfig provider,
+  AgentCapabilityCatalog registry,
+) {
+  return registry.capability<ProviderCapability>(provider.cli);
 }
 
-ProviderCapability? _bindingCapability(AppProviderConfig provider) {
-  final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-    provider.cli,
-  );
+ProviderCapability? _bindingCapability(
+  AppProviderConfig provider,
+  AgentCapabilityCatalog registry,
+) {
+  final capability = registry.capability<ProviderCapability>(provider.cli);
   if (capability == null || !capability.supportsCredentialBinding) return null;
   return capability;
 }

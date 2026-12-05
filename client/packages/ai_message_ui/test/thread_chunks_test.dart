@@ -6,25 +6,38 @@ AiMessage _assistant(String id, List<AiMessagePart> parts) =>
     AiMessage(id: id, role: AiRole.assistant, parts: parts);
 
 List<AiMessagePart> _cycleParts(int cycles) => [
-      for (var i = 0; i < cycles; i++) ...[
-        AiReasoningPart(text: 'r${i}a'),
-        AiReasoningPart(text: 'r${i}b'),
-        AiReasoningPart(text: 'r${i}c'),
-        AiTextPart(text: 't$i'),
-      ],
-    ];
+  for (var i = 0; i < cycles; i++) ...[
+    AiReasoningPart(text: 'r${i}a'),
+    AiReasoningPart(text: 'r${i}b'),
+    AiReasoningPart(text: 'r${i}c'),
+    AiTextPart(text: 't$i'),
+  ],
+];
+
+/// Chunks a message list through the entries contract the viewport uses.
+List<ThreadChunk> _chunks(
+  List<AiMessage> messages, {
+  MessageChunkCache? cache,
+}) =>
+    buildEntryChunks([for (final m in messages) MessageEntry(m)], cache: cache);
 
 void main() {
   test('text-only assistant message splits every chunk target nodes', () {
-    final message = _assistant(
-      'a0',
-      [for (var i = 0; i < 60; i++) AiTextPart(text: 't$i')],
-    );
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+    final message = _assistant('a0', [
+      for (var i = 0; i < 60; i++) AiTextPart(text: 't$i'),
+    ]);
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       message,
     ]);
-    final sliced = [for (final c in chunks) if (c.messageId == 'a0') c];
+    final sliced = [
+      for (final c in chunks)
+        if (c.messageId == 'a0') c,
+    ];
     expect(chunks.length, 6); // the user message keeps its own whole chunk
     expect(chunks.first.id, 'u0/u0');
     expect(sliced.length, 5);
@@ -38,16 +51,27 @@ void main() {
 
   test('cuts only on grouping node boundaries and never inside a chain', () {
     final parts = _cycleParts(20); // 40 nodes: chain(3 reasoning) + text, ×20
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       _assistant('a0', parts),
     ]);
-    final sliced = [for (final c in chunks) if (c.messageId == 'a0') c];
+    final sliced = [
+      for (final c in chunks)
+        if (c.messageId == 'a0') c,
+    ];
     expect(sliced.length, 4);
     for (final chunk in sliced) {
-      final startsAtBoundary = chunk.partStart == 0 ||
-          parts[chunk.partStart] is AiTextPart;
-      expect(startsAtBoundary, isTrue, reason: 'chunk ${chunk.id} starts inside a chain');
+      final startsAtBoundary =
+          chunk.partStart == 0 || parts[chunk.partStart] is AiTextPart;
+      expect(
+        startsAtBoundary,
+        isTrue,
+        reason: 'chunk ${chunk.id} starts inside a chain',
+      );
     }
     var next = 0;
     for (final chunk in sliced) {
@@ -58,20 +82,35 @@ void main() {
   });
 
   test('turnIndex follows buildTurns grouping', () {
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'a')]),
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'a')],
+      ),
       _assistant('a0', [for (var i = 0; i < 60; i++) AiTextPart(text: 't$i')]),
-      const AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'b')]),
+      const AiMessage(
+        id: 'u1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'b')],
+      ),
     ]);
-    expect(chunks.where((c) => c.messageId == 'a0').map((c) => c.turnIndex).toSet(), {0});
+    expect(
+      chunks.where((c) => c.messageId == 'a0').map((c) => c.turnIndex).toSet(),
+      {0},
+    );
     expect(chunks.last.messageId, 'u1');
     expect(chunks.last.partStart, 0);
     expect(chunks.last.partEnd, 1);
   });
 
   test('user and short assistant messages are not sliced', () {
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'a')]),
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'a')],
+      ),
       _assistant('a0', [for (var i = 0; i < 10; i++) AiTextPart(text: 't$i')]),
     ]);
     expect(chunks.where((c) => c.messageId == 'a0').length, 1);
@@ -79,11 +118,17 @@ void main() {
 
   test('ids stay stable when the tip appends a part', () {
     List<AiMessage> build(int extra) => [
-          const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
-          _assistant('a0', [for (var i = 0; i < 60 + extra; i++) AiTextPart(text: 't$i')]),
-        ];
-    final before = buildMessageChunks(build(0)).map((c) => c.id).toList();
-    final after = buildMessageChunks(build(1)).map((c) => c.id).toList();
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
+      _assistant('a0', [
+        for (var i = 0; i < 60 + extra; i++) AiTextPart(text: 't$i'),
+      ]),
+    ];
+    final before = _chunks(build(0)).map((c) => c.id).toList();
+    final after = _chunks(build(1)).map((c) => c.id).toList();
     // Appending may open one more tail slice, but every existing id survives.
     expect(after.take(before.length).toList(), before);
   });
@@ -98,8 +143,8 @@ void main() {
       for (var i = 0; i < 60; i++) AiTextPart(text: 't$i'),
     ]);
     final cache = MessageChunkCache();
-    final first = buildMessageChunks([user, assistant], cache: cache);
-    final second = buildMessageChunks([user, assistant], cache: cache);
+    final first = _chunks([user, assistant], cache: cache);
+    final second = _chunks([user, assistant], cache: cache);
     expect(second.length, first.length);
     for (var i = 0; i < first.length; i++) {
       expect(identical(second[i], first[i]), isTrue);
@@ -110,7 +155,7 @@ void main() {
     final grown = _assistant('a0', [
       for (var i = 0; i < 61; i++) AiTextPart(text: 't$i'),
     ]);
-    final third = buildMessageChunks([user, grown], cache: cache);
+    final third = _chunks([user, grown], cache: cache);
     expect(identical(third.first, first.first), isTrue);
     // 61 parts open one more tail slice; the earlier message is untouched.
     expect(third.length, first.length + 1);
@@ -128,10 +173,18 @@ void main() {
       for (var i = 0; i < 60; i++) AiTextPart(text: 't$i'),
     ]);
     final cache = MessageChunkCache();
-    final before = buildMessageChunks([user, assistant], cache: cache);
-    final prepended = buildMessageChunks([
-      const AiMessage(id: 'x', role: AiRole.user, parts: [AiTextPart(text: 'x')]),
-      const AiMessage(id: 'y', role: AiRole.system, parts: [AiTextPart(text: 'y')]),
+    final before = _chunks([user, assistant], cache: cache);
+    final prepended = _chunks([
+      const AiMessage(
+        id: 'x',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'x')],
+      ),
+      const AiMessage(
+        id: 'y',
+        role: AiRole.system,
+        parts: [AiTextPart(text: 'y')],
+      ),
       user,
       assistant,
     ], cache: cache);
@@ -147,7 +200,9 @@ void main() {
     // instances: the memo must key on content, not on the instance.
     final text = 'x' * 4000;
     final first = estimateNodeHeight(AiRenderPart(AiTextPart(text: text)));
-    final second = estimateNodeHeight(AiRenderPart(AiTextPart(text: 'x' * 4000)));
+    final second = estimateNodeHeight(
+      AiRenderPart(AiTextPart(text: 'x' * 4000)),
+    );
     expect(second, first);
     expect(
       estimateNodeHeight(AiRenderPart(AiTextPart(text: 'x' * 8000))),
@@ -155,15 +210,24 @@ void main() {
     );
   });
 
-
   test('legacy turn chunks preserve turn ids and message membership', () {
     final turns = buildTurns([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'a')]),
-      _assistant('a0', [for (var i = 0; i < 60; i++) AiTextPart(text: 't$i')]),
+      const MessageEntry(
+        AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'a')],
+        ),
+      ),
+      MessageEntry(
+        _assistant('a0', [
+          for (var i = 0; i < 60; i++) AiTextPart(text: 't$i'),
+        ]),
+      ),
     ]);
     final chunks = buildTurnChunks(turns);
     expect(chunks.single.id, turns.single.id);
-    expect(chunks.single.messageIds, ['u0', 'a0']);
+    expect(chunks.single.entryIds, ['u0', 'a0']);
     expect(chunks.single.messageId, isNull);
     expect(chunks.single.turnIndex, 0);
   });
@@ -201,11 +265,18 @@ void main() {
       for (var i = 0; i < 300; i++) 'Paragraph $i: ${'x' * 180}',
     ];
     final text = paragraphs.join('\n\n');
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       _assistant('a0', [AiTextPart(text: text)]),
     ]);
-    final sliced = [for (final c in chunks) if (c.messageId == 'a0') c];
+    final sliced = [
+      for (final c in chunks)
+        if (c.messageId == 'a0') c,
+    ];
     expect(sliced.length, greaterThan(5));
     for (final chunk in sliced) {
       expect(chunk.partStart, 0);
@@ -227,11 +298,18 @@ void main() {
       for (var i = 0; i < 400; i++) 'code line $i ${'y' * 60}',
     ].join('\n');
     final text = 'Intro paragraph\n\n```dart\n$code\n```\n\nOutro paragraph';
-    final chunks = buildMessageChunks([
-      const AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       _assistant('a0', [AiTextPart(text: text)]),
     ]);
-    final sliced = [for (final c in chunks) if (c.messageId == 'a0') c];
+    final sliced = [
+      for (final c in chunks)
+        if (c.messageId == 'a0') c,
+    ];
     expect(sliced.length, greaterThan(1));
     for (final chunk in sliced) {
       final to = chunk.endOffset < 0 ? text.length : chunk.endOffset;

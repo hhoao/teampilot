@@ -1,26 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import '../../../support/test_runtime_context.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-import 'package:teampilot/services/cli/claude/team_roster_service.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
+import '../../../support/test_runtime_context.dart';
 import '../../../support/post_frame_test_harness.dart';
 
 RuntimeContext _roots(String basePath) => testRuntimeContext(basePath);
@@ -58,14 +52,13 @@ Future<void> _writeProvidersCatalog(
 }
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   late Directory base;
   late RuntimeLayout layout;
 
   setUp(() async {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
     base = await Directory.systemTemp.createTemp('session_lifecycle_');
     layout = RuntimeLayout(teampilotRoot: base.path, fs: testHomeStorage.fs);
   });
@@ -78,6 +71,7 @@ void main() {
   });
 
   SessionLifecycleService service() => SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     appDataBasePath: base.path,
     storageRootsResolver: () async => _roots(base.path),
     storage: testHomeStorage,
@@ -91,7 +85,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -122,7 +116,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -137,11 +131,8 @@ void main() {
       expect(plan.taskId, 'session-1');
       expect(plan.cliTeamName, 'session-1');
       expect(plan.memberConfigDir, memberDir);
-      expect(plan.env[FlashskyaiProviderCapability.configDirEnvKey], memberDir);
-      expect(
-        plan.env[FlashskyaiProviderCapability.sessionHomeDirEnvKey],
-        memberDir,
-      );
+      expect(plan.env['FLASHSKYAI_CONFIG_DIR'], memberDir);
+      expect(plan.env['FLASHSKYAI_SESSION_HOME_DIR'], memberDir);
       expect(
         plan.env['LLM_CONFIG_PATH'],
         p.join(base.path, 'cli-defaults', 'flashskyai', 'llm_config.json'),
@@ -157,7 +148,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.codebuddy,
+        cli: AgentId('codebuddy'),
         teamMode: TeamMode.mixed,
         members: [member],
       );
@@ -170,7 +161,7 @@ void main() {
         },
       );
       expect(
-        spec.plan.memberConfigDir,
+        spec.config.memberConfigDir,
         '/runtime/s1/team-lead/codebuddy',
         reason:
             'ACP attach spawns the CLI with this dir; empty falls back to '
@@ -188,7 +179,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -200,7 +191,7 @@ void main() {
         _workspaceId,
         'mixed-session',
         'cursor',
-        memberId: ClaudeTeamRosterService.safeClaudePathSegment('planner'),
+        memberId: MemberPathCodec.safeSegment('planner'),
       );
       final canonicalHome = p.join(cursorDir, 'home');
       final memberHome = await CursorWindowsHomeJunction.ensureAgentHome(
@@ -226,7 +217,7 @@ void main() {
         layout.workspaceRuntimeMemberToolDir(
           _workspaceId,
           'team-a',
-          ClaudeTeamRosterService.safeClaudePathSegment('team-lead'),
+          MemberPathCodec.safeSegment('team-lead'),
           'cursor',
         ),
         'home',
@@ -245,7 +236,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -262,7 +253,7 @@ void main() {
           _workspaceId,
           'new-mixed-session',
           'cursor',
-          memberId: ClaudeTeamRosterService.safeClaudePathSegment('team-lead'),
+          memberId: MemberPathCodec.safeSegment('team-lead'),
         ),
         'home',
       );
@@ -285,7 +276,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
         ),
         member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -306,14 +297,14 @@ void main() {
       const member = TeamMemberConfig(
         id: 'team-lead',
         name: 'team-lead',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final plan = await service().prepareLaunch(
         session: _session(id: 'mixed-session'),
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           teamMode: TeamMode.mixed,
           members: [member],
         ),
@@ -324,20 +315,17 @@ void main() {
         _workspaceId,
         'mixed-session',
         'claude',
-        memberId: ClaudeTeamRosterService.safeClaudePathSegment('team-lead'),
+        memberId: MemberPathCodec.safeSegment('team-lead'),
       );
       final flashskyaiDir = layout.sessionRuntimeToolDir(
         _workspaceId,
         'mixed-session',
         'flashskyai',
-        memberId: ClaudeTeamRosterService.safeClaudePathSegment('team-lead'),
+        memberId: MemberPathCodec.safeSegment('team-lead'),
       );
       expect(plan.memberConfigDir, claudeDir);
       expect(plan.env['CLAUDE_CONFIG_DIR'], claudeDir);
-      expect(
-        plan.env.containsKey(FlashskyaiProviderCapability.configDirEnvKey),
-        isFalse,
-      );
+      expect(plan.env.containsKey('FLASHSKYAI_CONFIG_DIR'), isFalse);
       expect(claudeDir, isNot(equals(flashskyaiDir)));
     },
   );
@@ -348,7 +336,7 @@ void main() {
     const member = TeamMemberConfig(
       id: 'team-lead',
       name: 'team-lead',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final session = _session(
       id: 'mixed-session',
@@ -363,7 +351,7 @@ void main() {
           _workspaceId,
           'mixed-session',
           'claude',
-          memberId: ClaudeTeamRosterService.safeClaudePathSegment('team-lead'),
+          memberId: MemberPathCodec.safeSegment('team-lead'),
         ),
         'projects',
         bucket,
@@ -382,7 +370,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         teamMode: TeamMode.mixed,
         members: [member],
       ),
@@ -399,6 +387,7 @@ void main() {
     await expectLater(
       () =>
           SessionLifecycleService(
+            cliToolRegistry: AgentCatalog.instance,
             appDataBasePath: base.path,
             storageRootsResolver: () async => _roots(base.path),
             storage: testHomeStorage,
@@ -434,7 +423,7 @@ void main() {
       await service().hasCliState(
         session,
         teamId: 'team-a',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
       ),
       isTrue,
     );
@@ -443,7 +432,7 @@ void main() {
       team: const TeamProfile(
         id: 'team-a',
         name: 'Team A',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       ),
       member: const TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
@@ -484,7 +473,7 @@ void main() {
         await service().hasCliState(
           session,
           teamId: 'team-a',
-          cli: CliTool.flashskyai,
+          cli: const AgentId('flashskyai'),
           memberBinding: binding,
         ),
         isTrue,
@@ -494,7 +483,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [TeamMemberConfig(id: 'lead', name: 'lead')],
         ),
         member: const TeamMemberConfig(id: 'lead', name: 'lead'),
@@ -512,11 +501,10 @@ void main() {
       await _writeProvidersCatalog(base.path, [
         AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'DeepSeek',
           apiKey: 'sk-test',
           baseUrl: 'https://api.deepseek.com/anthropic',
-          defaultModel: 'deepseek-default',
         ),
       ]);
       final plan = await service().prepareLaunch(
@@ -524,7 +512,7 @@ void main() {
         team: const TeamProfile(
           id: 'team-a',
           name: 'Team A',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerIdsByTool: {'claude': 'deepseek'},
           members: [
             TeamMemberConfig(id: 'team-lead', name: 'team-lead', model: 'opus'),
@@ -561,7 +549,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'Team A',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         TeamMemberConfig(id: 'developer', name: 'Developer', replicas: 2),
@@ -598,7 +586,7 @@ void main() {
     final rosterDir = p.join(
       plan.memberConfigDir,
       'teams',
-      ClaudeTeamRosterService.safeClaudePathSegment(plan.cliTeamName),
+      MemberPathCodec.safeSegment(plan.cliTeamName),
     );
     final configPath = p.join(rosterDir, 'config.json');
     expect(File(configPath).existsSync(), isTrue);
@@ -621,7 +609,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'Team A',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         TeamMemberConfig(id: 'developer', name: 'Developer', replicas: 2),
@@ -640,7 +628,7 @@ void main() {
     final rosterDir = p.join(
       layout.sessionRuntimeToolDir(_workspaceId, 'preview-session', 'claude'),
       'teams',
-      ClaudeTeamRosterService.safeClaudePathSegment('team-a'),
+      MemberPathCodec.safeSegment('team-a'),
     );
     final configPath = p.join(rosterDir, 'config.json');
     expect(File(configPath).existsSync(), isTrue);
@@ -687,10 +675,10 @@ void main() {
     expect(await Directory(sessionRoot).exists(), isFalse);
   });
 
-  test('destroyCliToolState removes the whole team runtime tree', () async {
+  test('destroyCliToolState removes the whole identity runtime tree', () async {
     final teamRoot = layout.identityRuntimeDir('team-a');
     await File(
-      p.join(teamRoot, 'flashskyai', 'skills', 'demo'),
+      p.join(teamRoot, 'custom-tool', 'skills', 'demo'),
     ).create(recursive: true);
 
     expect(await Directory(teamRoot).exists(), isTrue);

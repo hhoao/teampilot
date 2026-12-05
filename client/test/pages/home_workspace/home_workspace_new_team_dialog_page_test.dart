@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -13,28 +13,38 @@ import 'package:teampilot/pages/home_workspace/home_workspace_new_team_dialog.da
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
 import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: buildTestHomeStorage()) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(const AppProviderState());
   }
 }
 
 LaunchProfileCubit _launchCubit() {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('new_team_dialog_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(const LaunchProfileState(isLoading: false));
@@ -79,6 +89,8 @@ void main() {
           BlocProvider<CliPresetsCubit>.value(value: presets),
         ],
         child: MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           theme: ThemeData(
@@ -91,8 +103,8 @@ void main() {
           ),
           home: TpTheme(
             data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: Builder(
                 builder: (context) => Scaffold(
                   body: TextButton(

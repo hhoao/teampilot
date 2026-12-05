@@ -1,20 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/executable.dart';
-import 'package:teampilot/services/cli/codex/capabilities/executable.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/executable.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/executable.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/noop_cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import '../../support/test_agent_catalog.dart';
 
-class _EchoCapability implements CliCapability {
+class _EchoCapability implements AgentCapability {
   const _EchoCapability(this.value);
   final String value;
 }
@@ -36,168 +28,185 @@ class _FakeTeamBehavior implements TeamBehaviorCapability {
   @override
   bool get defaultForceWaitBeforeStop => false;
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
   @override
   bool get usesShellActivity => false;
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
-class _FakeTool implements CliToolDefinition {
+class _FakeTool implements TestCliTool {
   const _FakeTool(this.id, this.isLaunchSupported, this.capabilities);
   @override
-  final CliTool id;
+  final AgentId id;
   @override
   final bool isLaunchSupported;
   @override
-  final Iterable<CliCapability> capabilities;
+  final Iterable<AgentCapability> capabilities;
 }
 
 void main() {
   test('capability returns registered implementation', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registry.register(
-      const _FakeTool(CliTool.flashskyai, true, [_EchoCapability('ok')]),
+      const _FakeTool(AgentId('flashskyai'), true, [_EchoCapability('ok')]),
     );
     expect(
-      registry.capability<_EchoCapability>(CliTool.flashskyai)?.value,
+      registry.capability<_EchoCapability>(const AgentId('flashskyai'))?.value,
       'ok',
     );
-    expect(registry.capability<_EchoCapability>(CliTool.claude), isNull);
+    expect(
+      registry.capability<_EchoCapability>(const AgentId('claude')),
+      isNull,
+    );
   });
 
   test('launchable filters isLaunchSupported', () {
-    final registry = CliToolRegistry();
-    registry.register(const _FakeTool(CliTool.claude, true, []));
-    registry.register(const _FakeTool(CliTool.codex, false, []));
-    expect(registry.launchable.map((d) => d.id), [CliTool.claude]);
+    final registry = TestAgentCatalog();
+    registry.register(const _FakeTool(AgentId('claude'), true, []));
+    registry.register(const _FakeTool(AgentId('codex'), false, []));
+    expect(registry.launchable.map((d) => d.id), [const AgentId('claude')]);
   });
 
   test('nativeTeamLaunchable requires TeamBehaviorCapability', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registry.register(
-      const _FakeTool(CliTool.claude, true, [
+      const _FakeTool(AgentId('claude'), true, [
         _FakeTeamBehavior(supportsNativeTeam: true),
       ]),
     );
-    registry.register(const _FakeTool(CliTool.codex, true, []));
+    registry.register(const _FakeTool(AgentId('codex'), true, []));
     registry.register(
-      const _FakeTool(CliTool.flashskyai, true, [
+      const _FakeTool(AgentId('flashskyai'), true, [
         _FakeTeamBehavior(supportsNativeTeam: true),
       ]),
     );
     expect(registry.nativeTeamLaunchable.map((d) => d.id), [
-      CliTool.claude,
-      CliTool.flashskyai,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
     ]);
-    expect(registry.supportsNativeTeam(CliTool.codex), isFalse);
-    expect(registry.supportsNativeTeam(CliTool.claude), isTrue);
+    expect(registry.supportsNativeTeam(const AgentId('codex')), isFalse);
+    expect(registry.supportsNativeTeam(const AgentId('claude')), isTrue);
   });
 
   test('built-in member agent preset CLIs are claude and flashskyai only', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
-    expect(registry.supportsMemberAgentPreset(CliTool.codex), isFalse);
+    expect(registry.supportsMemberAgentPreset(const AgentId('codex')), isFalse);
     expect(
       registry.all
-          .where((d) => registry.memberAgentPresetStyle(d.id) != null)
+          .where((d) => registry.supportsMemberAgentPreset(d.id))
           .map((d) => d.id)
           .toSet(),
-      {CliTool.claude, CliTool.flashskyai},
+      {const AgentId('claude'), const AgentId('flashskyai')},
     );
     expect(
-      registry.memberAgentPresetStyle(CliTool.claude),
-      MemberAgentPresetStyle.claudeAgentType,
+      registry.memberAgentPreset(const AgentId('claude'))?.subtitleKey,
+      'claude.memberPresetSubtitle',
     );
     expect(
-      registry.memberAgentPresetStyle(CliTool.flashskyai),
-      MemberAgentPresetStyle.flashskyaiCatalog,
+      registry.memberAgentPreset(const AgentId('flashskyai'))?.subtitleKey,
+      'flashskyai.memberPresetSubtitle',
     );
   });
 
   test('built-in native team CLIs are claude and flashskyai only', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
     expect(registry.nativeTeamLaunchable.map((d) => d.id).toSet(), {
-      CliTool.claude,
-      CliTool.flashskyai,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
     });
-    expect(registry.supportsNativeTeam(CliTool.codex), isFalse);
+    expect(registry.supportsNativeTeam(const AgentId('codex')), isFalse);
 
     expect(
-      CliToolRegistry.builtIn().nativeTeamLaunchable.map((d) => d.id).toSet(),
-      {CliTool.claude, CliTool.flashskyai},
+      AgentCatalog.instance.nativeTeamLaunchable.map((d) => d.id).toSet(),
+      {const AgentId('claude'), const AgentId('flashskyai')},
     );
   });
 
-  test('built-in registry covers every CliTool value', () {
-    final registry = CliToolRegistry.builtIn();
-    expect(registry.all.length, CliTool.values.length);
-    for (final cli in CliTool.values) {
+  test('every built-in CLI declares a session config locator', () {
+    final registry = TestAgentCatalog();
+    registerBuiltInCliTools(registry);
+    for (final definition in registry.all) {
+      final locator = registry.capability<SessionConfigLocatorCapability>(
+        definition.id,
+      );
+      expect(locator, isNotNull, reason: definition.id.value);
+      expect(
+        locator!.configDirEnvKeys,
+        isNotEmpty,
+        reason: definition.id.value,
+      );
+    }
+  });
+
+  test('built-in registry covers every AgentId value', () {
+    final registry = AgentCatalog.instance;
+    expect(registry.all.length, builtInAgentIds.length);
+    for (final cli in builtInAgentIds) {
       expect(registry.tryGet(cli), isNotNull, reason: cli.value);
     }
   });
 
   test('built-in launchable tools have CliSessionCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final def in registry.launchable) {
       expect(registry.capability<CliSessionCapability>(def.id), isNotNull);
     }
   });
 
   test('claude built-in has CliExecutableCapability with install support', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final executable = registry.capability<CliExecutableCapability>(
-      CliTool.claude,
+      const AgentId('claude'),
     );
     expect(executable, isA<ClaudeExecutableCapability>());
     expect(executable!.supportsInstaller, isTrue);
   });
 
   test('codex built-in has npm executable with install support', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final executable = registry.capability<CliExecutableCapability>(
-      CliTool.codex,
+      const AgentId('codex'),
     );
     expect(executable, isA<CodexExecutableCapability>());
     expect(executable!.supportsInstaller, isTrue);
   });
 
   test('opencode built-in has curl executable with install support', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final executable = registry.capability<CliExecutableCapability>(
-      CliTool.opencode,
+      const AgentId('opencode'),
     );
     expect(executable, isA<OpencodeExecutableCapability>());
     expect(executable!.supportsInstaller, isTrue);
   });
 
   test('cursor built-in has curl executable with install support', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final executable = registry.capability<CliExecutableCapability>(
-      CliTool.cursor,
+      const AgentId('cursor'),
     );
     expect(executable, isA<CursorExecutableCapability>());
     expect(executable!.supportsInstaller, isTrue);
   });
 
   test('built-in launchable tools have CliSessionCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final def in registry.launchable) {
       expect(registry.capability<CliSessionCapability>(def.id), isNotNull);
     }
   });
 
   test('opencode has a ProviderCatalogCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     expect(
-      registry.capability<ProviderCapability>(CliTool.opencode),
+      registry.capability<ProviderCapability>(const AgentId('opencode')),
       isNotNull,
     );
   });
 
   test('built-in launchable tools have ProviderModelCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final def in registry.launchable) {
       expect(registry.capability<ProviderCapability>(def.id), isNotNull);
     }
@@ -206,10 +215,10 @@ void main() {
   test(
     'lifecycleFor returns no-op when tool registers no session capability',
     () {
-      final registry = CliToolRegistry();
-      registry.register(const _FakeTool(CliTool.codex, true, []));
+      final registry = TestAgentCatalog();
+      registry.register(const _FakeTool(AgentId('codex'), true, []));
       expect(
-        registry.lifecycleFor(CliTool.codex),
+        registry.lifecycleFor(const AgentId('codex')),
         isA<NoopCliSessionCapability>(),
       );
     },
@@ -217,8 +226,11 @@ void main() {
 
   test('lifecycleFor returns registered session capability', () {
     const lifecycle = NoopCliSessionCapability();
-    final registry = CliToolRegistry();
-    registry.register(const _FakeTool(CliTool.codex, true, [lifecycle]));
-    expect(identical(registry.lifecycleFor(CliTool.codex), lifecycle), isTrue);
+    final registry = TestAgentCatalog();
+    registry.register(const _FakeTool(AgentId('codex'), true, [lifecycle]));
+    expect(
+      identical(registry.lifecycleFor(const AgentId('codex')), lifecycle),
+      isTrue,
+    );
   });
 }

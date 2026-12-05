@@ -6,23 +6,25 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/stub_tab_member_materializer.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('discardAcpSeat closes the cubit and marks it reclaimed', () async {
@@ -37,22 +39,25 @@ void main() {
     final service = SessionLaunchService(host, storage: fakeHomeStorage());
 
     final readyCubit = await _readyCubit();
-    tab.memberAcpRuntimes['worker-1'] = readyCubit;
+    tab.attachAcp('worker-1', readyCubit);
     tab.membersPendingConnect.add('worker-1');
-    tab.memberSshSessions['worker-1'] = SshMemberSession.testing(
-      profile: const SshProfile(
-        id: 'p1',
-        name: 'host',
-        host: 'host',
-        username: 'u',
-        authType: SshAuthType.password,
+    tab.attachSshSession(
+      'worker-1',
+      SshMemberSession.testing(
+        profile: const SshProfile(
+          id: 'p1',
+          name: 'host',
+          host: 'host',
+          username: 'u',
+          authType: SshAuthType.password,
+        ),
+        client: _InstantAuthClient(),
       ),
-      client: _InstantAuthClient(),
     );
 
     service.discardAcpSeat('sess', 'worker-1');
 
-    expect(tab.memberAcpRuntimes.containsKey('worker-1'), isFalse);
+    expect(tab.acpRuntimes.containsKey('worker-1'), isFalse);
     expect(tab.membersPendingConnect.contains('worker-1'), isFalse);
     expect(tab.reclaimedMemberIds, contains('worker-1'));
     expect(host.clearedLaunchError, contains('sess'));
@@ -61,7 +66,7 @@ void main() {
     await pumpEventQueue();
     expect(readyCubit.isClosed, isTrue);
     expect(
-      tab.memberSshSessions.containsKey('worker-1'),
+      tab.sshSessions.containsKey('worker-1'),
       isFalse,
       reason: 'a reclaimed remote ACP seat must not leak its SSH plane',
     );
@@ -81,7 +86,7 @@ void main() {
         workspaceId: 'w1',
         createdAt: 1,
         sessionTeam: '',
-        acp: true,
+        protocol: AgentProtocol.acp,
       );
       tabStore.registerSession(tab);
       final host = _Host(tabStore);
@@ -167,7 +172,7 @@ Future<AcpChatRuntimeCubit> _readyCubit() async {
   final cubit = AcpChatRuntimeCubit(
     runtime: _FakeAcpRuntime(),
     sessionId: 'sess',
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
   );
   await cubit.start(
     executable: 'gemini',
@@ -194,11 +199,13 @@ class _Host implements SessionLaunchHost {
   bool get isClosed => false;
 
   @override
-  ChatSessionShellFactory get shellFactory =>
-      ChatSessionShellFactory(executableResolver: () => '/usr/bin/claude');
+  ChatSessionShellFactory get shellFactory => ChatSessionShellFactory(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    executableResolver: () => '/usr/bin/claude',
+  );
 
   @override
-  CliToolRegistry get cliRegistry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get cliRegistry => AgentCatalog.instance;
 
   @override
   void updateTabRunning(String tabId) => updatedTabRunning.add(tabId);
@@ -214,6 +221,10 @@ class _Host implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
@@ -222,7 +233,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -230,6 +241,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }

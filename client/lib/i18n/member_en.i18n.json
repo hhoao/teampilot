@@ -33,7 +33,6 @@
   "launchOrder": "Member launch order",
   "name": "Member name",
   "nameSubtitle": "Display only in TeamPilot (sidebar, member list). To define responsibilities and boundaries, edit Responsibilities below.",
-  "officialClaudeModelHint": "Uses your Claude account default model. Manage Official login in Providers settings.",
   "personaEmptyNoExpert": "Select an expert to see persona text.",
   "playbook": "Playbook",
   "playbookEmpty": "No playbook on this expert",

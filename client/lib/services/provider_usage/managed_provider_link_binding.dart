@@ -1,7 +1,8 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/managed_provider.dart';
-import '../../models/team_config.dart';
 
 /// Parsed `provider:<cli>:<providerId>` managed-provider credential source.
 ///
@@ -14,7 +15,7 @@ class ManagedProviderLinkSource {
     required this.providerId,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerId;
 
   String get value => managedProviderLinkSourceValue(cli, providerId);
@@ -29,7 +30,7 @@ class ManagedProviderLinkSource {
   int get hashCode => Object.hash(cli, providerId);
 }
 
-String managedProviderLinkSourceValue(CliTool cli, String providerId) =>
+String managedProviderLinkSourceValue(AgentId cli, String providerId) =>
     'provider:${cli.value}:$providerId';
 
 ManagedProviderLinkSource? managedProviderLinkSourceOf(String source) {
@@ -38,7 +39,7 @@ ManagedProviderLinkSource? managedProviderLinkSourceOf(String source) {
   final rest = trimmed.substring('provider:'.length);
   final firstColon = rest.indexOf(':');
   if (firstColon <= 0) return null;
-  final cli = CliTool.tryParse(rest.substring(0, firstColon));
+  final cli = tryDecodeAgentId(rest.substring(0, firstColon));
   final providerId = rest.substring(firstColon + 1);
   if (cli == null || providerId.isEmpty) return null;
   return ManagedProviderLinkSource(cli: cli, providerId: providerId);

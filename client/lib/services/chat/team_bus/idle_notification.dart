@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'teambus_prompt.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// 对齐 Claude Code `IdleNotificationMessage`（worker turn 结束 → leader inbox）。
 enum IdleReason {

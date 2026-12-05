@@ -1,7 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/chat/runtime/pty/fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_automation.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_delivery_port.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_submission_machine.dart';
@@ -36,6 +37,7 @@ void main() {
     () async {
       final service = MemberPtyInjectService();
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,
@@ -65,6 +67,7 @@ void main() {
       final automation = _PausedAutomation();
       final service = MemberPtyInjectService(automation: automation);
       final session = TerminalSession(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ssh/ssh_transport_close.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_core.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_protocol.dart';
@@ -26,7 +26,7 @@ void main() {
         operation: SshWorkerOperation.openMember,
         args: {
           'memberId': 'member-1',
-          'profile': _profile.toJson(),
+          ..._connectionArgs(_profile),
           'target': const SshWorkerDialTarget(
             host: 'example.test',
             port: 22,
@@ -133,3 +133,10 @@ final class _NoopSink implements StreamSink<List<int>> {
   @override
   Future<void> get done => Future<void>.value();
 }
+
+Map<String, Object?> _connectionArgs(SshProfile profile) => {
+  'machineId': profile.id,
+  'generation': 1,
+  'username': profile.username,
+  'authType': profile.authType.name,
+};

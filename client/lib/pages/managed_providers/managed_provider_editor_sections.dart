@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
@@ -412,7 +412,7 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
             tip: managedProviderFieldTip(
               l10n,
               explanation: l10n.managedProviders.credentialSourceHelper,
-              example: 'cli:cursor-mp-<entry>',
+              example: 'cli:<agent>-mp-<entry>',
               seeAlso:
                   l10n.managedProviders.templateVariablesSeeAlsoCredentials,
             ),

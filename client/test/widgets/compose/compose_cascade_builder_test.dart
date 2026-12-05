@@ -1,8 +1,16 @@
+import 'dart:async';
+
+import 'package:teampilot_common/agent_id.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot/utils/ui/format_tokens.dart';
+
+import '../../support/test_agent_catalog.dart';
 
 AppProviderConfig provider(
   String id, {
@@ -10,7 +18,7 @@ AppProviderConfig provider(
   Map<String, Object?> config = const {},
 }) => AppProviderConfig(
   id: id,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   name: name ?? id,
   config: config,
 );
@@ -18,7 +26,7 @@ AppProviderConfig provider(
 CliPreset preset(String id, String name) => CliPreset(
   id: id,
   name: name,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   provider: 'p1',
   model: 'm1',
   effort: '',
@@ -27,14 +35,14 @@ CliPreset preset(String id, String name) => CliPreset(
 );
 
 void main() {
-  final registry = CliToolRegistry.builtIn();
+  final registry = AgentCatalog.instance;
 
   group('resolveComposeCascadeCliGroups', () {
     test('builds providers with models and custom-entry flag', () {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.claude: [
+          const AgentId('claude'): [
             provider(
               'official',
               name: 'Claude Official',
@@ -47,7 +55,7 @@ void main() {
             ),
           ],
         },
-        cliItems: [CliTool.claude],
+        cliItems: [const AgentId('claude')],
       );
       expect(groups, hasLength(1));
       final p = groups.single.providers.single;
@@ -59,16 +67,16 @@ void main() {
     test('skips CLIs without providers or capability', () {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
-        providersByCli: {CliTool.codex: []},
-        cliItems: [CliTool.codex, CliTool.claude],
+        providersByCli: {const AgentId('codex'): []},
+        cliItems: [const AgentId('codex'), const AgentId('claude')],
       );
-      expect(groups.where((g) => g.cli == CliTool.codex), isEmpty);
+      expect(groups.where((g) => g.cli == const AgentId('codex')), isEmpty);
     });
 
     test('live agent models replace the catalog groups', () {
       const bound = AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         config: {'opencodeSubscription': 'opencode-go'},
       );
@@ -76,9 +84,9 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.opencode: [bound],
+          const AgentId('opencode'): [bound],
         },
-        cliItems: [CliTool.opencode],
+        cliItems: [const AgentId('opencode')],
         liveModelsByNamespace: const {
           'opencode-go': ['hy3'],
           'opencode': ['big-pickle'],
@@ -94,7 +102,7 @@ void main() {
     test('drops a namespace the running agent does not advertise', () {
       const bound = AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         config: {'opencodeSubscription': 'opencode-go'},
       );
@@ -102,9 +110,9 @@ void main() {
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.opencode: [bound],
+          const AgentId('opencode'): [bound],
         },
-        cliItems: [CliTool.opencode],
+        cliItems: [const AgentId('opencode')],
         liveModelsByNamespace: const {
           'opencode-go': ['hy3'],
         },
@@ -117,34 +125,261 @@ void main() {
     test('sorts providers by category then lowercase name', () {
       final zebra = AppProviderConfig(
         id: 'z',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Zebra',
         category: AppProviderCategory.custom,
       );
       final alpha = AppProviderConfig(
         id: 'a',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'alpha',
         category: AppProviderCategory.custom,
       );
       official() => AppProviderConfig(
         id: 'o',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'mid',
         category: AppProviderCategory.official,
       );
       final groups = resolveComposeCascadeCliGroups(
         registry: registry,
         providersByCli: {
-          CliTool.claude: [zebra, official(), alpha],
+          const AgentId('claude'): [zebra, official(), alpha],
         },
-        cliItems: [CliTool.claude],
+        cliItems: [const AgentId('claude')],
       );
       expect(groups.single.providers.map((p) => p.id).toList(), [
         'a',
         'z',
         'o',
       ]);
+    });
+
+    test(
+      'a loading live catalog keeps the custom model id and the spinner',
+      () {
+        final capability = _LoadingCatalogCapability();
+        final catalog = TestAgentCatalog()
+          ..registerCapabilities(const AgentId('doubao'), [capability]);
+        final config = const AppProviderConfig(
+          id: 'doubao',
+          cli: AgentId('doubao'),
+          name: 'Doubao',
+        );
+
+        ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+          registry: catalog,
+          providersByCli: {
+            const AgentId('doubao'): [config],
+          },
+          cliItems: [const AgentId('doubao')],
+        ).single.providers.single;
+
+        capability.loading = true;
+        final loading = resolve();
+        expect(loading.supportsCustomModelEntry, isTrue);
+        expect(loading.models, isEmpty);
+        expect(loading.catalogLoading, isTrue);
+
+        final loadingSpecs = buildComposeModelCascadeMenuSpecs(
+          presets: const [],
+          selectedPresetId: null,
+          emptyHintLabel: 'x',
+          emptyProvidersLabel: 'y',
+          presetsLabel: 'Presets',
+          defaultEffortLabel: 'Default',
+          customModelIdLabel: '自定义模型 ID…',
+          noModelsLabel: '暂无模型目录',
+          modelsLoadingLabel: '正在读取模型…',
+          savePresetLabel: 'Save',
+          managePresetsLabel: 'Manage',
+          cliGroups: [
+            ComposeCascadeCliGroup(
+              cli: const AgentId('doubao'),
+              providers: [loading],
+            ),
+          ],
+          groupByCli: false,
+        );
+        final loadingRows = loadingSpecs
+            .firstWhere((spec) => spec.label == 'Doubao')
+            .children!;
+        expect(loadingRows.first.label, '正在读取模型…');
+        expect(loadingRows.first.enabled, isFalse);
+        expect(
+          loadingRows.first.iconWidget,
+          isA<ComposeCascadeCatalogSpinner>(),
+        );
+        expect(
+          loadingRows.any((spec) => spec.value is CascadeCustomModelRequest),
+          isTrue,
+        );
+        expect(loadingRows.any((spec) => spec.label == '暂无模型目录'), isFalse);
+
+        capability.loading = false;
+        final idle = resolve();
+        expect(idle.catalogLoading, isFalse);
+        expect(idle.supportsCustomModelEntry, isTrue);
+        final idleSpecs = buildComposeModelCascadeMenuSpecs(
+          presets: const [],
+          selectedPresetId: null,
+          emptyHintLabel: 'x',
+          emptyProvidersLabel: 'y',
+          presetsLabel: 'Presets',
+          defaultEffortLabel: 'Default',
+          customModelIdLabel: '自定义模型 ID…',
+          noModelsLabel: '暂无模型目录',
+          modelsLoadingLabel: '正在读取模型…',
+          savePresetLabel: 'Save',
+          managePresetsLabel: 'Manage',
+          cliGroups: [
+            ComposeCascadeCliGroup(
+              cli: const AgentId('doubao'),
+              providers: [idle],
+            ),
+          ],
+          groupByCli: false,
+        );
+        final idleRows = idleSpecs
+            .firstWhere((spec) => spec.label == 'Doubao')
+            .children!;
+        expect(idleRows.first.label, '暂无模型目录');
+        expect(
+          idleRows.any((spec) => spec.value is CascadeCustomModelRequest),
+          isTrue,
+        );
+      },
+    );
+
+    test('catalogLoads tracks an in-flight provider refresh', () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('doubao'), [
+          _LoadingCatalogCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', gate.future),
+      );
+      ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('doubao'): [
+            const AppProviderConfig(
+              id: 'doubao',
+              cli: AgentId('doubao'),
+              name: 'Doubao',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('doubao')],
+        catalogLoads: tracker,
+      ).single.providers.single;
+
+      expect(resolve().catalogLoading, isTrue);
+      expect(resolve().refreshable, isTrue);
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(resolve().catalogLoading, isFalse);
+    });
+
+    test('overlapping refreshes keep loading until the last one settles',
+        () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('doubao'), [
+          _LoadingCatalogCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final first = Completer<void>();
+      final second = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', first.future),
+      );
+      unawaited(
+        tracker.trackLoading(const AgentId('doubao'), 'doubao', second.future),
+      );
+      ComposeCascadeProvider resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('doubao'): [
+            const AppProviderConfig(
+              id: 'doubao',
+              cli: AgentId('doubao'),
+              name: 'Doubao',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('doubao')],
+        catalogLoads: tracker,
+      ).single.providers.single;
+
+      expect(resolve().catalogLoading, isTrue);
+
+      first.complete();
+      await pumpEventQueue();
+      expect(resolve().catalogLoading, isTrue);
+
+      second.complete();
+      await pumpEventQueue();
+      expect(resolve().catalogLoading, isFalse);
+    });
+
+    test('providers that share a source share catalogLoading', () async {
+      final catalog = TestAgentCatalog()
+        ..registerCapabilities(const AgentId('claude'), [
+          _SharedSourceCapability(),
+        ]);
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoadingSource(
+          const AgentId('claude'),
+          'shared-source',
+          gate.future,
+        ),
+      );
+      List<ComposeCascadeProvider> resolve() => resolveComposeCascadeCliGroups(
+        registry: catalog,
+        providersByCli: {
+          const AgentId('claude'): [
+            const AppProviderConfig(
+              id: 'a',
+              cli: AgentId('claude'),
+              name: 'A',
+            ),
+            const AppProviderConfig(
+              id: 'b',
+              cli: AgentId('claude'),
+              name: 'B',
+            ),
+          ],
+        },
+        cliItems: [const AgentId('claude')],
+        catalogLoads: tracker,
+      ).single.providers;
+
+      final before = resolve();
+      expect(before.map((p) => p.catalogSourceKey), ['shared-source', 'shared-source']);
+      expect(before.every((p) => p.catalogLoading), isTrue);
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(resolve().every((p) => p.catalogLoading), isFalse);
+    });
+
+    test('refresh completing after dispose does not notify', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      final future = tracker.trackLoading(
+        const AgentId('doubao'),
+        'doubao',
+        gate.future,
+      );
+      tracker.dispose();
+      gate.complete();
+      await future;
     });
   });
 
@@ -169,7 +404,7 @@ void main() {
       () {
         final groups = [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               cascadeProvider(
                 id: 'p1',
@@ -239,7 +474,7 @@ void main() {
       Object? captured;
       final groups = [
         ComposeCascadeCliGroup(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           providers: [
             ComposeCascadeProvider(
               id: 'prov-1',
@@ -247,6 +482,7 @@ void main() {
               supportsCustomModelEntry: false,
               models: ['m1'],
               config: config,
+              refreshable: true,
               effortByModel: {
                 'm1': ['low'],
               },
@@ -267,7 +503,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: groups,
         groupByCli: false,
-        onModelsOpened: (cli, providerId, cfg) {
+        onModelsOpened: (cli, providerId, cfg) async {
           captured = (cli, providerId, cfg);
         },
       );
@@ -276,8 +512,8 @@ void main() {
       final providerSpec = specs.firstWhere((s) => s.isSubmenu);
       expect(providerSpec.label, 'Prov');
       providerSpec.onOpen?.call();
-      final tuple = captured! as (CliTool, String, AppProviderConfig);
-      expect(tuple.$1, CliTool.claude);
+      final tuple = captured! as (AgentId, String, AppProviderConfig);
+      expect(tuple.$1, const AgentId('claude'));
       expect(tuple.$2, 'prov-1');
       expect(identical(tuple.$3, config), isTrue);
 
@@ -298,8 +534,8 @@ void main() {
         savePresetLabel: 'Save',
         managePresetsLabel: 'Manage',
         cliGroups: [
-          ComposeCascadeCliGroup(cli: CliTool.claude, providers: []),
-          ComposeCascadeCliGroup(cli: CliTool.codex, providers: []),
+          ComposeCascadeCliGroup(cli: const AgentId('claude'), providers: []),
+          ComposeCascadeCliGroup(cli: const AgentId('codex'), providers: []),
         ],
         groupByCli: true,
       );
@@ -334,7 +570,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               cascadeProvider(
                 id: 'p1',
@@ -357,6 +593,183 @@ void main() {
         modelRows.any((s) => s.value is CascadeCustomModelRequest),
         isFalse,
       );
+    });
+
+    test('model rows show the per-model context window', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('qoder'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'p1',
+              name: 'Qoder',
+              supportsCustomModelEntry: false,
+              models: const ['m1', 'm2'],
+              config: provider(
+                'p1',
+                config: {
+                  'models': {
+                    'm1': {'model': 'm1', 'contextWindow': 200000},
+                  },
+                },
+              ),
+              effortByModel: const {'m1': [], 'm2': []},
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        modelTooltip: (cli, providerId, model) => 'desc-$model',
+        contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
+      );
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      final rows = providerSpec.children!;
+      expect(rows[0].trailingSubtitle, '200K ctx · desc-m1');
+      expect(rows[1].trailingSubtitle, 'desc-m2');
+      expect(rows.map((row) => row.tooltip), everyElement(isNull));
+    });
+
+    test('credit multipliers move to the trailing label', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('codebuddy'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'p1',
+              name: 'CodeBuddy',
+              supportsCustomModelEntry: false,
+              models: const ['m1', 'm2'],
+              config: provider(
+                'p1',
+                config: {
+                  'models': {
+                    'm1': {'model': 'm1', 'contextWindow': 200000},
+                  },
+                },
+              ),
+              effortByModel: const {
+                'm1': [],
+                'm2': ['low'],
+              },
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        modelTooltip: (cli, providerId, model) =>
+            model == 'm2' ? 'Vision' : null,
+        modelCreditLabel: (cli, providerId, model) =>
+            model == 'm1' ? 'x0.69 credits' : 'x0.11',
+        contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
+      );
+      final rows = specs.firstWhere((s) => s.isSubmenu).children!;
+      expect(rows[0].trailingLabel, 'x0.69 credits');
+      expect(rows[0].trailingSubtitle, '200K ctx');
+      expect(rows[1].isSubmenu, isTrue);
+      expect(rows[1].trailingLabel, 'x0.11');
+      expect(rows[1].trailingSubtitle, 'Vision');
+    });
+
+    test('context window is absent when no formatter is supplied', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('qoder'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'p1',
+              name: 'Qoder',
+              supportsCustomModelEntry: false,
+              models: const ['m1'],
+              config: provider(
+                'p1',
+                config: {
+                  'models': {
+                    'm1': {'model': 'm1', 'contextWindow': 200000},
+                  },
+                },
+              ),
+              effortByModel: const {'m1': []},
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+      );
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      expect(providerSpec.children!.first.trailingSubtitle, isNull);
+    });
+
+    test('showEffortLevels=false keeps model rows as direct leaves', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('qoder'),
+          providers: [
+            cascadeProvider(
+              id: 'p1',
+              name: 'Qoder',
+              models: ['m1'],
+              efforts: {
+                'm1': ['low', 'high'],
+              },
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        showEffortLevels: false,
+      );
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      final modelSpec = providerSpec.children!.first;
+      expect(modelSpec.isSubmenu, isFalse);
+      expect(modelSpec.value, isA<CascadeModelPick>());
     });
 
     test('omits save preset when showSavePreset is false', () {
@@ -422,7 +835,7 @@ void main() {
         managePresetsLabel: 'Manage',
         cliGroups: [
           ComposeCascadeCliGroup(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             providers: [
               ComposeCascadeProvider(
                 id: 'p1',
@@ -449,13 +862,310 @@ void main() {
         isTrue,
       );
     });
+
+    test('refresh row appears and reflects loading', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      ComposeCascadeProvider providerWith({required bool refreshable}) =>
+          ComposeCascadeProvider(
+            id: 'p1',
+            name: 'P',
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider('p1'),
+            effortByModel: const {'m1': []},
+            refreshable: refreshable,
+          );
+      List<TpActionMenuSpec> specsFor(ComposeCascadeProvider p) =>
+          buildComposeModelCascadeMenuSpecs(
+            presets: const [],
+            selectedPresetId: null,
+            emptyHintLabel: 'x',
+            emptyProvidersLabel: 'y',
+            presetsLabel: 'Presets',
+            defaultEffortLabel: 'Default',
+            customModelIdLabel: 'Custom',
+            noModelsLabel: 'No models',
+            refreshModelsLabel: 'Refresh models',
+            savePresetLabel: 'Save',
+            managePresetsLabel: 'Manage',
+            cliGroups: [
+              ComposeCascadeCliGroup(
+                cli: const AgentId('claude'),
+                providers: [p],
+              ),
+            ],
+            groupByCli: false,
+            catalogLoads: tracker,
+          );
+
+      final staticRow = specsFor(providerWith(refreshable: false))
+          .firstWhere((s) => s.label == 'P')
+          .children!;
+      expect(
+        staticRow.any((s) => s.value is CascadeModelRefreshRequest),
+        isFalse,
+      );
+
+      final gate = Completer<void>();
+      unawaited(
+        tracker.trackLoading(const AgentId('claude'), 'p1', gate.future),
+      );
+      final loadingRow = specsFor(providerWith(refreshable: true))
+          .firstWhere((s) => s.label == 'P')
+          .children!
+          .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+      expect(loadingRow.label, 'Loading models…');
+      expect(loadingRow.closeOnTap, isFalse);
+      expect(loadingRow.enabled, isFalse);
+      expect(loadingRow.trailing, isA<ComposeCascadeRefreshChip>());
+
+      gate.complete();
+      await pumpEventQueue();
+      final idleRow = specsFor(providerWith(refreshable: true))
+          .firstWhere((s) => s.label == 'P')
+          .children!
+          .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+      expect(idleRow.label, 'Refresh models');
+      expect(idleRow.enabled, isTrue);
+    });
+
+    test('rows sharing a source show loading together', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specsFor() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onRefreshModels: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      expect(refreshRow(specsFor(), 'A').enabled, isTrue);
+      expect(refreshRow(specsFor(), 'B').enabled, isTrue);
+
+      refreshRow(specsFor(), 'A').onAction!();
+
+      expect(refreshRow(specsFor(), 'A').enabled, isFalse);
+      expect(refreshRow(specsFor(), 'A').label, 'Loading models…');
+      expect(
+        refreshRow(specsFor(), 'B').enabled,
+        isFalse,
+        reason: 'the sibling row reads the same source',
+      );
+      expect(refreshRow(specsFor(), 'B').label, 'Loading models…');
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specsFor(), 'B').label, 'Refresh models');
+    });
+
+    test('rows on different sources do not share loading', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id, String sourceKey) =>
+          ComposeCascadeProvider(
+            id: id,
+            name: id.toUpperCase(),
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider(id),
+            effortByModel: const {'m1': []},
+            refreshable: true,
+            sourceKey: sourceKey,
+          );
+      List<TpActionMenuSpec> specsFor() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a', 'api:x'), providerWith('b', 'api:y')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onRefreshModels: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      refreshRow(specsFor(), 'A').onAction!();
+
+      expect(refreshRow(specsFor(), 'A').enabled, isFalse);
+      expect(
+        refreshRow(specsFor(), 'B').enabled,
+        isTrue,
+        reason: 'a different source is not loading',
+      );
+      expect(refreshRow(specsFor(), 'B').label, 'Refresh models');
+
+      gate.complete();
+      await pumpEventQueue();
+    });
+
+    test('submenu open tracks loading only for refreshable providers', () {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      var opened = 0;
+      Future<void> onOpened(
+        AgentId cli,
+        String providerId,
+        AppProviderConfig config,
+      ) {
+        opened++;
+        return Completer<void>().future;
+      }
+
+      ComposeCascadeProvider providerWith({required bool refreshable}) =>
+          ComposeCascadeProvider(
+            id: 'p1',
+            name: 'P',
+            supportsCustomModelEntry: false,
+            models: const ['m1'],
+            config: provider('p1'),
+            effortByModel: const {'m1': []},
+            refreshable: refreshable,
+          );
+      TpActionMenuSpec specFor(ComposeCascadeProvider p) =>
+          buildComposeModelCascadeMenuSpecs(
+            presets: const [],
+            selectedPresetId: null,
+            emptyHintLabel: 'x',
+            emptyProvidersLabel: 'y',
+            presetsLabel: 'Presets',
+            defaultEffortLabel: 'Default',
+            customModelIdLabel: 'Custom',
+            noModelsLabel: 'No models',
+            refreshModelsLabel: 'Refresh models',
+            savePresetLabel: 'Save',
+            managePresetsLabel: 'Manage',
+            cliGroups: [
+              ComposeCascadeCliGroup(
+                cli: const AgentId('claude'),
+                providers: [p],
+              ),
+            ],
+            groupByCli: false,
+            catalogLoads: tracker,
+            onModelsOpened: onOpened,
+          ).firstWhere((s) => s.label == 'P');
+
+      specFor(providerWith(refreshable: false)).onOpen!();
+      expect(opened, 0);
+      expect(tracker.isLoading(const AgentId('claude'), 'p1'), isFalse);
+
+      specFor(providerWith(refreshable: true)).onOpen!();
+      expect(opened, 1);
+      expect(tracker.isLoading(const AgentId('claude'), 'p1'), isTrue);
+    });
+
+    test('submenu open spins every row on the same source', () async {
+      final catalog = TestAgentCatalog();
+      final tracker = CascadeCatalogListenable(registry: catalog);
+      final gate = Completer<void>();
+      ComposeCascadeProvider providerWith(String id) => ComposeCascadeProvider(
+        id: id,
+        name: id.toUpperCase(),
+        supportsCustomModelEntry: false,
+        models: const ['m1'],
+        config: provider(id),
+        effortByModel: const {'m1': []},
+        refreshable: true,
+        sourceKey: 'api:x',
+      );
+      List<TpActionMenuSpec> specs() => buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        refreshModelsLabel: 'Refresh models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('claude'),
+            providers: [providerWith('a'), providerWith('b')],
+          ),
+        ],
+        groupByCli: false,
+        catalogLoads: tracker,
+        onModelsOpened: (cli, providerId, config) => gate.future,
+      );
+      TpActionMenuSpec refreshRow(List<TpActionMenuSpec> specs, String label) =>
+          specs
+              .firstWhere((s) => s.label == label)
+              .children!
+              .firstWhere((s) => s.value is CascadeModelRefreshRequest);
+
+      specs().firstWhere((s) => s.label == 'A').onOpen!();
+
+      expect(refreshRow(specs(), 'A').enabled, isFalse);
+      expect(
+        refreshRow(specs(), 'B').enabled,
+        isFalse,
+        reason: 'opening A refreshes the shared source, so B spins too',
+      );
+
+      gate.complete();
+      await pumpEventQueue();
+      expect(refreshRow(specs(), 'B').enabled, isTrue);
+    });
   });
 
   group('decodeComposeCascadeValue', () {
     test('decodeComposeCascadeValue maps picks and ignores actions', () {
       final effort = decodeComposeCascadeValue(
         CascadeEffortPick(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           providerId: 'p',
           modelId: 'm',
           effort: 'high',
@@ -463,7 +1173,11 @@ void main() {
       )!;
       expect(effort.effort, 'high');
       final model = decodeComposeCascadeValue(
-        CascadeModelPick(cli: CliTool.claude, providerId: 'p', modelId: 'm'),
+        CascadeModelPick(
+          cli: const AgentId('claude'),
+          providerId: 'p',
+          modelId: 'm',
+        ),
       )!;
       expect(model.effort, isEmpty);
       expect(
@@ -472,7 +1186,10 @@ void main() {
       );
       expect(
         decodeComposeCascadeValue(
-          CascadeCustomModelRequest(cli: CliTool.claude, providerId: 'p'),
+          CascadeCustomModelRequest(
+            cli: const AgentId('claude'),
+            providerId: 'p',
+          ),
         ),
         isNull,
       );
@@ -481,7 +1198,7 @@ void main() {
     test('grouped provider renders one submenu per upstream namespace', () {
       final groups = [
         ComposeCascadeCliGroup(
-          cli: CliTool.opencode,
+          cli: const AgentId('opencode'),
           providers: [
             ComposeCascadeProvider(
               id: 'opencode',
@@ -556,4 +1273,253 @@ void main() {
       expect(freePick.modelId, 'deepseek-v4.1-flash-free');
     });
   });
+
+  group('configWithModelContextWindow', () {
+    test('sets the window on a row keyed by the model id', () {
+      final config = <String, Object?>{
+        'keep': true,
+        'models': {
+          'm1': {'name': 'M1', 'model': 'm1', 'enabled': true},
+          'm2': {'name': 'M2', 'model': 'm2', 'enabled': true},
+        },
+      };
+      final next = configWithModelContextWindow(config, 'm1', 200000);
+      expect(next['keep'], isTrue);
+      final models = next['models'] as Map;
+      expect((models['m1'] as Map)['contextWindow'], 200000);
+      expect((models['m2'] as Map).containsKey('contextWindow'), isFalse);
+      // Pure: the input config is not mutated.
+      expect(
+        ((config['models'] as Map)['m1'] as Map).containsKey('contextWindow'),
+        isFalse,
+      );
+    });
+
+    test('matches a row whose key differs from the served model id', () {
+      final config = <String, Object?>{
+        'models': {
+          'alias': {'name': 'Alias', 'model': 'served-model', 'enabled': true},
+        },
+      };
+      final next = configWithModelContextWindow(config, 'served-model', 128000);
+      expect(
+        ((next['models'] as Map)['alias'] as Map)['contextWindow'],
+        128000,
+      );
+      expect((next['models'] as Map).containsKey('served-model'), isFalse);
+    });
+
+    test('creates a row for a model with none', () {
+      final next = configWithModelContextWindow(const {}, 'new-model', 300000);
+      final row = (next['models'] as Map)['new-model'] as Map;
+      expect(row['model'], 'new-model');
+      expect(row['enabled'], isTrue);
+      expect(row['contextWindow'], 300000);
+    });
+
+    test('clearing removes the key and keeps the rest of the row', () {
+      final config = <String, Object?>{
+        'models': {
+          'm1': {
+            'name': 'M1',
+            'model': 'm1',
+            'enabled': true,
+            'contextWindow': 200000,
+            'provider': 'X',
+          },
+        },
+      };
+      final next = configWithModelContextWindow(config, 'm1', null);
+      final row = (next['models'] as Map)['m1'] as Map;
+      expect(row.containsKey('contextWindow'), isFalse);
+      expect(row['provider'], 'X');
+    });
+  });
+
+  group('context window editor submenu', () {
+    List<TpActionMenuSpec> buildSpecs({
+      List<ComposeCascadeModelGroup> groups = const [],
+      bool withEditLabel = true,
+    }) {
+      return buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: [
+          ComposeCascadeCliGroup(
+            cli: const AgentId('qoder'),
+            providers: [
+              ComposeCascadeProvider(
+                id: 'p1',
+                name: 'Qoder',
+                supportsCustomModelEntry: false,
+                models: groups.isEmpty ? const ['m1', 'm2'] : const [],
+                config: provider(
+                  'p1',
+                  config: {
+                    'models': {
+                      'm1': {'model': 'm1', 'contextWindow': 200000},
+                    },
+                  },
+                ),
+                effortByModel: const {'m1': [], 'm2': []},
+                groups: groups,
+              ),
+            ],
+          ),
+        ],
+        groupByCli: false,
+        contextWindowLabel: (t) => '${compactTokenCount(t)} ctx',
+        contextWindowEditLabel: withEditLabel ? 'Context window' : null,
+        contextWindowDefaultLabel: 'Model default',
+      );
+    }
+
+    test('lists models with their current value and routes edit requests', () {
+      final specs = buildSpecs();
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      final editSubmenu = providerSpec.children!
+          .where((s) => s.isSubmenu && s.label == 'Context window')
+          .single;
+      final rows = editSubmenu.children!;
+      expect(rows, hasLength(2));
+      final pick = rows[0].value as CascadeContextWindowEditRequest;
+      expect(pick.cli, const AgentId('qoder'));
+      expect(pick.providerId, 'p1');
+      expect(pick.modelId, 'm1');
+      expect(rows[0].subtitleSuffix, '200K ctx');
+      expect(rows[1].subtitleSuffix, 'Model default');
+    });
+
+    test('hidden when the surface does not opt into the editor', () {
+      final specs = buildSpecs(withEditLabel: false);
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      expect(
+        providerSpec.children!.where((s) => s.label == 'Context window'),
+        isEmpty,
+      );
+    });
+
+    test('grouped provider nests the editor under each namespace', () {
+      final specs = buildSpecs(
+        groups: const [
+          ComposeCascadeModelGroup(namespace: 'ns-a', models: ['m1']),
+          ComposeCascadeModelGroup(namespace: 'ns-b', models: ['m2']),
+        ],
+      );
+      final providerSpec = specs.firstWhere((s) => s.isSubmenu);
+      final namespaceSubmenus = providerSpec.children!
+          .where((s) => s.isSubmenu && s.label != 'Context window')
+          .toList();
+      expect(namespaceSubmenus, hasLength(2));
+      for (final submenu in namespaceSubmenus) {
+        final editor = submenu.children!
+            .where((s) => s.isSubmenu && s.label == 'Context window')
+            .single;
+        final request =
+            editor.children!.single.value as CascadeContextWindowEditRequest;
+        expect(request.namespace, submenu.label);
+      }
+    });
+  });
+
+  group('standalone effort and window selectors', () {
+    test('effort specs mark the current level', () {
+      final specs = buildComposeEffortSpecs(
+        cli: const AgentId('qoder'),
+        providerId: 'p1',
+        modelId: 'm1',
+        efforts: const ['low', 'high'],
+        selectedEffort: 'high',
+        defaultLabel: 'Default',
+      );
+      expect(specs.map((s) => s.label), ['Default', 'low', 'high']);
+      expect(specs.first.selected, isFalse);
+      expect(specs.last.selected, isTrue);
+      expect(specs.first.value, isA<CascadeModelPick>());
+      expect(specs.last.value, isA<CascadeEffortPick>());
+    });
+
+    test('window specs include default, presets and a custom entry', () {
+      final specs = buildComposeContextWindowSpecs(
+        cli: const AgentId('qoder'),
+        providerId: 'p1',
+        modelId: 'm1',
+        currentWindow: 200000,
+        defaultLabel: 'Model default',
+        customLabel: 'Custom…',
+        formatTokens: compactTokenCount,
+      );
+      expect(specs.first.label, 'Model default');
+      expect(specs.where((s) => s.selected).single.label, '200K');
+      expect(specs.last.label, 'Custom…');
+      expect(specs.last.value, isA<CascadeContextWindowEditRequest>());
+      final picks = specs
+          .where((s) => s.value is CascadeContextWindowPick)
+          .map((s) => (s.value as CascadeContextWindowPick).tokens);
+      expect(picks, containsAll([null, 128000, 200000, 300000, 1000000]));
+    });
+  });
+}
+
+final class _LoadingCatalogCapability
+    implements
+        RefreshableProviderModelCapability,
+        ModelCatalogLoadingCapability {
+  var loading = false;
+
+  @override
+  bool isModelCatalogLoading(String providerId) => loading;
+
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
+
+  @override
+  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
+      ProviderModelPickerMode.catalogWithCustomEntry;
+
+  @override
+  List<String> modelCandidates({
+    required AppProviderConfig? provider,
+    required String providerId,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  List<ProviderModelGroup> modelGroups({
+    required AppProviderConfig provider,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  Listenable get catalogUpdates => _NoopListenable();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _SharedSourceCapability extends _LoadingCatalogCapability {
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => 'shared-source';
+}
+
+final class _NoopListenable implements Listenable {
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

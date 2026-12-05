@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../widgets/app_toast/app_toast.dart';
 
 import '../../cubits/expert_hub_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'expert_hub_body.dart';
 import 'expert_hub_detail_overlay.dart';
 

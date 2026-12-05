@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import 'cli_preset.dart';
-import 'team_config.dart';
+import 'agent_identity.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Denormalized Simple (unteamed) launch identity.
 ///
@@ -20,7 +21,7 @@ class SimpleLaunchIdentity {
     this.presetId = '',
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -33,18 +34,18 @@ class SimpleLaunchIdentity {
   /// Create-time resolve: preset wins over explicit args; an empty provider is
   /// filled by [officialProviderId] when supplied (services pass the CLI's
   /// [ProviderCapability.defaultOfficialProviderId] — the model never
-  /// switches on [CliTool]).
+  /// switches on the agent identity).
   factory SimpleLaunchIdentity.resolve({
-    CliTool? cli,
+    AgentId? cli,
     CliPreset? preset,
     String? provider,
     String? model,
     String? effort,
     String? expertKey,
     String? presetId,
-    String? Function(CliTool cli)? officialProviderId,
+    String? Function(AgentId cli)? officialProviderId,
   }) {
-    final resolvedCli = preset?.cli ?? cli ?? CliTool.claude;
+    final resolvedCli = preset == null ? (cli ?? kDefaultAgentId) : preset.cli;
     final fromPresetId = preset?.id.trim() ?? '';
     final resolvedPresetId = (presetId?.trim().isNotEmpty ?? false)
         ? presetId!.trim()
@@ -75,7 +76,7 @@ class SimpleLaunchIdentity {
   }
 
   SimpleLaunchIdentity copyWith({
-    CliTool? cli,
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -95,7 +96,7 @@ class SimpleLaunchIdentity {
   /// Defensive fallback for legacy rows whose provider predates persistence:
   /// fills the CLI's official default catalog id when unset.
   SimpleLaunchIdentity withOfficialDefaultProvider(
-    String? Function(CliTool cli) resolveOfficialProvider,
+    String? Function(AgentId cli) resolveOfficialProvider,
   ) {
     if (provider.trim().isNotEmpty) return this;
     return copyWith(provider: resolveOfficialProvider(cli)?.trim() ?? '');

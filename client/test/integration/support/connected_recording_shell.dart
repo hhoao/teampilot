@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -38,6 +39,7 @@ class ConnectedRecordingShell {
   }) async {
     final transport = RecordingPtyTransport();
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'true',
       validateLaunch: false,
       parseExecutable: false,

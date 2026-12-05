@@ -1,32 +1,27 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../models/plugin.dart';
-import '../../models/team_config.dart';
-import '../../utils/lock_pool.dart';
 import '../../utils/logging/logger.dart';
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/capabilities/plugin_manifest_paths.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import '../io/filesystem.dart';
+import './plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../storage/app_paths.dart';
-import '../storage/workspace_layout.dart';
-import 'cli_plugin_layout.dart';
-import 'cli_plugin_provision_cache.dart';
 import 'plugin_repo_disk_cache_service.dart';
 import 'plugin_repo_service.dart';
 
 /// Tools whose plugin provisioning consumes marketplaces from the session
 /// CONFIG_DIR (`{config}/plugins/marketplaces`).
-Iterable<CliTool> get marketplaceConsumerTools => CliToolRegistry.builtIn()
-    .withCapability<PluginCapability>()
-    .where(
-      (def) =>
-          CliToolRegistry.builtIn()
-              .capability<PluginCapability>(def.id)
-              ?.consumesMarketplaces ==
-          true,
-    )
-    .map((def) => def.id);
+Iterable<AgentId> marketplaceConsumerTools(AgentCapabilityCatalog registry) =>
+    registry
+        .withCapability<PluginCapability>()
+        .where(
+          (def) =>
+              registry
+                  .capability<PluginCapability>(def.id)
+                  ?.consumesMarketplaces ==
+              true,
+        )
+        .map((def) => def.id);
 
 /// Single owner of **shared** marketplace materialization.
 ///
@@ -43,12 +38,22 @@ Iterable<CliTool> get marketplaceConsumerTools => CliToolRegistry.builtIn()
 /// shared git clone. Symlinks fall back to a copy when the backend lacks
 /// symlink support.
 class MarketplaceSharedStore {
-  MarketplaceSharedStore({required this.fs, required this.teampilotRoot});
+  MarketplaceSharedStore({
+    required this.fs,
+    required this.teampilotRoot,
+    required this.registry,
+    this.environment = const AgentHostEnvironment.standard(),
+    LockPool? locks,
+  }) : locks = locks ?? LockPool();
 
-  final Filesystem fs;
+  final AgentWritableFileSystem fs;
   final String teampilotRoot;
+  final AgentCapabilityCatalog registry;
+  final AgentHostEnvironment environment;
 
-  static final LockPool _locks = LockPool();
+  /// Cross-instance serialization for shared flavor/link materialization.
+  /// Production passes the home plane's pool.
+  final LockPool locks;
 
   /// TeamPilot synthesizes a per-session `local` marketplace listing that
   /// session's own plugins, so it must never be shared across sessions.
@@ -75,7 +80,7 @@ class MarketplaceSharedStore {
     '${m.name.trim()}@${m.branch.trim()}',
   );
 
-  String flavorDirFor(CliTool tool, PluginMarketplace m) => _ctx.join(
+  String flavorDirFor(AgentId tool, PluginMarketplace m) => _ctx.join(
     flavorRoot,
     tool.value,
     m.owner.trim(),
@@ -84,14 +89,10 @@ class MarketplaceSharedStore {
 
   /// Shared dir for a marketplace TeamPilot never registered (e.g. a CLI's
   /// built-in zip source). Seeded from the first session clone found.
-  String localFlavorDirFor(CliTool tool, String name) => _ctx.join(
-    flavorRoot,
-    tool.value,
-    localFlavorOwner,
-    name.trim(),
-  );
+  String localFlavorDirFor(AgentId tool, String name) =>
+      _ctx.join(flavorRoot, tool.value, localFlavorOwner, name.trim());
 
-  static String _flavorLockKey(CliTool tool, PluginMarketplace m) =>
+  static String _flavorLockKey(AgentId tool, PluginMarketplace m) =>
       '${tool.value}|${m.owner}/${m.name}@${m.branch}';
 
   static String _linkLockKey(String dest) => 'link|$dest';
@@ -132,7 +133,7 @@ class MarketplaceSharedStore {
   /// projection + stamp). Returns the flavor dir, or `null` when no cache is
   /// available.
   Future<String?> ensureShared({
-    required CliTool tool,
+    required AgentId tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -140,7 +141,7 @@ class MarketplaceSharedStore {
     if (!(await fs.stat(cacheDir)).isDirectory) return null;
     final flavorDir = flavorDirFor(tool, marketplace);
 
-    return _locks.synchronized(
+    return locks.synchronized(
       _flavorLockKey(tool, marketplace),
       () => _ensureSharedUnlocked(
         flavorDir: flavorDir,
@@ -164,7 +165,7 @@ class MarketplaceSharedStore {
     }
 
     await fs.ensureDir(_ctx.dirname(flavorDir));
-    if ((await fs.lstat(flavorDir)).exists) {
+    if ((await agentLstat(fs, flavorDir)).exists) {
       await fs.removeRecursive(flavorDir);
     }
     await fs.copyTree(source: cacheDir, destination: flavorDir);
@@ -187,7 +188,7 @@ class MarketplaceSharedStore {
   /// CLI clone or a TeamPilot materialization) is left to the sweep.
   Future<String?> ensureSessionLinked({
     required String configDir,
-    required CliTool tool,
+    required AgentId tool,
     required PluginMarketplace marketplace,
     required PluginManifestPaths paths,
   }) async {
@@ -203,7 +204,7 @@ class MarketplaceSharedStore {
       'marketplaces',
       marketplace.name.trim(),
     );
-    await _locks.synchronized(
+    await locks.synchronized(
       _linkLockKey(dest),
       () => _ensureSessionLinkedUnlocked(dest: dest, shared: shared),
     );
@@ -214,8 +215,8 @@ class MarketplaceSharedStore {
     required String dest,
     required String shared,
   }) async {
-    final destStat = await fs.lstat(dest);
-    if (destStat.isSymlink) {
+    final destStat = await agentLstat(fs, dest);
+    if (environment.isSymlinkStat(destStat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null &&
           _ctx.normalize(_ctx.absolute(target)) ==
@@ -237,9 +238,12 @@ class MarketplaceSharedStore {
   /// Best-effort: a failing marketplace is logged and skipped.
   Future<void> ensureSessionMarketplacesLinked({
     required String configDir,
-    required CliTool tool,
+    required AgentId tool,
   }) async {
-    final paths = pluginCapabilityForTool(tool)?.manifestPaths;
+    final paths = pluginCapabilityForTool(
+      tool,
+      registry: registry,
+    )?.manifestPaths;
     if (paths == null) return;
     final markets = await PluginRepoService.loadMarketplacesFor(
       fs,
@@ -310,12 +314,18 @@ class MarketplaceSharedStore {
       if (marketplace == null) {
         if (_isAdoptableName(candidate.name)) {
           adoptable
-              .putIfAbsent('${candidate.tool.value}|${candidate.name}', () => [])
+              .putIfAbsent(
+                '${candidate.tool.value}|${candidate.name}',
+                () => [],
+              )
               .add(candidate);
         }
         continue;
       }
-      final paths = pluginCapabilityForTool(candidate.tool)?.manifestPaths;
+      final paths = pluginCapabilityForTool(
+        candidate.tool,
+        registry: registry,
+      )?.manifestPaths;
       if (paths == null) continue;
       final shared = await ensureShared(
         tool: candidate.tool,
@@ -323,7 +333,7 @@ class MarketplaceSharedStore {
         paths: paths,
       );
       if (shared == null) continue;
-      await _locks.synchronized(
+      await locks.synchronized(
         _linkLockKey(candidate.dest),
         () => _sweepOne(dest: candidate.dest, shared: shared),
       );
@@ -345,8 +355,8 @@ class MarketplaceSharedStore {
   Future<void> _adoptLocalGroup(List<_MarketplaceCandidate> group) async {
     final first = group.first;
     final shared = localFlavorDirFor(first.tool, first.name);
-    await _locks.synchronized(_linkLockKey(shared), () async {
-      if (!(await fs.lstat(shared)).exists) {
+    await locks.synchronized(_linkLockKey(shared), () async {
+      if (!(await agentLstat(fs, shared)).exists) {
         await _seedLocalFlavor(shared: shared, source: first.dest);
       }
       for (final candidate in group) {
@@ -388,12 +398,13 @@ class MarketplaceSharedStore {
     // `runtime/<member>/<tool>`.
     for (final entry in await fs.listDir(runtimeRoot)) {
       if (!entry.isDirectory) continue;
-      if (marketplaceConsumerTools.any((t) => t.value == entry.name)) {
+      final consumerTools = marketplaceConsumerTools(registry).toList();
+      if (consumerTools.any((t) => t.value == entry.name)) {
         configRoots.add(_ctx.join(runtimeRoot, entry.name));
       } else {
-        for (final tool in marketplaceConsumerTools) {
+        for (final tool in consumerTools) {
           final nested = _ctx.join(runtimeRoot, entry.name, tool.value);
-          if ((await fs.lstat(nested)).isDirectory) {
+          if ((await agentLstat(fs, nested)).isDirectory) {
             configRoots.add(nested);
           }
         }
@@ -401,8 +412,7 @@ class MarketplaceSharedStore {
     }
     for (final configRoot in configRoots) {
       final toolName = _ctx.basename(configRoot);
-      final tool = CliTool.tryParse(toolName);
-      if (tool == null) continue;
+      final tool = tryDecodeAgentId(toolName)!;
       final marketsDir = _ctx.join(configRoot, 'plugins', 'marketplaces');
       if (!(await fs.stat(marketsDir)).isDirectory) continue;
       for (final entry in await fs.listDir(marketsDir)) {
@@ -413,8 +423,8 @@ class MarketplaceSharedStore {
           CliPluginProvisionCache.marketplaceSourceStampFileName,
         );
         if ((await fs.stat(stamp)).exists) continue;
-        final stat = await fs.lstat(dest);
-        if (stat.isSymlink || !stat.isDirectory) continue;
+        final stat = await agentLstat(fs, dest);
+        if (environment.isSymlinkStat(stat) || !stat.isDirectory) continue;
         candidates.add(
           _MarketplaceCandidate(
             dest: dest,
@@ -446,8 +456,8 @@ class MarketplaceSharedStore {
   }
 
   Future<void> _sweepOne({required String dest, required String shared}) async {
-    final stat = await fs.lstat(dest);
-    if (stat.isSymlink) {
+    final stat = await agentLstat(fs, dest);
+    if (environment.isSymlinkStat(stat)) {
       final target = await fs.readSymlinkTarget(dest);
       if (target != null && _samePath(target, shared)) return;
     } else if (stat.exists) {
@@ -480,7 +490,7 @@ class _MarketplaceCandidate {
   });
 
   final String dest;
-  final CliTool tool;
+  final AgentId tool;
   final String name;
   final PluginMarketplace? marketplace;
 }

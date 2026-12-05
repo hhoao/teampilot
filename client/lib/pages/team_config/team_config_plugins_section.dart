@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../../cubits/plugin_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/plugin.dart';
-import '../../models/team_config.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../utils/github/github_source_url.dart';
 import '../../widgets/github_details_button.dart';
 import 'team_config_cards.dart';
@@ -46,7 +46,7 @@ class TeamPluginsSection extends StatelessWidget {
     final assignedCount = installed
         .where((p) => team.pluginIds.contains(p.id))
         .length;
-    final teamToolDef = CliToolRegistryScope.maybeOf(context)?.tryGet(team.cli);
+    final teamToolDef = AgentCatalogScope.of(context).tryGet(team.cli);
     final codexUnsupported = teamToolDef?.isLaunchSupported == false;
 
     return SingleChildScrollView(

@@ -1,19 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+
 import '../../../../cubits/app_provider_cubit.dart';
 import '../../../../cubits/cli_presets_cubit.dart';
 import '../../../../l10n/l10n_extensions.dart';
-import '../../../../models/app_provider_config.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'cli_preset_provider_navigation.dart';
-import '../../../../services/cli/registry/cli_display_name.dart';
-import '../../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../../widgets/app_provider/provider_model_picker_field.dart';
 import 'workspace_cli_config_helpers.dart';
 import 'workspace_cli_effort_helpers.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 class CliPresetEditDialog extends StatefulWidget {
   const CliPresetEditDialog({
@@ -31,7 +33,7 @@ class CliPresetEditDialog extends StatefulWidget {
 
   /// When non-null, the CLI dropdown is disabled and forced to this value.
   /// Used in native mode to lock presets to the team CLI.
-  final CliTool? lockCli;
+  final AgentId? lockCli;
 
   bool get isEditing => existing != null;
 
@@ -42,7 +44,7 @@ class CliPresetEditDialog extends StatefulWidget {
 class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
   final _formKey = GlobalKey<TpFormState>();
   late final TextEditingController _nameCtl;
-  late CliTool _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -52,7 +54,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
     super.initState();
     final p = widget.existing ?? widget.draft;
     _nameCtl = TextEditingController(text: p?.name ?? '');
-    _cli = widget.lockCli ?? p?.cli ?? CliTool.claude;
+    _cli = widget.lockCli ?? (p == null ? kDefaultAgentId : p.cli);
     _providerId = p?.provider ?? '';
     _modelId = p?.model ?? '';
     _effortId = p?.effort ?? '';
@@ -106,7 +108,7 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final providers = context
         .watch<AppProviderCubit>()
@@ -168,22 +170,25 @@ class _CliPresetEditDialogState extends State<CliPresetEditDialog> {
                       return;
                     }
                     setState(() {
-                      _cli = CliTool.decode(value);
+                      _cli = AgentId(value);
                       _providerId = '';
                       _modelId = '';
                       _effortId = '';
                     });
                   },
                   itemLabel: (value) {
-                    final def = registry.tryGet(CliTool.decode(value));
-                    return def == null ? value : cliDisplayName(def, l10n);
+                    final def = registry.tryGet(AgentId(value));
+                    return def == null
+                        ? value
+                        : cliDisplayName(def.id, l10n, registry: registry);
                   },
                   itemBuilder: (context, value) => cliDropdownRow(
                     context,
-                    cli: CliTool.decode(value),
+                    cli: AgentId(value),
                     label: cliDisplayName(
-                      registry.tryGet(CliTool.decode(value))!,
+                      registry.tryGet(AgentId(value))!.id,
                       l10n,
+                      registry: registry,
                     ),
                     registry: registry,
                   ),

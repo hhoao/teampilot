@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../cubits/expert_hub_cubit.dart';
 import '../../cubits/hook_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
@@ -25,10 +27,13 @@ import '../../services/expert_hub/git_registry_expert_hub_source.dart';
 import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/expert_hub/member_roster_service.dart';
 import '../../services/hook/hook_repository.dart';
+import '../../services/host/agent_catalog.dart';
+import '../../services/host/claude_code_mcp_oauth_policy.dart';
 import '../../services/install/install_job_keys.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/install/runners/hub_clone_install_job_runner.dart';
 import '../../services/mcp/mcp_dart_probe_handshake.dart';
+import '../../services/mcp/mcp_oauth_service.dart';
 import '../../services/mcp/mcp_server_probe_service.dart';
 import '../../services/storage/device_local_control_plane.dart';
 import '../../services/storage/home_storage.dart';
@@ -75,9 +80,7 @@ Future<HubWiring> wireHubs({
   required InstallJobRegistry installJobRegistry,
   required bool deferHomePlaneLoads,
 }) async {
-  final catalogWorkspaceBinder = CatalogWorkspaceBinder(
-    repo: workspaceConfig,
-  );
+  final catalogWorkspaceBinder = CatalogWorkspaceBinder(repo: workspaceConfig);
   Future<void> unbindMcpEverywhere(String mcpId) async {
     await teamCubit.removeMcpFromAllTeams(mcpId);
     final changed = await catalogWorkspaceBinder.unbindMcpFromAllWorkspaces(
@@ -90,12 +93,28 @@ Future<HubWiring> wireHubs({
 
   // mcpCubit/hookCubit land after two awaits (assigned earlier at BASE); no
   // reader runs in that window, so the ordering stays behavior-zero.
+  final mcpImportSources = <McpImportSource>[
+    for (final definition
+        in AgentCatalog.instance.withCapability<McpImportSourceCapability>())
+      ...definition.capabilities.whereType<McpImportSourceCapability>().expand(
+        (capability) => capability.importSources,
+      ),
+  ];
+  final mcpOAuthService = McpOAuthService(
+    storage: storage,
+    policy: const ClaudeCodeMcpOAuthPolicy(),
+  );
   final mcpCubit = McpCubit(
     mcpRepository,
     storage: storage,
+    oauthService: mcpOAuthService,
+    importSources: mcpImportSources,
     onMcpUnbound: unbindMcpEverywhere,
     probeService: McpServerProbeService(
-      handshake: McpDartProbeHandshake(storage: storage),
+      handshake: McpDartProbeHandshake(
+        storage: storage,
+        oauthService: mcpOAuthService,
+      ),
     ),
   );
   final hookCubit = HookCubit(repository: hookRepository)..load();

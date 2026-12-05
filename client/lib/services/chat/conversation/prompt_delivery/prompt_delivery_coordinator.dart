@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import '../../../agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../../utils/logging/logger.dart';
 import 'prompt_delivery.dart';
 import 'prompt_delivery_store.dart';

@@ -1,19 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('every supported CLI exposes a HeadlessCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final cli in [
-      CliTool.claude,
-      CliTool.codex,
-      CliTool.cursor,
-      CliTool.opencode,
-      CliTool.flashskyai,
-      CliTool.antigravity,
-      CliTool.grok,
+      const AgentId('claude'),
+      const AgentId('codex'),
+      const AgentId('cursor'),
+      const AgentId('opencode'),
+      const AgentId('flashskyai'),
+      const AgentId('antigravity'),
+      const AgentId('grok'),
     ]) {
       final cap = registry.capability<HeadlessCapability>(cli);
       expect(cap, isNotNull, reason: '${cli.value} missing HeadlessCapability');

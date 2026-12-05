@@ -1,24 +1,22 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/prompt/prompt_hub_service.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
+import 'package:teampilot/services/resource/prompt_hub_service.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test(
     'provisionForCli returns empty result when CLI has no PromptCapability',
     () async {
-      final registry = CliToolRegistry();
+      final registry = TestAgentCatalog();
       final result = await PromptHubService(registry: registry).provisionForCli(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         ctx: const PromptMaterializeContext(),
       );
       expect(result.written, isFalse);
@@ -33,6 +31,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -52,14 +51,15 @@ void main() {
       memberId: 'm1',
     );
 
-    final result = await const PromptHubService().provisionForCli(
-      cli: CliTool.claude,
-      ctx: PromptMaterializeContext(
-        paths: service,
-        scope: scope,
-        member: member,
-      ),
-    );
+    final result = await PromptHubService(registry: AgentCatalog.instance)
+        .provisionForCli(
+          cli: const AgentId('claude'),
+          ctx: PromptMaterializeContext(
+            paths: service,
+            scope: scope,
+            member: member,
+          ),
+        );
 
     expect(result.written, isTrue);
     final path =
@@ -75,6 +75,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -94,18 +95,19 @@ void main() {
       memberId: 'm1',
     );
 
-    final result = await const PromptHubService().provisionForCli(
-      cli: CliTool.claude,
-      ctx: PromptMaterializeContext(
-        paths: service,
-        scope: scope,
-        member: member,
-      ),
-      providers: const [
-        _HubProvider('first', 'source-first', 'one'),
-        _HubProvider('second', 'source-second', 'two'),
-      ],
-    );
+    final result = await PromptHubService(registry: AgentCatalog.instance)
+        .provisionForCli(
+          cli: const AgentId('claude'),
+          ctx: PromptMaterializeContext(
+            paths: service,
+            scope: scope,
+            member: member,
+          ),
+          providers: const [
+            _HubProvider('first', 'source-first', 'one'),
+            _HubProvider('second', 'source-second', 'two'),
+          ],
+        );
 
     expect(result.written, isTrue);
     expect(result.diagnostics, hasLength(1));

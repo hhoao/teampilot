@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/host/host_interactive_shell.dart';
-import 'package:teampilot/services/host/host_interactive_shell_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   group('HostInteractiveShellKind', () {
@@ -43,6 +43,48 @@ void main() {
 
     test('menuLabelFor uses friendly names', () {
       expect(HostInteractiveShell.menuLabelFor('/bin/zsh'), 'zsh (/bin/zsh)');
+    });
+
+    test('configuredOrDefault returns the stored shell when it exists', () {
+      // A stored shell is host-specific: `/bin/bash` does not exist on a
+      // Windows host, where the native shell is cmd/pwsh.
+      final stored = Platform.isWindows
+          ? (Platform.environment['COMSPEC'] ?? r'C:\Windows\System32\cmd.exe')
+          : '/bin/bash';
+      final shell = HostInteractiveShell.configuredOrDefault(stored);
+      expect(
+        shell.kind,
+        Platform.isWindows
+            ? HostInteractiveShellKind.cmd
+            : HostInteractiveShellKind.bash,
+      );
+    });
+
+    test('configuredOrDefault falls back for a missing shell', () {
+      final shell = HostInteractiveShell.configuredOrDefault('/no/such/shell');
+      expect(File(shell.executable).existsSync(), isTrue);
+    });
+
+    test('resolvePowerShell prefers the requested family', () {
+      const pwsh = (path: 'pwsh.exe', isPwsh: true);
+      const powershell = (path: 'powershell.exe', isPwsh: false);
+      final resolved = HostInteractiveShell.resolvePowerShell(
+        preferPwsh: true,
+        candidates: const [pwsh, powershell],
+        exists: (path) => path == 'powershell.exe',
+      );
+      expect(resolved, powershell);
+    });
+
+    test('resolvePowerShell returns null when nothing exists', () {
+      expect(
+        HostInteractiveShell.resolvePowerShell(
+          preferPwsh: false,
+          candidates: const [(path: 'powershell.exe', isPwsh: false)],
+          exists: (_) => false,
+        ),
+        isNull,
+      );
     });
   });
 }

@@ -2,15 +2,16 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/resource_manager/resource_binding_adapter.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _testStrings = AcpChatStrings(
   launchFailedVersion: 'v',
@@ -51,7 +52,7 @@ class _PidRuntime implements AcpSessionRuntimeApi, AcpAgentProcessPidApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -59,6 +60,7 @@ class _PidRuntime implements AcpSessionRuntimeApi, AcpAgentProcessPidApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -89,7 +91,7 @@ class _PidRuntime implements AcpSessionRuntimeApi, AcpAgentProcessPidApi {
 AcpChatRuntimeCubit _cubit(int? pid) => AcpChatRuntimeCubit(
   runtime: _PidRuntime(pid),
   sessionId: 's1',
-  tool: CliTool.gemini,
+  tool: const AgentId('gemini'),
 )..ensureStrings(_testStrings);
 
 void main() {
@@ -101,7 +103,7 @@ void main() {
     tab.persistedSession = AppSession(
       sessionId: 's1',
       workspaceId: 'ws1',
-      acp: true,
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     tab.acpRuntime = _cubit(4242);
@@ -126,8 +128,8 @@ void main() {
       cliTeamName: '',
     );
     tab.workspaceId = 'ws1';
-    tab.memberAcpRuntimes['lead'] = _cubit(7);
-    tab.memberAcpRuntimes['dev'] = _cubit(null);
+    tab.attachAcp('lead', _cubit(7));
+    tab.attachAcp('dev', _cubit(null));
 
     final refs = acpSeatRefsForWorkspace(
       workspaceId: 'ws1',

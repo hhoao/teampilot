@@ -1,14 +1,14 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show HostExecutionEnvironment, StorageBackendMode;
 import '../io/filesystem.dart';
 import '../io/sftp_filesystem.dart';
 import '../io/wsl_filesystem.dart';
 import 'app_paths.dart';
 import 'remote_file_store.dart';
-import 'runtime_layout.dart';
-import 'workspace_layout.dart';
 
 /// Resolved storage backend for business file I/O.
-enum StorageBackendMode { native, wsl, ssh }
 
 /// An installed runtime context for a single [RuntimeTarget]: the filesystem,
 /// resolved roots, and derived path layouts for that machine. The instance
@@ -102,4 +102,6 @@ class RuntimeContext {
       AppPaths.mcpRegistrySourcesConfigPathForTeampilotRoot(appDataRoot);
   String get mcpDiscoveryCacheDir =>
       AppPaths.mcpDiscoveryCacheDirForTeampilotRoot(appDataRoot);
+  String get acpRegistryCacheDir =>
+      AppPaths.acpRegistryCacheDirForTeampilotRoot(appDataRoot);
 }

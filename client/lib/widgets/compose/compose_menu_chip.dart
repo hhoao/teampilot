@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
+import 'compose_model_preset_chip.dart';
 
 /// Popover menu chip matching landing compose toolbar visuals.
-class ComposeMenuChip extends StatelessWidget {
+class ComposeMenuChip extends StatefulWidget {
   const ComposeMenuChip({
     required this.palette,
     required this.icon,
@@ -25,14 +26,28 @@ class ComposeMenuChip extends StatelessWidget {
   final double minWidth;
 
   @override
+  State<ComposeMenuChip> createState() => _ComposeMenuChipState();
+}
+
+class _ComposeMenuChipState extends State<ComposeMenuChip> {
+  VoidCallback? _pendingSelection;
+
+  @override
   Widget build(BuildContext context) {
     return TpActionMenuIconAnchor(
-      minWidth: minWidth,
+      minWidth: widget.minWidth,
+      onClosed: () {
+        final pending = _pendingSelection;
+        _pendingSelection = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) pending?.call();
+        });
+      },
       triggerBuilder: (context, controller) => ComposeToolbarChip(
-        palette: palette,
-        icon: icon,
-        leading: leading,
-        label: label,
+        palette: widget.palette,
+        icon: widget.icon,
+        leading: widget.leading,
+        label: widget.label,
         onTap: () {
           if (controller.isOpen) {
             controller.close();
@@ -41,6 +56,80 @@ class ComposeMenuChip extends StatelessWidget {
           }
         },
       ),
+      buildMenuChildren: (context, controller) => buildTpActionMenuChildren(
+        context: context,
+        specs: widget.specs,
+        menuController: controller,
+        onSelect: (value) {
+          if (value == ComposeModelPresetChipAction.configureProviders) {
+            _pendingSelection = () => widget.onSelected(value);
+            controller.close();
+            return;
+          }
+          // The refresh row is an action, not a selection: its work already
+          // ran through `onAction`, and it must keep the menu open so the
+          // spinner/refresh state stays visible.
+          if (value is CascadeModelRefreshRequest) return;
+          controller.close();
+          widget.onSelected(value);
+        },
+      ),
+    );
+  }
+}
+
+/// Square icon trigger (soft-rounded) that opens a [TpActionMenuSpec] popover.
+///
+/// Used for the compose "add" menu: attach files plus the folded selectors.
+class ComposeMenuIconChip extends StatelessWidget {
+  const ComposeMenuIconChip({
+    required this.palette,
+    required this.icon,
+    required this.specs,
+    required this.onSelected,
+    this.tooltip,
+    this.enabled = true,
+    this.minWidth = 220,
+    super.key,
+  });
+
+  final WorkspaceChatLandingPalette palette;
+  final IconData icon;
+  final List<TpActionMenuSpec> specs;
+  final ValueChanged<Object?> onSelected;
+  final String? tooltip;
+  final bool enabled;
+  final double minWidth;
+
+  static const double size = 36;
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = context.tpIconSizes;
+    final color = enabled ? palette.muted : palette.disabled;
+
+    Widget trigger(TpActionMenuController controller) {
+      final button = TpHover(
+        shape: TpPressableShape.rounded,
+        width: size,
+        height: size,
+        backgroundColor: palette.chipFill,
+        border: Border.all(color: palette.border),
+        enabled: enabled,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        child: Center(
+          child: Icon(icon, size: icons.md, color: color),
+        ),
+      );
+      final label = tooltip;
+      return label == null || label.isEmpty
+          ? button
+          : Tooltip(message: label, child: button);
+    }
+
+    return TpActionMenuIconAnchor(
+      minWidth: minWidth,
+      triggerBuilder: (context, controller) => trigger(controller),
       buildMenuChildren: (context, controller) => buildTpActionMenuChildren(
         context: context,
         specs: specs,
@@ -52,6 +141,7 @@ class ComposeMenuChip extends StatelessWidget {
 }
 
 /// Stadium chip trigger used by [ComposeMenuChip].
+
 class ComposeToolbarChip extends StatelessWidget {
   const ComposeToolbarChip({
     required this.palette,

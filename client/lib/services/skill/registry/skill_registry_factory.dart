@@ -1,6 +1,6 @@
 import 'package:http/http.dart' as http;
 
-import '../../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/skill_registry_source.dart';
 import '../../../repositories/skill_repository.dart';
 import 'api_registry_source.dart';

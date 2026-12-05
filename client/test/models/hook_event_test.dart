@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   group('HookEvent', () {
     test('intercepting events', () {
       expect(HookEvent.preToolUse.isIntercepting, isTrue);
@@ -13,14 +16,22 @@ void main() {
     });
   });
 
-  group('HookEventCapability.matrix', () {
+  group('HookEventCapability via registry', () {
     test('claude native event names are PascalCase', () {
       expect(
-        HookEventCapability.nativeEvent(HookEvent.preToolUse, CliTool.claude),
+        HookEventCapability.nativeEvent(
+          HookEvent.preToolUse,
+          AgentId('claude'),
+          registry: AgentCatalog.instance,
+        ),
         'PreToolUse',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.stop, CliTool.flashskyai),
+        HookEventCapability.nativeEvent(
+          HookEvent.stop,
+          AgentId('flashskyai'),
+          registry: AgentCatalog.instance,
+        ),
         'Stop',
       );
     });
@@ -29,14 +40,16 @@ void main() {
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.codex,
+          AgentId('codex'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.shellCommandRequest,
-          CliTool.claude,
+          AgentId('claude'),
+          registry: AgentCatalog.instance,
         ),
         isFalse,
       );
@@ -47,38 +60,56 @@ void main() {
       // snapshot, so registering it is the only way its background subagents
       // get counted (its `SubagentStop` is otherwise a no-op).
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.codex),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('codex'),
+          registry: AgentCatalog.instance,
+        ),
         isTrue,
       );
       expect(
         HookEventCapability.supports(
           HookEvent.subagentStart,
-          CliTool.flashskyai,
+          AgentId('flashskyai'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
       // claude's Stop/SubagentStop carries an authoritative background_tasks
       // snapshot; counting children would drag post-turn work back to running.
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.claude),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('claude'),
+          registry: AgentCatalog.instance,
+        ),
         isFalse,
       );
     });
 
     test('cursor maps subagentStart to its camelCase native name', () {
       expect(
-        HookEventCapability.supports(HookEvent.subagentStart, CliTool.cursor),
+        HookEventCapability.supports(
+          HookEvent.subagentStart,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
+        ),
         isTrue,
       );
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.subagentStart,
-          CliTool.cursor,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         'subagentStart',
       );
       expect(
-        HookEventCapability.nativeEvent(HookEvent.subagentStop, CliTool.cursor),
+        HookEventCapability.nativeEvent(
+          HookEvent.subagentStop,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
+        ),
         'subagentStop',
       );
     });
@@ -87,18 +118,24 @@ void main() {
       expect(
         HookEventCapability.nativeEvent(
           HookEvent.userPromptSubmit,
-          CliTool.cursor,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         'beforeSubmitPrompt',
       );
       expect(
-        HookEventCapability.supports(HookEvent.sessionStart, CliTool.cursor),
+        HookEventCapability.supports(
+          HookEvent.sessionStart,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
+        ),
         isTrue,
       );
       expect(
         HookEventCapability.support(
           HookEvent.permissionRequest,
-          CliTool.cursor,
+          AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ).supported,
         isFalse,
       );
@@ -107,7 +144,8 @@ void main() {
     test('opencode bridge events are approximate', () {
       final support = HookEventCapability.support(
         HookEvent.preToolUse,
-        CliTool.opencode,
+        AgentId('opencode'),
+        registry: AgentCatalog.instance,
       );
       expect(support.supported, isTrue);
       expect(support.approximate, isTrue);
@@ -118,7 +156,8 @@ void main() {
       expect(
         HookEventCapability.support(
           HookEvent.notification,
-          CliTool.opencode,
+          AgentId('opencode'),
+          registry: AgentCatalog.instance,
         ).supported,
         isFalse,
       );

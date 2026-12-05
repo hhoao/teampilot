@@ -1,0 +1,35 @@
+name: teampilot_agent_api
+description: Contracts, ports, registry and annotations for TeamPilot agent packages.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  path: ^1.9.0
+  toml: ^0.18.0
+  dartssh2:
+    path: ../dartssh2
+  synchronized: ^3.3.1
+  crypto: ^3.0.7
+  equatable: ^2.0.5
+  teampilot_common:
+    path: ../teampilot-common
+  teampilot_agent_kernel:
+    path: ../teampilot-agent-kernel
+  teampilot_agent_contracts:
+    path: ../teampilot-agent-contracts
+  teampilot_isolate:
+    path: ../teampilot_isolate
+  ai_message_core:
+    path: ../ai_message_core
+  acpd:
+    path: ../acpd/packages/acpd
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

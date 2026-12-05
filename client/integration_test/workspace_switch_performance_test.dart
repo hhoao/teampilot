@@ -17,6 +17,7 @@ import '../test/support/performance_scenario_app.dart';
 import '../test/support/in_memory_filesystem.dart';
 import '../test/support/post_frame_test_harness.dart';
 import '../tool/performance_snapshot/vm_performance_capture.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Startup + workspace tab switch scenario for automated performance capture.
 ///
@@ -47,10 +48,13 @@ void main() {
 
   testWidgets('capture startup and workspace tab switches', (tester) async {
     final teamCubit = await createPerformanceTeamCubit(tester);
-    final sessionPreferencesCubit =
-        await createPerformanceSessionPreferences(tester);
+    final sessionPreferencesCubit = await createPerformanceSessionPreferences(
+      tester,
+    );
 
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => performanceTestExecutable,
       automationRepository: testAutomationRepository(),
       storage: fakeHomeStorage(),
@@ -67,14 +71,12 @@ void main() {
     late final Workspace workspaceA;
     late final Workspace workspaceB;
     await tester.runAsync(() async {
-      workspaceA = await scenario.sessionRepository.createWorkspace(
-        [WorkspaceFolder(path: '/perf/work-alpha')],
-        display: 'Alpha',
-      );
-      workspaceB = await scenario.sessionRepository.createWorkspace(
-        [WorkspaceFolder(path: '/perf/work-beta')],
-        display: 'Beta',
-      );
+      workspaceA = await scenario.sessionRepository.createWorkspace([
+        WorkspaceFolder(path: '/perf/work-alpha'),
+      ], display: 'Alpha');
+      workspaceB = await scenario.sessionRepository.createWorkspace([
+        WorkspaceFolder(path: '/perf/work-beta'),
+      ], display: 'Beta');
       chatCubit.ingestWorkspaceSessionSnapshot(
         workspaces: [workspaceA, workspaceB],
         sessions: const [],
@@ -109,9 +111,9 @@ void main() {
     // Tab taps must target the title-bar strip; the sidebar shows the same
     // display names.
     Finder titleBarTab(String name) => find.descendant(
-          of: find.byType(HomeTitleBar),
-          matching: find.text(name),
-        );
+      of: find.byType(HomeTitleBar),
+      matching: find.text(name),
+    );
 
     await tester.tap(titleBarTab('Alpha'));
     await pumpPerformanceFrames(tester);

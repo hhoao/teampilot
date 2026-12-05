@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../models/cli_preset.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/cli_presets_repository.dart';
 import '../utils/logging/logger.dart';
 
@@ -75,7 +75,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
 
   Future<void> addPreset({
     required String name,
-    required CliTool cli,
+    required AgentId cli,
     required String provider,
     required String model,
     String effort = '',
@@ -102,7 +102,7 @@ class CliPresetsCubit extends Cubit<CliPresetsState> {
   Future<void> updatePreset({
     required String id,
     required String name,
-    required CliTool cli,
+    required AgentId cli,
     required String provider,
     required String model,
     String effort = '',

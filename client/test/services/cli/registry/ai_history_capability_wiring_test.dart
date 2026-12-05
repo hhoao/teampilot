@@ -1,53 +1,45 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/side_resolver.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/terminal_tool_result_enricher.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/tool_output_backfill_enricher.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
   test('history capabilities expose toolResultEnricher', () {
     for (final cap in [
-      const ClaudeAiHistoryCapability(),
-      const FlashskyaiAiHistoryCapability(),
-      const CursorAiHistoryCapability(),
-      const CodexAiHistoryCapability(),
-      const OpencodeAiHistoryCapability(),
+      ClaudeAiHistoryCapability(),
+      FlashskyaiAiHistoryCapability(),
+      CursorAiHistoryCapability(),
+      CodexAiHistoryCapability(),
+      OpencodeAiHistoryCapability(),
     ]) {
       expect(cap.toolResultEnricher, isNotNull);
     }
     expect(
-      const ClaudeAiHistoryCapability().toolResultEnricher,
+      ClaudeAiHistoryCapability().toolResultEnricher,
       isA<ClaudeCompatibleToolResultEnricher>(),
     );
     expect(
-      const FlashskyaiAiHistoryCapability().toolResultEnricher,
+      FlashskyaiAiHistoryCapability().toolResultEnricher,
       isA<ClaudeCompatibleToolResultEnricher>(),
     );
     expect(
-      const CursorAiHistoryCapability().toolResultEnricher,
+      CursorAiHistoryCapability().toolResultEnricher,
       isA<CursorTerminalToolResultEnricher>(),
     );
     expect(
-      const CodexAiHistoryCapability().toolResultEnricher,
+      CodexAiHistoryCapability().toolResultEnricher,
       isA<NoOpToolResultEnricher>(),
     );
     expect(
-      const OpencodeAiHistoryCapability().toolResultEnricher,
+      OpencodeAiHistoryCapability().toolResultEnricher,
       isA<OpencodeToolOutputBackfillEnricher>(),
     );
   });
 
   test('Claude capability recognizes Workflow as a subagent tool', () {
-    final cap = const ClaudeAiHistoryCapability();
+    final cap = ClaudeAiHistoryCapability();
     expect(cap.subagentToolNames, contains('workflow'));
     expect(cap.subagentToolNames, contains('agent'));
     expect(cap.subagentToolNames, contains('task'));
@@ -55,13 +47,13 @@ void main() {
   });
 
   test('all launch CLIs expose AiHistoryCapability', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     for (final cli in [
-      CliTool.claude,
-      CliTool.flashskyai,
-      CliTool.codex,
-      CliTool.opencode,
-      CliTool.cursor,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
+      const AgentId('cursor'),
     ]) {
       expect(
         registry.capability<AiHistoryCapability>(cli),
@@ -72,10 +64,10 @@ void main() {
   });
 
   test(
-    'every CliTool registers non-empty resolvers via AiHistoryCapability',
+    'every AgentId registers non-empty resolvers via AiHistoryCapability',
     () {
-      final registry = CliToolRegistry.builtIn();
-      for (final cli in CliTool.values) {
+      final registry = AgentCatalog.instance;
+      for (final cli in builtInAgentIds) {
         final cap = registry.capability<AiHistoryCapability>(cli);
         expect(cap, isNotNull, reason: '$cli');
         expect(cap!.editResolver, isNotNull, reason: '$cli editResolver');

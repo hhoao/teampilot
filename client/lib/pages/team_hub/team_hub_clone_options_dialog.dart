@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_team.dart';
-import '../../models/team_config.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 
 /// Clone-time launch params resolved for a hub team whose manifest omitted them.
@@ -13,7 +13,7 @@ class TeamHubCloneOptions {
   const TeamHubCloneOptions({required this.teamMode, required this.cli});
 
   final TeamMode teamMode;
-  final CliTool cli;
+  final AgentId cli;
 }
 
 /// Resolves the effective teamMode/cli for cloning [team].
@@ -47,7 +47,7 @@ class TeamHubCloneOptionsDialog extends StatefulWidget {
 
 class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   late TeamMode _mode;
-  late CliTool _cli;
+  late AgentId _cli;
 
   @override
   void initState() {
@@ -64,7 +64,7 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final team = widget.team;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final clis = registry.nativeTeamLaunchable.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
 
@@ -106,10 +106,11 @@ class _TeamHubCloneOptionsDialogState extends State<TeamHubCloneOptionsDialog> {
           if (!team.cliDeclared) ...[
             _SectionLabel(title: l10n.team.cliLabel),
             const SizedBox(height: 8),
-            TpCompactSelect<CliTool>(
+            TpCompactSelect<AgentId>(
               value: _cli,
               entries: [
-                for (final def in clis) (def.id, cliDisplayName(def, l10n)),
+                for (final def in clis)
+                  (def.id, cliDisplayName(def.id, l10n, registry: registry)),
               ],
               itemBuilder: cliDropdownItemBuilder(
                 registry: registry,

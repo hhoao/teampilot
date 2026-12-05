@@ -1,5 +1,5 @@
 import '../../../models/team_generation_settings.dart';
-import '../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'models/generated_team_plan.dart';
 import 'models/team_generation_job.dart';
 

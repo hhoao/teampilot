@@ -1,20 +1,19 @@
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
-import 'member_bus_mcp_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'remote_bus_mount.dart';
 
 /// Binds remote (ssh) members to an existing tab-owned [RemoteBusMount].
 class RemoteBusBindingResolver {
-  RemoteBusBindingResolver({CliToolRegistry? registry})
-    : _registry = registry ?? CliToolRegistry.builtIn();
+  RemoteBusBindingResolver({required AgentExecutionCapabilities registry})
+    : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentExecutionCapabilities _registry;
 
   Future<RemoteBusBinding> bindMember({
     required RemoteBusMount mount,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     final longBlocking =
         _registry

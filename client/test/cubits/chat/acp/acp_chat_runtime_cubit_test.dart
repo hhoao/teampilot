@@ -7,22 +7,21 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_acp/teampilot_agent_acp.dart'
+    show AcpUnsupportedProtocolVersion;
 import 'package:teampilot/services/acp/acp_agent_session_store.dart';
-import 'package:teampilot/services/acp/acp_agent_translator.dart';
-import 'package:teampilot/services/acp/acp_background_liveness.dart';
-import 'package:teampilot/services/acp/acp_background_transcript.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_attention_port.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/seat_lease_port.dart';
+import 'package:teampilot/services/acp/acp_tool_bubble.dart';
+import 'package:teampilot_agent_cursor/teampilot_agent_cursor.dart';
+import 'package:teampilot_agent_grok/teampilot_agent_grok.dart';
+import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart';
 import 'package:teampilot/services/cli/tasks/cli_task_board.dart';
 import 'package:teampilot/services/session_sync/session_content_stream_bus.dart';
 
@@ -73,7 +72,7 @@ class _RecordingAttention implements AgentAttentionPort {
   void clearSession(String sessionId) {}
 }
 
-/// Records the background keep-alive lease the ACP cubit holds while it polls
+/// Records the background keep-alive lease the ACP cubit holds while it watches
 /// an out-of-turn shell task.
 class _RecordingSeatLeases implements SeatBackgroundLeasePort {
   final acquires =
@@ -211,11 +210,12 @@ class _FakeAcpRuntime
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
     Map<String, String> baseEnv = const {},
+    List<String> additionalDirectories = const [],
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
@@ -309,6 +309,32 @@ class _PidAcpRuntime extends _FakeAcpRuntime implements AcpAgentProcessPidApi {
   final int? agentPid;
 }
 
+/// [_FakeAcpRuntime] that can switch to another native session on the live
+/// process, like the package runtime does for a rewind version switch.
+class _SwitchableAcpRuntime extends _FakeAcpRuntime
+    implements AcpSessionReloadApi {
+  List<AcpSessionUpdate> reloadUpdates = const [];
+  Object? reloadError;
+  String? reloadedTo;
+  String currentSessionId = 'acp-session-1';
+  bool reloadSupported = true;
+
+  @override
+  String get sessionId => currentSessionId;
+
+  @override
+  bool get supportsSessionReload => reloadSupported;
+
+  @override
+  Future<List<AcpSessionUpdate>> reloadSession(String nativeSessionId) async {
+    final error = reloadError;
+    if (error != null) throw error;
+    reloadedTo = nativeSessionId;
+    currentSessionId = nativeSessionId;
+    return reloadUpdates;
+  }
+}
+
 const _testStrings = AcpChatStrings(
   launchFailedVersion: 'Gemini ACP unsupported',
   launchFailedAdapter: 'Adapter missing',
@@ -339,32 +365,33 @@ void main() {
     SeatBackgroundLeasePort? seatLeases,
     AcpBackgroundTranscriptSourceFactory? backgroundTranscriptFactory,
     AcpBackgroundLivenessProbeFactory? backgroundLivenessFactory,
-    Duration? backgroundSyncInterval,
     Duration chunkCoalesceWindow = Duration.zero,
     String launchProvider = '',
     String launchModel = '',
     void Function(String sessionId)? onUserActivity,
-    Future<void> Function(String messageId, String userMessageId)?
-    onTurnCheckpoint,
+    AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
+    Future<bool> Function(String path)? localDirectoryExists,
+    AcpToolBubbleAdapter? toolBubbles,
   }) {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       launchProvider: launchProvider,
       launchModel: launchModel,
       chunkCoalesceWindow: chunkCoalesceWindow,
       onUserActivity: onUserActivity,
       onTurnCheckpoint: onTurnCheckpoint,
       authRecovery: authRecovery,
+      localDirectoryExists: localDirectoryExists,
+      toolBubbles: toolBubbles,
       attention: attention,
       transcript: transcript,
       agentSession: agentSession,
       seatLeases: seatLeases,
       backgroundTranscriptFactory: backgroundTranscriptFactory,
       backgroundLivenessFactory: backgroundLivenessFactory,
-      backgroundSyncInterval: backgroundSyncInterval,
     )..ensureStrings(_testStrings);
     return cubit;
   }
@@ -406,6 +433,50 @@ void main() {
     expect(record?.cwd, '/repo');
   });
 
+  test(
+    'start ends before spawning when the local working directory is missing',
+    () async {
+      final checked = <String>[];
+      final cubit = bootCubit(
+        localDirectoryExists: (path) async {
+          checked.add(path);
+          return false;
+        },
+      );
+      await cubit.start(
+        executable: 'qoderclicn',
+        sessionToolDir: '/t',
+        workingDirectory: '/home/u/gone-project',
+      );
+
+      expect(checked, ['/home/u/gone-project']);
+      expect(runtime.started, isFalse);
+      expect(cubit.state.phase, AcpChatPhase.ended);
+      expect(cubit.state.error?.message, contains('/home/u/gone-project'));
+      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
+      await cubit.close();
+    },
+  );
+
+  test('start surfaces an unsupported ACP protocol version', () async {
+    runtime.startError = const AcpUnsupportedProtocolVersion(2);
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/t',
+      workingDirectory: '/repo',
+    );
+
+    expect(runtime.started, isFalse);
+    expect(cubit.state.phase, AcpChatPhase.ended);
+    expect(
+      cubit.state.error?.kind,
+      AcpChatErrorKind.unsupportedProtocolVersion,
+    );
+    expect(cubit.state.error?.message, contains('ACP protocol version'));
+    await cubit.close();
+  });
+
   test('start uses the launch cwd for a legacy sidecar without cwd', () async {
     final fs = InMemoryFilesystem();
     final store = AcpAgentSessionStore(fs: fs, path: '/tp/acp-session.json');
@@ -430,7 +501,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       attention: attention,
       seatMemberId: 'lead',
     )..ensureStrings(_testStrings);
@@ -670,14 +741,72 @@ void main() {
     await cubit.close();
   });
 
+  test('compaction frames upsert one divider instead of leaking text', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
+    final cubit = bootCubit(transcript: transcript);
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    await pumpEventQueue();
+
+    runtime.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'working',
+        isThought: false,
+      ),
+    );
+    runtime.emit(
+      const AcpCompactionUpdate(
+        compactionId: 'cmp-1',
+        status: AcpCompactionStatus.inProgress,
+        summary: '',
+      ),
+    );
+    await pumpEventQueue();
+    runtime.emit(
+      const AcpCompactionUpdate(
+        compactionId: 'cmp-1',
+        status: AcpCompactionStatus.completed,
+        summary: 'kept history',
+      ),
+    );
+    await pumpEventQueue();
+
+    final message = cubit.state.messages.single;
+    final parts = message.parts.whereType<AiCompactionPart>().toList();
+    expect(parts, hasLength(1));
+    expect(parts.single.status, AiCompactionStatus.completed);
+    expect(parts.single.summary, 'kept history');
+    expect(_textOf(message), 'working');
+
+    final replayed = decodeAcpChatTranscript(await fs.readString(path));
+    final replayedPart = replayed.single.parts
+        .whereType<AiCompactionPart>()
+        .single;
+    expect(replayedPart.status, AiCompactionStatus.completed);
+    expect(replayedPart.summary, 'kept history');
+
+    await cubit.close();
+  });
+
   test('sendPrompt during launching is flushed after start', () async {
     final cubit = bootCubit();
-    expect(cubit.sendPrompt('hello'), isTrue);
+    expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
     expect(runtime.prompts, isEmpty);
     expect(cubit.state.messages.single.role, AiRole.user);
     expect(
       (cubit.state.messages.single.parts.single as AiTextPart).text,
       'hello',
+    );
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
+    expect(
+      cubit.userMessageIdForClientTurn('turn-1'),
+      cubit.state.messages.single.id,
     );
     await cubit.start(
       executable: 'gemini',
@@ -688,8 +817,49 @@ void main() {
     expect(runtime.prompts, ['hello']);
     expect(cubit.state.messages, hasLength(1));
     expect(cubit.state.messages.single.role, AiRole.user);
+    expect(cubit.state.messages.single.id, isNot('turn-1'));
     await cubit.close();
   });
+
+  test(
+    'a stale optimistic bubble does not swallow the client turn id',
+    () async {
+      final cubit = bootCubit();
+      // First send leaves a user bubble with the same text as the tip; a
+      // cancel keeps it in the transcript.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      cubit.cancelTurn();
+      // The next send carries a new transaction id. The text-based dedupe must
+      // not drop it behind the stale bubble, or the probe never lands.
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-2'), isTrue);
+      expect(cubit.state.messages, hasLength(2));
+      expect(
+        cubit.userMessageIdForClientTurn('turn-2'),
+        cubit.state.messages.last.id,
+      );
+      await cubit.close();
+    },
+  );
+
+  test(
+    'sendPrompt maps the client turn id without replacing the message id',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+      expect(cubit.sendPrompt('hello', clientTurnId: 'turn-1'), isTrue);
+      expect(cubit.state.messages.last.id, isNot('turn-1'));
+      expect(
+        cubit.userMessageIdForClientTurn('turn-1'),
+        cubit.state.messages.last.id,
+      );
+      await cubit.close();
+    },
+  );
 
   test('a prompt queued during launch skips the launch replay and reconciles '
       'after the turn', () async {
@@ -906,6 +1076,128 @@ void main() {
       (cubit.state.messages.last.parts.last as AiToolCallPart).status,
       AiToolCallStatus.cancelled,
     );
+    await cubit.close();
+  });
+
+  test('ACP tool diffs become an edit hunk on the tool part', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit a.txt',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(
+      part.editHunk?.lines
+          .where((line) => line.kind == AiEditLineKind.add)
+          .single
+          .text,
+      'TWO',
+    );
+    await cubit.close();
+  });
+
+  test('a multi-file update keeps every file hunk', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit two files',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+          AcpToolDiff(path: '/w/b.txt', newText: 'fresh'),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+
+    final part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(
+      part.effectiveEditHunks.map((hunk) => hunk.path),
+      ['/w/a.txt', '/w/b.txt'],
+    );
+    await cubit.close();
+  });
+
+  test('a status-only update reuses the edit hunk instance', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Edit a.txt',
+        status: AcpToolCallStatus.inProgress,
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+    final first = (cubit.state.messages.last.parts.last as AiToolCallPart)
+        .editHunk;
+    expect(first, isNotNull);
+
+    // Same diffs, new status: the whole-file diff must not run again, so the
+    // part keeps the very same hunk instance.
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        status: AcpToolCallStatus.completed,
+        result: 'done',
+        diffs: [
+          AcpToolDiff(
+            path: '/w/a.txt',
+            oldText: 'one\ntwo',
+            newText: 'one\nTWO',
+          ),
+        ],
+      ),
+    );
+    await pumpEventQueue();
+    final second = (cubit.state.messages.last.parts.last as AiToolCallPart)
+        .editHunk;
+    expect(identical(first, second), isTrue);
     await cubit.close();
   });
 
@@ -1408,28 +1700,31 @@ void main() {
       });
     });
 
-    test('coalesce window still folds thought/text switches onto two parts', () {
-      fakeAsync((async) {
-        final cubit = bootCubit(chunkCoalesceWindow: window);
-        startCubit(cubit);
-        async.flushMicrotasks();
+    test(
+      'coalesce window still folds thought/text switches onto two parts',
+      () {
+        fakeAsync((async) {
+          final cubit = bootCubit(chunkCoalesceWindow: window);
+          startCubit(cubit);
+          async.flushMicrotasks();
 
-        runtime.emit(chunk('a', thought: true));
-        runtime.emit(chunk('1'));
-        runtime.emit(chunk('b', thought: true));
-        runtime.emit(chunk('2'));
-        async.flushMicrotasks();
-        async.elapse(window);
+          runtime.emit(chunk('a', thought: true));
+          runtime.emit(chunk('1'));
+          runtime.emit(chunk('b', thought: true));
+          runtime.emit(chunk('2'));
+          async.flushMicrotasks();
+          async.elapse(window);
 
-        final parts = cubit.state.messages.single.parts;
-        expect(parts, hasLength(2));
-        expect((parts[0] as AiReasoningPart).text, 'ab');
-        expect((parts[1] as AiTextPart).text, '12');
+          final parts = cubit.state.messages.single.parts;
+          expect(parts, hasLength(2));
+          expect((parts[0] as AiReasoningPart).text, 'ab');
+          expect((parts[1] as AiTextPart).text, '12');
 
-        unawaited(cubit.close());
-        async.flushMicrotasks();
-      });
-    });
+          unawaited(cubit.close());
+          async.flushMicrotasks();
+        });
+      },
+    );
 
     test('flushes buffered text before a tool call arrives', () {
       fakeAsync((async) {
@@ -1618,6 +1913,158 @@ void main() {
     part = cubit.state.messages.single.parts.single as AiToolCallPart;
     expect(part.status, AiToolCallStatus.complete);
     expect(part.isError, isFalse);
+    await cubit.close();
+  });
+
+  test('execute update stays unmapped until an agent maps it', () async {
+    final cubit = bootCubit(toolBubbles: AcpToolBubbleAdapter.forAgent());
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        toolName: 'execute',
+        title: 'Run tests',
+        status: AcpToolCallStatus.inProgress,
+        args: {'command': 'dart test'},
+      ),
+    );
+    await pumpEventQueue();
+    var part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'Run tests');
+    expect(part.category, AiToolCallCategory.other);
+    expect(part.args?['command'], 'dart test');
+
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        status: AcpToolCallStatus.completed,
+      ),
+    );
+    await pumpEventQueue();
+    part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.status, AiToolCallStatus.complete);
+    expect(part.toolName, 'Run tests');
+    expect(part.args?['command'], 'dart test');
+    await cubit.close();
+  });
+
+  test(
+    'native Agent name stays a subagent card when a title is prose',
+    () async {
+      final cubit = bootCubit(
+        toolBubbles: AcpToolBubbleAdapter.forAgent(
+          mapper: const QoderAcpToolCallMapper(),
+          history: const QoderAiHistoryCapability(),
+        ),
+      );
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 't-agent',
+          toolName: 'Agent',
+          title: 'Explore repository',
+          status: AcpToolCallStatus.inProgress,
+          args: {'description': 'Explore repository'},
+        ),
+      );
+      await pumpEventQueue();
+      final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+      expect(part.toolName, 'Agent');
+      expect(part.category, AiToolCallCategory.subagent);
+      await cubit.close();
+    },
+  );
+
+  test('cursor adapter keeps the Shell tool name', () async {
+    final history = CursorAiHistoryCapability();
+    final cubit = bootCubit(
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: const CursorAcpToolCallMapper(),
+        history: history,
+      ),
+    );
+    await cubit.start(
+      executable: 'cursor',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't-shell',
+        toolName: 'execute',
+        title: 'Shell',
+        status: AcpToolCallStatus.completed,
+        args: {'command': 'pwd', 'description': 'pwd'},
+      ),
+    );
+    await pumpEventQueue();
+    final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'Shell');
+    expect(part.category, AiToolCallCategory.command);
+    expect(history.shellResolver.resolve(part)?.command, 'pwd');
+    await cubit.close();
+  });
+
+  test('hydrate rewrites a stored Grok Bash variant into a shell card', () async {
+    const command =
+        'cd /home/hhoa/git/hhoa/teampilot/client/packages/flutter_alacritty && cat .gitmodules';
+    final fs = InMemoryFilesystem();
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: '/tp/acp.jsonl');
+    await transcript.saveMessages([
+      AiMessage(
+        id: 'acp-a-old',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(
+            toolCallId: 't-old',
+            toolName: 'Execute `$command`',
+            status: AiToolCallStatus.complete,
+            args: const {
+              'variant': 'Bash',
+              'command': command,
+              'description': 'Show submodules',
+              'is_background': false,
+            },
+          ),
+        ],
+      ),
+    ]);
+    final cubit = bootCubit(
+      transcript: transcript,
+      toolBubbles: AcpToolBubbleAdapter.forAgent(
+        mapper: const GrokAcpToolCallMapper(),
+        history: const GrokAiHistoryCapability(),
+      ),
+    );
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    final part = cubit.state.messages.single.parts.single as AiToolCallPart;
+    expect(part.toolName, 'bash');
+    expect(part.category, AiToolCallCategory.command);
+    expect(
+      const GrokAiHistoryCapability().shellResolver.resolve(part)?.command,
+      command,
+    );
+    final stored =
+        (await transcript.loadMessages()).single.parts.single as AiToolCallPart;
+    expect(stored.toolName, 'bash');
+    expect(stored.category, AiToolCallCategory.command);
+    expect(
+      const GrokAiHistoryCapability().shellResolver.resolve(stored)?.command,
+      command,
+    );
     await cubit.close();
   });
 
@@ -1828,7 +2275,7 @@ void main() {
   });
 
   test(
-    'authRequired sentinel stop uses notLoggedIn copy, not Turn failed',
+    'auth-required stop kind uses notLoggedIn copy, not display text',
     () async {
       final cubit = bootCubit();
       await cubit.start(
@@ -1837,7 +2284,10 @@ void main() {
         workingDirectory: '/w',
       );
       runtime.emit(
-        const AcpStop(kind: AcpStopKind.error, message: acpStopAuthRequired),
+        const AcpStop(
+          kind: AcpStopKind.authRequired,
+          message: 'provider-specific authenticate failure',
+        ),
       );
       await pumpEventQueue();
 
@@ -1851,8 +2301,30 @@ void main() {
       );
       expect(
         (message.parts.single as AiTextPart).text,
-        isNot(contains(acpStopAuthRequired)),
+        isNot(contains('provider-specific')),
       );
+      await cubit.close();
+    },
+  );
+
+  test(
+    'auth-looking error display text does not change error semantics',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'opencode',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      runtime.emit(
+        const AcpStop(kind: AcpStopKind.error, message: acpStopAuthRequired),
+      );
+      await pumpEventQueue();
+
+      final text =
+          (cubit.state.messages.single.parts.single as AiTextPart).text;
+      expect(text, startsWith('Turn failed: '));
+      expect(text, isNot('Not logged in'));
       await cubit.close();
     },
   );
@@ -2223,44 +2695,6 @@ void main() {
     },
   );
 
-  test('AcpLaunchException → inline error message + ended phase', () async {
-    runtime.startError = AcpLaunchException(reason: acpLaunchFailedVersion);
-    final cubit = bootCubit();
-    await cubit.start(
-      executable: 'gemini',
-      sessionToolDir: '/tmp/tool',
-      workingDirectory: '/w',
-    );
-
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedVersion);
-    final message = cubit.state.messages.single;
-    expect(message.role, AiRole.system);
-    expect(
-      (message.parts.single as AiTextPart).text,
-      contains('Gemini ACP unsupported'),
-    );
-    await cubit.close();
-  });
-
-  test('adapter launch failure → launchFailedAdapter kind + copy', () async {
-    runtime.startError = AcpLaunchException(reason: acpLaunchFailedAdapter);
-    final cubit = bootCubit();
-    await cubit.start(
-      executable: 'claude',
-      sessionToolDir: '/tmp/tool',
-      workingDirectory: '/w',
-    );
-
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedAdapter);
-    expect(
-      (cubit.state.messages.single.parts.single as AiTextPart).text,
-      'Adapter missing',
-    );
-    await cubit.close();
-  });
-
   test(
     'generic launch failure → launchFailed kind + localized copy (not raw)',
     () async {
@@ -2290,28 +2724,29 @@ void main() {
   );
 
   test(
-    'AcpAuthenticateException → launchFailed kind + notLoggedIn copy',
+    'missing ACP adapter → launchFailedAdapter kind + adapter copy',
     () async {
-      runtime.startError = AcpAuthenticateException('x');
+      runtime.startError = const AcpAdapterMissingException(
+        'agy_acp_server.par',
+      );
       final cubit = bootCubit();
       await cubit.start(
-        executable: 'cursor-agent',
+        executable: 'agy',
         sessionToolDir: '/tmp/tool',
         workingDirectory: '/w',
       );
 
       expect(cubit.state.phase, AcpChatPhase.ended);
-      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
-      expect(
-        (cubit.state.messages.single.parts.single as AiTextPart).text,
-        'Not logged in',
-      );
+      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailedAdapter);
+      final message = cubit.state.messages.single;
+      expect(message.role, AiRole.system);
+      expect((message.parts.single as AiTextPart).text, 'Adapter missing');
       await cubit.close();
     },
   );
 
   test(
-    'authenticate TimeoutException → launchFailed kind + notLoggedIn copy',
+    'authenticate TimeoutException uses generic launch-failed copy',
     () async {
       runtime.startError = TimeoutException(
         'Request "authenticate" timed out',
@@ -2328,7 +2763,7 @@ void main() {
       expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
       expect(
         (cubit.state.messages.single.parts.single as AiTextPart).text,
-        'Not logged in',
+        'Failed to start the agent',
       );
       await cubit.close();
     },
@@ -2452,9 +2887,9 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         transcript: transcript,
-        onTurnCheckpoint: (id, _) async => checkpoints.add(id),
+        onTurnCheckpoint: (id, _, _) async => checkpoints.add(id),
       )..ensureStrings(_testStrings);
 
       await cubit.start(
@@ -2492,9 +2927,11 @@ void main() {
     final cubit = bootCubit();
     String? seenLast;
     String? seenUser;
-    cubit.onTurnCheckpoint = (messageId, userMessageId) async {
+    String? seenNative;
+    cubit.onTurnCheckpoint = (messageId, userMessageId, nativeSessionId) async {
       seenLast = messageId;
       seenUser = userMessageId;
+      seenNative = nativeSessionId;
     };
     await cubit.start(
       executable: 'gemini',
@@ -2517,6 +2954,9 @@ void main() {
 
     expect(seenLast, 'a1');
     expect(seenUser, 'u1');
+    // The agent session id rides along so a rewind can load this turn's
+    // session on the live process instead of relaunching the agent.
+    expect(seenNative, 'acp-session-1');
     await cubit.close();
   });
 
@@ -2524,7 +2964,7 @@ void main() {
     final release = Completer<void>();
     final started = Completer<void>();
     final cubit = bootCubit(
-      onTurnCheckpoint: (_, _) async {
+      onTurnCheckpoint: (_, _, _) async {
         if (!started.isCompleted) started.complete();
         await release.future;
       },
@@ -3119,13 +3559,21 @@ void main() {
     const path = '/tp/acp-transcript.jsonl';
     final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
     await transcript.saveMessages([
-      AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+      AiMessage(
+        id: 'u1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       AiMessage(
         id: 'a1',
         role: AiRole.assistant,
         parts: [AiTextPart(text: 'hello')],
       ),
-      AiMessage(id: 'u2', role: AiRole.user, parts: [AiTextPart(text: 'next')]),
+      AiMessage(
+        id: 'u2',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'next')],
+      ),
       AiMessage(
         id: 'a2',
         role: AiRole.assistant,
@@ -3184,7 +3632,11 @@ void main() {
     const path = '/tp/acp-transcript.jsonl';
     final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
     await transcript.saveMessages([
-      AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+      AiMessage(
+        id: 'u1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
       AiMessage(
         id: 'a1',
         role: AiRole.assistant,
@@ -3251,6 +3703,73 @@ void main() {
     expect(await _dropRecords(fs, path), isEmpty);
     await cubit.close();
   });
+
+  test(
+    'syncHistory does not duplicate a compacted replay already in the local turn',
+    () async {
+      final fs = InMemoryFilesystem();
+      const path = '/tp/acp-transcript.jsonl';
+      final transcript = AcpChatTranscriptWriter(fs: fs, path: path);
+      // A live turn keeps its post-compaction continuation in the same message
+      // as the inline compaction divider, so the local text ends with the
+      // replayed continuation.
+      await transcript.saveMessages([
+        AiMessage(
+          id: 'u1',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'fix the purity test')],
+        ),
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiTextPart(text: 'Splitting the file now.'),
+            AiCompactionPart(
+              compactionId: 'compact-live',
+              status: AiCompactionStatus.completed,
+              summary: 'earlier turns',
+            ),
+            AiTextPart(text: 'The fix is pushed. Waiting on the verify run.'),
+          ],
+        ),
+      ]);
+      final cubit = bootCubit(transcript: transcript);
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+      expect(cubit.state.messages, hasLength(2));
+
+      // `session/load` replays only the compaction summary plus the
+      // continuation, under a different compaction id than the live broadcast.
+      // The local message already shows both, so nothing may be appended.
+      runtime.historyUpdates = const [
+        AcpCompactionUpdate(
+          compactionId: 'compact-replay',
+          status: AcpCompactionStatus.completed,
+          summary: 'earlier turns',
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'The fix is pushed. Waiting on the verify run.',
+          isThought: false,
+        ),
+      ];
+      await cubit.syncHistory();
+      await pumpEventQueue();
+
+      expect(cubit.state.messages, hasLength(2));
+      expect(cubit.state.messages.last.id, 'a1');
+      final dividers = cubit.state.messages.last.parts
+          .whereType<AiCompactionPart>()
+          .toList();
+      expect(dividers, hasLength(1));
+      expect(dividers.single.compactionId, 'compact-live');
+      await cubit.close();
+    },
+  );
 
   test('history replay never re-appends usage samples', () async {
     final fs = InMemoryFilesystem();
@@ -3330,13 +3849,12 @@ void main() {
   });
 
   test(
-    'background tool call polls until the out-of-turn summary lands',
+    'background tool call reconciles on the out-of-turn stop',
     () async {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
+        tool: const AgentId('gemini'),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -3383,17 +3901,19 @@ void main() {
       runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
 
-      // The shell is still running: polling continues with no change.
+      // The watch is event-driven: while the shell is still running, no
+      // history request is made.
+      final callsWhileRunning = runtime.loadHistoryCalls;
       await Future<void>.delayed(const Duration(milliseconds: 40));
       await pumpEventQueue();
-      final callsWhileRunning = runtime.loadHistoryCalls;
-      expect(callsWhileRunning, greaterThan(1));
+      expect(runtime.loadHistoryCalls, callsWhileRunning);
       expect(
         _textOf(cubit.state.messages.last),
         isNot(contains('All tests passed')),
       );
 
-      // The shell finished: the next poll picks the summary up.
+      // The shell finished and the agent reports the end of its follow-up
+      // run: one reconcile picks the summary up.
       runtime.historyUpdates = const [
         ...running,
         AcpMessageChunk(
@@ -3402,10 +3922,11 @@ void main() {
           isThought: false,
         ),
       ];
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      runtime.emit(const AcpOutOfTurnStop(kind: AcpStopKind.endTurn));
+      await pumpEventQueue();
       await pumpEventQueue();
 
-      expect(runtime.loadHistoryCalls, greaterThan(callsWhileRunning));
+      expect(runtime.loadHistoryCalls, callsWhileRunning + 1);
       expect(_textOf(cubit.state.messages.last), contains('All tests passed'));
       await cubit.close();
     },
@@ -3521,7 +4042,6 @@ void main() {
       final leases = _RecordingSeatLeases();
       final cubit = bootCubit(
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(hours: 1),
       );
       await cubit.start(
         executable: 'cursor-agent',
@@ -3584,7 +4104,6 @@ void main() {
       final leases = _RecordingSeatLeases();
       final cubit = bootCubit(
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(hours: 1),
       );
       await cubit.start(
         executable: 'cursor-agent',
@@ -3623,6 +4142,178 @@ void main() {
     },
   );
 
+  test(
+    'subagent spawn binds its session to an earlier tool card and persists it',
+    () async {
+      final fs = InMemoryFilesystem();
+      final transcript = AcpChatTranscriptWriter(
+        fs: fs,
+        path: '/tp/acp-transcript.jsonl',
+      );
+      final cubit = bootCubit(transcript: transcript);
+      await cubit.start(
+        executable: 'cursor-agent',
+        sessionToolDir: '/tmp/cursor',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          spawned: true,
+          toolCallId: 'task-1',
+          task: 'Inspect the repo',
+        ),
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'task-1',
+          title: 'Task: Inspect the repo',
+          status: AcpToolCallStatus.completed,
+          args: {'description': 'Inspect the repo'},
+          result: {'isBackground': true},
+          background: true,
+        ),
+      );
+      await pumpEventQueue();
+
+      final part = cubit.state.messages.last.parts.single as AiToolCallPart;
+      expect(part.subagentSessionId, 'child-1');
+      expect(part.category, AiToolCallCategory.subagent);
+
+      runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
+      await pumpEventQueue();
+      final loaded = await transcript.loadMessages();
+      final persisted = loaded.last.parts.single as AiToolCallPart;
+      expect(persisted.subagentSessionId, 'child-1');
+      expect(persisted.category, AiToolCallCategory.subagent);
+      await cubit.close();
+    },
+  );
+
+  test(
+    'history replay restores subagent bindings without taking a lease',
+    () async {
+      runtime.historyUpdates = const [
+        AcpToolCallUpdate(
+          toolCallId: 'task-1',
+          title: 'Task: Inspect the repo',
+          status: AcpToolCallStatus.completed,
+          result: {'isBackground': true},
+          background: true,
+        ),
+        AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          spawned: true,
+          toolCallId: 'task-1',
+        ),
+      ];
+      final leases = _RecordingSeatLeases();
+      final cubit = bootCubit(seatLeases: leases);
+      await cubit.start(
+        executable: 'cursor-agent',
+        sessionToolDir: '/tmp/cursor',
+        workingDirectory: '/w',
+      );
+
+      bool bound() {
+        final parts = cubit.state.messages.expand((message) => message.parts);
+        return parts.whereType<AiToolCallPart>().any(
+          (part) => part.subagentSessionId == 'child-1',
+        );
+      }
+
+      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      while (!bound() && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await pumpEventQueue();
+      }
+      expect(bound(), isTrue);
+      expect(leases.acquires, isEmpty);
+      await cubit.close();
+    },
+  );
+
+  test(
+    'tool-call subagent_session_info binds the child session to its card',
+    () async {
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+      await pumpEventQueue();
+
+      cubit.sendPrompt('investigate the failure');
+      await pumpEventQueue();
+      runtime.emit(
+        const AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'Spawning',
+          isThought: false,
+        ),
+      );
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'call-1',
+          toolName: 'Task',
+          title: 'Task',
+          status: AcpToolCallStatus.inProgress,
+          subagentSessionId: 'child-1',
+        ),
+      );
+      await pumpEventQueue();
+
+      AiToolCallPart? part;
+      for (final message in cubit.state.messages) {
+        for (final candidate in message.parts) {
+          if (candidate is AiToolCallPart && candidate.toolCallId == 'call-1') {
+            part = candidate;
+          }
+        }
+      }
+      expect(part, isNotNull);
+      expect(part!.category, AiToolCallCategory.subagent);
+      expect(part.subagentSessionId, 'child-1');
+
+      // An RFD lifecycle frame carries no parentToolCallId; the binding above
+      // is what lets the terminal state resolve back to this card.
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          task: 'Investigate',
+        ),
+      );
+      runtime.emit(
+        const AcpSubagentUpdate(
+          subagentSessionId: 'child-1',
+          state: 'completed',
+        ),
+      );
+      await pumpEventQueue();
+
+      // A status-only patch carries no subagentSessionId and no tool identity;
+      // the card must keep the binding recorded above rather than lose it.
+      runtime.emit(
+        const AcpToolCallUpdate(
+          toolCallId: 'call-1',
+          status: AcpToolCallStatus.completed,
+        ),
+      );
+      await pumpEventQueue();
+
+      final bound = cubit.state.messages
+          .expand((message) => message.parts)
+          .whereType<AiToolCallPart>()
+          .singleWhere((candidate) => candidate.toolCallId == 'call-1');
+      expect(bound.category, AiToolCallCategory.subagent);
+      expect(bound.subagentSessionId, 'child-1');
+      await cubit.close();
+    },
+  );
+
   /// Polls [condition] in real time (up to [timeout]) so the background-watch
   /// tests do not hinge on a fixed delay surviving full-suite load.
   Future<void> waitFor(
@@ -3650,7 +4341,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatLeases: leases,
         backgroundTranscriptFactory:
             ({required String sessionToolDir, required String sessionId}) {
@@ -3658,7 +4349,6 @@ void main() {
               boundSessionId = sessionId;
               return source;
             },
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -3674,7 +4364,8 @@ void main() {
       expect(runtime.loadHistoryCalls, 0);
 
       await sendBackgroundTurn(cubit);
-      await waitFor(() => source.refreshes > 1);
+      await cubit.syncHistory();
+      await pumpEventQueue();
 
       expect(
         runtime.loadHistoryCalls,
@@ -3682,6 +4373,7 @@ void main() {
         reason:
             'the watch must not replay history when the transcript is readable',
       );
+      expect(source.refreshes, greaterThan(1));
       expect(leases.acquires, hasLength(1));
       await cubit.close();
     },
@@ -3693,12 +4385,11 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       backgroundTranscriptFactory:
           ({required String sessionToolDir, required String sessionId}) =>
               source,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -3732,7 +4423,9 @@ void main() {
       ],
     );
 
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
+    expect(leases.releases, isNotEmpty);
     expect(_textOf(cubit.state.messages.last), contains('All tests passed'));
     await cubit.close();
   });
@@ -3740,20 +4433,15 @@ void main() {
   test(
     'a reported out-of-turn run end releases the lease, not resumed output',
     () async {
-      final source = _FakeBackgroundTranscript();
       final leases = _RecordingSeatLeases();
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatLeases: leases,
-        backgroundTranscriptFactory:
-            ({required String sessionToolDir, required String sessionId}) =>
-                source,
         // The CLI reports the end of the run it drains for the finished
         // background task (CodeBuddy's `session_end`).
         holdsLeaseForOutOfTurnRun: true,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -3768,27 +4456,13 @@ void main() {
 
       // The task finished and the agent resumed: its first output is the
       // *start* of a follow-up run, which can stay busy long after this text.
-      source.result = AcpBackgroundTranscriptResult(
-        changed: true,
-        messages: [
-          AiMessage(
-            id: 'claude-0',
-            role: AiRole.user,
-            parts: const [AiTextPart(text: 'run')],
-          ),
-          AiMessage(
-            id: 'claude-1',
-            role: AiRole.assistant,
-            parts: const [AiTextPart(text: 'Started')],
-          ),
-          AiMessage(
-            id: 'claude-2',
-            role: AiRole.assistant,
-            parts: const [AiTextPart(text: 'Task done, running the follow-up')],
-          ),
-        ],
+      runtime.emit(
+        const AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'Task done, running the follow-up',
+          isThought: false,
+        ),
       );
-
       await waitFor(
         () => _textOf(cubit.state.messages.last).contains('follow-up'),
       );
@@ -3819,10 +4493,9 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       holdsLeaseForOutOfTurnRun: true,
-      backgroundSyncInterval: const Duration(hours: 1),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -3860,15 +4533,14 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatLeases: leases,
       backgroundTranscriptFactory:
           ({required String sessionToolDir, required String sessionId}) =>
               source,
       holdsLeaseForOutOfTurnRun: true,
-      // No poll between arming and the stop, so the watch cannot have seen
-      // the follow-up run's output yet.
-      backgroundSyncInterval: const Duration(hours: 1),
+      // No out-of-turn output arrived before the stop, so the watch cannot
+      // have seen the follow-up run yet.
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -3892,20 +4564,23 @@ void main() {
   });
 
   test(
-    'on-disk liveness releases the lease once Cursor work is over',
+    'on-disk liveness settles the lease at the watch window',
     () async {
-      final probe = _FakeLivenessProbe();
+      final probe = _FakeLivenessProbe(AcpBackgroundLiveness.idle);
       final leases = _RecordingSeatLeases();
       String? boundSessionId;
-      final cubit = bootCubit(
+      final cubit = AcpChatRuntimeCubit(
+        runtime: runtime,
+        sessionId: 's1',
+        tool: const AgentId('cursor'),
         seatLeases: leases,
         backgroundLivenessFactory:
             ({required String sessionToolDir, required String sessionId}) {
               boundSessionId = sessionId;
               return probe;
             },
-        backgroundSyncInterval: const Duration(milliseconds: 10),
-      );
+        backgroundSyncWindow: const Duration(milliseconds: 100),
+      )..ensureStrings(_testStrings);
       await cubit.start(
         executable: 'cursor-agent',
         sessionToolDir: '/tmp/cursor',
@@ -3915,11 +4590,8 @@ void main() {
 
       await sendBackgroundTurn(cubit);
       await waitFor(() => leases.acquires.isNotEmpty);
-      // The child agent is still alive on disk: the lease must survive.
+      // The window edge runs one liveness check; an idle verdict settles it.
       await waitFor(() => probe.probes > 0);
-      expect(leases.releases, isEmpty);
-
-      probe.verdict = AcpBackgroundLiveness.idle;
       await waitFor(() => leases.releases.isNotEmpty);
       expect(
         leases.releases.single.leaseId,
@@ -3931,16 +4603,19 @@ void main() {
     },
   );
 
-  test('a finished Cursor child is not reported as still running', () async {
+  test('an unknown liveness verdict still releases at the window', () async {
     final probe = _FakeLivenessProbe(AcpBackgroundLiveness.unknown);
     final leases = _RecordingSeatLeases();
-    final cubit = bootCubit(
+    final cubit = AcpChatRuntimeCubit(
+      runtime: runtime,
+      sessionId: 's1',
+      tool: const AgentId('cursor'),
       seatLeases: leases,
       backgroundLivenessFactory:
           ({required String sessionToolDir, required String sessionId}) =>
               probe,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
-    );
+      backgroundSyncWindow: const Duration(milliseconds: 100),
+    )..ensureStrings(_testStrings);
     await cubit.start(
       executable: 'cursor-agent',
       sessionToolDir: '/tmp/cursor',
@@ -3950,10 +4625,9 @@ void main() {
 
     await sendBackgroundTurn(cubit);
     await waitFor(() => probe.probes > 0);
-    // "unknown" means no evidence either way: the watch keeps its window
-    // rather than clearing a lease it cannot justify.
-    expect(leases.acquires, isNotEmpty);
-    expect(leases.releases, isEmpty);
+    // No evidence either way: the window is the hard bound, so the lease is
+    // released rather than held forever.
+    await waitFor(() => leases.releases.isNotEmpty);
     await cubit.close();
   });
 
@@ -3986,9 +4660,8 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4029,10 +4702,16 @@ void main() {
       expect(leases.acquires.single.label, 'run_tests');
       expect(leases.releases, isEmpty);
 
-      // First tick only establishes the arm baseline (the launch ack) — the
-      // still-running replay must not look like a completion.
-      final callsBeforeRunningPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeRunningPoll);
+      // No history is requested while the watch is live.
+      final callsBefore = runtime.loadHistoryCalls;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await pumpEventQueue();
+      expect(runtime.loadHistoryCalls, callsBefore);
+      expect(leases.releases, isEmpty);
+
+      // The first reconcile only establishes the arm baseline (the launch
+      // ack) — the still-running replay must not look like a completion.
+      await cubit.syncHistory();
       expect(leases.releases, isEmpty);
 
       // The shell finished: the replay now carries the out-of-turn summary.
@@ -4044,7 +4723,8 @@ void main() {
           isThought: false,
         ),
       ];
-      await waitFor(() => leases.releases.isNotEmpty);
+      await cubit.syncHistory();
+      await pumpEventQueue();
 
       expect(leases.releases, hasLength(1));
       expect(
@@ -4063,9 +4743,8 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
         seatLeases: leases,
-        backgroundSyncInterval: const Duration(milliseconds: 10),
         backgroundSyncWindow: const Duration(minutes: 1),
       )..ensureStrings(_testStrings);
       await cubit.start(
@@ -4094,8 +4773,8 @@ void main() {
       await waitFor(() => leases.acquires.isNotEmpty);
       expect(leases.acquires, hasLength(1));
 
-      final callsBeforeFirstPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeFirstPoll);
+      // First reconcile establishes the arm baseline.
+      await cubit.syncHistory();
 
       // First task done, but the agent immediately launches a second one.
       runtime.historyUpdates = const [
@@ -4112,8 +4791,7 @@ void main() {
           background: true,
         ),
       ];
-      final callsBeforeSecondPoll = runtime.loadHistoryCalls;
-      await waitFor(() => runtime.loadHistoryCalls > callsBeforeSecondPoll);
+      await cubit.syncHistory();
       expect(
         leases.releases,
         isEmpty,
@@ -4140,7 +4818,8 @@ void main() {
           isThought: false,
         ),
       ];
-      await waitFor(() => leases.releases.isNotEmpty);
+      await cubit.syncHistory();
+      await pumpEventQueue();
       expect(leases.releases, hasLength(1));
       await cubit.close();
     },
@@ -4151,9 +4830,8 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4211,14 +4889,13 @@ void main() {
     await cubit.close();
   });
 
-  test('a fast background task releases the lease on the first poll', () async {
+  test('a fast background task releases the lease on the first reconcile', () async {
     final leases = _RecordingSeatLeases();
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4228,7 +4905,7 @@ void main() {
     );
     await pumpEventQueue();
 
-    // The task is already finished by the time the first poll runs.
+    // The task is already finished by the time the watch reconciles.
     runtime.historyUpdates = const [
       AcpMessageChunk(role: AcpRole.user, content: 'run', isThought: false),
       AcpMessageChunk(
@@ -4251,8 +4928,14 @@ void main() {
     await sendBackgroundTurn(cubit);
     await waitFor(() => leases.acquires.isNotEmpty);
     expect(leases.acquires, hasLength(1));
+    expect(
+      leases.releases,
+      isEmpty,
+      reason: 'arming the watch requests nothing and releases nothing',
+    );
 
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, hasLength(1));
     expect(_textOf(cubit.state.messages.last), contains('quick result'));
     await cubit.close();
@@ -4263,9 +4946,8 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatLeases: leases,
-      backgroundSyncInterval: const Duration(milliseconds: 10),
       backgroundSyncWindow: const Duration(minutes: 1),
     )..ensureStrings(_testStrings);
     await cubit.start(
@@ -4294,8 +4976,9 @@ void main() {
     await waitFor(() => leases.acquires.isNotEmpty);
     expect(leases.acquires, hasLength(1));
 
-    final callsBeforeArmPoll = runtime.loadHistoryCalls;
-    await waitFor(() => runtime.loadHistoryCalls > callsBeforeArmPoll);
+    // One reconcile that shows only the launch: nothing new, so the watch stays.
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, isEmpty);
 
     // A second (foreground) turn arrives while the shell is still running.
@@ -4321,8 +5004,9 @@ void main() {
     runtime.emit(const AcpStop(kind: AcpStopKind.endTurn));
     await pumpEventQueue();
 
-    final callsBeforeFollowUpPoll = runtime.loadHistoryCalls;
-    await waitFor(() => runtime.loadHistoryCalls > callsBeforeFollowUpPoll);
+    // The follow-up turn's own text must not read as the shell finishing.
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(
       leases.releases,
       isEmpty,
@@ -4344,7 +5028,8 @@ void main() {
         isThought: false,
       ),
     ];
-    await waitFor(() => leases.releases.isNotEmpty);
+    await cubit.syncHistory();
+    await pumpEventQueue();
     expect(leases.releases, hasLength(1));
     expect(_textOf(cubit.state.messages.last), contains('shell done'));
     await cubit.close();
@@ -4354,7 +5039,7 @@ void main() {
     final pidCubit = AcpChatRuntimeCubit(
       runtime: _PidAcpRuntime(4242),
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
 
     expect(pidCubit.agentPid, 4242);
@@ -4366,7 +5051,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
 
     expect(cubit.agentPid, isNull);
@@ -4527,31 +5212,34 @@ void main() {
     await cubit.close();
   });
 
-  test('auth_required retry that cannot launch ends with launchFailed', () async {
-    runtime.startError = acpd.RpcError(
-      code: acpd.ErrorCode.authRequired.code,
-      message: 'auth required',
-    );
-    final cubit = bootCubit(
-      authRecovery: (sessionId) async {
-        // Lease renewed, but the retried process fails to launch: the user
-        // does not need to sign in, so this is not a login problem.
-        runtime.startError = AcpLaunchException(reason: acpLaunchFailedAdapter);
-        return true;
-      },
-    );
+  test(
+    'auth_required retry that cannot launch ends with launchFailed',
+    () async {
+      runtime.startError = acpd.RpcError(
+        code: acpd.ErrorCode.authRequired.code,
+        message: 'auth required',
+      );
+      final cubit = bootCubit(
+        authRecovery: (sessionId) async {
+          // Lease renewed, but the retried process fails to launch: the user
+          // does not need to sign in, so this is not a login problem.
+          runtime.startError = StateError('ProcessException: not found');
+          return true;
+        },
+      );
 
-    await cubit.start(
-      executable: 'grok',
-      sessionToolDir: '/tmp/grok',
-      workingDirectory: '/workspace',
-    );
+      await cubit.start(
+        executable: 'grok',
+        sessionToolDir: '/tmp/grok',
+        workingDirectory: '/workspace',
+      );
 
-    expect(cubit.state.phase, AcpChatPhase.ended);
-    expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
-    expect(cubit.state.error?.message, 'Failed to start the agent');
-    await cubit.close();
-  });
+      expect(cubit.state.phase, AcpChatPhase.ended);
+      expect(cubit.state.error?.kind, AcpChatErrorKind.launchFailed);
+      expect(cubit.state.error?.message, 'Failed to start the agent');
+      await cubit.close();
+    },
+  );
 
   test('auth_required ends with authRequired when login is needed', () async {
     runtime.startError = acpd.RpcError(
@@ -4600,6 +5288,212 @@ void main() {
       unawaited(cubit.close());
       async.flushMicrotasks();
     });
+  });
+
+  test('reloadSession keeps the restored branch transcript ids', () async {
+    final fs = InMemoryFilesystem();
+    final transcript = AcpChatTranscriptWriter(fs: fs, path: '/tp/acp.jsonl');
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'parent answer',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit(transcript: transcript);
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    // The rewind restored this branch's snapshot before asking for the switch.
+    await transcript.saveMessages(const [
+      AiMessage(
+        id: 'acp-u-persisted',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'parent prompt')],
+      ),
+      AiMessage(
+        id: 'acp-a-persisted',
+        role: AiRole.assistant,
+        parts: [AiTextPart(text: 'parent answer')],
+      ),
+    ]);
+
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+
+    expect(cubit.state.messages.map((m) => m.id), [
+      'acp-u-persisted',
+      'acp-a-persisted',
+    ]);
+
+    // The agent session is append-only and may carry turns from another
+    // branch; a history replay must not inject them after a switch.
+    switchable.historyUpdates = const [
+      AcpMessageChunk(
+        role: AcpRole.user,
+        content: 'other branch prompt',
+        isThought: false,
+      ),
+    ];
+    await cubit.syncHistory();
+    expect(cubit.state.messages.map(_textOf), [
+      'parent prompt',
+      'parent answer',
+    ]);
+    await cubit.close();
+  });
+
+  test('reloadSession replaces the transcript with the replay', () async {
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+        AcpMessageChunk(
+          role: AcpRole.assistant,
+          content: 'parent answer',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    // Live output from the branch being switched away from.
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'other branch',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+    expect(cubit.state.messages, hasLength(1));
+
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+
+    expect(switchable.reloadedTo, 'agent-parent');
+    expect(switchable.sessionId, 'agent-parent');
+    // The previous branch's row must not survive the switch.
+    expect(cubit.state.messages.map(_textOf), [
+      'parent prompt',
+      'parent answer',
+    ]);
+    await cubit.close();
+  });
+
+  test('reloadSession works from the idle phase after a turn', () async {
+    // An edit always arrives with the previous turn already finished, so the
+    // cubit sits in `idle`, never in `ready`. The fast path must accept it.
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadUpdates = const [
+        AcpMessageChunk(
+          role: AcpRole.user,
+          content: 'parent prompt',
+          isThought: false,
+        ),
+      ];
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'old answer',
+        isThought: false,
+      ),
+    );
+    switchable.emit(const AcpStop(kind: AcpStopKind.endTurn));
+    await pumpEventQueue();
+    expect(cubit.state.phase, AcpChatPhase.idle);
+
+    expect(cubit.reloadSessionBlocker, isNull);
+    expect(await cubit.reloadSession('agent-parent'), isTrue);
+    expect(cubit.state.messages.map(_textOf), ['parent prompt']);
+    await cubit.close();
+  });
+
+  test('reloadSession keeps the transcript when the switch fails', () async {
+    final switchable = _SwitchableAcpRuntime()
+      ..reloadError = StateError('switch rejected');
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/codebuddy',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'still here',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(await cubit.reloadSession('agent-parent'), isFalse);
+
+    expect(cubit.state.messages.map(_textOf), ['still here']);
+    await cubit.close();
+  });
+
+  test('reloadSession declines when the runtime cannot switch', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/t',
+      workingDirectory: '/repo',
+    );
+
+    expect(cubit.reloadSessionBlocker, 'runtime-cannot-reload');
+    expect(await cubit.reloadSession('agent-2'), isFalse);
+    await cubit.close();
+  });
+
+  test('reloadSession declines when the agent retires its session', () async {
+    // A duplicate `session/load` retires the session on some agents (qoder),
+    // so the capability must be checked before the work tree is restored.
+    final switchable = _SwitchableAcpRuntime()..reloadSupported = false;
+    runtime = switchable;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'qoder',
+      sessionToolDir: '/tmp/qoder',
+      workingDirectory: '/repo',
+    );
+    switchable.emit(
+      const AcpMessageChunk(
+        role: AcpRole.assistant,
+        content: 'kept',
+        isThought: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(cubit.canReloadSession, isFalse);
+    expect(cubit.reloadSessionBlocker, 'agent-cannot-reload');
+    expect(await cubit.reloadSession('agent-parent'), isFalse);
+    expect(switchable.reloadedTo, isNull);
+    expect(cubit.state.messages.map(_textOf), ['kept']);
+    await cubit.close();
   });
 }
 
@@ -4663,6 +5557,7 @@ List<String> _messageShape(List<AiMessage> messages) {
           AiTextPart(:final text) => 'text:$text',
           AiReasoningPart(:final text) => 'think:$text',
           AiToolCallPart(:final toolCallId, :final toolName, :final status) => 'tool:$toolCallId:$toolName:${status.name}',
+          AiCompactionPart(:final compactionId, :final status) => 'compact:$compactionId:${status.name}',
         }].join('|')}',
   ];
 }

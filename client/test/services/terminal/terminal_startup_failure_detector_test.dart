@@ -28,6 +28,7 @@ void main() {
       final message = TerminalStartupFailureDetector.classifyStartupFailure(
         _cursorGlibcLinkerError,
         executable: '/root/.local/bin/cursor-agent',
+        cliName: 'Cursor',
         validateLaunch: false,
       );
       expect(message, isNotNull);
@@ -36,6 +37,16 @@ void main() {
       expect(message, isNot(contains('未找到可执行文件')));
     },
   );
+
+  test('remote failures use the resolved name, not the basename', () {
+    final message = TerminalStartupFailureDetector.launchFailureMessage(
+      '/opt/custom/claude-wrapper',
+      cliName: 'Cursor',
+      validateLaunch: false,
+    );
+    expect(message, contains('无法启动远端 Cursor'));
+    expect(message, isNot(contains('无法启动远端 claude')));
+  });
 
   test('does not treat normal CLI output as a glibc incompatibility', () {
     expect(
@@ -48,6 +59,7 @@ void main() {
       TerminalStartupFailureDetector.classifyStartupFailure(
         'Cursor Agent\nready\n',
         executable: 'cursor-agent',
+        cliName: 'Cursor',
         validateLaunch: true,
       ),
       isNull,

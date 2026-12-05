@@ -2,26 +2,21 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/install_job/install_cancel_policy.dart';
 import '../../../models/install_job/install_job_cancelled_exception.dart';
 import '../../../models/install_job/install_job_scope.dart';
 import '../../../models/install_job/install_job_spec.dart';
-import '../../../models/runtime_target.dart';
-import '../../../models/team_config.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
-import '../../../services/cli/installer_types.dart';
-import '../../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../../services/cli/registry/capabilities/cli_executable_capability.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/install/install_job_keys.dart';
 import '../../../services/install/install_job_registry.dart';
 import '../../../services/remote/remote_cli_readiness.dart';
@@ -105,12 +100,19 @@ class _RemoteCliMachineReadinessPanelState
 
     final target = _selectedTarget;
     if (target == null || !usesSshTransport(target.kind)) return const [];
+    final registry = AgentCatalogScope.of(context);
     final all = remoteCliRequirementsForPlacement(
+      executionCapabilities: registry.executionCapabilities,
       workspace: workspace,
       team: team,
       placement: placement,
       globalPresets: widget.globalPresets,
       selectableTargets: widget.selectableTargets,
+      separateAdapterFor: (cli) =>
+          registry
+              .capability<AcpSettingsCapability>(cli)
+              ?.usesSeparateAdapter ??
+          false,
     );
     return [
       for (final req in all)
@@ -161,10 +163,10 @@ class _RemoteCliMachineReadinessPanelState
     try {
       final registry = context.read<InstallJobRegistry>();
       final l10n = context.l10n;
-      final cliRegistry = CliToolRegistryScope.of(context);
+      final cliRegistry = AgentCatalogScope.of(context);
       final def = cliRegistry.tryGet(requirement.cli);
       final cliLabel = def != null
-          ? cliDisplayName(def, l10n, registry: cliRegistry)
+          ? cliDisplayName(def.id, l10n, registry: cliRegistry)
           : requirement.cli.value;
       final hostLabel = requirement.target.label.trim().isNotEmpty
           ? requirement.target.label
@@ -268,7 +270,7 @@ class _RemoteCliMachineReadinessPanelState
 
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -322,7 +324,7 @@ class _CliReadinessRow extends StatelessWidget {
 
   final RemoteCliRequirement requirement;
   final RemoteCliReadiness? readiness;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final bool installing;
   final VoidCallback onInstall;
 
@@ -332,7 +334,7 @@ class _CliReadinessRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final def = registry.tryGet(requirement.cli);
     final cliLabel = def != null
-        ? cliDisplayName(def, l10n, registry: registry)
+        ? cliDisplayName(def.id, l10n, registry: registry)
         : requirement.cli.value;
     final isAdapter = requirement.kind == CliBinaryKind.adapter;
     final displayLabel = isAdapter

@@ -1,5 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
-import 'team_config.dart';
+
+import 'agent_identity.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 @immutable
 class SessionMemberBinding {
@@ -9,10 +14,12 @@ class SessionMemberBinding {
     String? typeId,
     this.cli,
     this.nativeSessionIds = const {},
-    this.acp = false,
+    this.protocol = AgentProtocol.tui,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) : typeId = typeId ?? rosterMemberId,
-       acpPermission = acp ? acpPermission : LaunchSecurityPolicy.fullAccess;
+       acpPermission = protocol == AgentProtocol.acp
+           ? acpPermission
+           : LaunchSecurityPolicy.fullAccess;
 
   factory SessionMemberBinding.fromJson(Map<String, Object?> json) {
     final instanceId = json['rosterMemberId'] as String? ?? '';
@@ -27,9 +34,12 @@ class SessionMemberBinding {
       rosterMemberId: instanceId,
       taskId: json['taskId'] as String? ?? '',
       typeId: json['typeId'] as String? ?? instanceId,
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       nativeSessionIds: native,
-      acp: json['acp'] == true,
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']) ??
+          AgentProtocol.tui,
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -42,18 +52,21 @@ class SessionMemberBinding {
   final String taskId;
 
   /// Session-pinned CLI for this member. Null on legacy bindings.
-  final CliTool? cli;
+  final AgentId? cli;
 
-  /// CLI-native resume ids keyed by [CliTool.value]. Empty for `clientPinned`
+  /// CLI-native resume ids keyed by [AgentId.value]. Empty for `clientPinned`
   /// CLIs (claude/flashskyai), where the native id equals [taskId]. Holds the
   /// pre-allocated cursor chat id and captured codex/opencode session ids. See
   /// `docs/session-resume-architecture.md`.
   final Map<String, String> nativeSessionIds;
 
-  final bool acp;
+  /// Launch protocol for this mixed seat (`tui` or `acp`).
+  final AgentProtocol protocol;
+
+  bool get isAcp => protocol == AgentProtocol.acp;
 
   /// Durable ACP compose permission for this mixed seat. Forced to
-  /// [LaunchSecurityPolicy.fullAccess] when [acp] is false.
+  /// [LaunchSecurityPolicy.fullAccess] when [isAcp] is false.
   final LaunchSecurityPolicy acpPermission;
 
   /// Returns this binding with [nativeId] recorded for [toolValue], or `this`
@@ -68,7 +81,7 @@ class SessionMemberBinding {
       typeId: typeId,
       cli: cli,
       nativeSessionIds: {...nativeSessionIds, tool: id},
-      acp: acp,
+      protocol: protocol,
       acpPermission: acpPermission,
     );
   }
@@ -79,10 +92,10 @@ class SessionMemberBinding {
     'taskId': taskId,
     if (cli != null) 'cli': cli!.value,
     if (nativeSessionIds.isNotEmpty) 'nativeSessionIds': nativeSessionIds,
-    // Always persisted (true or false), so a seat's mode never depends on a
-    // missing key being interpreted by a future default.
-    'acp': acp,
-    if (acp)
+    // Always persisted, so a seat's mode never depends on a missing key being
+    // interpreted by a future default.
+    'protocol': protocol.name,
+    if (isAcp)
       if (acpPermissionToJson(acpPermission) case final id?)
         'acpPermission': id,
   };
@@ -97,7 +110,7 @@ class SessionMemberBinding {
             taskId == other.taskId &&
             cli == other.cli &&
             mapEquals(nativeSessionIds, other.nativeSessionIds) &&
-            acp == other.acp &&
+            protocol == other.protocol &&
             acpPermission == other.acpPermission;
   }
 
@@ -110,7 +123,20 @@ class SessionMemberBinding {
     Object.hashAll(
       nativeSessionIds.entries.map((e) => Object.hash(e.key, e.value)),
     ),
-    acp,
+    protocol,
     acpPermission,
   );
 }
+
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy bindings predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
+  _ => null,
+};

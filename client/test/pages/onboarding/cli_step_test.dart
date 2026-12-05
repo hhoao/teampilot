@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,17 +10,15 @@ import 'package:teampilot/cubits/progress_activity_cubit.dart';
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/onboarding/steps/cli_step.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/install/install_job_registry.dart';
 import 'package:teampilot/services/notification/notification_recorder.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
@@ -27,6 +26,7 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeNotificationRecorder implements NotificationRecorder {
   @override
@@ -42,29 +42,29 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('onboarding CLI step covers every launchable tool', () {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     final launchable = registry.launchable.map((d) => d.id).toSet();
 
     expect(
       launchable,
       containsAll({
-        CliTool.claude,
-        CliTool.codex,
-        CliTool.opencode,
-        CliTool.cursor,
-        CliTool.flashskyai,
+        const AgentId('claude'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
+        const AgentId('flashskyai'),
       }),
     );
 
     expect(
       registry
-          .capability<CliExecutableCapability>(CliTool.claude)
+          .capability<CliExecutableCapability>(const AgentId('claude'))
           ?.supportsInstaller,
       isTrue,
     );
     expect(
       registry
-          .capability<CliExecutableCapability>(CliTool.flashskyai)
+          .capability<CliExecutableCapability>(const AgentId('flashskyai'))
           ?.supportsInstaller,
       isFalse,
     );
@@ -95,6 +95,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       sessionPrefs = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       await sessionPrefs.load();
@@ -156,6 +157,8 @@ void main() {
       });
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) =>
+              AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: appLocalizationsSupportedLocales,
           locale: const Locale('en'),

@@ -1,6 +1,7 @@
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/agent_identity.dart';
 
 void main() {
   test('round trips team config json with roster', () {
@@ -210,21 +211,25 @@ void main() {
   });
 
   test('round trips cli and defaults to claude for legacy json', () {
-    const team = TeamProfile(id: 'team-1', name: 'hello', cli: CliTool.codex);
+    const team = TeamProfile(
+      id: 'team-1',
+      name: 'hello',
+      cli: AgentId('codex'),
+    );
     final decoded = TeamProfile.fromJson(team.toJson());
-    expect(decoded.cli, CliTool.codex);
+    expect(decoded.cli, const AgentId('codex'));
 
     final legacy = TeamProfile.fromJson({'id': 't', 'name': 'T'});
-    expect(legacy.cli, CliTool.claude);
+    expect(legacy.cli, const AgentId('claude'));
     expect(legacy.toJson()['cli'], 'claude');
   });
 
   test('opencode round-trips through json', () {
-    expect(CliTool.decode('opencode'), CliTool.opencode);
+    expect(tryDecodeAgentId('opencode'), const AgentId('opencode'));
 
-    const team = TeamProfile(id: 't', name: 'T', cli: CliTool.opencode);
+    const team = TeamProfile(id: 't', name: 'T', cli: AgentId('opencode'));
     final decoded = TeamProfile.fromJson(team.toJson());
-    expect(decoded.cli, CliTool.opencode);
+    expect(decoded.cli, const AgentId('opencode'));
     expect(team.toJson()['cli'], 'opencode');
   });
 
@@ -254,6 +259,22 @@ void main() {
     expect(team.copyWith(name: 'x').loop, isTrue);
     expect(team.copyWith(loop: null, updateLoop: true).loop, isNull);
     expect(team.copyWith(loop: false, updateLoop: true).loop, isFalse);
+  });
+
+  // A nullable AgentId plus a default-false flag: `copyWith(cli: x)` alone
+  // silently keeps the old cli (updateCli defaults false). Every production
+  // caller passes `updateCli: true`; this pins that contract so a change to the
+  // flag's default or to `updateCli ? cli : this.cli` cannot regress silently.
+  test('copyWith updateCli applies or clears member cli only when set', () {
+    const m = TeamMemberConfig(id: 'm', name: 'a', cli: AgentId('claude'));
+
+    expect(m.copyWith(name: 'x').cli, const AgentId('claude'));
+    expect(m.copyWith(cli: AgentId('codex')).cli, const AgentId('claude'));
+    expect(
+      m.copyWith(cli: AgentId('codex'), updateCli: true).cli,
+      const AgentId('codex'),
+    );
+    expect(m.copyWith(cli: null, updateCli: true).cli, isNull);
   });
 
   test('TeamProfile round-trips pluginIds', () {
@@ -302,18 +323,21 @@ void main() {
   });
 
   test('member.cli is stored for mixed custom overrides', () {
-    const m = TeamMemberConfig(id: 'm', name: 'a', cli: CliTool.flashskyai);
+    const m = TeamMemberConfig(id: 'm', name: 'a', cli: AgentId('flashskyai'));
     const inherit = TeamMemberConfig(
       id: 'm2',
       name: 'b',
       activePresetId: TeamProfile.inheritPresetId,
     );
 
-    expect(m.cli, CliTool.flashskyai);
+    expect(m.cli, const AgentId('flashskyai'));
     expect(inherit.cli, isNull);
     expect(inherit.inheritsTeamPreset, isTrue);
 
-    expect(TeamMemberConfig.fromJson(m.toJson()).cli, CliTool.flashskyai);
+    expect(
+      TeamMemberConfig.fromJson(m.toJson()).cli,
+      const AgentId('flashskyai'),
+    );
     expect(m.toJson()['cli'], 'flashskyai');
     expect(inherit.toJson().containsKey('cli'), isFalse);
   });

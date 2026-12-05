@@ -19,9 +19,8 @@ import '../../services/attention/attention_event.dart';
 import '../../services/attention/attention_inbox.dart';
 import '../../services/attention/attention_log.dart';
 import '../../services/chat/conversation/history/ai_history_loader.dart';
-import '../../services/chat/conversation/history/session_history_context_builder.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/notification/session_idle_notification_service.dart';
 import '../../services/search/workspace_search_indexes.dart';
 import '../../services/session_protocol/session_authority.dart';
@@ -74,7 +73,7 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
   required CliPresetsCubit Function() cliPresets,
   required SessionLifecycleService Function() lifecycle,
   required ConnectionModeService Function() connectionMode,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
   required WorkbenchCubit workbench,
   required WorkspaceSearchIndexes workspaceSearchIndexes,
   required NotificationCubit notificationCubit,
@@ -100,7 +99,6 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
   );
 
   final aiHistoryLoader = AiHistoryLoader(
-    contextBuilder: const SessionHistoryContextBuilder(),
     resolveWorkContext: (launchCtx, {String? memberId}) =>
         sessionLifecycleService.launchWorkContext(
           launchCtx,
@@ -136,7 +134,9 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
   SessionAuthority? sessionAuthority;
   var attentionResourcesReady = false;
   try {
-    final logPath = deviceStorage.paths.attentionLogJsonForEpoch(authorityEpoch);
+    final logPath = deviceStorage.paths.attentionLogJsonForEpoch(
+      authorityEpoch,
+    );
     try {
       attentionLog = await AttentionLog.open(
         authorityId: SharedStateIdentity.deviceId,
@@ -181,143 +181,143 @@ Future<SessionRuntimeWiring> wireSessionRuntime({
       epoch: authorityEpoch,
       attentionLog: attentionLog,
     );
-  final sessionActivitySource = ChatSessionActivitySource(chatCubit);
-  final contentInvalidationSub = SessionContentInvalidationBus.stream.listen((
-    event,
-  ) {
-    if (!connectionModeService.isLocalMode) return;
-    sessionAuthority?.publishContentInvalidated(
-      sessionId: event.sessionId,
-      memberId: event.memberId,
-    );
-  });
-  final contentStreamSub = SessionContentStreamBus.stream.listen((chunk) {
-    if (!connectionModeService.isLocalMode) return;
-    sessionAuthority?.publishContentDelta(
-      sessionId: chunk.sessionId,
-      memberId: chunk.memberId,
-      kind: 'acp.messages',
-      payload: chunk.payload,
-      partial: !chunk.replace,
-    );
-  });
-  final sessionRemoteRefreshSub = sessionRemoteActivityCubit.stream.listen((
-    state,
-  ) {
-    if (!connectionModeService.isSshMode) return;
-    final known = {
-      for (final session in chatCubit.state.sessions) session.sessionId,
-    };
-    for (final snapshot in state.sessions.values) {
-      final workspaceId = snapshot.workspaceId;
-      if (workspaceId.isEmpty) continue;
-      chatCubit.upsertRemoteSessionHint(
-        sessionId: snapshot.sessionId,
-        workspaceId: workspaceId,
+    final sessionActivitySource = ChatSessionActivitySource(chatCubit);
+    final contentInvalidationSub = SessionContentInvalidationBus.stream.listen((
+      event,
+    ) {
+      if (!connectionModeService.isLocalMode) return;
+      sessionAuthority?.publishContentInvalidated(
+        sessionId: event.sessionId,
+        memberId: event.memberId,
       );
-      if (known.contains(snapshot.sessionId)) continue;
-      unawaited(chatCubit.refreshSessionsForWorkspace(workspaceId));
-    }
-  });
-  final remoteIdleNotifications = SessionIdleNotificationService(
-    recorder: notificationCubit,
-  );
-  // Dedupe belongs to the inbox: it persists seen event ids on this device and
-  // only emits events this process has not consumed yet.
-  Future<void> notifyRemoteAttention(AttentionEvent attention) async {
-    final session = chatCubit.state.sessions
-        .where((item) => item.sessionId == attention.sessionId)
-        .firstOrNull;
-    final title = attention.title.trim().isNotEmpty
-        ? attention.title.trim()
-        : (session?.display.trim().isNotEmpty ?? false)
-        ? session!.display.trim()
-        : attention.sessionId;
-    final locale = PlatformDispatcher.instance.locale;
-    final l10n = lookupAppLocalizations(
-      basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
-    );
-    final workspaceId = attention.workspaceId.isNotEmpty
-        ? attention.workspaceId
-        : session?.workspaceId ?? '';
-    final payload = HomeWorkspaceRoute.sessionLocation(
-      workspaceId: workspaceId,
-      sessionId: attention.sessionId,
-    );
-    await remoteIdleNotifications.notifyRemoteSessionIdle(
-      title: title,
-      message: attention.message.isNotEmpty
-          ? attention.message
-          : l10n.session.idleNotificationSubtitle,
-      badge: l10n.session.idleNotificationTitle,
-      payload: payload,
-      systemNotificationEnabled: notifyOnSessionIdle(),
-      isViewingSession: chatCubit.activeTab?.sessionId == attention.sessionId,
-    );
-  }
-
-  attentionSub = attentionInbox.fresh.listen((event) {
-    if (event.kind != AttentionKind.idle) return;
-    unawaited(notifyRemoteAttention(event));
-  });
-
-  final sessionProtocolController = SessionProtocolController(
-    deviceId: SharedStateIdentity.deviceId,
-    remoteCubit: sessionRemoteActivityCubit,
-    authority: sessionAuthority,
-    attentionInbox: attentionInbox,
-    isExpectedFailure: isExpectedFailure,
-    waitForRecovery: waitForRecovery,
-    onContentInvalidated: (invalidation) {
-      SessionContentInvalidationBus.publish(
-        sessionId: invalidation.sessionId,
-        memberId: invalidation.memberId,
+    });
+    final contentStreamSub = SessionContentStreamBus.stream.listen((chunk) {
+      if (!connectionModeService.isLocalMode) return;
+      sessionAuthority?.publishContentDelta(
+        sessionId: chunk.sessionId,
+        memberId: chunk.memberId,
+        kind: 'acp.messages',
+        payload: chunk.payload,
+        partial: !chunk.replace,
       );
-      chatCubit.onSessionHistoryStale?.call(invalidation.sessionId);
-    },
-    onContentDelta: (delta) {
-      if (delta.kind != 'acp.messages') return;
-      SessionContentStreamBus.publish(
-        sessionId: delta.sessionId,
-        memberId: delta.memberId,
-        payload: delta.payload,
-        replace: !delta.partial,
-      );
-    },
-    onSessionList: (delta) {
+    });
+    final sessionRemoteRefreshSub = sessionRemoteActivityCubit.stream.listen((
+      state,
+    ) {
       if (!connectionModeService.isSshMode) return;
-      chatCubit.applyRemoteSessionList(
-        workspaceId: delta.workspaceId,
-        upserted: delta.upserted,
-        removed: delta.removed,
+      final known = {
+        for (final session in chatCubit.state.sessions) session.sessionId,
+      };
+      for (final snapshot in state.sessions.values) {
+        final workspaceId = snapshot.workspaceId;
+        if (workspaceId.isEmpty) continue;
+        chatCubit.upsertRemoteSessionHint(
+          sessionId: snapshot.sessionId,
+          workspaceId: workspaceId,
+        );
+        if (known.contains(snapshot.sessionId)) continue;
+        unawaited(chatCubit.refreshSessionsForWorkspace(workspaceId));
+      }
+    });
+    final remoteIdleNotifications = SessionIdleNotificationService(
+      recorder: notificationCubit,
+    );
+    // Dedupe belongs to the inbox: it persists seen event ids on this device and
+    // only emits events this process has not consumed yet.
+    Future<void> notifyRemoteAttention(AttentionEvent attention) async {
+      final session = chatCubit.state.sessions
+          .where((item) => item.sessionId == attention.sessionId)
+          .firstOrNull;
+      final title = attention.title.trim().isNotEmpty
+          ? attention.title.trim()
+          : (session?.display.trim().isNotEmpty ?? false)
+          ? session!.display.trim()
+          : attention.sessionId;
+      final locale = PlatformDispatcher.instance.locale;
+      final l10n = lookupAppLocalizations(
+        basicLocaleListResolution([locale], appLocalizationsSupportedLocales),
       );
-    },
-  );
+      final workspaceId = attention.workspaceId.isNotEmpty
+          ? attention.workspaceId
+          : session?.workspaceId ?? '';
+      final payload = HomeWorkspaceRoute.sessionLocation(
+        workspaceId: workspaceId,
+        sessionId: attention.sessionId,
+      );
+      await remoteIdleNotifications.notifyRemoteSessionIdle(
+        title: title,
+        message: attention.message.isNotEmpty
+            ? attention.message
+            : l10n.session.idleNotificationSubtitle,
+        badge: l10n.session.idleNotificationTitle,
+        payload: payload,
+        systemNotificationEnabled: notifyOnSessionIdle(),
+        isViewingSession: chatCubit.activeTab?.sessionId == attention.sessionId,
+      );
+    }
 
-  // Edits run on the runtime owner: when this process is a connected client,
-  // the desktop that owns the seat executes them and streams the phases back.
-  chatCubit.seatEditTransportFor =
-      ({required String sessionId, required String memberId}) =>
-          sessionProtocolController.editTransportFor(
-            sessionId: sessionId,
-            memberId: memberId,
-          );
+    attentionSub = attentionInbox.fresh.listen((event) {
+      if (event.kind != AttentionKind.idle) return;
+      unawaited(notifyRemoteAttention(event));
+    });
 
-  attentionResourcesReady = true;
-  return (
-    sessionRemoteActivityCubit: sessionRemoteActivityCubit,
-    sessionAuthority: sessionAuthority,
-    activitySource: sessionActivitySource,
-    protocolController: sessionProtocolController,
-    attentionInbox: attentionInbox,
-    attentionSub: attentionSub,
-    aiHistoryCubit: aiHistoryCubit,
-    mailboxCubit: mailboxCubit,
-    boardCubit: boardCubit,
-    sessionRemoteRefreshSub: sessionRemoteRefreshSub,
-    contentInvalidationSub: contentInvalidationSub,
-    contentStreamSub: contentStreamSub,
-  );
+    final sessionProtocolController = SessionProtocolController(
+      deviceId: SharedStateIdentity.deviceId,
+      remoteCubit: sessionRemoteActivityCubit,
+      authority: sessionAuthority,
+      attentionInbox: attentionInbox,
+      isExpectedFailure: isExpectedFailure,
+      waitForRecovery: waitForRecovery,
+      onContentInvalidated: (invalidation) {
+        SessionContentInvalidationBus.publish(
+          sessionId: invalidation.sessionId,
+          memberId: invalidation.memberId,
+        );
+        chatCubit.onSessionHistoryStale?.call(invalidation.sessionId);
+      },
+      onContentDelta: (delta) {
+        if (delta.kind != 'acp.messages') return;
+        SessionContentStreamBus.publish(
+          sessionId: delta.sessionId,
+          memberId: delta.memberId,
+          payload: delta.payload,
+          replace: !delta.partial,
+        );
+      },
+      onSessionList: (delta) {
+        if (!connectionModeService.isSshMode) return;
+        chatCubit.applyRemoteSessionList(
+          workspaceId: delta.workspaceId,
+          upserted: delta.upserted,
+          removed: delta.removed,
+        );
+      },
+    );
+
+    // Edits run on the runtime owner: when this process is a connected client,
+    // the desktop that owns the seat executes them and streams the phases back.
+    chatCubit.seatEditTransportFor =
+        ({required String sessionId, required String memberId}) =>
+            sessionProtocolController.editTransportFor(
+              sessionId: sessionId,
+              memberId: memberId,
+            );
+
+    attentionResourcesReady = true;
+    return (
+      sessionRemoteActivityCubit: sessionRemoteActivityCubit,
+      sessionAuthority: sessionAuthority,
+      activitySource: sessionActivitySource,
+      protocolController: sessionProtocolController,
+      attentionInbox: attentionInbox,
+      attentionSub: attentionSub,
+      aiHistoryCubit: aiHistoryCubit,
+      mailboxCubit: mailboxCubit,
+      boardCubit: boardCubit,
+      sessionRemoteRefreshSub: sessionRemoteRefreshSub,
+      contentInvalidationSub: contentInvalidationSub,
+      contentStreamSub: contentStreamSub,
+    );
   } finally {
     if (!attentionResourcesReady) {
       await attentionSub?.cancel();

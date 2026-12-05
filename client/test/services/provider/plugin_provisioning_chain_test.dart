@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:teampilot/models/workspace_project_config.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
@@ -16,13 +14,11 @@ import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan_builder.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
 
 class _FakeExpertResolver extends ExpertCapabilityResolver {
   _FakeExpertResolver()
@@ -83,7 +79,7 @@ Future<SessionRuntimePlan> _simplePlan({
 }) async {
   final resolver = _FakeExpertResolver();
   resolver.packs[kBuiltinDefaultExpertKey] = const ExpertCapabilityPack(
-    member: TeamMemberConfig(id: 'solo', name: 'solo', cli: CliTool.claude),
+    member: TeamMemberConfig(id: 'solo', name: 'solo', cli: AgentId('claude')),
     bundle: ConfigBundle(),
   );
   final builder = SessionRuntimePlanBuilder(
@@ -98,16 +94,14 @@ Future<SessionRuntimePlan> _simplePlan({
     workspaceId: workspaceId,
     sessionId: sessionId,
     memberId: 'solo',
-    identity: const SimpleLaunchIdentity(cli: CliTool.claude),
+    identity: const SimpleLaunchIdentity(cli: AgentId('claude')),
   );
 }
 
 void main() {
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
   tearDown(tearDownTestAppStorage);
 
@@ -148,6 +142,7 @@ void main() {
       );
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -216,6 +211,7 @@ void main() {
       await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -225,11 +221,11 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-t',
         cliTeamName: 'team-t',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         team: const TeamProfile(
           id: 'team-t',
           name: 'T',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           pluginIds: ['acme/demo'],
         ),
         runtimeBundle: const ConfigBundle(pluginIds: ['acme/demo']),
@@ -272,6 +268,7 @@ void main() {
     await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
     await ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: root,
       fs: fs,
       layout: layout,
@@ -283,7 +280,7 @@ void main() {
       member: const TeamMemberConfig(
         id: 'solo',
         name: 'solo',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
       workingDirectory: '/workspace/simple',
     );
@@ -321,6 +318,7 @@ void main() {
       await _installPlugin(root, 'acme/demo', 'demo', 'demo-bundle');
 
       await ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -332,7 +330,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
         ),
         workingDirectory: '/workspace/simple',
       );
@@ -370,6 +368,7 @@ void main() {
         sessionId: sessionId,
       );
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,

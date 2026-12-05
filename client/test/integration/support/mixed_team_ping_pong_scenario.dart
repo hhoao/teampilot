@@ -2,12 +2,13 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
 import 'mixed_team_integration_harness.dart';
-import 'package:teampilot/models/team_config.dart';
+import '../../support/member_acp_seed.dart';
 
 /// Shared L2/L3 mixed-team ping/pong scenarios (ChatCubit + mock model gateway).
 abstract final class MixedTeamPingPongScenario {
@@ -36,11 +37,12 @@ abstract final class MixedTeamPingPongScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
 
       await cubit.requestOpenSession(
@@ -124,11 +126,12 @@ abstract final class MixedTeamPingPongScenario {
         rosterMembers: kItMixedClaudeTeam.members,
 
         memberClis: {
-          for (final m in kItMixedClaudeTeam.members) m.id: CliTool.claude,
+          for (final m in kItMixedClaudeTeam.members)
+            m.id: const AgentId('claude'),
         },
         // These scenarios drive real Claude PTYs. The repository default
         // stamps Claude seats as ACP, which never opens a PTY.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = (await repo.loadSessions()).firstWhere(
         (s) => s.sessionId == session!.sessionId,

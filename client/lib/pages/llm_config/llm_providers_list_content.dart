@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -7,7 +7,7 @@ import '../../widgets/app_toast/app_toast.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/llm_config_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../widgets/app_provider/app_provider_list_panel.dart';
 import 'llm_config_helpers.dart';
@@ -51,17 +51,17 @@ class LlmProvidersListContent extends StatelessWidget {
         if (!context.mounted) return;
         final l10n = context.l10n;
         final changed = result.added + result.updated;
-        final message = changed == 0 && result.mirroredToFlashskyai == 0
+        final message = changed == 0 && result.mirrored == 0
             ? l10n.appProvider.importNothing
             : l10n.appProvider.importSuccess(
                 count: changed,
-                mirrored: result.mirroredToFlashskyai,
+                mirrored: result.mirrored,
                 skipped: result.mirrorSkipped,
               );
         AppToast.show(
           context,
           message: message,
-          variant: changed == 0 && result.mirroredToFlashskyai == 0
+          variant: changed == 0 && result.mirrored == 0
               ? TpToastVariant.warning
               : TpToastVariant.success,
         );

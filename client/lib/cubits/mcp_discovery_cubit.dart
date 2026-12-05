@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/mcp_catalog_listing.dart';
 import '../models/mcp_registry_source.dart';
 import '../services/catalog/catalog_error_sanitizer.dart';

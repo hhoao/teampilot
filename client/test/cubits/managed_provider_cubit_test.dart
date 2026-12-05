@@ -1,3 +1,5 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +63,10 @@ void main() {
 
   test('hydrates providers and exposes stable selectors', () async {
     await repository.upsert(_provider());
-    final cubit = ManagedProviderCubit(repository: repository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: repository,
+    );
     addTearDown(cubit.close);
 
     await cubit.load();
@@ -74,7 +79,10 @@ void main() {
   test(
     'upsert, enable/disable, and delete persist through the repository',
     () async {
-      final cubit = ManagedProviderCubit(repository: repository);
+      final cubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+        repository: repository,
+      );
       addTearDown(cubit.close);
       await cubit.load();
 
@@ -103,6 +111,7 @@ void main() {
       );
       await repo.upsert(_provider());
       final cubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: repo,
         onProviderDeletedState: (id) async => events.add('memory:$id'),
       );
@@ -128,6 +137,7 @@ void main() {
       );
       await repo.upsert(_provider().copyWith(credentialRef: 'ref-1'));
       final cubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: repo,
         onProviderDeletedCredentialCleanup: (provider) async {
           events.add('${provider.id}:${provider.credentialRef}');
@@ -150,6 +160,7 @@ void main() {
       var cleanupCalls = 0;
       var prompts = 0;
       final cubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: repository,
         ensureVaultUnlocked: () async {
           prompts++;
@@ -178,7 +189,10 @@ void main() {
       onProvidersDeleted: (_) async {},
     );
     await blockingRepository.upsert(_provider(name: 'old'));
-    final cubit = ManagedProviderCubit(repository: blockingRepository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: blockingRepository,
+    );
     addTearDown(cubit.close);
     blockingFs.blockNextConfigRead = true;
 
@@ -201,7 +215,10 @@ void main() {
       onProvidersDeleted: (_) async {},
     );
     await blockingRepository.upsert(_provider(name: 'old'));
-    final cubit = ManagedProviderCubit(repository: blockingRepository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: blockingRepository,
+    );
     addTearDown(cubit.close);
     blockingFs
       ..blockNextConfigRead = true
@@ -229,7 +246,10 @@ void main() {
       onProvidersDeleted: (_) async {},
     );
     await blockingRepository.upsert(_provider(enabled: true));
-    final cubit = ManagedProviderCubit(repository: blockingRepository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: blockingRepository,
+    );
     addTearDown(cubit.close);
     await cubit.load();
     blockingFs.blockNextConfigRead = true;
@@ -248,7 +268,10 @@ void main() {
     'enable queued after delete cannot resurrect the deleted provider',
     () async {
       await repository.upsert(_provider(enabled: false));
-      final cubit = ManagedProviderCubit(repository: repository);
+      final cubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+        repository: repository,
+      );
       addTearDown(cubit.close);
       await cubit.load();
 
@@ -269,7 +292,10 @@ void main() {
       onProvidersDeleted: (_) async => throw StateError('storage path secret'),
     );
     await failingRepository.upsert(_provider());
-    final cubit = ManagedProviderCubit(repository: failingRepository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: failingRepository,
+    );
     addTearDown(cubit.close);
     await cubit.load();
 
@@ -287,7 +313,10 @@ void main() {
       configPath: '/tp/providers.json',
       onProvidersDeleted: (_) async {},
     );
-    final cubit = ManagedProviderCubit(repository: blockingRepository);
+    final cubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: blockingRepository,
+    );
     blockingFs.blockNextConfigRead = true;
     final load = cubit.load();
     await Future<void>.delayed(Duration.zero);

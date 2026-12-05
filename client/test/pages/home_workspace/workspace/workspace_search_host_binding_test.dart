@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,6 +20,7 @@ import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/rust_lib_test_init.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Reproduces the double-shift workspace-search scoping bug: the shared
 /// [WorkspaceSearchHost] must follow the active title-bar workspace tab.
@@ -51,6 +52,8 @@ void main() {
     (tester) async {
       final teamCubit = await createTeamCubitInTest(tester);
       final chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         storage: testHomeStorage,
         automationRepository: testAutomationRepository(),

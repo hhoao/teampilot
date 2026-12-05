@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_feature_settings_cubit.dart';
@@ -19,6 +20,7 @@ import 'package:teampilot/widgets/git/git_source_control_panel.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _AmendRepoGitStub extends GitService {
   _AmendRepoGitStub() : super();
@@ -82,7 +84,7 @@ void main() {
     setUpTestAppStorage();
     workContext = testRuntimeContext('/home');
     GitService.debugResetExecutableCache();
-    store = GitRepoStore();
+    store = GitRepoStore(registry: AgentCatalog.instance);
   });
 
   tearDown(() {

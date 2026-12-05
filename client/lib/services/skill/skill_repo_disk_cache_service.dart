@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/async_keyed_coalescer.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/repo_disk_sync_coalescer.dart';

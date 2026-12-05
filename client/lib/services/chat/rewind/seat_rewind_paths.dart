@@ -6,7 +6,22 @@ const bool kMixedSeatRewindEnabled = false;
 
 enum SeatRewindKind { personalAcp, mixedAcp, personalPty, mixedPty }
 
-const rewindExcludeNames = {'plugins', 'skills', 'node_modules', 'cache'};
+/// Directory names that never enter a rewind checkpoint.
+///
+/// `logs` / `traces` / `file-history` / `shell-snapshots` are agent-side
+/// telemetry and undo state, not the work a turn produced. CodeBuddy keeps tens
+/// of megabytes there, so tracking them would make every turn checkpoint the
+/// whole runtime dir instead of just the transcript and sidecars.
+const rewindExcludeNames = {
+  'plugins',
+  'skills',
+  'node_modules',
+  'cache',
+  'logs',
+  'traces',
+  'file-history',
+  'shell-snapshots',
+};
 
 /// One canonical target for a seat, so the checkpoint writers and the UI
 /// reader agree on the kind/tool/member triple.

@@ -1,32 +1,32 @@
-import '../../models/team_config.dart';
-import 'cli_tool_locator.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
-import 'registry/cli_tool_registry.dart';
-import 'remote_cli_locator.dart';
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Locates CLI executables on the local machine or over SSH using registry
 /// metadata — no per-CLI special cases in bootstrap.
 class CliExecutableDiscovery {
-  CliExecutableDiscovery({CliToolRegistry? registry})
-    : _registry = registry ?? CliToolRegistry.builtIn();
+  CliExecutableDiscovery({required AgentCapabilityCatalog registry})
+    : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
-  Iterable<CliTool> get _localDiscoverable => _registry.launchable
+  Iterable<AgentId> get _localDiscoverable => _registry.launchable
       .map((definition) => definition.id)
       .where(
         (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
       );
 
-  Iterable<CliTool> get _remoteDiscoverable => _localDiscoverable.where(
+  Iterable<AgentId> get _remoteDiscoverable => _localDiscoverable.where(
     (cli) => _registry.capability<CliExecutableCapability>(cli) != null,
   );
 
-  Future<Map<CliTool, String>> locateLocal({
+  Future<Map<AgentId, String>> locateLocal({
     ProcessRunner runner = cliToolDefaultProcessRun,
     bool includeShellFallback = true,
   }) async {
-    final located = <CliTool, String>{};
+    final located = <AgentId, String>{};
     final discoveries = await Future.wait([
       for (final cli in _localDiscoverable)
         () async {
@@ -46,7 +46,7 @@ class CliExecutableDiscovery {
   }
 
   Future<String?> locateLocalCli(
-    CliTool cli, {
+    AgentId cli, {
     ProcessRunner runner = cliToolDefaultProcessRun,
     bool includeShellFallback = true,
   }) {
@@ -57,10 +57,41 @@ class CliExecutableDiscovery {
     );
   }
 
+  /// Resolves one local binary by executable name.
+  ///
+  /// Install flows resolve through this instead of a bare PATH lookup: a CLI
+  /// that owns [name] may only be findable through its own
+  /// [CliLocalExecutableLocator] (official install dirs, versioned binaries).
+  /// Names with no owning CLI — ACP adapters, `node`, `npm` — go to PATH.
+  Future<String?> locateLocalByName(
+    String name, {
+    ProcessRunner runner = cliToolDefaultProcessRun,
+    bool includeShellFallback = true,
+    bool? isWindowsOverride,
+  }) async {
+    for (final cli in _localDiscoverable) {
+      final resolver = _registry.capability<CliExecutableCapability>(cli);
+      if (resolver == null || resolver.defaultExecutableName != name) continue;
+      return _locateLocalCli(
+        cli,
+        runner: runner,
+        includeShellFallback: includeShellFallback,
+        isWindowsOverride: isWindowsOverride,
+      );
+    }
+    final path = await CliToolLocator(name).locate(
+      runner: runner,
+      includeShellFallback: includeShellFallback,
+      isWindowsOverride: isWindowsOverride,
+    );
+    return _nonEmpty(path);
+  }
+
   Future<String?> _locateLocalCli(
-    CliTool cli, {
+    AgentId cli, {
     required ProcessRunner runner,
     required bool includeShellFallback,
+    bool? isWindowsOverride,
   }) async {
     final custom = _registry.capability<CliLocalExecutableLocator>(cli);
     if (custom != null) {
@@ -68,23 +99,28 @@ class CliExecutableDiscovery {
         runner: runner,
         includeShellFallback: includeShellFallback,
       );
-      final trimmed = path?.trim() ?? '';
-      return trimmed.isEmpty ? null : trimmed;
+      return _nonEmpty(path);
     }
     final resolver = _registry.capability<CliExecutableCapability>(cli);
     if (resolver == null) return null;
-    final path = await CliToolLocator(
-      resolver.defaultExecutableName,
-    ).locate(runner: runner, includeShellFallback: includeShellFallback);
+    final path = await CliToolLocator(resolver.defaultExecutableName).locate(
+      runner: runner,
+      includeShellFallback: includeShellFallback,
+      isWindowsOverride: isWindowsOverride,
+    );
+    return _nonEmpty(path);
+  }
+
+  static String? _nonEmpty(String? path) {
     final trimmed = path?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  Future<Map<CliTool, String>> locateRemote({
+  Future<Map<AgentId, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
     final locator = RemoteCliLocator(registry: _registry);
-    final located = <CliTool, String>{};
+    final located = <AgentId, String>{};
     for (final cli in _remoteDiscoverable) {
       final path = await locator.resolve(cli: cli, run: run);
       if (path != null && path.isNotEmpty) {
@@ -95,7 +131,7 @@ class CliExecutableDiscovery {
   }
 
   Future<String?> locateRemoteCli({
-    required CliTool cli,
+    required AgentId cli,
     required SshCommandRunner run,
   }) {
     return RemoteCliLocator(registry: _registry).resolve(cli: cli, run: run);

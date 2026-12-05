@@ -1,7 +1,6 @@
 import '../../models/extension_manifest.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/run/run_ui_intent.dart';
-import '../../models/ssh_profile.dart';
 import '../../repositories/extension_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../repositories/workspace_project_config_repository.dart';

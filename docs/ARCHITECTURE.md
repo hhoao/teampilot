@@ -196,6 +196,43 @@ Callers of launch import `launch/session_launch_host.dart` (or `session_launch_s
 - Putting a port next to an unrelated stage because a caller happens to import it.
 - Using `launch/session/` and `chat/session/` interchangeably.
 
+### Paths: addressing vs dialect
+
+Path convention is never a field of a plan or a request; it is a property of whoever owns the bytes (addressing) or whoever runs the process (dialect). Read this before touching launch planning, path projection, or workspace trust.
+
+| Axis | Values | Declared by | Used for |
+|---|---|---|---|
+| `PathAddressing` | `windows` / `posix` | `AgentFileSystem.addressing`, forwarded by `AgentFilesystemAdapter` from `Filesystem.pathContext` | plan interpretation, `ApplyPathSandbox`, trust documents, journal case folding |
+| `PathDialect` | `windows` / `msys` / `wsl` / `posix` | `HostExecutionEnvironment.pathDialect`, derived from the configured shell + storage plane | spawn argv/env, hook command strings, CLI-read config |
+
+Hard rules:
+
+- `ApplyPlan` and `WorkTargetRef` carry **no** convention field. A plan is an absolute `workRoot` plus relative operation paths.
+- Paths crossing a process boundary go through `PathProjection.spell`; the only conversion implementation lives in `packages/teampilot-agent-contracts/lib/src/path_convention.dart`, everywhere else delegates.
+- Read permissive, write precise: matching keys a CLI wrote uses `PathProjection.addressingVariants` (`C:\x`, `C:/x`, `/c/x`, `/mnt/c/x`); paths we emit use exactly the current dialect.
+
+Windows + Git Bash is why two axes exist: one NTFS file is addressed `windows` while the child process spells it `/c/...` (`msys`). No single enum can say that. `client/test/architecture/path_convention_guard_test.dart` fails the build when an inference helper reappears.
+
+#### Values: `RootedPath` / `RelativePath`
+
+Two axes alone still leave a path as an untyped `String`, so the plan's shape ("one absolute root, relative operations") has to be asserted at apply time. The value types move that to construction:
+
+| Type | Guarantees | Built by |
+|---|---|---|
+| `RootedPath` | absolute, dot-free, no device path, one separator style, **carries its `PathAddressing`**, structurally split into `root` + `segments` | `RootedPath.inPlane` (owner spelling) or `RootedPath.parse(..., dialect:)` (a foreign process's spelling) |
+| `RelativePath` | non-empty name sequence, no root, no drive prefix, no `.`/`..`, no empty segment, no Windows device name, no `\` on a POSIX plane | `RelativePath.parse(spelled, addressing:)` |
+| `String` | nothing | only at I/O and process boundaries |
+
+Three rules keep the boundary honest:
+
+- **In** — `inPlane` for JSON and anything that never left the plane, `parse(..., dialect:)` for a spelling produced by a process.
+- **Out, lossless** — `canonical`. This is what `AgentFileSystem` receives; the port keeping `String` is safe only because this form cannot be ambiguous.
+- **Out, for a process** — `render(dialect)`. Argv, environment values, hook commands and CLI-read config use this and nothing else.
+
+`contains`, `parent` and `relativeTo` live on the value, so containment is segment-wise and case-folded per plane in exactly one place. The sandbox no longer validates paths (the type does) and no longer asks a string whether it is absolute.
+
+The types are deliberately not merged (A `Path` with `isAbsolute()`): one process here holds several planes at once, so a merged type would turn every method partial and push the discrimination back to runtime — which is where it already was.
+
 ### ACP remote transport
 
 `services/acp/` keeps a byte-pipe seam (`AcpTransport`). Two implementations
@@ -400,3 +437,62 @@ error kind) with Stop retrying / Retry now / Switch connection, and the
 reconnect coordinator keeps retrying in the background. A successful reconnect
 replays the deferred remote boot once (hot recovery). The storage pool's
 existing single-flight open semantics are unchanged.
+
+## 经 home 拨号（SSH 跳板与 relay target）
+
+工作负载主机的地址是**相对本机连接**的，不是相对 home 的：`localhost:32223` 指的是
+**home 自己的** localhost。当这台设备直连不到工作负载主机时，拨号改由 home 代拨，
+手机只驱动 home。决策点是 `resolveWorkloadDialTarget`
+（`services/connect/paired_relay_tunnel_registry.dart`），按顺序：
+
+1. **直连探测可达（250ms）→ 直连**，即使已经有活隧道：relay 多一跳、占它的带宽，
+   同网设备不该走它；
+2. 已有活隧道 → 复用其 loopback；
+3. profile 自己就是配对（QR）条目（`pairedDesktopId != null`）→ 不介入，交给它自己的 relay 链；
+4. profile 就是当前 home、或没有 home → 不介入；
+5. 不可达且 **home 是 relay 配对**（`pairedDesktopId` + `relayUrl`）：
+   - home 本身直连可达 → **SSH 跳板**（device → home → 工作负载，省掉 relay 那一跳）；
+   - home 不可达 → 用 home 的 relay 凭据开 `target=工作负载地址` 的隧道
+     （`ensureHomeRoutedTunnel`）；
+6. 否则 / relay 开失败 → **SSH 跳板**：`HomeSshJumpTunnel` 在设备 loopback 起一个
+   `ServerSocket`，每条接入连接经 `SshClientFactory.openForwardChannel(home, host, port)`
+   让 home 用自己的网络去拨 `host:port`；
+7. 跳板也失败 → 返回 null（回退直连，保持旧的失败路径，不引入新错误）。
+
+探测结果按 `host:port` 缓存：可达 60s、不可达 10s（`ssh_plane_wiring.dart` 的
+`probeHost`），所以「一直不可达」的 relay-only 网络最多每 10s 付一次 250ms，
+而不是每次拨号都付。
+
+接线在 `app/bootstrap/ssh_plane_wiring.dart`（`dialTargetResolver`）；home 身份是
+late-bound 的，因为拨号解析器早于 home 解析构造（`app_shell.dart` 的
+`homeProfileResolver`）。
+
+### relay target 必须 fail-closed
+
+relay dial 允许携带 `target`（`connect_relay_protocol.dart` 的 `keyTarget` /
+`parseTarget`），**桌面端只有在白名单接受时才采用**：`ConnectAgent.resolveRelayTarget`
+对未接白名单的 target 一律拒绝。生产接线用 `sshWorkloadProfileCubit` 里已有的
+工作负载地址做白名单（`connect_wiring.dart` 的 `allowRelayTarget`）。否则 home
+会变成开放代理：任意配对设备都能让 home 去拨它内网里的任意主机。
+
+### SSH 凭据跨设备共享
+
+`sshProfile` 的登录凭据本来就是 device-only。`mirrorSshCredentialsToHome`
+（`services/vault/vault_split_migration.dart`）把**工作负载**的 SSH 凭据**复制**
+到 home vault，让没有本地副本的配对设备也能经 home 连上目标：
+
+- 复制，不搬移：设备保留自己的副本，home 掉线仍可重连；
+- 排除 home 自身与配对连接，避免一个 home 的登录跟着设备漂到下一个平面；
+- 幂等（home 侧已有同 id 就跳过）；
+- 接在 `vault_wiring.dart` 的 home 切换同步链上，与业务凭据迁移同一触发点。
+
+### 两个容易踩的启动坑
+
+- **catalog 不带可达性**：`SshCatalogEntry` 只表示成员关系，地址 / 账号 / 凭据属于
+  设备连接（`SshPlan` / `DeviceConnection`）。`connection_identity_pin_test` 用源码
+  断言钉住这条契约；`loadView()` 把「平面有、本机没有连接」的机器放进
+  `needsConnection` 而不是伪造可达性。
+- **首次启动的目录与软链**：`WorkMachineMaterializer` 复制 app-data 时会跳过
+  **指向目录的软链**（SFTP 里它能 `open` 成功但 `read` 返回 EISDIR → `FAILURE` →
+  `sftp_error`，会毁掉整个启动）；ACP 启动前会先 `ensureDir` 会话的
+  `runtime/<tool>` 目录，因为启动计划要求 workRoot 已存在，而新会话还没建它。

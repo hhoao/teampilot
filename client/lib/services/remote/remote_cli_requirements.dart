@@ -1,17 +1,15 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 
 import '../../models/cli_binary_kind.dart';
-import '../../models/cli_preset.dart';
-import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace.dart';
 import '../../models/workspace_folder.dart';
 import '../../models/workspace_topology.dart';
 import '../../utils/workspace/workspace_path_utils.dart';
 import '../cli/preset_resolver.dart';
 import '../chat/launch/session/launch_acp_policy.dart';
-import '../cli/registry/capabilities/acp_settings_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../storage/work_target_canonicalizer.dart';
 
 /// One required remote binary (a CLI, or a separate ACP adapter) for an SSH
@@ -25,32 +23,28 @@ class RemoteCliRequirement {
   });
 
   final RuntimeTarget target;
-  final CliTool cli;
+  final AgentId cli;
   final String hostLabel;
   final CliBinaryKind kind;
 
   String get cacheKey => '${target.id}|${kind.name}|${cli.value}';
 }
 
-/// True when [cli]'s ACP mode needs a separate adapter binary.
-bool cliUsesSeparateAcpAdapter(CliTool cli) {
-  final settings = CliToolRegistry.builtIn().capability<AcpSettingsCapability>(
-    cli,
-  );
-  return settings?.usesSeparateAdapter == true;
-}
-
 /// Collects distinct (SSH target × CLI) pairs required by [placement].
 List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required TeamProfile team,
   required MemberPlacementByTarget placement,
   required List<CliPreset> globalPresets,
   required List<RuntimeTarget> selectableTargets,
   MemberAcpSeed? acpSeed,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final byId = {for (final t in selectableTargets) t.id: t};
   final out = <String, RemoteCliRequirement>{};
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
 
   for (final entry in placement.entries) {
     final targetId = entry.key;
@@ -79,11 +73,14 @@ List<RemoteCliRequirement> remoteCliRequirementsForPlacement({
       out.putIfAbsent(requirement.cacheKey, () => requirement);
 
       final memberAcp = resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         cli: cli,
         targetId: target.id,
         requested: acpSeed?.call(cli) ?? false,
       );
-      if (!memberAcp || !cliUsesSeparateAcpAdapter(cli)) continue;
+      if (!memberAcp || !usesSeparateAdapter(cli)) {
+        continue;
+      }
       final adapter = RemoteCliRequirement(
         target: target,
         cli: cli,
@@ -150,16 +147,19 @@ RuntimeTarget? sshTargetForProjectFolder({
 
 /// Required remote binaries for a Simple (personal) launch on an SSH folder.
 ///
-/// When [requestedAcp] is true and the CLI needs a separate ACP adapter
-/// (Claude / Codex), a second `kind: adapter` requirement is appended.
+/// When [requestedAcp] is true and the CLI needs a separate ACP adapter, a
+/// second `kind: adapter` requirement is appended. [separateAdapterFor]
+/// overrides the package-only execution-view lookup for host-owned settings.
 List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
+  required AgentExecutionCapabilities executionCapabilities,
   required Workspace workspace,
   required String projectFolderPath,
-  required CliTool cli,
+  required AgentId cli,
   required List<RuntimeTarget> selectableTargets,
   required RuntimeTarget home,
   required bool usesPosixPaths,
   bool requestedAcp = false,
+  bool Function(AgentId cli)? separateAdapterFor,
 }) {
   final target = sshTargetForProjectFolder(
     workspace: workspace,
@@ -170,10 +170,12 @@ List<RemoteCliRequirement> remoteCliRequirementsForSimpleLaunch({
   );
   if (target == null) return const [];
 
+  final usesSeparateAdapter =
+      separateAdapterFor ?? executionCapabilities.usesSeparateAcpAdapter;
   final hostLabel = target.label.trim().isNotEmpty ? target.label : target.id;
   return [
     RemoteCliRequirement(target: target, cli: cli, hostLabel: hostLabel),
-    if (requestedAcp && cliUsesSeparateAcpAdapter(cli))
+    if (requestedAcp && usesSeparateAdapter(cli))
       RemoteCliRequirement(
         target: target,
         cli: cli,

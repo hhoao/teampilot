@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/remote_cli_installer.dart';
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Mutable fake: the (fake) install can extend [byCommand] so the post-install
 /// re-locate succeeds.
@@ -18,7 +19,9 @@ class _FakeRun {
 }
 
 void main() {
-  final installer = RemoteCliInstaller();
+  final installer = RemoteCliInstaller(
+    locator: RemoteCliLocator(registry: AgentCatalog.instance),
+  );
 
   test('locate returns path when CLI is present', () async {
     final run = _FakeRun({
@@ -27,13 +30,19 @@ void main() {
         stdout: '/usr/bin/claude\n',
       ),
     });
-    final path = await installer.locate(cli: CliTool.claude, run: run.call);
+    final path = await installer.locate(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, '/usr/bin/claude');
   });
 
   test('locate returns null when CLI is absent', () async {
     final run = _FakeRun({});
-    final path = await installer.locate(cli: CliTool.claude, run: run.call);
+    final path = await installer.locate(
+      cli: const AgentId('claude'),
+      run: run.call,
+    );
     expect(path, isNull);
   });
 
@@ -48,7 +57,7 @@ void main() {
       });
       var installed = false;
       final path = await installer.ensure(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         run: run.call,
         optIn: true,
         supportsInstaller: true,
@@ -66,7 +75,7 @@ void main() {
     final run = _FakeRun({});
     await expectLater(
       installer.ensure(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         run: run.call,
         optIn: false,
         supportsInstaller: true,
@@ -85,7 +94,7 @@ void main() {
     final run = _FakeRun({});
     await expectLater(
       installer.ensure(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         run: run.call,
         optIn: true,
         supportsInstaller: false,
@@ -106,7 +115,7 @@ void main() {
       final fakeRun = _FakeRun({});
       final progress = <CliInstallProgress>[];
       final path = await installer.ensure(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         run: fakeRun.call,
         optIn: true,
         supportsInstaller: true,
@@ -134,7 +143,7 @@ void main() {
     final run = _FakeRun({}); // stays missing even after install
     await expectLater(
       installer.ensure(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         run: run.call,
         optIn: true,
         supportsInstaller: true,

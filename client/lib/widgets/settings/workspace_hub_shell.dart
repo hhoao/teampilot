@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../models/layout_preferences.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../pane_entry_animation.dart';
-import '../split_layout.dart';
+import '../split_view/two_pane_split_view.dart';
 import 'workspace_pane_header.dart';
 import 'workspace_pane_insets.dart';
 

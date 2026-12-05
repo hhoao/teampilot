@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/chat/conversation/history/ai_history_loader.dart';
@@ -88,11 +87,7 @@ Future<HomePlaneWiring> wireHomePlane({
   final runtimeContextRegistry = RuntimeContextRegistry(
     resolver: runtimeContextResolver,
     homeTarget: homeTarget(),
-    // Home binding resolves from the device-local A source; work-plane
-    // `ssh:<id>` contexts resolve from the combined B-first + A-fallback
-    // resolver so home-plane workload hosts get an SSH transport.
     sshProfileById: sshProfileById,
-    workProfileById: workProfileById,
     termuxPathCache: () {
       final cfg = termuxConfig();
       if (cfg == null) {
@@ -175,8 +170,9 @@ Future<HomePlaneWiring> wireHomePlane({
   // plane and never travels through the home plane.
   final deviceId = await DeviceIdStore(
     fs: deviceLocalHomeStorage(nativeAppDataPath).fs,
-    path: AppPaths.pathContextForDataRoot(nativeAppDataPath)
-        .join(nativeAppDataPath, 'shared-state', 'device-id'),
+    path: AppPaths.pathContextForDataRoot(
+      nativeAppDataPath,
+    ).join(nativeAppDataPath, 'shared-state', 'device-id'),
   ).loadOrCreate();
   SharedStateIdentity.configure(deviceId: deviceId);
   final homeWorkspaceUiCache = HomeWorkspaceUiCache(storage: homeStorage);

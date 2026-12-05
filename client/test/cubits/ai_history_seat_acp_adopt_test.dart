@@ -3,14 +3,17 @@ import 'dart:convert';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ai_history_seat.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/workspace.dart';
+import 'package:teampilot/models/workspace_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_pagination.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/fake_ai_history_registry.dart';
 import '../support/post_frame_test_harness.dart';
@@ -23,6 +26,34 @@ class _EmptyAdapter implements AiTranscriptAdapter {
 
   @override
   Future<List<AiMessage>> parse(AiTranscriptBundle bundle) async => const [];
+}
+
+class _StaticSideResolver implements SubagentSideResolver {
+  const _StaticSideResolver();
+
+  @override
+  Future<SubagentSideResolveResult?> resolve({
+    required AiToolCallPart part,
+    required SessionHistoryContext ctx,
+    required SubagentSideHandle? parentHandle,
+    required String? rootTranscriptPath,
+    DateTime? toolCallAt,
+  }) async => SubagentSideResolveResult(
+    messages: const [
+      AiMessage(
+        id: 'child-a1',
+        role: AiRole.assistant,
+        parts: [AiTextPart(text: 'child done')],
+      ),
+    ],
+    handle: const SubagentFileHandle('/side/child-1.jsonl'),
+  );
+
+  @override
+  Future<String?> fingerprint({
+    required SessionHistoryContext ctx,
+    required String? rootTranscriptPath,
+  }) async => null;
 }
 
 void main() {
@@ -51,7 +82,7 @@ void main() {
           paths: AppPaths('/tmp/acp-adopt'),
         ),
         registry: fakeAiHistoryRegistry(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           adapter: const _EmptyAdapter(),
         ),
       ),
@@ -62,6 +93,145 @@ void main() {
     await seat.close();
     tearDownTestAppStorage();
   });
+
+  test(
+    're-binding the same ACP context keeps a materialized subagent preview',
+    () async {
+      final fs = LocalFilesystem();
+      final externalSeat = AiHistorySeat(
+        loader: AiHistoryLoader(
+          resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
+            target: RuntimeTarget.local(),
+            filesystem: fs,
+            home: '/tmp/acp-adopt',
+            cwd: '/tmp/acp-adopt',
+            appDataRoot: '/tmp/acp-adopt',
+            paths: AppPaths('/tmp/acp-adopt'),
+          ),
+          registry: fakeAiHistoryRegistry(
+            cli: const AgentId('claude'),
+            adapter: const _EmptyAdapter(),
+            subagentSideResolver: const _StaticSideResolver(),
+            subagentToolNames: const {'task'},
+          ),
+        ),
+      );
+      addTearDown(externalSeat.close);
+      final session = AppSession(
+        sessionId: 's1',
+        workspaceId: 'ws-1',
+        folders: const [],
+        cli: const AgentId('claude'),
+        createdAt: 1,
+      );
+      final launchContext = WorkspaceLaunchContext(
+        session: session,
+        workspace: Workspace(workspaceId: 'ws-1', createdAt: 0),
+        usesPosixPaths: true,
+      );
+      final transcript = [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiToolCallPart(
+              toolCallId: 'task-1',
+              toolName: 'Task',
+              subagentSessionId: 'child-1',
+            ),
+          ],
+        ),
+      ];
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(transcript);
+      await externalSeat.loadSubagentAttachment('task-1');
+      final epoch = externalSeat.state.subagentAttachmentEpoch;
+      expect(externalSeat.subagentAttachments['task-1'], isNotNull);
+
+      // An externally adopted seat publishes an empty `state.sessionId`, so
+      // every ACP stream tick re-binds the same session. That must not look
+      // like a seat switch: wiping the index closed an open preview and
+      // snapped the chat back to the parent.
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(transcript);
+
+      expect(externalSeat.subagentAttachments['task-1'], isNotNull);
+      expect(externalSeat.state.subagentAttachmentEpoch, epoch);
+    },
+  );
+
+  test(
+    'bound ACP context resolves a child attachment without PTY load',
+    () async {
+      final fs = LocalFilesystem();
+      final externalSeat = AiHistorySeat(
+        loader: AiHistoryLoader(
+          resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
+            target: RuntimeTarget.local(),
+            filesystem: fs,
+            home: '/tmp/acp-adopt',
+            cwd: '/tmp/acp-adopt',
+            appDataRoot: '/tmp/acp-adopt',
+            paths: AppPaths('/tmp/acp-adopt'),
+          ),
+          registry: fakeAiHistoryRegistry(
+            cli: const AgentId('claude'),
+            adapter: const _EmptyAdapter(),
+            subagentSideResolver: const _StaticSideResolver(),
+            subagentToolNames: const {'task'},
+          ),
+        ),
+      );
+      addTearDown(externalSeat.close);
+      final session = AppSession(
+        sessionId: 's1',
+        workspaceId: 'ws-1',
+        folders: const [],
+        cli: const AgentId('claude'),
+        createdAt: 1,
+      );
+      final launchContext = WorkspaceLaunchContext(
+        session: session,
+        workspace: Workspace(workspaceId: 'ws-1', createdAt: 0),
+        usesPosixPaths: true,
+      );
+      externalSeat.bindExternalContext(
+        session: session,
+        memberId: '',
+        launchContext: launchContext,
+        workingDirectory: '/work',
+      );
+      externalSeat.adoptExternalMessages(const [
+        AiMessage(
+          id: 'a1',
+          role: AiRole.assistant,
+          parts: [
+            AiToolCallPart(
+              toolCallId: 'task-1',
+              toolName: 'Task',
+              subagentSessionId: 'child-1',
+            ),
+          ],
+        ),
+      ]);
+
+      final attachment = await externalSeat.loadSubagentAttachment('task-1');
+
+      expect(attachment, isNotNull);
+      expect(attachment!.source, AiSubagentAttachmentSource.sideTranscript);
+      expect(attachment.messages.single.id, 'child-a1');
+    },
+  );
 
   test('first adopt after loading windows to the latest 30 turns', () {
     seat.markExternalLoading();
@@ -150,17 +320,14 @@ void main() {
 
       // The hydrated publish carries the real user turn and is the single
       // point that drops the overlay — no duplicate and no flicker gap.
-      seat.adoptExternalMessages(
-        [
-          ...oldTranscript,
-          const AiMessage(
-            id: 'acp-u-1',
-            role: AiRole.user,
-            parts: [AiTextPart(text: '提交了吗')],
-          ),
-        ],
-        dropPendings: true,
-      );
+      seat.adoptExternalMessages([
+        ...oldTranscript,
+        const AiMessage(
+          id: 'acp-u-1',
+          role: AiRole.user,
+          parts: [AiTextPart(text: '提交了吗')],
+        ),
+      ], dropPendings: true);
       expect(seat.runtime.messages, hasLength(3));
       expect(seat.runtime.messages.last.id, 'acp-u-1');
       expect(
@@ -170,29 +337,23 @@ void main() {
     },
   );
 
-  test(
-    'speculative cold snapshot keeps the overlay on a brand-new seat',
-    () {
-      seat.enqueuePendingUser('first message');
-      expect(seat.runtime.messages.single.id, startsWith('pending:'));
+  test('speculative cold snapshot keeps the overlay on a brand-new seat', () {
+    seat.enqueuePendingUser('first message');
+    expect(seat.runtime.messages.single.id, startsWith('pending:'));
 
-      // Empty speculative snapshots during lazy attach must not clear it.
-      seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
-      expect(seat.runtime.messages.single.id, startsWith('pending:'));
+    // Empty speculative snapshots during lazy attach must not clear it.
+    seat.adoptExternalMessages(const <AiMessage>[], dropPendings: false);
+    expect(seat.runtime.messages.single.id, startsWith('pending:'));
 
-      seat.adoptExternalMessages(
-        const [
-          AiMessage(
-            id: 'acp-u-1',
-            role: AiRole.user,
-            parts: [AiTextPart(text: 'first message')],
-          ),
-        ],
-        dropPendings: true,
-      );
-      expect(seat.runtime.messages.single.id, 'acp-u-1');
-    },
-  );
+    seat.adoptExternalMessages(const [
+      AiMessage(
+        id: 'acp-u-1',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'first message')],
+      ),
+    ], dropPendings: true);
+    expect(seat.runtime.messages.single.id, 'acp-u-1');
+  });
 
   test(
     'speculative snapshot drops the overlay only when a NEW real user turn confirms it',
@@ -220,17 +381,14 @@ void main() {
 
       // A genuinely NEW real turn (new id) whose text wraps the typed prompt
       // confirms this send: drop the overlay, no duplicate and no flicker gap.
-      seat.adoptExternalMessages(
-        [
-          ...existing,
-          const AiMessage(
-            id: 'acp-u-2',
-            role: AiRole.user,
-            parts: [AiTextPart(text: 'Prompt received: hello')],
-          ),
-        ],
-        dropPendings: false,
-      );
+      seat.adoptExternalMessages([
+        ...existing,
+        const AiMessage(
+          id: 'acp-u-2',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'Prompt received: hello')],
+        ),
+      ], dropPendings: false);
       expect(seat.runtime.messages, hasLength(2));
       expect(seat.runtime.messages.last.id, 'acp-u-2');
       expect(

@@ -1,6 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/app_session.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../chat/session/session_member_cli_resolver.dart';
 
 /// Team-level default launch package (preset or custom defaults).
@@ -13,7 +14,7 @@ class TeamLaunchBundle {
     this.sourcePreset,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -45,7 +46,7 @@ class MemberLaunchResolution {
   });
 
   final MemberLaunchMode mode;
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -139,7 +140,7 @@ MemberLaunchResolution resolveMemberLaunch({
   );
 }
 
-CliTool _customMemberCli(TeamProfile team, TeamMemberConfig member) {
+AgentId _customMemberCli(TeamProfile team, TeamMemberConfig member) {
   if (team.teamMode == TeamMode.mixed) {
     return member.cli ?? team.cli;
   }
@@ -187,7 +188,7 @@ List<TeamMemberConfig> resolveTeamRosterForLaunch({
 }
 
 /// Launch CLI for [member] (single entry point for spawn / adapters).
-CliTool memberLaunchCli({
+AgentId memberLaunchCli({
   required TeamProfile team,
   required TeamMemberConfig member,
   required List<CliPreset> globalPresets,
@@ -203,7 +204,7 @@ CliTool memberLaunchCli({
 ///
 /// Use when a persisted [session] exists. Preview / create paths that only
 /// have a live profile should keep calling [memberLaunchCli].
-CliTool sessionMemberLaunchCli({
+AgentId sessionMemberLaunchCli({
   required AppSession? session,
   required TeamProfile team,
   required TeamMemberConfig member,
@@ -236,8 +237,10 @@ CliTool sessionMemberLaunchCli({
 }
 
 /// Presets whose [CliPreset.cli] matches [catalogCli].
-List<CliPreset> presetsForCli(List<CliPreset> allPresets, CliTool catalogCli) {
-  return allPresets.where((p) => p.cli == catalogCli).toList(growable: false);
+List<CliPreset> presetsForCli(List<CliPreset> allPresets, AgentId catalogCli) {
+  return allPresets
+      .where((p) => p.cli.value == catalogCli.value)
+      .toList(growable: false);
 }
 
 /// Compose-cascade presets submenu order: most recently used first.
@@ -275,7 +278,7 @@ List<CliPreset> teamPresetPickerItems({
 
 /// Launch CLI from a member record staged by [memberForLaunch] (mixed members
 /// carry resolved CLI on [TeamMemberConfig.cli]).
-CliTool stagedMemberLaunchCli(TeamProfile team, TeamMemberConfig stagedMember) {
+AgentId stagedMemberLaunchCli(TeamProfile team, TeamMemberConfig stagedMember) {
   return team.teamMode == TeamMode.mixed
       ? (stagedMember.cli ?? team.cli)
       : team.cli;
@@ -286,8 +289,9 @@ CliPreset? presetById(String id, List<CliPreset> presets) {
 }
 
 /// CLI for a pinned global preset id (landing compose, automation, etc.).
-CliTool? cliForPresetId(String? presetId, List<CliPreset> globalPresets) {
-  return presetById(presetId ?? '', globalPresets)?.cli;
+AgentId? cliForPresetId(String? presetId, List<CliPreset> globalPresets) {
+  final preset = presetById(presetId ?? '', globalPresets);
+  return preset?.cli;
 }
 
 CliPreset? _findPreset(String id, List<CliPreset> presets) {

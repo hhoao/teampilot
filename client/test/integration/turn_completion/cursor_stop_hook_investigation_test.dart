@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';
-import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -27,6 +26,7 @@ import '../../support/in_memory_filesystem.dart';
 /// [HookSeatContextCompleter] + the unified writer (`writeHooks`); the query
 /// event name follows Cursor's native lower-camel identity.
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   test('simple cursor provision writes a stop agent-status hook script', () async {
     final fs = InMemoryFilesystem();
     final layout = CursorHomeLayout(pathContext: fs.pathContext);
@@ -38,10 +38,17 @@ void main() {
 
     await CursorHomeProvisioner(fs: fs, layout: layout).writeHooks(
       memberHome: memberHome,
-      entries: CliToolRegistry.builtIn()
-          .capability<RuntimeEventCapability>(CliTool.cursor)!
+      entries: AgentCatalog.instance
+          .capability<RuntimeEventCapability>(const AgentId('cursor'))!
           .managedHookEntries(
-            RuntimeEventHookContext(endpoint: endpoint, memberId: member.id),
+            RuntimeEventHookContext(
+              endpoint: endpoint,
+              memberId: member.id,
+              hookSupport: HookEventCapability.supportFor(
+                const AgentId('cursor'),
+                registry: AgentCatalog.instance,
+              ),
+            ),
           ),
       runner: null,
     );

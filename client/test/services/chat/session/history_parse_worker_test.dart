@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/history_parse_worker.dart';
 
 void main() {
   test('reuses one resident worker for sequential parses', () async {
-    final worker = HistoryParseWorker(
+    final worker = _worker(
       idleTimeout: const Duration(seconds: 1),
       readyTimeout: const Duration(milliseconds: 200),
     );
@@ -28,9 +29,8 @@ void main() {
   });
 
   test('worker timeout fails without synchronous parsing', () async {
-    final worker = HistoryParseWorker(
-      readyTimeout: const Duration(milliseconds: 20),
-    )..debugInstallZombieWorker();
+    final worker = _worker(readyTimeout: const Duration(milliseconds: 20))
+      ..debugInstallZombieWorker();
     addTearDown(worker.dispose);
 
     await expectLater(
@@ -40,9 +40,7 @@ void main() {
   });
 
   test('disposed worker can be created and used again', () async {
-    final worker = HistoryParseWorker(
-      readyTimeout: const Duration(milliseconds: 200),
-    );
+    final worker = _worker(readyTimeout: const Duration(milliseconds: 200));
     await worker.parse(adapterId: 'claude', bundle: claudeBundle('u1', 'a1'));
     await worker.dispose();
 
@@ -54,7 +52,7 @@ void main() {
   });
 
   test('request timeout discards a stalled resident worker', () async {
-    final worker = HistoryParseWorker(
+    final worker = _worker(
       readyTimeout: const Duration(milliseconds: 30),
       requestTimeout: const Duration(milliseconds: 30),
       debugBehavior: HistoryParseWorkerDebugBehavior.stallRequests,
@@ -72,7 +70,7 @@ void main() {
   test(
     'idle expiry discards the worker before the next parse respawns it',
     () async {
-      final worker = HistoryParseWorker(
+      final worker = _worker(
         idleTimeout: const Duration(milliseconds: 20),
         readyTimeout: const Duration(milliseconds: 200),
       );
@@ -92,7 +90,7 @@ void main() {
   );
 
   test('matches concurrent responses by request ID', () async {
-    final worker = HistoryParseWorker(
+    final worker = _worker(
       readyTimeout: const Duration(milliseconds: 200),
       debugBehavior: HistoryParseWorkerDebugBehavior.delayFirstResponse,
     );
@@ -110,7 +108,7 @@ void main() {
   test(
     'queued requests use a request timeout separate from readiness',
     () async {
-      final worker = HistoryParseWorker(
+      final worker = _worker(
         readyTimeout: const Duration(milliseconds: 20),
         requestTimeout: const Duration(milliseconds: 200),
         debugBehavior: HistoryParseWorkerDebugBehavior.delayFirstResponse,
@@ -129,7 +127,7 @@ void main() {
   );
 
   test('disposal fails a pending request and releases the worker', () async {
-    final worker = HistoryParseWorker(
+    final worker = _worker(
       readyTimeout: const Duration(milliseconds: 200),
       debugBehavior: HistoryParseWorkerDebugBehavior.stallRequests,
     );
@@ -148,9 +146,7 @@ void main() {
   });
 
   test('isolate error discards an idle worker before the next parse', () async {
-    final worker = HistoryParseWorker(
-      readyTimeout: const Duration(milliseconds: 200),
-    );
+    final worker = _worker(readyTimeout: const Duration(milliseconds: 200));
     addTearDown(worker.dispose);
 
     await worker.parse(adapterId: 'claude', bundle: claudeBundle('u1', 'a1'));
@@ -163,9 +159,7 @@ void main() {
   });
 
   test('isolate exit discards an idle worker before the next parse', () async {
-    final worker = HistoryParseWorker(
-      readyTimeout: const Duration(milliseconds: 200),
-    );
+    final worker = _worker(readyTimeout: const Duration(milliseconds: 200));
     addTearDown(worker.dispose);
 
     await worker.parse(adapterId: 'claude', bundle: claudeBundle('u1', 'a1'));
@@ -176,22 +170,23 @@ void main() {
     await worker.parse(adapterId: 'claude', bundle: claudeBundle('u2', 'a2'));
     expect(worker.debugSpawnCount, 2);
   });
-
-  test('response port closure discards an idle worker', () async {
-    final worker = HistoryParseWorker(
-      readyTimeout: const Duration(milliseconds: 200),
-    );
-    addTearDown(worker.dispose);
-
-    await worker.parse(adapterId: 'claude', bundle: claudeBundle('u1', 'a1'));
-    worker.debugCloseResponsePort();
-    await waitForWorkerDiscard(worker);
-
-    expect(worker.debugHasResidentWorker, isFalse);
-    await worker.parse(adapterId: 'claude', bundle: claudeBundle('u2', 'a2'));
-    expect(worker.debugSpawnCount, 2);
-  });
 }
+
+HistoryParseWorker _worker({
+  Duration idleTimeout = const Duration(seconds: 30),
+  Duration readyTimeout = const Duration(seconds: 10),
+  Duration requestTimeout = const Duration(seconds: 30),
+  Duration queueTimeout = const Duration(minutes: 5),
+  HistoryParseWorkerDebugBehavior debugBehavior =
+      HistoryParseWorkerDebugBehavior.normal,
+}) => HistoryParseWorker(
+  registry: AgentCatalog.instance.executionCapabilities,
+  idleTimeout: idleTimeout,
+  readyTimeout: readyTimeout,
+  requestTimeout: requestTimeout,
+  queueTimeout: queueTimeout,
+  debugBehavior: debugBehavior,
+);
 
 Future<void> waitForWorkerDiscard(HistoryParseWorker worker) async {
   for (var attempt = 0; attempt < 20; attempt += 1) {

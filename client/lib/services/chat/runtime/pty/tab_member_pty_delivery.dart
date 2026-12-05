@@ -1,12 +1,13 @@
-import '../../../../models/cli_preset.dart';
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/terminal_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../agent_runtime/runtime_event.dart';
+import 'dart:async';
+
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as contracts;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../agent_runtime/production_tui_session_runtime.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../team_bus/mailbox_delivery.dart';
 import '../../team_bus/team_bus.dart';
-import 'fullscreen_cr_ack_config.dart';
-import 'fullscreen_input_readiness.dart';
 import 'fullscreen_pty_automation.dart';
 import 'member_pty_inject_service.dart';
 import '../../conversation/prompt_delivery/prompt_delivery.dart';
@@ -33,6 +34,7 @@ final class TabMemberPtyDelivery {
     void Function(String sessionId)? onUserActivity,
     MemberPtyInjectService? ptyInject,
     PromptDeliveryCoordinator? promptDeliveries,
+    AgentExecutionCapabilities? executionCapabilities,
   }) : _tabStore = tabStore,
        _shellFactory = shellFactory,
        _globalPresets = globalPresets,
@@ -41,7 +43,15 @@ final class TabMemberPtyDelivery {
        _coordinationFactory = coordinationFactory,
        _onAfterTurnLatched = onAfterTurnLatched,
        _onUserActivity = onUserActivity,
-       _promptDeliveries = promptDeliveries ?? _tabPromptDeliveries(tabStore) {
+       _executionCapabilities =
+           executionCapabilities ?? shellFactory.executionCapabilities,
+       _promptDeliveries =
+           promptDeliveries ??
+           _tabPromptDeliveries(
+             tabStore,
+             executionCapabilities:
+                 executionCapabilities ?? shellFactory.executionCapabilities,
+           ) {
     _ptyInject = ptyInject ?? MemberPtyInjectService();
   }
 
@@ -53,6 +63,7 @@ final class TabMemberPtyDelivery {
   final TabMemberCoordinationFactory _coordinationFactory;
   final void Function(String sessionId, String memberId)? _onAfterTurnLatched;
   final void Function(String sessionId)? _onUserActivity;
+  final AgentExecutionCapabilities _executionCapabilities;
   late final MemberPtyInjectService _ptyInject;
   final PromptDeliveryCoordinator _promptDeliveries;
   final Map<String, DateTime> _lastBootGateNudge = {};
@@ -68,23 +79,19 @@ final class TabMemberPtyDelivery {
   static const _bootGateNudgeGap = Duration(milliseconds: 600);
 
   TerminalBehaviorCapability? _behaviorFor(String sessionId, String memberId) {
-    return CliToolRegistry.builtIn().capability<TerminalBehaviorCapability>(
+    return _executionCapabilities.capability<TerminalBehaviorCapability>(
       _memberCli(sessionId, memberId),
     );
   }
 
   Future<void> syncMemberInputSurface(String sessionId, String memberId) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) return;
     await shell.probe.syncDisplayGrid();
   }
 
   bool isMemberComposerSurfaceReady(String sessionId, String memberId) {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null || !shell.activityTracker.isBootFrameReady) {
       return false;
     }
@@ -103,9 +110,7 @@ final class TabMemberPtyDelivery {
   }
 
   void maybeNudgeMemberBootGate(String sessionId, String memberId) {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) return;
     final readiness = _behaviorFor(sessionId, memberId)?.inputReadiness;
     if (readiness == null || !readiness.waitsForSurface) return;
@@ -128,6 +133,13 @@ final class TabMemberPtyDelivery {
   void abortMemberInject(String sessionId, String memberId) {
     final key = _seatKey(sessionId, memberId);
     _directEpochBySeat.update(key, (value) => value + 1, ifAbsent: () => 1);
+    final packageRuntime = _tabStore
+        .getOpenTabBySessionId(sessionId)
+        ?.tuiRuntimes[memberId];
+    if (packageRuntime != null) {
+      unawaited(packageRuntime.cancelActivePrompt());
+      return;
+    }
     final directDelivery = _directDeliveryBySeat.remove(key);
     if (directDelivery != null) {
       _promptDeliveries.invalidateSubmittedDelivery(directDelivery);
@@ -146,9 +158,7 @@ final class TabMemberPtyDelivery {
     required bool automation,
     bool latchUserTurn = true,
   }) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] pty-inject skipped no-shell '
@@ -170,6 +180,33 @@ final class TabMemberPtyDelivery {
       'preview=${_doorbellLogPreview(trimmed)}',
     );
     if (usesFullScreen) {
+      final packageRuntime = _tabStore
+          .getOpenTabBySessionId(sessionId)
+          ?.tuiRuntimes[memberId];
+      if (packageRuntime != null) {
+        final issued = await _issuePackagePrompt(
+          sessionId: sessionId,
+          memberId: memberId,
+          message: trimmed,
+          runtime: packageRuntime,
+          latchTurn: isOperatorTurn,
+        );
+        if (isMailDoorbell) {
+          _reportMailDeliveryOutcome(
+            sessionId,
+            memberId,
+            switch (issued.result) {
+              PromptSubmissionResult.submitted =>
+                FullscreenPtyDeliveryOutcome.submitted,
+              PromptSubmissionResult.unconfirmed =>
+                FullscreenPtyDeliveryOutcome.crStuck,
+              PromptSubmissionResult.dropped || PromptSubmissionResult.failed =>
+                FullscreenPtyDeliveryOutcome.aborted,
+            },
+          );
+        }
+        return;
+      }
       if (isMailDoorbell) {
         await shell.probe.syncDisplayGrid();
         // Defer before Started: a missed paste must not burn attempts or
@@ -217,9 +254,7 @@ final class TabMemberPtyDelivery {
     String memberId,
     String notice,
   ) async {
-    final shell = _tabStore
-        .getOpenTabBySessionId(sessionId)
-        ?.memberShells[memberId];
+    final shell = _tabStore.getOpenTabBySessionId(sessionId)?.shells[memberId];
     if (shell == null) {
       appLogger.w(
         '[session-runtime] retry-delivery skipped no-shell '
@@ -287,6 +322,20 @@ final class TabMemberPtyDelivery {
       final id = bus.deliverUserCommand(memberId, message);
       return id.isEmpty ? null : id;
     }
+    final packageRuntime = _tabStore
+        .getOpenTabBySessionId(sessionId)
+        ?.tuiRuntimes[memberId];
+    if (packageRuntime != null) {
+      final issued = await _issuePackagePrompt(
+        sessionId: sessionId,
+        memberId: memberId,
+        message: message,
+        runtime: packageRuntime,
+        latchTurn: true,
+        deliveryId: deliveryId,
+      );
+      return issued.submittedId;
+    }
     final result = await _issueDirectPtySubmit(
       sessionId: sessionId,
       memberId: memberId,
@@ -313,6 +362,31 @@ final class TabMemberPtyDelivery {
       );
     }
     _onUserActivity?.call(sessionId);
+    final packageRuntime = _tabStore
+        .getOpenTabBySessionId(sessionId)
+        ?.tuiRuntimes[memberId];
+    if (packageRuntime != null) {
+      final issued = await _issuePackagePrompt(
+        sessionId: sessionId,
+        memberId: memberId,
+        message: message,
+        runtime: packageRuntime,
+        latchTurn: true,
+        deliveryId: deliveryId,
+      );
+      return PromptDeliverySubmission(
+        deliveryId: issued.submittedId ?? deliveryId,
+        submitted: issued.result == PromptSubmissionResult.submitted,
+        state: switch (issued.result) {
+          PromptSubmissionResult.submitted =>
+            PromptDeliveryState.submitIssued.name,
+          PromptSubmissionResult.unconfirmed =>
+            PromptDeliveryState.submittedUnknown.name,
+          PromptSubmissionResult.dropped ||
+          PromptSubmissionResult.failed => PromptDeliveryState.failed.name,
+        },
+      );
+    }
     final key = _seatKey(sessionId, memberId);
     final delivery = await _promptDeliveries.submit(
       PromptDeliveryRequest(
@@ -367,6 +441,46 @@ final class TabMemberPtyDelivery {
           PromptDeliveryState.submittedUnknown.name,
         PromptSubmissionResult.failed => PromptDeliveryState.failed.name,
       },
+    );
+  }
+
+  Future<({String? submittedId, PromptSubmissionResult result})>
+  _issuePackagePrompt({
+    required String sessionId,
+    required String memberId,
+    required String message,
+    required PackageTuiExecutionRuntime runtime,
+    required bool latchTurn,
+    String? deliveryId,
+  }) async {
+    final key = _seatKey(sessionId, memberId);
+    final epoch = (_directEpochBySeat[key] ?? 0) + 1;
+    _directEpochBySeat[key] = epoch;
+    final receipt = await runtime.startPrompt(message, deliveryId: deliveryId);
+    if (_directEpochBySeat[key] != epoch) {
+      return (submittedId: null, result: PromptSubmissionResult.dropped);
+    }
+    final result = switch (receipt.state) {
+      contracts.PromptDeliveryState.acknowledged ||
+      contracts.PromptDeliveryState.running ||
+      contracts.PromptDeliveryState.completed =>
+        PromptSubmissionResult.submitted,
+      contracts.PromptDeliveryState.unknown =>
+        PromptSubmissionResult.unconfirmed,
+      contracts.PromptDeliveryState.queued ||
+      contracts.PromptDeliveryState.submitted ||
+      contracts.PromptDeliveryState.failed => PromptSubmissionResult.failed,
+    };
+    if (result == PromptSubmissionResult.submitted &&
+        latchTurn &&
+        _directTurnLatched.add(receipt.deliveryId)) {
+      _markMemberTurnStartedOnSubmitSuccess(sessionId, memberId);
+    }
+    return (
+      submittedId: result == PromptSubmissionResult.submitted
+          ? receipt.deliveryId
+          : null,
+      result: result,
     );
   }
 
@@ -485,7 +599,7 @@ final class TabMemberPtyDelivery {
     return false;
   }
 
-  CliTool _memberCli(String sessionId, String memberId) {
+  AgentId _memberCli(String sessionId, String memberId) {
     final tab = _tabStore.getOpenTabBySessionId(sessionId);
     return SessionMemberCliResolver.resolve(
       persistedSession: tab?.persistedSession,
@@ -498,14 +612,14 @@ final class TabMemberPtyDelivery {
 
   bool _memberUsesFullScreen(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = CliToolRegistry.builtIn()
+    final behavior = _executionCapabilities
         .capability<TerminalBehaviorCapability>(cli);
     return behavior?.usesFullScreenInput ?? false;
   }
 
   bool _memberUsesGridPasteAck(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = CliToolRegistry.builtIn()
+    final behavior = _executionCapabilities
         .capability<TerminalBehaviorCapability>(cli);
     return behavior?.usesGridPasteAck ?? true;
   }
@@ -516,7 +630,7 @@ final class TabMemberPtyDelivery {
     required bool automation,
   }) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = CliToolRegistry.builtIn()
+    final behavior = _executionCapabilities
         .capability<TerminalBehaviorCapability>(cli);
     final base =
         behavior?.fullScreenPasteSettleDelay ??
@@ -529,7 +643,7 @@ final class TabMemberPtyDelivery {
 
   FullscreenCrAckConfig _crAckForMember(String sessionId, String memberId) {
     final cli = _memberCli(sessionId, memberId);
-    final behavior = CliToolRegistry.builtIn()
+    final behavior = _executionCapabilities
         .capability<TerminalBehaviorCapability>(cli);
     return FullscreenCrAckConfig(
       strategy:
@@ -609,11 +723,16 @@ final class TabMemberPtyDelivery {
   }
 }
 
-PromptDeliveryCoordinator _tabPromptDeliveries(ChatTabStore tabStore) =>
-    PromptDeliveryCoordinator(
-      store: MemoryPromptDeliveryStore(),
-      commands: TabPromptDeliveryCommands(tabStore),
-    );
+PromptDeliveryCoordinator _tabPromptDeliveries(
+  ChatTabStore tabStore, {
+  required AgentExecutionCapabilities executionCapabilities,
+}) => PromptDeliveryCoordinator(
+  store: MemoryPromptDeliveryStore(),
+  commands: TabPromptDeliveryCommands(
+    tabStore,
+    executionCapabilities: executionCapabilities,
+  ),
+);
 
 /// Transitional terminal adapter until app-scoped lifecycle wiring supplies a
 /// persistent coordinator. Its writes still flow through the fenced terminal
@@ -622,10 +741,13 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
   TabPromptDeliveryCommands(
     this._tabStore, {
     FullscreenPtyAutomation? automation,
-  }) : _automation = automation ?? FullscreenPtyAutomation();
+    required AgentExecutionCapabilities executionCapabilities,
+  }) : _automation = automation ?? FullscreenPtyAutomation(),
+       _executionCapabilities = executionCapabilities;
 
   final ChatTabStore _tabStore;
   final FullscreenPtyAutomation _automation;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   @override
   Future<void> stage(
@@ -641,9 +763,9 @@ final class TabPromptDeliveryCommands implements PromptDeliveryCommands {
   }) async {
     final shell = _tabStore
         .getOpenTabBySessionId(delivery.seat.sessionId)
-        ?.memberShells[delivery.seat.memberId];
+        ?.shells[delivery.seat.memberId];
     if (shell == null) return PromptSubmissionResult.failed;
-    final behavior = CliToolRegistry.builtIn()
+    final behavior = _executionCapabilities
         .capability<TerminalBehaviorCapability>(delivery.cli);
     final outcome = await _automation.deliverPasteAndSubmit(
       port: TerminalFullscreenPtyPort(

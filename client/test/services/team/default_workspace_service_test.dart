@@ -1,10 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/services/launch_profile/team/team_roster_editor.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
@@ -49,7 +49,10 @@ void main() {
   test(
     'seed creates Default workspace with personal and team sessions',
     () async {
-      final repo = SessionRepository(storage: testHomeStorage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      );
       final team = const TeamRosterEditor().defaultNativeTeam();
 
       final workspace = await DefaultWorkspaceService.seed(
@@ -88,7 +91,10 @@ void main() {
   );
 
   test('seed is idempotent', () async {
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final team = const TeamRosterEditor().defaultNativeTeam();
 
     await DefaultWorkspaceService.seed(
@@ -114,7 +120,10 @@ void main() {
   });
 
   test('ensureDefault stamps ssh home as folder targetId', () async {
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final team = const TeamRosterEditor().defaultNativeTeam();
     final home = RuntimeTarget.ssh('p1', label: 'box');
 
@@ -145,7 +154,10 @@ void main() {
     );
     DefaultWorkspaceDirectory.setForTesting(p.join(base.path, 'Documents'));
 
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final team = const TeamRosterEditor().defaultNativeTeam();
     final home = RuntimeTarget.ssh('p1', label: 'box');
 
@@ -188,7 +200,10 @@ void main() {
     );
     DefaultWorkspaceDirectory.setForTesting(p.join(base.path, 'Documents'));
 
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final team = const TeamRosterEditor().defaultNativeTeam();
     final home = RuntimeTarget.termux();
 
@@ -217,7 +232,10 @@ void main() {
   });
 
   test('ensureDefault is idempotent and reports no mutation', () async {
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final team = const TeamRosterEditor().defaultNativeTeam();
 
     final first = await DefaultWorkspaceService.ensureDefault(

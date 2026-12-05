@@ -1,7 +1,6 @@
 import '../../models/app_session.dart';
 import '../../models/mcp_server.dart';
-import '../../models/plugin.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_folder.dart';
 import '../../repositories/mcp_repository.dart';
 import '../../repositories/plugin_repository.dart';

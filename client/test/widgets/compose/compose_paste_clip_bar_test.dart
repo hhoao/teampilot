@@ -1,9 +1,10 @@
 // client/test/widgets/compose/compose_paste_clip_bar_test.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_clip.dart';
 import 'package:teampilot/widgets/compose/compose_paste_clip_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets('shows pasted label with line count and fires callbacks', (

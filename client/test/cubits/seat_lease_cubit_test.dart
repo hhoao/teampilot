@@ -1,9 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/seat_lease_cubit.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart'
-    show agentSeatKey;
-import 'package:teampilot/services/agent_status/seat_lease.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 SeatLease _lease(String id, [DateTime? at]) => SeatLease(
   kind: SeatLeaseKind.backgroundTask,

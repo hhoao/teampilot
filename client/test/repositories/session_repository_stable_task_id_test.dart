@@ -1,10 +1,13 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
+
 import '../support/in_memory_filesystem.dart';
 
 void main() {
@@ -15,6 +18,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -22,16 +26,16 @@ void main() {
       const WorkspaceFolder(path: '/proj'),
     ]);
 
-    const staged = [
+    final staged = [
       SessionMemberBinding(
         rosterMemberId: 'team-lead',
         taskId: 'fixed-lead-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
       SessionMemberBinding(
         rosterMemberId: 'builder',
         taskId: 'fixed-builder-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
     ];
 
@@ -42,9 +46,9 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
         TeamMemberConfig(id: 'builder', name: 'Builder'),
       ],
-      memberClis: const {
-        'team-lead': CliTool.claude,
-        'builder': CliTool.claude,
+      memberClis: {
+        'team-lead': const AgentId('claude'),
+        'builder': const AgentId('claude'),
       },
       fixedSessionId: 'sess-1',
       members: staged,
@@ -74,6 +78,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -88,17 +93,17 @@ void main() {
       targets: const {'team-lead': WorkspaceFolder.localTargetId},
     );
 
-    const staged = [
+    final staged = [
       SessionMemberBinding(
         rosterMemberId: 'team-lead',
         taskId: 'fixed-lead-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
       SessionMemberBinding(
         rosterMemberId: 'builder-0',
         typeId: 'builder',
         taskId: 'fixed-builder-task',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       ),
     ];
 
@@ -110,9 +115,9 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],
-        memberClis: const {
-          'team-lead': CliTool.claude,
-          'builder': CliTool.claude,
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'builder': const AgentId('claude'),
         },
         members: staged,
         memberTargets: const {

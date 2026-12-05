@@ -1,4 +1,4 @@
-import '../../models/session_usage.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 class UsageAppendResult {
   const UsageAppendResult({

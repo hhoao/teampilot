@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app/team_pilot_bootstrap.dart';
 import 'app/team_generation_graph.dart';
 import 'services/chat/team_generation/team_generation_coordinator.dart';
+import 'services/ai_generation/headless_ai_service.dart';
 import 'services/install/install_job_registry.dart';
 import 'app/ui_zoom_baseline.dart';
 import 'app/home_index_prefetch.dart';
@@ -48,10 +49,10 @@ import 'repositories/session_repository.dart';
 import 'repositories/workspace_project_config_repository.dart';
 import 'repositories/ssh_credential_store.dart';
 import 'repositories/ssh_known_host_repository.dart';
-import 'repositories/combined_ssh_profile_repository.dart';
 import 'repositories/ssh_profile_repository.dart';
 import 'router/app_router.dart';
-import 'services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'services/commands/command_bus.dart';
 import 'services/commands/key_chord.dart';
 import 'services/commands/run_command_registrar.dart';
@@ -428,6 +429,9 @@ class _AppUpdateAutoCheckState extends State<_AppUpdateAutoCheck> {
 const kDefaultDesktopWindowSize = Size(1380, 960);
 
 void main() async {
+  // Must run before the first plural string so `zh` stops logging slang's
+  // missing-resolver warning (see ensureSlangPluralResolvers).
+  ensureSlangPluralResolvers();
   final binding = WidgetsFlutterBinding.ensureInitialized();
   unawaited(LivePerfDriver.ensureStarted());
   preserveBootSplash(binding);
@@ -503,33 +507,13 @@ void main() async {
   final homeIndexPrefetchFuture = prefetchHomeIndexSnapshots(
     nativeAppDataPath,
     deviceLocalHomeStorage(nativeAppDataPath),
+    AgentCatalog.instance,
   );
   final bootstrapCubit = AppBootstrapCubit();
 
   if (!Platform.isAndroid) {
     await windowManager.setPreventClose(true);
   }
-  await DesktopSystemNotifier.ensureInitialized(
-    onNotificationTap: (payload) {
-      unawaited(
-        handleSessionIdleNotificationTap(
-          payload: payload,
-          go: appRouter.go,
-          markReadMatchingPayload: (location) async {
-            final recorder = NotificationRecorder.maybeCurrent;
-            if (recorder is NotificationCubit) {
-              await recorder.markReadMatchingPayload(location);
-            }
-          },
-          focusWindow: () async {
-            if (Platform.isAndroid) return;
-            await windowManager.show();
-            await windowManager.focus();
-          },
-        ),
-      );
-    },
-  );
 
   // Diagnostics: exclude the whole tree from semantics on desktop (no screen
   // reader users). `isBlockingPreviousSibling` semantics traversal is O(n²)
@@ -622,9 +606,6 @@ void main() async {
                     // `ssh:<id>` workload hosts through this; the A provider
                     // above stays the device-local home-binding catalog for
                     // Remote Connections / onboarding / pairing / the + menu.
-                    RepositoryProvider<CombinedSshProfileRepository>.value(
-                      value: shell.combinedSshProfileRepo,
-                    ),
                     RepositoryProvider<VaultService>.value(
                       value: shell.vaultService,
                     ),
@@ -663,6 +644,9 @@ void main() async {
                     ),
                     RepositoryProvider<HomeStorage>.value(
                       value: shell.homeStorage,
+                    ),
+                    RepositoryProvider<HeadlessAiService>.value(
+                      value: shell.headlessAiService,
                     ),
                     RepositoryProvider<RemoteCliReadinessService>.value(
                       value: shell.remoteCliReadiness,
@@ -808,7 +792,7 @@ void main() async {
                       BlocProvider.value(value: shell.discoverySettingsCubit),
                       BlocProvider.value(value: shell.shortcutCubit),
                     ],
-                    child: CliToolRegistryScope(
+                    child: AgentCatalogScope(
                       registry: shell.cliToolRegistry,
                       child: SshConnectionBinder(
                         child: BackgroundAttentionKeeper(
@@ -828,6 +812,35 @@ void main() async {
         ),
       ),
     ),
+  );
+
+  // Notifications are not part of the boot path: a slow or missing backend
+  // must never delay the first frame.
+  unawaited(_initSystemNotifications());
+}
+
+/// Warms up OS notifications after the first frame is scheduled.
+Future<void> _initSystemNotifications() {
+  return DesktopSystemNotifier.ensureInitialized(
+    onNotificationTap: (payload) {
+      unawaited(
+        handleSessionIdleNotificationTap(
+          payload: payload,
+          go: appRouter.go,
+          markReadMatchingPayload: (location) async {
+            final recorder = NotificationRecorder.maybeCurrent;
+            if (recorder is NotificationCubit) {
+              await recorder.markReadMatchingPayload(location);
+            }
+          },
+          focusWindow: () async {
+            if (Platform.isAndroid) return;
+            await windowManager.show();
+            await windowManager.focus();
+          },
+        ),
+      );
+    },
   );
 }
 

@@ -1,7 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/session_continue_overrides.dart';
-import '../../../models/team_config.dart';
 import '../../../repositories/session_repository.dart';
 
 /// Builds patched sessions and persists continue chrome edits for [ChatCubit].
@@ -38,7 +39,7 @@ class SessionContinueOverridesController {
     required AppSession session,
     required CliPreset preset,
     String? memberId,
-    required CliTool lockedCli,
+    required AgentId lockedCli,
   }) {
     if (preset.cli != lockedCli) return null;
 

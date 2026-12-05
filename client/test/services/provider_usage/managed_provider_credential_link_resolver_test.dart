@@ -1,8 +1,9 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/vault_entry.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
@@ -17,6 +18,7 @@ import 'package:teampilot/services/vault/vault_access.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -35,7 +37,7 @@ class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   }
 }
 
-ManagedProvider _linkedEntry(CliTool cli, String providerId) => ManagedProvider(
+ManagedProvider _linkedEntry(AgentId cli, String providerId) => ManagedProvider(
   id: 'm1',
   name: 'M1',
   kind: ManagedProviderKind.apiBalance,
@@ -61,7 +63,8 @@ void main() {
 
   setUp(() {
     fs = InMemoryFilesystem();
-    repo = AppProviderRepository(
+    repo = createAppProviderRepository(
+      linkedCredentialLookup: null,
       fs: fs,
       basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs),
@@ -69,7 +72,7 @@ void main() {
   });
 
   Future<void> seedProvider(
-    CliTool cli,
+    AgentId cli,
     String id,
     String apiKey, {
     bool writeKey = true,
@@ -89,13 +92,13 @@ void main() {
   }
 
   test('resolves provider source to the referenced apiKey', () async {
-    await seedProvider(CliTool.claude, 'deepseek', 'sk-123');
+    await seedProvider(const AgentId('claude'), 'deepseek', 'sk-123');
     final resolver = ManagedProviderCredentialResolver(
       ManagedProviderSecretStore(_FakeSecureKeyValueStore()),
       appProviders: repo,
     );
     final scope = await resolver.resolve(
-      _linkedEntry(CliTool.claude, 'deepseek'),
+      _linkedEntry(const AgentId('claude'), 'deepseek'),
     );
     expect(scope, isNotNull);
     expect(scope!.valueFor('apiKey'), 'sk-123');
@@ -108,13 +111,13 @@ void main() {
     );
     // No provider row at all.
     expect(
-      await resolver.resolve(_linkedEntry(CliTool.claude, 'nope')),
+      await resolver.resolve(_linkedEntry(const AgentId('claude'), 'nope')),
       isNull,
     );
     // Provider row exists but key is blank.
-    await seedProvider(CliTool.claude, 'empty', '', writeKey: false);
+    await seedProvider(const AgentId('claude'), 'empty', '', writeKey: false);
     expect(
-      await resolver.resolve(_linkedEntry(CliTool.claude, 'empty')),
+      await resolver.resolve(_linkedEntry(const AgentId('claude'), 'empty')),
       isNull,
     );
   });
@@ -141,7 +144,9 @@ void main() {
         ManagedProviderSecretStore(_FakeSecureKeyValueStore()),
       );
       expect(
-        await resolver.resolve(_linkedEntry(CliTool.claude, 'deepseek')),
+        await resolver.resolve(
+          _linkedEntry(const AgentId('claude'), 'deepseek'),
+        ),
         isNull,
       );
     },

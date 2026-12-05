@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_group.dart';
 import 'package:teampilot/repositories/session_group_repository.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../support/post_frame_test_harness.dart';
 

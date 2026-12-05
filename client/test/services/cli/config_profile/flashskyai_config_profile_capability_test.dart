@@ -2,22 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    FlashskyaiProviderCapability capability,
+    FlashskyaiProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.flashskyai),
+    sessionHomeContextFromLaunch(ctx, const AgentId('flashskyai')),
   );
 
   test(
@@ -30,14 +31,13 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
-      final capability = FlashskyaiProviderCapability(
-        storage: fakeHomeStorage(),
-      );
+      final capability = const FlashskyaiProviderHost();
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
 
       final scope = resolveLaunchProfileScope(
@@ -87,12 +87,13 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: fakeHomeStorage(),
     );
-    final capability = FlashskyaiProviderCapability(storage: fakeHomeStorage());
+    final capability = const FlashskyaiProviderHost();
     const member = TeamMemberConfig(id: 'm1', name: 'Member');
     const team = TeamProfile(
       id: 'team-a',

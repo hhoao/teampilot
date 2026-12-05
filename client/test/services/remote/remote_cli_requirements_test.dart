@@ -1,18 +1,15 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_requirements.dart';
 
 void main() {
-  const sshTarget = RuntimeTarget(
-    id: 'ssh:host-a',
-    label: 'Build host',
-    kind: RuntimeKind.ssh,
-    sshProfileId: 'host-a',
-  );
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
+  const sshTarget = RuntimeTarget(id: 'ssh:host-a', label: 'Build host');
   final localTarget = RuntimeTarget.local();
 
   final workspace = Workspace(
@@ -27,7 +24,7 @@ void main() {
   final team = TeamProfile(
     id: 'team-1',
     name: 'Team',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     members: const [
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
       TeamMemberConfig(id: 'dev', name: 'Dev'),
@@ -37,6 +34,7 @@ void main() {
 
   test('collects distinct SSH target × CLI pairs from placement', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -49,12 +47,13 @@ void main() {
 
     expect(requirements, hasLength(1));
     expect(requirements.single.target.id, 'ssh:host-a');
-    expect(requirements.single.cli, CliTool.codex);
+    expect(requirements.single.cli.value, const AgentId('codex').value);
     expect(requirements.single.hostLabel, 'Build host');
   });
 
   test('ignores SSH targets not in selectableTargets', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -71,13 +70,14 @@ void main() {
     final acpTeam = TeamProfile(
       id: 'team-acp',
       name: 'Team',
-      cli: CliTool.claude,
-      members: const [
-        TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.claude),
+      cli: AgentId('claude'),
+      members: [
+        TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: AgentId('claude')),
       ],
       createdAt: 1,
     );
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: acpTeam,
       placement: {
@@ -85,7 +85,7 @@ void main() {
       },
       globalPresets: const [],
       selectableTargets: [localTarget, sshTarget],
-      acpSeed: (cli) => cli == CliTool.claude,
+      acpSeed: (cli) => cli.value == 'claude',
     );
 
     expect(requirements.map((r) => r.kind), [
@@ -96,6 +96,7 @@ void main() {
 
   test('dedupes same target and CLI', () {
     final requirements = remoteCliRequirementsForPlacement(
+      executionCapabilities: executionCapabilities,
       workspace: workspace,
       team: team,
       placement: {
@@ -132,9 +133,10 @@ void main() {
 
     test('returns requirement for SSH project folder', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
         usesPosixPaths: false,
@@ -142,14 +144,15 @@ void main() {
 
       expect(requirements, hasLength(1));
       expect(requirements.single.target.id, 'ssh:host-a');
-      expect(requirements.single.cli, CliTool.codex);
+      expect(requirements.single.cli.value, const AgentId('codex').value);
     });
 
     test('returns empty for local project folder', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/local',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
         usesPosixPaths: false,
@@ -160,9 +163,10 @@ void main() {
 
     test('appends an adapter requirement when ACP is requested', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         requestedAcp: true,
         selectableTargets: [localTarget, sshTarget],
         home: localHome,
@@ -172,15 +176,16 @@ void main() {
       expect(requirements, hasLength(2));
       expect(requirements[0].kind, CliBinaryKind.cli);
       expect(requirements[1].kind, CliBinaryKind.adapter);
-      expect(requirements[1].cli, CliTool.claude);
+      expect(requirements[1].cli.value, const AgentId('claude').value);
       expect(requirements.map((r) => r.cacheKey).toSet(), hasLength(2));
     });
 
     test('omits the adapter requirement for a CLI without one', () {
       final requirements = remoteCliRequirementsForSimpleLaunch(
+        executionCapabilities: executionCapabilities,
         workspace: workspace,
         projectFolderPath: '/remote',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         requestedAcp: true,
         selectableTargets: [localTarget, sshTarget],
         home: localHome,

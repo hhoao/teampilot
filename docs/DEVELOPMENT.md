@@ -122,6 +122,29 @@ dart run tool/run_tests.dart test/pages/git_graph/ test/services/git/
 Need real parallelism? Give each agent its own git worktree
 (`git submodule update --init` + `flutter pub get` inside first).
 
+### Protocol frame fixtures
+
+`client/test/fixtures/acp_frames/` holds ACP frames captured from a real agent
+session — one per distinct frame shape — plus a `manifest.json` with the shape
+histogram. `client/test/services/acp/acp_frame_corpus_test.dart` replays them
+through the production `AcpByteChannelTransport`, so framing or decode changes
+are checked against real traffic instead of hand-written frames.
+
+To refresh the corpus, enable the log viewer's ACP toggle, reproduce a session,
+then:
+
+```bash
+cd client
+dart run tool/extract_acp_frames.dart ~/.local/share/com.hhoa.teampilot/logs/debug
+# every unique frame instead of one per shape (large; write it outside the repo)
+dart run tool/extract_acp_frames.dart ~/.local/share/com.hhoa.teampilot/logs/debug \
+  --per-shape 0 --out /tmp/acp_frames
+```
+
+Output is deterministic and sanitized: home directories, session ids, request
+ids, tool-call ids, and timestamps are normalized, so regenerating from the
+same logs produces a byte-identical diff.
+
 ### Test loop: fast inner, slow outer (do not invert it)
 
 During development the inner loop is `flutter analyze` (seconds). Verify
@@ -149,7 +172,7 @@ exception:
 |--------|-------------|
 | Any change | `flutter analyze --no-fatal-infos --no-fatal-warnings` (seconds) |
 | Behavior inside one top-level directory / feature (`lib/services/<x>/`, `lib/pages/<x>/`, `lib/cubits/<x>/`, a single widget) | `dart run tool/run_tests.dart test/<mirrored dir>/` plus any test that directly imports the changed symbol |
-| Docs, comments, formatting; i18n JSON only | analyze (run `dart run slang` first for i18n, then the affected page tests) |
+| Docs, comments, formatting; i18n JSON only | analyze (run `dart run tool/generate_l10n.dart` first for i18n, then the affected page tests) |
 | Shared base used across modules (`lib/models/`, `lib/utils/`, `lib/repositories/`, `lib/app/`, `lib/router/`, `lib/theme/`, `lib/main.dart`, shared `lib/services/` base such as storage/runtime context/logging/CLI registry/member placement) | full suite |
 | Dependencies or build/generated inputs (`pubspec.yaml`/upgrade, `analysis_options.yaml`, `dart_test.yaml`, slang output, `*.g.dart`, build_runner) | full suite |
 | A change spanning ≥2 top-level directories, or after a merge/rebase that pulled in others' work | full suite |
@@ -432,7 +455,8 @@ Claude Code skips the interactive "use this API key?" gate on first launch.
 
 **Cursor L2:** blocked — public `cursor-agent` has no loopback model redirect
 (auth is Cursor cloud only). Do not expect green Cursor matrix cells until a
-public redirect exists; spike notes live on `CliTestProfile` for `CliTool.cursor`.
+public redirect exists; spike notes live on `CliTestProfile` for the
+`cursor` agent identity.
 
 **Completion status (2026-08-04, `feat/matrix-roster-shape`):** see
 [MATRIX.md](MATRIX.md) — cells are **CLI × Mode × RosterShape**; claude

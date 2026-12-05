@@ -1,7 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../../../../models/app_session.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../../repositories/session_repository.dart';

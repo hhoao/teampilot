@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/git_status.dart';
 import 'package:teampilot/widgets/light_hover_row.dart';
 import 'package:teampilot/widgets/git/git_change_tile.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(
@@ -303,4 +304,53 @@ void main() {
       });
     },
   );
+
+  testWidgets('submodule change renders a submodule icon', (tester) async {
+    await runOnDesktop(tester, () async {
+      await tester.pumpWidget(
+        wrap(
+          tile(
+            change: const GitFileChange(
+              path: 'packages/sub',
+              kind: GitChangeKind.modified,
+              staged: false,
+              isSubmodule: true,
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.account_tree_outlined), findsOneWidget);
+    });
+  });
+
+  testWidgets('submodule context menu disables discard', (tester) async {
+    var discardCalls = 0;
+    await runOnDesktop(tester, () async {
+      await tester.pumpWidget(
+        wrap(
+          tile(
+            change: const GitFileChange(
+              path: 'packages/sub',
+              kind: GitChangeKind.modified,
+              staged: false,
+              isSubmodule: true,
+            ),
+            onDiscard: () => discardCalls++,
+          ),
+        ),
+      );
+      final center = tester.getCenter(find.byType(GitChangeTile));
+      final gesture = await tester.startGesture(
+        center,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Discard changes'));
+      await tester.pump();
+      expect(discardCalls, 0);
+    });
+  });
 }

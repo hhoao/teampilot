@@ -2,7 +2,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_file_search.dart';
 import 'package:teampilot/services/file_tree/workspace_file_search.dart';
 
+import '../../../../support/in_memory_filesystem.dart';
+
 void main() {
+  group('searchComposeFiles', () {
+    late InMemoryFilesystem fs;
+    const root = '/workspace';
+
+    setUp(() async {
+      fs = InMemoryFilesystem();
+      await fs.writeString('$root/main.dart', '');
+      await fs.writeString('$root/readme.md', '');
+      await fs.writeString('$root/lib/widget.dart', '');
+      await fs.writeString('$root/lib/main_page.dart', '');
+      await fs.writeString('$root/lib/src/deep.dart', '');
+    });
+
+    Future<List<String>> search(String query) async {
+      final candidates = await searchComposeFiles(
+        fs: fs,
+        workspaceRoot: root,
+        query: query,
+        usesPosixPaths: true,
+      );
+      return [for (final candidate in candidates) candidate.relativePath];
+    }
+
+    test('an empty query lists the root entries, directories first', () async {
+      expect(await search(''), ['lib/', 'main.dart', 'readme.md']);
+    });
+
+    test('a trailing slash lists that directory, not name matches', () async {
+      expect(await search('lib/'), [
+        'lib/src/',
+        'lib/main_page.dart',
+        'lib/widget.dart',
+      ]);
+    });
+
+    test('a path query filters inside that directory by prefix', () async {
+      expect(await search('lib/ma'), ['lib/main_page.dart']);
+    });
+  });
+
   group('mergeComposeCandidates', () {
     test('dirs first (with trailing slash), then files, each alphabetical', () {
       final candidates = mergeComposeCandidates(

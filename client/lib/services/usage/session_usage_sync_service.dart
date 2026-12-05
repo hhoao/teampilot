@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
 
-import '../cli/registry/capabilities/session_usage_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'usage_cursor_store.dart';
 import 'usage_scan_target_provider.dart';
 import 'usage_store.dart';
@@ -63,7 +63,7 @@ class SessionUsageSyncService {
     required UsageScanTargetProvider targets,
     required UsageStore store,
     required UsageCursorStore cursors,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     this.sourceTimeout = const Duration(seconds: 30),
     this.maxConcurrentTargets = 4,
   }) : _targets = targets,
@@ -74,7 +74,7 @@ class SessionUsageSyncService {
   final UsageScanTargetProvider _targets;
   final UsageStore _store;
   final UsageCursorStore _cursors;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final Duration sourceTimeout;
   final int maxConcurrentTargets;
 

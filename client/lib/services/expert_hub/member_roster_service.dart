@@ -1,5 +1,5 @@
 import '../../cubits/launch_profile_cubit.dart';
-import '../../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../team_config/team_clone_service.dart';
 import 'expert_capability_resolver.dart';
 

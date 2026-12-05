@@ -1,33 +1,35 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/credential_action_result.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/provider.dart';
-import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   test('seeds the session config dir from the provider auth store', () async {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     await fs.ensureDir('/tp/providers/qoder/work');
     await fs.atomicWrite('/tp/providers/qoder/work/user', 'USER');
@@ -59,7 +61,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -95,6 +97,7 @@ void main() {
     final homeFs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: '/tp');
     final catalogService = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: homeFs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: homeFs),
@@ -104,12 +107,16 @@ void main() {
     final manifest = LaunchManifest();
     final workFs = ManifestFilesystem(manifest: manifest, readDelegate: homeFs);
     final workService = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/remote/tp',
       fs: workFs,
       layout: RuntimeLayout(teampilotRoot: '/remote/tp', fs: workFs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     await homeFs.ensureDir('/tp/providers/qoder/work');
     await homeFs.atomicWrite('/tp/providers/qoder/work/user', 'USER');
@@ -129,7 +136,7 @@ void main() {
         teamId: 'team-a',
         sessionId: scope.sessionId,
         scope: scope,
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         paths: workService,
         catalog: catalogService,
         members: const [member],
@@ -172,7 +179,7 @@ void main() {
         teamId: 'team-a',
         sessionId: scope.sessionId,
         scope: scope,
-        tool: CliTool.qoder,
+        tool: const AgentId('qoder'),
         paths: workService,
         catalog: catalogService,
         members: const [member],
@@ -203,12 +210,16 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+    );
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -235,7 +246,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -266,15 +277,25 @@ void main() {
     final fs = LocalFilesystem();
     final storage = fakeHomeStorage();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: storage,
     );
-    final capability = QoderProviderCapability(storage: storage);
+    final capability = QoderProviderHost(
+      storage: storage,
+      flavor: QoderFlavor.global,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
 
-    // Catalog row chosen by the member binding: no member model, so the
-    // provider's defaultModel + reasoningEffort must win.
+    // Catalog row chosen by the member binding: no member model, so no model is
+    // written and the provider-wide effort/window settings apply.
     await fs.ensureDir(p.join(base.path, 'providers', 'qoder'));
     await fs.atomicWrite(
       p.join(base.path, 'providers', 'qoder', 'providers.json'),
@@ -284,8 +305,19 @@ void main() {
             'id': 'work',
             'cli': 'qoder',
             'name': 'Work',
-            'defaultModel': 'glm-5.3',
-            'config': {'reasoningEffort': 'high', 'contextWindow': 300000},
+            'config': {
+              'reasoningEffort': 'high',
+              // Legacy provider-wide window; the model row below wins.
+              'contextWindow': 300000,
+              'models': {
+                'glm-5.3': {
+                  'name': 'GLM',
+                  'model': 'glm-5.3',
+                  'enabled': true,
+                  'contextWindow': 200000,
+                },
+              },
+            },
           },
         },
       }),
@@ -329,7 +361,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoder,
+        const AgentId('qoder'),
       ),
     );
 
@@ -340,7 +372,7 @@ void main() {
     final settings =
         jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
             as Map<String, Object?>;
-    expect(settings['model'], 'glm-5.3');
+    expect(settings.containsKey('model'), isFalse);
     expect(settings['reasoningEffort'], 'high');
     expect(settings['contextWindow'], 300000);
     expect(settings['telemetry'], isFalse);
@@ -360,12 +392,22 @@ void main() {
       final homeFs = InMemoryFilesystem();
       final storage = fakeHomeStorage(filesystem: homeFs, appDataRoot: '/tp');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: catalogFs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: catalogFs),
         storage: storage,
       );
-      final capability = QoderProviderCapability(storage: storage);
+      final capability = QoderProviderHost(
+        storage: storage,
+        flavor: QoderFlavor.global,
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
+          basePath: base.path,
+          fs: catalogFs,
+          storage: storage,
+        ),
+      );
 
       await catalogFs.ensureDir(p.join(base.path, 'providers', 'qoder'));
       await catalogFs.atomicWrite(
@@ -376,7 +418,6 @@ void main() {
               'id': 'work',
               'cli': 'qoder',
               'name': 'Work',
-              'defaultModel': 'glm-5.3',
             },
           },
         }),
@@ -392,7 +433,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'Team',
-        cli: CliTool.qoder,
+        cli: AgentId('qoder'),
         providerIdsByTool: {'qoder': 'work'},
       );
       final scope = resolveLaunchProfileScope(
@@ -416,7 +457,7 @@ void main() {
             paths: service,
             catalog: service,
           ),
-          CliTool.qoder,
+          const AgentId('qoder'),
         ),
       );
 
@@ -438,14 +479,14 @@ void main() {
                 ))!,
               )
               as Map<String, Object?>;
-      expect(settings['model'], 'glm-5.3');
+      expect(settings.containsKey('model'), isFalse);
     },
   );
 
   group('probe / execute', () {
     const provider = AppProviderConfig(
       id: 'qoder',
-      cli: CliTool.qoder,
+      cli: AgentId('qoder'),
       name: 'Qoder',
       isOfficial: true,
     );
@@ -463,8 +504,8 @@ void main() {
 
         final loginAuth = '/tp/cli-login/qoder/qoder/config/.auth';
         await fs.ensureDir(loginAuth);
-        await fs.atomicWrite(p.join(loginAuth, 'user'), 'USER');
-        await fs.atomicWrite(p.join(loginAuth, 'machine_id'), 'MID');
+        await fs.atomicWrite(p.posix.join(loginAuth, 'user'), 'USER');
+        await fs.atomicWrite(p.posix.join(loginAuth, 'machine_id'), 'MID');
 
         final result = await capability.execute(
           providerId: provider.id,

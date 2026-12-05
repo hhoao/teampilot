@@ -1,7 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../../session/session_open_request.dart';
 import '../session_launch_host.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../repositories/session_repository.dart';
 import 'session_member_cli_locks.dart';
@@ -122,7 +125,7 @@ class SessionDefaultMaterializer {
     Workspace workspace,
     SessionRepository repo, {
     required bool connectImmediately,
-    CliTool? cliOverride,
+    AgentId? cliOverride,
   }) async {
     if (!_isTabsEmpty()) return;
 
@@ -143,7 +146,7 @@ class SessionDefaultMaterializer {
       return;
     }
 
-    final cli = cliOverride ?? CliTool.claude;
+    final cli = cliOverride ?? kDefaultAgentId;
 
     final created = await repo.createSession(workspace.workspaceId, cli: cli);
     final session = created.session;

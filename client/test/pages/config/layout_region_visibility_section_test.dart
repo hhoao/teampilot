@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +7,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/layout_region_visibility_section.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(() {

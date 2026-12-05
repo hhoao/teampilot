@@ -1,23 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_home_provisioner.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_proxy_launch_auth.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_team_bus_overlay.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 void main() {
   group('CodexProxyLaunchAuth', () {
     test('uses PROXY_MANAGED when meta.proxyTakeover is set', () {
       const provider = AppProviderConfig(
         id: 'p',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'p',
         apiKey: 'sk-real',
         config: {
@@ -46,11 +42,10 @@ void main() {
     test('writes auth.json and config.toml under codex home', () async {
       const provider = AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'DeepSeek',
         apiKey: 'sk-test',
         baseUrl: 'https://api.deepseek.com',
-        defaultModel: 'deepseek-v4-flash',
         config: {
           'configToml': '''
 model = "deepseek-v4-flash"
@@ -77,7 +72,7 @@ base_url = "https://api.deepseek.com"
     test('appends bus overlay without dropping provider toml', () async {
       const provider = AppProviderConfig(
         id: 'p',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'p',
         config: {
           'configToml':
@@ -111,7 +106,7 @@ base_url = "https://api.deepseek.com"
     test('injects workspace trust for session working directory', () async {
       const provider = AppProviderConfig(
         id: 'p',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'p',
         config: {'configToml': 'model = "m1"\n'},
       );
@@ -134,7 +129,7 @@ base_url = "https://api.deepseek.com"
       () async {
         const provider = AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'DeepSeek',
           config: {
             'configToml': '''
@@ -171,7 +166,7 @@ model_catalog_json = "cc-switch-model-catalog.json"
       () async {
         const provider = AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'p',
           config: {'configToml': 'model = "m1"\n'},
         );
@@ -203,7 +198,7 @@ command = "npx"
       () async {
         const provider = AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'p',
           config: {'configToml': 'model = "m1"\n'},
         );
@@ -256,7 +251,7 @@ timeout = 5
       () async {
         const provider = AppProviderConfig(
           id: 'p',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           name: 'p',
           config: {'configToml': 'model = "m1"\n'},
         );

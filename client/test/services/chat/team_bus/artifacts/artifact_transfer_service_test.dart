@@ -9,7 +9,7 @@ import '../../../../support/in_memory_filesystem.dart';
 
 /// Delegates every [Filesystem] method to [inner], except [stat] which strips
 /// size/mtime — mirrors SFTP/WSL backends that historically returned kind only.
-class _StatWithoutSize implements Filesystem {
+class _StatWithoutSize with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _StatWithoutSize(this.inner);
@@ -100,7 +100,7 @@ class _StatWithoutSize implements Filesystem {
 }
 
 /// Counts [appendBytes] calls while delegating to [inner].
-class _CountingAppends implements Filesystem {
+class _CountingAppends with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingAppends(this.inner);
@@ -192,7 +192,7 @@ class _CountingAppends implements Filesystem {
 
 /// Delegates every [Filesystem] method to [inner], except [appendBytes] which
 /// fails after [failAfter] successful calls.
-class _FailAfterAppends implements Filesystem {
+class _FailAfterAppends with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _FailAfterAppends(this.inner, {required this.failAfter});

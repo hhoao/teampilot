@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,20 +15,18 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/post_frame_test_harness.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
+import '../../support/test_agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   final ChangeNotifier updates = ChangeNotifier();
@@ -34,6 +35,17 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   AppProviderConfig? lastProvider;
   String? lastProviderId;
   var refreshCalls = 0;
+  Completer<void>? refreshGate;
+  bool? lastForceRefresh;
+
+  @override
+  String? get defaultOfficialProviderId => null;
+
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
@@ -68,6 +80,9 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
     refreshCalls++;
     lastProvider = provider;
     lastProviderId = providerId;
+    lastForceRefresh = forceRefresh;
+    final gate = refreshGate;
+    if (gate != null) await gate.future;
     candidates = ['model-a', 'model-b'];
     updates.notifyListeners();
   }
@@ -82,19 +97,19 @@ class _FakeRefreshableCapability implements RefreshableProviderModelCapability {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeDefinition implements CliToolDefinition {
+class _FakeDefinition implements TestCliTool {
   _FakeDefinition(this.capability);
 
   final ProviderCapability capability;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
 
   @override
-  Iterable<CliCapability> get capabilities => [capability];
+  Iterable<AgentCapability> get capabilities => [capability];
 }
 
 class _MockChatCubit extends Mock implements ChatCubit {}
@@ -121,7 +136,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 
 void main() {
   setUp(() {
-    registerFallbackValue(CliTool.claude);
+    registerFallbackValue(const AgentId('claude'));
     setUpTestAppStorage();
   });
   tearDown(tearDownTestAppStorage);
@@ -132,19 +147,19 @@ void main() {
     final capability = _FakeRefreshableCapability();
     var done = false;
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry()..register(_FakeDefinition(capability)),
+      AgentCatalogScope(
+        registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () {
                 refreshComposeCascadeCatalog(
                   context,
-                  cli: CliTool.claude,
+                  cli: const AgentId('claude'),
                   providerId: 'prov-1',
                   provider: const AppProviderConfig(
                     id: 'prov-1',
-                    cli: CliTool.claude,
+                    cli: AgentId('claude'),
                     name: 'Prov',
                     category: AppProviderCategory.official,
                   ),
@@ -191,10 +206,10 @@ void main() {
       appProviderCubit,
       AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          const AgentId('claude'): [
             const AppProviderConfig(
               id: 'deepseek-id',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'DeepSeek',
             ),
           ],
@@ -232,8 +247,8 @@ void main() {
             BlocProvider<SkillCubit>.value(value: skillCubit),
             BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry()..register(_FakeDefinition(capability)),
+          child: AgentCatalogScope(
+            registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -274,5 +289,115 @@ void main() {
     // Refresh landed while the menu stayed open: new candidates visible.
     expect(find.text('model-a'), findsOneWidget);
     expect(find.text('model-b'), findsOneWidget);
+  });
+
+  testWidgets('refresh row keeps the submenu open and forces a refresh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final capability = _FakeRefreshableCapability();
+    final workspace = Workspace(workspaceId: 'workspace-1', createdAt: 1);
+    final chatCubit = _MockChatCubit();
+    final appProviderCubit = _MockAppProviderCubit();
+    final cliPresetsCubit = _MockCliPresetsCubit();
+    final launchProfileCubit = _MockLaunchProfileCubit();
+    final pluginCubit = _MockPluginCubit();
+    final sessionPreferencesCubit = _MockSessionPreferencesCubit();
+    final skillCubit = _MockSkillCubit();
+    final worktreeCubit = _MockWorktreeCubit();
+
+    _stubCubit(chatCubit, ChatState(workspaces: [workspace]));
+    _stubCubit(
+      appProviderCubit,
+      AppProviderState(
+        providersByCli: {
+          const AgentId('claude'): [
+            const AppProviderConfig(
+              id: 'deepseek-id',
+              cli: AgentId('claude'),
+              name: 'DeepSeek',
+            ),
+          ],
+        },
+      ),
+    );
+    _stubCubit(cliPresetsCubit, const CliPresetsState());
+    _stubCubit(launchProfileCubit, const LaunchProfileState());
+    _stubCubit(pluginCubit, const PluginState());
+    _stubCubit(sessionPreferencesCubit, SessionPreferencesState());
+    when(
+      () => sessionPreferencesCubit.resolveExecutable(any()),
+    ).thenReturn('claude');
+    _stubCubit(skillCubit, const SkillState());
+    _stubCubit(worktreeCubit, const WorktreeState());
+    when(() => worktreeCubit.worktreesForProject(any())).thenReturn(const []);
+
+    final theme = buildDarkTheme();
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<CommandBus>(create: (_) => CommandBus()),
+        ],
+        child: MultiBlocProvider(
+          providers: [
+            RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
+            BlocProvider<ChatCubit>.value(value: chatCubit),
+            BlocProvider<AppProviderCubit>.value(value: appProviderCubit),
+            BlocProvider<CliPresetsCubit>.value(value: cliPresetsCubit),
+            BlocProvider<LaunchProfileCubit>.value(value: launchProfileCubit),
+            BlocProvider<PluginCubit>.value(value: pluginCubit),
+            BlocProvider<SessionPreferencesCubit>.value(
+              value: sessionPreferencesCubit,
+            ),
+            BlocProvider<SkillCubit>.value(value: skillCubit),
+            BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
+          ],
+          child: AgentCatalogScope(
+            registry: TestAgentCatalog()..register(_FakeDefinition(capability)),
+            child: MaterialApp(
+              theme: theme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: appLocalizationsSupportedLocales,
+              home: TpTheme(
+                data: TpThemeData.fromColorScheme(theme.colorScheme, scale: 1),
+                child: Scaffold(
+                  body: WorkspaceChatLanding(
+                    workspace: workspace,
+                    onSubmit: (_, _) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Use preset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('claude'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DeepSeek'));
+    await tester.pumpAndSettle();
+    expect(capability.refreshCalls, 1);
+
+    capability.refreshGate = Completer<void>();
+    await tester.tap(find.text('Refresh models'));
+    await tester.pump();
+    expect(capability.refreshCalls, 2);
+    expect(capability.lastForceRefresh, isTrue);
+    expect(find.text('Loading models…'), findsOneWidget);
+    expect(find.text('DeepSeek'), findsOneWidget);
+
+    capability.refreshGate!.complete();
+    capability.refreshGate = null;
+    await tester.pumpAndSettle();
+    expect(find.text('Refresh models'), findsOneWidget);
   });
 }

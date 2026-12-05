@@ -37,6 +37,7 @@ class PhoneRelayTunnel {
     String? deviceId,
     String? inviteToken,
     String? relayGrant,
+    String? target,
   }) async {
     if (_server != null) {
       throw StateError('Tunnel is already open');
@@ -54,6 +55,7 @@ class PhoneRelayTunnel {
             deviceId,
             inviteToken,
             relayGrant,
+            target,
           ),
         ),
       ),
@@ -69,6 +71,7 @@ class PhoneRelayTunnel {
     String? deviceId,
     String? inviteToken,
     String? relayGrant,
+    String? target,
   ) {
     return relayUrl.replace(
       scheme: relayUrl.scheme == 'wss' ? 'wss' : 'ws',
@@ -81,6 +84,7 @@ class PhoneRelayTunnel {
           'inviteToken': inviteToken,
         if (relayGrant != null && relayGrant.isNotEmpty)
           'relayGrant': relayGrant,
+        if (target != null && target.isNotEmpty) 'target': target,
       },
     );
   }

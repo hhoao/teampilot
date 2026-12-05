@@ -1,13 +1,16 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/llm_config/llm_config_helpers.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late Directory temp;
@@ -16,13 +19,14 @@ void main() {
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('llm_config_helpers_');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     cubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
   });
@@ -36,14 +40,17 @@ void main() {
 
   const officialRow = AppProviderConfig(
     id: 'openai-official',
-    cli: CliTool.codex,
+    cli: AgentId('codex'),
     name: 'OpenAI Official',
     category: AppProviderCategory.official,
     isOfficial: true,
   );
 
   Future<void> seed({List<AppProviderConfig> extra = const []}) async {
-    await repository.saveProviders(CliTool.codex, [officialRow, ...extra]);
+    await repository.saveProviders(const AgentId('codex'), [
+      officialRow,
+      ...extra,
+    ]);
     await cubit.load();
   }
 
@@ -86,7 +93,7 @@ void main() {
       // Row + credential placeholder a form-side login already created.
       const placeholder = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -96,7 +103,7 @@ void main() {
       final savedId = await saveDraft(tester, placeholder);
       expect(savedId, 'openai-official-2');
       expect(
-        cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+        cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
         containsAll(['openai-official', 'openai-official-2']),
       );
     },
@@ -108,7 +115,7 @@ void main() {
       // Row a form-side login already created, with probed credentials.
       const placeholder = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -123,7 +130,7 @@ void main() {
       );
       expect(savedId, 'openai-official-2');
       expect(
-        cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+        cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
         isNot(contains('openai-official-3')),
       );
     },
@@ -138,7 +145,7 @@ void main() {
     // the official row.
     const customDraft = AppProviderConfig(
       id: 'openai-official',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.custom,
     );
@@ -146,11 +153,11 @@ void main() {
     final savedId = await saveDraft(tester, customDraft);
     expect(savedId, 'openai-official-2');
     expect(
-      cubit.state.providersFor(CliTool.codex).map((p) => p.id),
+      cubit.state.providersFor(const AgentId('codex')).map((p) => p.id),
       containsAll(['openai-official', 'openai-official-2']),
     );
     final official = cubit.state
-        .providersFor(CliTool.codex)
+        .providersFor(const AgentId('codex'))
         .firstWhere((p) => p.id == 'openai-official');
     expect(official.isOfficial, isTrue);
   });

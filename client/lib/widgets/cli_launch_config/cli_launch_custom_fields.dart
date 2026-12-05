@@ -1,18 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/team_config.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import '../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../widgets/app_provider/provider_model_picker_field.dart';
-import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
 
 /// How the effort picker resolves visibility and labels.
@@ -55,20 +54,20 @@ class CliLaunchCustomFields extends StatelessWidget {
     super.key,
   });
 
-  final CliTool catalogCli;
+  final AgentId catalogCli;
   final List<AppProviderConfig> providers;
   final String providerId;
   final String modelId;
   final String effortId;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final ValueChanged<String> onProviderChanged;
   final ValueChanged<String> onModelChanged;
   final ValueChanged<String> onEffortChanged;
   final CliLaunchCliFieldKind cliFieldKind;
-  final List<CliTool> cliItems;
+  final List<AgentId> cliItems;
   final List<String> mixedMemberCliItems;
   final String? cliToken;
-  final ValueChanged<CliTool>? onCliChanged;
+  final ValueChanged<AgentId>? onCliChanged;
   final ValueChanged<String>? onMixedCliTokenChanged;
   final String? cliSubtitle;
   final TeamProfile? team;
@@ -205,13 +204,15 @@ class CliLaunchCustomFields extends StatelessWidget {
       CliLaunchCliFieldKind.toolList => TpPreferenceRow(
         title: l10n.ai.featureCliLabel,
         trailing: cliLaunchConfigDropdown(
-          TpSelect<CliTool>(
+          TpSelect<AgentId>(
             items: cliItems,
             initialItem: catalogCli,
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def, l10n);
+              return def == null
+                  ? cli.value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (cli) {
               if (cli == null || cli == catalogCli) return;
@@ -225,13 +226,15 @@ class CliLaunchCustomFields extends StatelessWidget {
         title: l10n.team.cliLabel,
         subtitle: cliSubtitle,
         trailing: cliLaunchConfigDropdown(
-          TpSelect<CliTool>(
+          TpSelect<AgentId>(
             items: cliItems,
             initialItem: catalogCli,
             decoration: dropdownDeco,
             itemLabel: (cli) {
               final def = registry.tryGet(cli);
-              return def == null ? cli.value : cliDisplayName(def, l10n);
+              return def == null
+                  ? cli.value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (value) {
               if (value == null || value == catalogCli) return;
@@ -242,7 +245,9 @@ class CliLaunchCustomFields extends StatelessWidget {
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? cli.value : cliDisplayName(def, l10n),
+                label: def == null
+                    ? cli.value
+                    : cliDisplayName(def.id, l10n, registry: registry),
                 registry: registry,
               );
             },
@@ -258,20 +263,26 @@ class CliLaunchCustomFields extends StatelessWidget {
             initialItem: cliToken,
             decoration: dropdownDeco,
             itemLabel: (value) {
-              final def = registry.tryGet(CliTool.decode(value));
-              return def == null ? value : cliDisplayName(def, l10n);
+              final def = registry.tryGet(
+                decodeRegisteredAgentId(registry, value),
+              );
+              return def == null
+                  ? value
+                  : cliDisplayName(def.id, l10n, registry: registry);
             },
             onChanged: (value) {
               if (value == null || value == cliToken) return;
               onMixedCliTokenChanged?.call(value);
             },
             itemBuilder: (ctx, value) {
-              final cli = CliTool.decode(value);
+              final cli = decodeRegisteredAgentId(registry, value);
               final def = registry.tryGet(cli);
               return cliDropdownRow(
                 ctx,
                 cli: cli,
-                label: def == null ? value : cliDisplayName(def, l10n),
+                label: def == null
+                    ? value
+                    : cliDisplayName(def.id, l10n, registry: registry),
                 registry: registry,
               );
             },

@@ -1,17 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_manifest_paths.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/plugin/plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 void main() {
-  // CliToolRegistry.builtIn() exists and calls registerBuiltInCliTools internally.
-  CliToolRegistry buildRegistry() => CliToolRegistry.builtIn();
+  // AgentCatalog.instance exists and calls registerBuiltInCliTools internally.
+  AgentCapabilityCatalog buildRegistry() => AgentCatalog.instance;
 
   test('every launchable CLI exposes a PluginCapability', () {
     final registry = buildRegistry();
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       final cap = registry.capability<PluginCapability>(cli);
       expect(cap, isNotNull, reason: '$cli must expose PluginCapability');
     }
@@ -19,22 +19,25 @@ void main() {
 
   test('manifest paths follow each CLI plugin format', () {
     final registry = buildRegistry();
-    PluginManifestPaths? paths(CliTool cli) =>
+    PluginManifestPaths? paths(AgentId cli) =>
         registry.capability<PluginCapability>(cli)!.manifestPaths;
-    expect(paths(CliTool.claude)?.manifestDirName, '.claude-plugin');
-    expect(paths(CliTool.flashskyai)?.manifestDirName, '.flashskyai-plugin');
-    expect(paths(CliTool.codex)?.manifestDirName, '.codex-plugin');
-    expect(paths(CliTool.cursor)?.manifestDirName, '.cursor-plugin');
-    expect(paths(CliTool.opencode), isNull);
+    expect(paths(const AgentId('claude'))?.manifestDirName, '.claude-plugin');
+    expect(
+      paths(const AgentId('flashskyai'))?.manifestDirName,
+      '.flashskyai-plugin',
+    );
+    expect(paths(const AgentId('codex'))?.manifestDirName, '.codex-plugin');
+    expect(paths(const AgentId('cursor'))?.manifestDirName, '.cursor-plugin');
+    expect(paths(const AgentId('opencode')), isNull);
   });
 
   test('member plugins subpath: cursor nests under plugins/local', () {
     final registry = buildRegistry();
     for (final cli in [
-      CliTool.claude,
-      CliTool.flashskyai,
-      CliTool.codex,
-      CliTool.opencode,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('codex'),
+      const AgentId('opencode'),
     ]) {
       expect(registry.capability<PluginCapability>(cli)!.memberPluginsSubpath, [
         'plugins',
@@ -42,7 +45,7 @@ void main() {
     }
     expect(
       registry
-          .capability<PluginCapability>(CliTool.cursor)!
+          .capability<PluginCapability>(const AgentId('cursor'))!
           .memberPluginsSubpath,
       ['plugins', 'local'],
     );
@@ -50,7 +53,7 @@ void main() {
 
   test('every launchable CLI links plugins as directories', () {
     final registry = buildRegistry();
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       final cap = registry.capability<PluginCapability>(cli)!;
       expect(
         cap.pluginsRepresentation,
@@ -59,7 +62,7 @@ void main() {
       );
       expect(
         cap.pluginsSubdir,
-        cli == CliTool.cursor ? 'plugins/local' : 'plugins',
+        cli == const AgentId('cursor') ? 'plugins/local' : 'plugins',
         reason: '$cli',
       );
     }
@@ -67,14 +70,18 @@ void main() {
 
   test('only claude, flashskyai, and cursor consume marketplaces', () {
     final registry = buildRegistry();
-    for (final cli in [CliTool.claude, CliTool.flashskyai, CliTool.cursor]) {
+    for (final cli in [
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('cursor'),
+    ]) {
       expect(
         registry.capability<PluginCapability>(cli)!.consumesMarketplaces,
         isTrue,
         reason: '$cli',
       );
     }
-    for (final cli in [CliTool.codex, CliTool.opencode]) {
+    for (final cli in [const AgentId('codex'), const AgentId('opencode')]) {
       expect(
         registry.capability<PluginCapability>(cli)!.consumesMarketplaces,
         isFalse,
@@ -86,14 +93,16 @@ void main() {
   test('Codex delegates plugin ownership to the native CLI', () {
     final registry = buildRegistry();
     expect(
-      registry.capability<PluginCapability>(CliTool.codex)!.runtimeOwnership,
+      registry
+          .capability<PluginCapability>(const AgentId('codex'))!
+          .runtimeOwnership,
       PluginRuntimeOwnership.native,
     );
     for (final cli in [
-      CliTool.claude,
-      CliTool.flashskyai,
-      CliTool.opencode,
-      CliTool.cursor,
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('opencode'),
+      const AgentId('cursor'),
     ]) {
       expect(
         registry.capability<PluginCapability>(cli)!.runtimeOwnership,
@@ -105,8 +114,8 @@ void main() {
 
   test('only opencode seeds shared plugin deps before reconcile', () {
     final registry = buildRegistry();
-    for (final cli in CliTool.values) {
-      final expectsSeed = cli == CliTool.opencode;
+    for (final cli in builtInAgentIds) {
+      final expectsSeed = cli == const AgentId('opencode');
       expect(
         registry
             .capability<PluginCapability>(cli)!
@@ -121,7 +130,7 @@ void main() {
     'pluginCapabilityForTool resolves the same instance as the registry',
     () {
       final registry = buildRegistry();
-      for (final cli in CliTool.values) {
+      for (final cli in builtInAgentIds) {
         expect(
           pluginCapabilityForTool(cli, registry: registry),
           same(registry.capability<PluginCapability>(cli)),

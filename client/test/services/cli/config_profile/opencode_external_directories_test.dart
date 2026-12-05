@@ -1,27 +1,27 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/prompt.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    OpencodeProviderCapability capability,
+    OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   test(
@@ -59,7 +59,11 @@ void main() {
   });
 
   test('external directories remain config-only and are not argv flags', () {
-    const team = TeamProfile(id: 'team', name: 'Team', cli: CliTool.opencode);
+    const team = TeamProfile(
+      id: 'team',
+      name: 'Team',
+      cli: AgentId('opencode'),
+    );
     const member = TeamMemberConfig(
       id: 'member',
       name: 'Member',
@@ -69,6 +73,7 @@ void main() {
 
     expect(
       LaunchCommandBuilder.buildArgumentsFromContext(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         const CliLaunchContext(
           team: team,
           member: member,
@@ -140,7 +145,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const OpencodePromptCapability().provide(
-        PromptProviderContext(cli: CliTool.opencode, member: member),
+        PromptProviderContext(cli: const AgentId('opencode'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -161,7 +166,7 @@ void main() {
     );
     final specs = await const OpencodePromptCapability().provide(
       PromptProviderContext(
-        cli: CliTool.opencode,
+        cli: const AgentId('opencode'),
         member: member,
         mixed: true,
         additionalDirectories: ['/abs/missing/repo'],
@@ -180,6 +185,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -199,7 +205,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       PromptMaterializeContext(
         paths: service,
         scope: scope,
@@ -230,7 +237,8 @@ void main() {
   });
 
   test('OpencodePromptCapability skips without scope', () async {
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       const PromptMaterializeContext(),
       document: PromptDocument.empty(),
     );
@@ -245,6 +253,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -259,7 +268,8 @@ void main() {
       memberId: 'x',
     );
 
-    final contribution = await const OpencodePromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const OpencodePromptCapability(),
       PromptMaterializeContext(
         paths: service,
         scope: scope,
@@ -297,6 +307,7 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -307,7 +318,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       teamMode: TeamMode.native,
       members: [member],
     );
@@ -319,8 +330,17 @@ void main() {
       memberId: 'm1',
     );
 
+    final storage = fakeHomeStorage();
     await contribute(
-      OpencodeProviderCapability(storage: fakeHomeStorage()),
+      OpencodeProviderHost(
+        storage: storage,
+        environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
+      ),
       ConfigProfileLaunchContext(
         workspaceId: 'workspace-1',
         teamId: 'team-a',
@@ -375,7 +395,7 @@ Future<PromptDocument> _document({
 }) async {
   return (await PromptAssembler().assemble(
     context: PromptProviderContext(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       member: member,
       mixed: mixed,
       additionalDirectories: additionalDirectories,

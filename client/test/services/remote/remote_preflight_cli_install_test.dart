@@ -1,11 +1,9 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_preflight_cli_install.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 bool _isTermuxProbe(String command) =>
     command.startsWith('sh -c') &&
@@ -40,9 +38,9 @@ void main() {
     () async {
       final calls = <String>[];
       final install = buildRemotePreflightCliInstall(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         profile: profile,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       final path = await install(
@@ -93,9 +91,9 @@ void main() {
     'Node bootstrap failure includes remote stderr in the thrown message',
     () async {
       final install = buildRemotePreflightCliInstall(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         profile: profile,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       await expectLater(
@@ -137,6 +135,7 @@ void main() {
     () async {
       final calls = <String>[];
       final install = buildRemotePreflightAdapterInstall(
+        registry: AgentCatalog.instance,
         installer: const ClaudeAcpAdapterInstaller(),
         profile: profile,
       );
@@ -183,6 +182,7 @@ void main() {
 
   test('adapter preflight reports a missing executable path', () async {
     final install = buildRemotePreflightAdapterInstall(
+      registry: AgentCatalog.instance,
       installer: const ClaudeAcpAdapterInstaller(),
       profile: profile,
     );

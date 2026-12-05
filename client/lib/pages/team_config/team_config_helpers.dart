@@ -1,26 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/flashskyai/agent_catalog_service.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/cli_launch_config/team_launch_config_kind.dart';
 
-CliTool? catalogCliForTeam(BuildContext context, CliTool cli) {
-  final registry = CliToolRegistryScope.maybeOf(context);
-  if (registry == null) return null;
+AgentId? catalogCliForTeam(BuildContext context, AgentId cli) {
+  final registry = AgentCatalogScope.of(context);
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
-bool memberSupportsAgentPreset(BuildContext context, CliTool cli) {
-  final registry = CliToolRegistryScope.maybeOf(context);
-  if (registry == null) return false;
+bool memberSupportsAgentPreset(BuildContext context, AgentId cli) {
+  final registry = AgentCatalogScope.of(context);
   return registry.supportsMemberAgentPreset(cli);
 }
 
@@ -28,7 +22,7 @@ bool memberSupportsAgentPreset(BuildContext context, CliTool cli) {
 bool computeMemberShowsAgentPreset({
   required TeamProfile team,
   required TeamMemberConfig member,
-  required bool Function(CliTool cli) supportsPreset,
+  required bool Function(AgentId cli) supportsPreset,
   List<CliPreset> globalPresets = const [],
 }) {
   if (team.teamMode == TeamMode.mixed &&
@@ -55,8 +49,7 @@ bool memberShowsAgentPresetUi(
   required TeamProfile team,
   required TeamMemberConfig member,
 }) {
-  final registry = CliToolRegistryScope.maybeOf(context);
-  if (registry == null) return false;
+  final registry = AgentCatalogScope.of(context);
   return computeMemberShowsAgentPreset(
     team: team,
     member: member,
@@ -65,7 +58,7 @@ bool memberShowsAgentPresetUi(
 }
 
 /// CLI backing [memberShowsAgentPresetUi] when true.
-CliTool? memberAgentPresetCli({
+AgentId? memberAgentPresetCli({
   required TeamProfile team,
   required TeamMemberConfig member,
   List<CliPreset> globalPresets = const [],
@@ -83,27 +76,23 @@ CliTool? memberAgentPresetCli({
 String teamCliDisplayLabel(
   BuildContext context,
   AppLocalizations l10n,
-  CliTool cli,
+  AgentId cli,
 ) {
-  final def = CliToolRegistryScope.maybeOf(context)?.tryGet(cli);
+  final registry = AgentCatalogScope.of(context);
+  final def = registry.tryGet(cli);
   if (def != null) {
-    return cliDisplayName(
-      def,
-      l10n,
-      registry: CliToolRegistryScope.maybeOf(context),
-    );
+    return cliDisplayName(def.id, l10n, registry: registry);
   }
   return cli.value;
 }
 
 bool teamShowsEffortPicker(
   BuildContext context, {
-  required CliTool cli,
+  required AgentId cli,
   required EffortPickerPlacement placement,
   String model = '',
 }) {
-  final registry = CliToolRegistryScope.maybeOf(context);
-  if (registry == null) return false;
+  final registry = AgentCatalogScope.of(context);
   final capability = registry.capability<ProviderCapability>(cli);
   if (capability == null) return false;
   final target = switch (placement) {
@@ -131,13 +120,15 @@ AppProviderConfig? providerConfigForPreset({
 
 /// Subtitle for preset picker list items (CLI · provider · model · effort).
 String presetPickerSubtitle({
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppLocalizations l10n,
   required CliPreset preset,
   AppProviderConfig? provider,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliName = def != null ? cliDisplayName(def, l10n) : preset.cli.value;
+  final cliName = def != null
+      ? cliDisplayName(def.id, l10n, registry: registry)
+      : preset.cli.value;
   final providerName = provider?.name.trim().isNotEmpty == true
       ? provider!.name.trim()
       : preset.provider.trim();
@@ -154,7 +145,7 @@ String presetPickerSubtitle({
 bool teamLaunchDefaultsConfigured({
   required TeamProfile team,
   required List<CliPreset> presets,
-  required CliTool catalogCli,
+  required AgentId catalogCli,
 }) {
   if (team.activePresetId != null) {
     for (final preset in presets) {
@@ -184,14 +175,16 @@ String teamLaunchSummaryLine({
 /// Summary line for team custom defaults (not preset-backed).
 String teamCustomLaunchConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required TeamProfile team,
-  required CliTool catalogCli,
+  required AgentId catalogCli,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(catalogCli);
-  final cliLabel = def == null ? catalogCli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null
+      ? catalogCli.value
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? team.providerForCli(catalogCli);
   final modelLabel = team.modelForCli(catalogCli);
   final effortLabel = team.effortForCli(catalogCli);
@@ -218,13 +211,15 @@ String teamCustomLaunchConfigLine({
 /// Summary line for the team default preset row (CLI · provider · model · effort).
 String teamPresetConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required CliPreset preset,
   AppProviderConfig? provider,
   required bool hidesModelPicker,
 }) {
   final def = registry.tryGet(preset.cli);
-  final cliLabel = def == null ? preset.cli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null
+      ? preset.cli.value
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? preset.provider.trim();
   final modelLabel = preset.model.trim();
   final effortLabel = preset.effort.trim();
@@ -248,26 +243,7 @@ String teamPresetConfigLine({
   return '${l10n.ai.featureConfigSummary(cli: cliLabel, provider: providerName, model: modelLabel)} · $effortLabel';
 }
 
-String memberAgentDropdownItemLabel(
-  BuildContext context,
+String memberAgentPresetSubtitle(
   AppLocalizations l10n,
-  String value, {
-  List<String> userAgentIds = const [],
-}) {
-  if (value == FlashskyaiAgentCatalog.noneDropdownValue) {
-    return l10n.agent.builtInNone;
-  }
-  if (value == FlashskyaiAgentCatalog.customDropdownValue) {
-    return l10n.agent.builtInCustom;
-  }
-  final ent = FlashskyaiAgentCatalog.tryParseBuiltinId(value);
-  if (ent != null) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final hint = zh ? ent.modelHintZh : ent.modelHintEn;
-    return '${ent.id} · $hint';
-  }
-  if (userAgentIds.contains(value)) {
-    return value;
-  }
-  return value;
-}
+  MemberAgentPresetCapability capability,
+) => l10n.translationText(capability.subtitleKey);

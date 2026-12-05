@@ -235,4 +235,49 @@ void main() {
     expect(vm.groups.single.leaves, hasLength(1));
     expect(vm.groups.single.leaves.single.cpuDisplay, '—');
   });
+
+  test('hosted services stay out of the session tree and count', () {
+    final bindings = [
+      ResourceBinding(
+        key: 'chat:s1:m1',
+        kind: ResourceBindingKind.chatMember,
+        groupKey: 'main',
+        groupLabel: 'main',
+        title: 'Terminal 1',
+        connected: true,
+        sessionId: 's1',
+        memberId: 'm1',
+      ),
+      const ResourceBinding(
+        key: 'service:doubao-shared-service',
+        kind: ResourceBindingKind.hostedService,
+        groupKey: 'hosted',
+        groupLabel: '',
+        title: '豆包共享服务',
+        connected: true,
+        serviceId: 'doubao-shared-service',
+        livePid: 4242,
+      ),
+    ];
+    final snapshot = ResourceMemorySnapshot(
+      collectedAt: DateTime.utc(2026, 1, 1),
+      leafMetrics: {
+        'service:doubao-shared-service': const ResourceLeafMetrics(
+          cpu: 3.5,
+          memoryBytes: 12 * 1024 * 1024,
+          pid: 4242,
+        ),
+      },
+    );
+
+    final vm = mergeResourceTree(bindings: bindings, snapshot: snapshot);
+
+    expect(vm.terminalCount, 1);
+    expect(vm.groups.single.leaves, hasLength(1));
+    expect(vm.hostedServices, hasLength(1));
+    expect(vm.hostedServices.single.title, '豆包共享服务');
+    expect(vm.hostedServices.single.cpuDisplay, '3.5%');
+    expect(vm.hostedServices.single.memoryDisplay, '12.0 MB');
+    expect(vm.hostedServices.single.serviceId, 'doubao-shared-service');
+  });
 }

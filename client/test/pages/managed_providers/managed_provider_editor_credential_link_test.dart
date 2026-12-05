@@ -1,19 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/managed_providers/managed_provider_editor_page.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -49,15 +54,17 @@ void main() {
       onProvidersDeleted: usageRepository.deleteMany,
     );
     appProviderCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: storage,
-      repository: AppProviderRepository(
+      repository: createAppProviderRepository(
+        linkedCredentialLookup: null,
         storage: storage,
         fs: fs,
         basePath: '/tp',
       ),
-      basePath: '/tp',
     );
     managedProviderCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
       repository: managedRepository,
       appProviderCubit: appProviderCubit,
     );
@@ -71,27 +78,30 @@ void main() {
 
   Future<void> pumpEditor(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appLocalizationsSupportedLocales,
-        home: TpTheme(
-          data: TpThemeData.fromColorScheme(
-            ColorScheme.fromSeed(seedColor: Colors.indigo),
-            scale: 1,
-          ),
-          child: MultiRepositoryProvider(
-            providers: [
-              RepositoryProvider<ManagedProviderSecretStore>.value(
-                value: secretStore,
-              ),
-            ],
-            child: MultiBlocProvider(
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: TpTheme(
+            data: TpThemeData.fromColorScheme(
+              ColorScheme.fromSeed(seedColor: Colors.indigo),
+              scale: 1,
+            ),
+            child: MultiRepositoryProvider(
               providers: [
-                BlocProvider.value(value: appProviderCubit),
-                BlocProvider.value(value: managedProviderCubit),
+                RepositoryProvider<ManagedProviderSecretStore>.value(
+                  value: secretStore,
+                ),
               ],
-              child: const Scaffold(
-                body: ManagedProviderEditorPage(onBack: _noop),
+              child: MultiBlocProvider(
+                providers: [
+                  BlocProvider.value(value: appProviderCubit),
+                  BlocProvider.value(value: managedProviderCubit),
+                ],
+                child: const Scaffold(
+                  body: ManagedProviderEditorPage(onBack: _noop),
+                ),
               ),
             ),
           ),
@@ -107,7 +117,7 @@ void main() {
     await appProviderCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
         apiKey: 'sk-live',

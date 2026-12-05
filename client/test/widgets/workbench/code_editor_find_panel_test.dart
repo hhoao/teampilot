@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
 import 'package:teampilot/widgets/find/find_bar_widgets.dart';
 import 'package:teampilot/widgets/workbench/code_editor_find_panel.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Verifies the workbench file-editor find/replace bar.
 ///

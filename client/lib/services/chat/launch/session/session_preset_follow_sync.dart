@@ -1,10 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/app_session.dart';
-import '../../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/session_continue_overrides.dart';
-import '../../../../models/team_config.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../cli/preset_resolver.dart';
+import '../../../cli/agent_capability_catalog.dart';
 
 Future<void> persistFollowedSession({
   required SessionRepository repo,
@@ -28,9 +30,11 @@ Future<void> persistFollowedSession({
 AppSession? staleFollowingSimpleSession({
   required AppSession session,
   required List<CliPreset> presets,
+  required AgentCapabilityCatalog registry,
 }) {
   if (!session.isSimple) return null;
   final identity = enrichSimpleLaunchIdentityFromPreset(
+    registry: registry,
     identity: session.simpleIdentity,
     presets: presets,
   );
@@ -50,7 +54,7 @@ AppSession? staleFollowingTeamSession({
   required AppSession session,
   required String memberId,
   required List<CliPreset> presets,
-  CliTool? lockedCli,
+  AgentId? lockedCli,
 }) {
   if (session.isSimple) return null;
   final id = memberId.trim();

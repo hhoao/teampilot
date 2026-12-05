@@ -1,15 +1,15 @@
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../l10n/app_localizations.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 
 /// Catalog CLI for provider/model pickers when member uses **custom** config.
 /// Requires [member.cli] on mixed teams (no team fallback).
-CliTool memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
+AgentId memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
   if (team.teamMode == TeamMode.mixed) {
     return member.cli ?? team.cli;
   }
@@ -19,7 +19,7 @@ CliTool memberCustomCatalogCli(TeamProfile team, TeamMemberConfig member) {
 bool memberLaunchIsConfigured({
   required TeamProfile team,
   required TeamMemberConfig member,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required List<CliPreset> presets,
   AppProviderConfig? provider,
 }) {
@@ -40,7 +40,7 @@ bool memberLaunchIsConfigured({
 
 String memberLaunchConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required TeamProfile team,
   required TeamMemberConfig member,
   required bool configured,
@@ -89,7 +89,7 @@ String memberLaunchConfigTypeLabel({
 
 String _rawConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required TeamProfile team,
   required TeamMemberConfig member,
   required bool configured,
@@ -105,7 +105,9 @@ String _rawConfigLine({
     globalPresets: presets,
   );
   final def = registry.tryGet(resolved.cli);
-  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null
+      ? resolved.cli.value
+      : cliDisplayName(def.id, l10n, registry: registry);
 
   final providerName = provider?.name.trim() ?? resolved.provider.trim();
   final modelLabel = resolved.model.trim();

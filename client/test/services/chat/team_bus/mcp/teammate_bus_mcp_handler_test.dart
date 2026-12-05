@@ -2,11 +2,10 @@ import 'dart:convert';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/teammate_roster_profile.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/jsonrpc.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_handler.dart';
 import 'package:teampilot/services/chat/team_bus/persistence/in_memory_bus_message_log.dart';
 import 'package:teampilot/services/chat/team_bus/tasks/task_queue.dart';

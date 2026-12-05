@@ -18,8 +18,7 @@ import '../../cubits/skill_cubit.dart';
 import '../../cubits/ssh_connection_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
 import '../../cubits/ssh_workload_profile_cubit.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_settings_repository.dart';
 import '../../repositories/session_repository.dart';
 import '../../services/app/connection_mode_service.dart';
@@ -29,10 +28,10 @@ import '../../services/expert_hub/local_expert_store.dart';
 import '../../services/home_workspace/home_workspace_ui_cache.dart';
 import '../../services/perf/live_perf_driver.dart';
 import '../../services/plugin/marketplace_shared_store.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/ssh/ssh_host_profile_assembly.dart';
 import '../../services/storage/home_invalidation_service.dart';
 import '../../services/storage/home_storage.dart';
-import '../../services/storage/runtime_context.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/ui/yield_ui_frame.dart';
 import '../app_data_bootstrap.dart';
@@ -56,6 +55,7 @@ import 'home_plane_switch.dart';
 class ShellBootController {
   ShellBootController({
     required this.homeStorage,
+    required this.registry,
     required this.sshProfileCubit,
     required this.sshWorkloadProfileCubit,
     required this.chatCubit,
@@ -94,6 +94,7 @@ class ShellBootController {
   });
 
   final HomeStorage homeStorage;
+  final AgentCapabilityCatalog registry;
   final SshProfileCubit sshProfileCubit;
   final SshWorkloadProfileCubit sshWorkloadProfileCubit;
   final ChatCubit chatCubit;
@@ -163,8 +164,10 @@ class ShellBootController {
   Future<void> _sweepStaleMarketplaceClones() async {
     try {
       await MarketplaceSharedStore(
+        registry: registry,
         fs: homeStorage.fs,
         teampilotRoot: homeStorage.paths.basePath,
+        locks: homeStorage.locks.pool('marketplace-shared'),
       ).sweepAll(
         workspaceIds: [
           for (final workspace in chatCubit.state.workspaces)

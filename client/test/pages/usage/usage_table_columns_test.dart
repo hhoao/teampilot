@@ -1,16 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/usage/widgets/usage_table_columns.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 UsageGroup _row(
   String label, {
   required int total,
   required int input,
-  List<CliTool> clis = const [],
+  List<AgentId> clis = const [],
   String subtitle = '',
 }) {
   return UsageGroup(
@@ -28,6 +31,10 @@ UsageGroup _row(
 }
 
 void main() {
+  setUp(() {
+    AgentCatalog.instance.configureForTestWithNoopPorts();
+  });
+
   test('sortUsageRows sorts descending and ascending with stable ties', () {
     final rows = [
       _row('a', total: 10, input: 1),
@@ -80,6 +87,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(
@@ -150,6 +159,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(
@@ -207,6 +218,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: Builder(
@@ -224,7 +237,7 @@ void main() {
                     'Alpha',
                     total: 10,
                     input: 1,
-                    clis: [CliTool.claude, CliTool.codex],
+                    clis: [AgentId('claude'), AgentId('codex')],
                   ),
                 );
           },

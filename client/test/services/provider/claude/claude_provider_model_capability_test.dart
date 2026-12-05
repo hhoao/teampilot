@@ -1,12 +1,11 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/api_model_catalog_service.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -26,13 +25,13 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'anthropic-api',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Anthropic API',
       apiKey: 'secret',
     );
     await service.ensureLoaded(providerId: provider.id, provider: provider);
 
-    final capability = ClaudeProviderCapability(modelsService: service);
+    final capability = ClaudeProviderHost(modelsService: service);
     final models = capability.modelCandidates(
       provider: provider,
       providerId: provider.id,
@@ -41,27 +40,6 @@ void main() {
 
     expect(models, contains('live-claude-model'));
     expect(models, isNot(contains('claude-sonnet-4-6')));
-  });
-
-  test('Claude OAuth provider uses aliases and static ids', () {
-    const provider = AppProviderConfig(
-      id: 'claude-official',
-      cli: CliTool.claude,
-      name: 'Claude Official',
-      category: AppProviderCategory.official,
-      isOfficial: true,
-      config: {'env': {}},
-    );
-    final capability = ClaudeProviderCapability();
-    final models = capability.modelCandidates(
-      provider: provider,
-      providerId: provider.id,
-      currentModel: '',
-    );
-
-    expect(models, contains('sonnet'));
-    expect(models, contains('claude-sonnet-5'));
-    expect(models, contains('claude-opus-4-8'));
   });
 
   test('Claude OAuth rows prefer the live cache once fetched', () async {
@@ -75,7 +53,7 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -89,7 +67,7 @@ void main() {
       ),
     );
 
-    final capability = ClaudeProviderCapability(modelsService: service);
+    final capability = ClaudeProviderHost(modelsService: service);
 
     expect(
       capability.modelCandidates(
@@ -135,13 +113,13 @@ void main() {
     );
     const provider = AppProviderConfig(
       id: 'claude-official',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Claude Official',
       category: AppProviderCategory.official,
       isOfficial: true,
       config: {'env': {}},
     );
-    final capability = ClaudeProviderCapability(
+    final capability = ClaudeProviderHost(
       modelsService: service,
       credentials: credentials,
     );
@@ -154,12 +132,5 @@ void main() {
     expect(request.headers['authorization'], 'Bearer oauth-token');
     expect(request.headers['anthropic-beta'], 'oauth-2025-04-20');
     expect(service.modelIdsFor(providerId: provider.id), ['claude-opus-5-5']);
-  });
-
-  test('Claude capability is refreshable', () {
-    expect(
-      ClaudeProviderCapability(),
-      isA<RefreshableProviderModelCapability>(),
-    );
   });
 }

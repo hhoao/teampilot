@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/l10n_extensions.dart';
@@ -61,8 +61,11 @@ class _RemoteDirectoryBrowserDialogState
   Future<void> _init() async {
     final picker = context.read<WorkspaceDirectoryPicker>();
     try {
-      final fs = await picker.filesystemFor(widget.targetId);
-      final browser = RemoteDirectoryBrowser(fs);
+      final ctx = await picker.contextFor(widget.targetId);
+      final browser = RemoteDirectoryBrowser(
+        ctx.fs,
+        initialDirectory: ctx.home,
+      );
       final initial = await browser.resolveInitial(widget.initialPath);
       final listing = await browser.list(initial);
       if (!mounted) return;

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
@@ -7,18 +8,19 @@ import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/session_activity_aggregator.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_working_resolver.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _testAcpStrings = AcpChatStrings(
   launchFailedVersion: 'v',
@@ -135,7 +137,7 @@ void main() {
         folders: const [],
         createdAt: 0,
       )
-      ..memberShells['agent'] = shell;
+      ..attachShell('agent', shell);
   }
 
   test('inTurn from member working yields inTurn only', () {
@@ -195,12 +197,12 @@ void main() {
       workspaceId: 'ws',
       folders: const [],
       createdAt: 0,
-      acp: true,
+      protocol: AgentProtocol.acp,
     );
     tab.acpRuntime = AcpChatRuntimeCubit(
       runtime: _StubAcpRuntime(),
       sessionId: 'acp-1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     )..ensureStrings(_testAcpStrings);
     return tab;
   }
@@ -253,7 +255,7 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -261,6 +263,7 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -314,7 +317,12 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
 }
 
 class _ConnectedShell extends TerminalSession {
-  _ConnectedShell() : super(executable: 'true', fs: InMemoryFilesystem());
+  _ConnectedShell()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: 'true',
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;

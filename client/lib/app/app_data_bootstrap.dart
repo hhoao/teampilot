@@ -16,7 +16,7 @@ import '../cubits/plugin_cubit.dart';
 import '../cubits/skill_cubit.dart';
 import '../cubits/ssh_profile_cubit.dart';
 import '../models/layout_preferences.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace.dart';
 import '../repositories/app_settings_repository.dart';
 import '../repositories/session_repository.dart';

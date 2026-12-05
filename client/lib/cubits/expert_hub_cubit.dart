@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/catalog/catalog_types.dart';
-import '../models/discoverable_member.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/expert_hub/composite_expert_hub_source.dart';
 import '../services/catalog/catalog_source_aggregation.dart';
 import '../services/expert_hub/member_roster_service.dart';

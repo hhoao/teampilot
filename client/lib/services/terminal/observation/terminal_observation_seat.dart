@@ -1,6 +1,5 @@
-import '../../agent_status/agent_attention_port.dart';
-import '../../../models/team_config.dart';
-import '../../cli/registry/capabilities/terminal_behavior_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../chat/runtime/pty/terminal_activity_tracker.dart';
 import '../../chat/runtime/pty/terminal_launch_phase.dart';
 
@@ -18,12 +17,13 @@ final class TerminalObservationSeat {
     this.failLaunch,
     this.confirmStarted,
     this.startupExecutable = '',
+    this.cliName = 'CLI',
     this.validateLaunch = true,
   });
 
   final String sessionId;
   final String memberId;
-  final CliTool? cli;
+  final AgentId? cli;
   TerminalLaunchPhase phase;
   final TerminalActivityTracker? activityTracker;
   final AgentAttentionPort? attention;
@@ -32,5 +32,6 @@ final class TerminalObservationSeat {
   final void Function(String message)? failLaunch;
   final void Function()? confirmStarted;
   final String startupExecutable;
+  final String cliName;
   final bool validateLaunch;
 }

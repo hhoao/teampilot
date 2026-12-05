@@ -1,22 +1,22 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
 import 'package:teampilot/services/chat/launch/connect/acp_launch_environment.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot/services/chat/launch/session/seat_launch_config.dart';
+import '../../../support/seat_launch_fixture.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   test('merges PATH with contributeLaunch env from simple connect', () async {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'w1', createdAt: 1);
@@ -35,8 +35,8 @@ void main() {
             seenSession = session;
             seenWorkspace = workspace;
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {
                     'CLAUDE_CONFIG_DIR': '/runtime/s1/claude',
                     'CLAUDE_CODE_NO_FLICKER': '1',
@@ -52,7 +52,11 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>['claude_credentials_missing'],
+              warnings: const [
+                SessionHomeWarning.credentialsMissing(
+                  diagnosticCode: 'claude_credentials_missing',
+                ),
+              ],
               remoteCliPath: '',
             );
           },
@@ -73,8 +77,8 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     const endpoint = MemberAgentStatusEndpoint(
@@ -95,8 +99,8 @@ void main() {
           }) async {
             seen = agentStatus;
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {},
                   resume: false,
                   taskId: 's1',
@@ -109,7 +113,7 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -126,8 +130,8 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.opencode,
-      acp: true,
+      cli: AgentId('opencode'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     Map<String, Map<String, Object?>>? seenExtra;
@@ -143,8 +147,8 @@ void main() {
           }) async {
             seenExtra = extraMcpServers;
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'OPENCODE_CONFIG_DIR': '/runtime/s1/opencode'},
                   resume: false,
                   taskId: 's1',
@@ -157,7 +161,7 @@ void main() {
                   member: TeamMemberConfig(id: 's1', name: 's1'),
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -202,8 +206,8 @@ void main() {
           }) async {
             seenExtra = extraMcpServers;
             return (
-              shellLaunch: ShellLaunchSpec(
-                plan: LaunchPlan(
+              launch: testSeatLaunch(
+                plan: SeatLaunchConfig(
                   env: const {'ACP_TEAM_STAGING': 'mixed-lead'},
                   resume: false,
                   taskId: 'lead',
@@ -217,7 +221,7 @@ void main() {
                   workingDirectory: '/from-team-prepare',
                 ),
               ),
-              warnings: const <String>[],
+              warnings: const <SessionHomeWarning>[],
               remoteCliPath: '',
             );
           },
@@ -291,8 +295,8 @@ void main() {
 
   test('selectAcpRemoteLaunch keeps the work-plane env and remote paths', () {
     final prepared = (
-      shellLaunch: ShellLaunchSpec(
-        plan: LaunchPlan(
+      launch: testSeatLaunch(
+        plan: SeatLaunchConfig(
           env: const {
             'PATH': '/remote/bin',
             'CLAUDE_CONFIG_DIR': '/remote/cfg/s1',
@@ -308,7 +312,7 @@ void main() {
           member: TeamMemberConfig(id: 's1', name: 's1'),
         ),
       ),
-      warnings: const <String>[],
+      warnings: const <SessionHomeWarning>[],
       remoteCliPath: '/remote/bin/opencode',
     );
 
@@ -328,8 +332,8 @@ void main() {
     'selectAcpRemoteLaunch falls back to local values when remote is empty',
     () {
       final prepared = (
-        shellLaunch: ShellLaunchSpec(
-          plan: LaunchPlan(
+        launch: testSeatLaunch(
+          plan: SeatLaunchConfig(
             env: const {'PATH': '/remote/bin'},
             resume: false,
             taskId: 's1',
@@ -342,7 +346,7 @@ void main() {
             member: TeamMemberConfig(id: 's1', name: 's1'),
           ),
         ),
-        warnings: const <String>[],
+        warnings: const <SessionHomeWarning>[],
         remoteCliPath: '',
       );
 

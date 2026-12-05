@@ -214,8 +214,9 @@ subagent / monitor / workflow。
 
 - 能直接看到**在途回合**的活动（thinking / generating / toolRunning，来自 ACP 的流式更新）；
 - 回合结束后**没有**后续更新流，后台工作只能靠「回合内 tool_call 的 rawInput 是否标记后台」
-  推断，再由 `AcpChatRuntimeCubit` 在回合结束后轮询 agent 自己的 transcript 维持租约
-  （见 `AcpBackgroundTranscriptSource`）。这不是 ACP v1 的协议缺口，而是需要在各 CLI 的
+  推断，再由 `AcpChatRuntimeCubit` 在回合结束后靠回合外 `session/update`、agent 的结束帧
+  （如 codebuddy 的 `session_end`）或按需读取 agent 自己的 transcript 维持租约
+  （见 `AcpBackgroundTranscriptSource`）；监视本身是事件驱动的，不再定时轮询。这不是 ACP v1 的协议缺口，而是需要在各 CLI 的
   `rawInput` 里逐个认出「后台启动」的写法：
   - opencode：`background: true`；
   - claude / cursor 子 agent：`run_in_background: true`；
@@ -232,7 +233,7 @@ subagent / monitor / workflow。
   `AcpAgentTranslator.reportsOutOfTurnRunEnd` / `translateOutOfTurnRunEnd` 描述各 CLI 是否上报
   该 run 的结束帧（codebuddy 的私有 `session_end`，经 `AcpSession` 映射为 `AcpOutOfTurnStop`）。
   有上报的 CLI 一旦看到恢复输出（live chunk/tool_call，或重放增长）就把该 run 当作**在途回合**：
-  `inTurn=true`、attention working（侧栏 spinner、输入排队、回收保护），并保持租约轮询；收到结束帧
+  `inTurn=true`、attention working（侧栏 spinner、输入排队、回收保护），并保持租约；收到结束帧
   才 `_endTurn`（跳过 rewind checkpoint，没有用户消息可锚定）并释放租约。监视窗口到期仍未等到
   结束帧时本地收尾，避免 spinner 永久卡住。没有结束帧上报的 CLI 维持原行为（恢复输出即视为监视
   结束）。

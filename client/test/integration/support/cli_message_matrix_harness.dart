@@ -12,20 +12,18 @@ import 'package:mock_model_gateway/server.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/member_instance.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/pages/chat/session_chat_continue_seat.dart';
 import 'package:teampilot/pages/chat/session_history_review_submit.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/catalog/catalog_runtime.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -36,6 +34,7 @@ import 'package:teampilot/services/chat/team_bus/team_message.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 import 'package:teampilot/services/terminal/terminal_export.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'bus_mail_assertions.dart';
@@ -44,6 +43,8 @@ import 'chat_thread_assertions.dart';
 import 'cli_test_profile.dart';
 import 'integration_prerequisites.dart';
 import 'roster_shape.dart';
+import '../../support/member_acp_seed.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 export 'roster_shape.dart'
     show
@@ -131,7 +132,7 @@ final class CliMessageMatrixHarness {
        cliPath = cliPath ?? profile.resolveBinary() ?? profile.binaryName;
 
   factory CliMessageMatrixHarness.forCli(
-    CliTool tool, {
+    AgentId tool, {
     required CliMatrixMode mode,
     RosterShape shape = RosterShape.singleton,
     CliMatrixRecipe? recipe,
@@ -254,7 +255,7 @@ final class CliMessageMatrixHarness {
         if (profile.providerType != null) 'provider_type': profile.providerType,
         // Custom opencode ids are not in the built-in catalog — npm tells
         // OpenCode which SDK to use (same as OpenAI Compatible preset).
-        if (profile.tool == CliTool.opencode)
+        if (profile.tool == const AgentId('opencode'))
           'npm': '@ai-sdk/openai-compatible',
         // flashskyai --provider requires --model; key must exist in llm_config
         // and must be unique across providers (merge overwrites same keys).
@@ -278,7 +279,6 @@ final class CliMessageMatrixHarness {
           name: 'Mock Simple (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: simpleScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixSimpleProviderId),
           config: providerConfig(kMatrixSimpleProviderId),
         ),
       );
@@ -290,7 +290,6 @@ final class CliMessageMatrixHarness {
           name: 'Mock Leader (${profile.tool.value})',
           baseUrl: hints['baseUrl'] ?? leaderUrl,
           apiKey: leadScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixLeaderProviderId),
           config: providerConfig(kMatrixLeaderProviderId),
         ),
         AppProviderConfig(
@@ -300,19 +299,19 @@ final class CliMessageMatrixHarness {
           // Wire-aware base (openai needs …/v1) — do not use raw remoteWorkerUrl.
           baseUrl: workerHints['baseUrl'] ?? remoteWorkerUrl,
           apiKey: workerScriptApiKey,
-          defaultModel: matrixMockModelIdFor(kMatrixWorkerProviderId),
           config: providerConfig(kMatrixWorkerProviderId),
         ),
       ]);
     }
 
-    await AppProviderRepository(
+    await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
     ).saveProviders(profile.tool, providers);
   }
 
-  /// Builds ChatCubit (+ optional production-shaped AiHistoryCubit).
+  /// Builds ChatCubit (plus optional production-shaped AiHistoryCubit).
   ChatCubit createCubit({
     required PostFrameTestHarness postFrame,
     bool createHistory = true,
@@ -320,28 +319,36 @@ final class CliMessageMatrixHarness {
   }) {
     this.postFrame = postFrame;
     final life = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       appDataBasePath: testHomeStorage.paths.basePath,
     );
     lifecycle = life;
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => cliPath,
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
       cliExecutableResolver: (_) => cliPath,
       postFrameScheduler: postFrame.scheduler,
       autoLaunchAllMembersOnConnect: () => autoLaunchAllMembersOnConnect,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: life,
     );
     cubit = created;
     if (createHistory) {
       final hist = AiHistoryCubit(
         loader: AiHistoryLoader(
-          contextBuilder: const SessionHistoryContextBuilder(),
+          contextBuilder: SessionHistoryContextBuilder(
+            registry: AgentCatalog.instance,
+          ),
           resolveWorkContext: (launchCtx, {String? memberId}) =>
               life.launchWorkContext(launchCtx, memberId: memberId),
-          registry: CliToolRegistry.builtIn(),
+          registry: AgentCatalog.instance,
         ),
         loadMailboxRecords: (sessionId, memberId) async {
           final bus = created.sessionRuntime.busForSession(sessionId);
@@ -373,7 +380,11 @@ final class CliMessageMatrixHarness {
     final runtime = CatalogRuntime.assemble(
       storage: testHomeStorage,
       sessions:
-          chat.sessionRepository ?? SessionRepository(storage: testHomeStorage),
+          chat.sessionRepository ??
+          SessionRepository(
+            registry: AgentCatalog.instance,
+            storage: testHomeStorage,
+          ),
     );
     catalogRuntime = runtime;
     chat.teammateBusMcpGateway.attachCatalogHandler(
@@ -428,7 +439,10 @@ final class CliMessageMatrixHarness {
       );
     }
 
-    final repo = SessionRepository(storage: testHomeStorage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    );
     final ws = await repo.createWorkspace([
       WorkspaceFolder(path: workingDirectory ?? testHomeStorage.cwd),
     ]);
@@ -479,7 +493,7 @@ final class CliMessageMatrixHarness {
         memberClis: {for (final m in builtTeam.members) m.id: profile.tool},
         // Claude matrix cells boot real PTYs. Leave the seat on the shell
         // path; ACP is a separate launch and has no PTY to compose into.
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
       )).session;
       session = created;
       await chat.requestOpenSession(
@@ -530,7 +544,7 @@ final class CliMessageMatrixHarness {
         'selected=$selected '
         'launchError=${chat?.state.sessionLaunchError} '
         'tabLaunchError=${tab?.info.launchError} '
-        'shellKeys=${tab?.memberShells.keys.toList()} '
+        'shellKeys=${tab?.shells.keys.toList()} '
         'isRunning=${activeId == null ? null : chat!.isMemberRunning(sessionId: activeId, memberId: memberId)}\n'
         '${diagnosticsBundle(memberId: memberId)}',
       );
@@ -570,7 +584,7 @@ final class CliMessageMatrixHarness {
     while (DateTime.now().isBefore(deadline)) {
       await drainPendingAsyncWork();
       await postFrame?.flush();
-      final shell = chat.activeTab?.memberShells[memberId];
+      final shell = chat.activeTab?.shells[memberId];
       if (shell != null && (shell.isRunning || shell.isConnecting)) {
         return;
       }
@@ -578,7 +592,7 @@ final class CliMessageMatrixHarness {
     }
     throw StateError(
       'connectMember timed out waiting for shell member=$memberId '
-      'shellKeys=${chat.activeTab?.memberShells.keys.toList()}\n'
+      'shellKeys=${chat.activeTab?.shells.keys.toList()}\n'
       '${diagnosticsBundle(memberId: memberId)}',
     );
   }
@@ -1200,7 +1214,7 @@ final class CliMessageMatrixHarness {
   /// [BusBridgeLocator]. Other CLIs force HTTP so matrix cells do not depend
   /// on a runnable bridge binary in the test runner.
   void _configureBusBridge() {
-    if (profile.tool == CliTool.opencode) {
+    if (profile.tool == const AgentId('opencode')) {
       _forceStdioBusBridge();
     } else {
       _forceHttpMcp();

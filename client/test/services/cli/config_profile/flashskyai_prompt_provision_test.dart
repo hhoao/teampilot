@@ -1,15 +1,15 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/prompt.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/resource/assemblers/prompt_assembler.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test(
@@ -22,7 +22,7 @@ void main() {
         responsibilities: 'You are the reviewer.',
       );
       final specs = await const FlashskyaiPromptCapability().provide(
-        PromptProviderContext(cli: CliTool.flashskyai, member: member),
+        PromptProviderContext(cli: const AgentId('flashskyai'), member: member),
       );
 
       expect(specs, isNotEmpty);
@@ -40,6 +40,7 @@ void main() {
     });
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -59,7 +60,8 @@ void main() {
       memberId: 'm1',
     );
 
-    final contribution = await const FlashskyaiPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const FlashskyaiPromptCapability(),
       PromptMaterializeContext(paths: service, scope: scope, member: member),
       document: await _document(member),
     );
@@ -78,7 +80,8 @@ void main() {
       model: 'test',
       responsibilities: 'You are the reviewer.',
     );
-    final contribution = await const FlashskyaiPromptCapability().materialize(
+    final contribution = await materializePrompt(
+      const FlashskyaiPromptCapability(),
       const PromptMaterializeContext(member: member),
       document: PromptDocument.empty(),
     );
@@ -89,7 +92,10 @@ void main() {
 
 Future<PromptDocument> _document(TeamMemberConfig member) async {
   return (await PromptAssembler().assemble(
-    context: PromptProviderContext(cli: CliTool.flashskyai, member: member),
+    context: PromptProviderContext(
+      cli: const AgentId('flashskyai'),
+      member: member,
+    ),
     providers: [const FlashskyaiPromptCapability()],
   )).document;
 }

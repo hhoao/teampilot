@@ -1,25 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/native_command_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('built-in tools expose only the approved native command matrix', () {
-    final registry = CliToolRegistry.builtIn();
-    List<String> names(CliTool cli) => registry
+    final registry = AgentCatalog.instance;
+    List<String> names(AgentId cli) => registry
         .capability<NativeCommandCapability>(cli)!
         .commands
         .map((command) => command.name)
         .toList();
 
-    expect(names(CliTool.codex), ['goal', 'compact', 'help']);
-    expect(names(CliTool.claude), ['goal', 'compact', 'plan', 'help']);
-    expect(names(CliTool.flashskyai), ['help']);
-    expect(names(CliTool.opencode), ['compact', 'help']);
-    expect(names(CliTool.cursor), ['goal', 'help']);
+    expect(names(const AgentId('codex')), ['goal', 'compact', 'help']);
+    expect(names(const AgentId('claude')), ['goal', 'compact', 'plan', 'help']);
+    expect(names(const AgentId('flashskyai')), ['help']);
+    expect(names(const AgentId('opencode')), ['compact', 'help']);
+    expect(names(const AgentId('cursor')), ['goal', 'help']);
 
     final cursorGoal = registry
-        .capability<NativeCommandCapability>(CliTool.cursor)!
+        .capability<NativeCommandCapability>(const AgentId('cursor'))!
         .commands
         .firstWhere((command) => command.name == 'goal');
     expect(cursorGoal.availability, NativeCommandAvailability.experimental);

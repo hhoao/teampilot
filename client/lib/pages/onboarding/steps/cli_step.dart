@@ -1,6 +1,8 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../../widgets/app_toast/app_toast.dart';
@@ -10,15 +12,13 @@ import '../../../cubits/ssh_profile_cubit.dart';
 import '../../../cubits/termux_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/install_job/install_job_key.dart';
-import '../../../models/ssh_profile.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart' as kernel;
 import '../../../services/app/connection_mode_service.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
-import '../../../services/cli/remote_cli_locator.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_definition.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/install/install_job_enqueue.dart';
 import '../../../services/install/install_job_keys.dart';
 import '../../../services/install/install_job_registry.dart';
@@ -38,9 +38,9 @@ class OnboardingCliStep extends StatefulWidget {
 }
 
 class _OnboardingCliStepState extends State<OnboardingCliStep> {
-  final _controllers = <CliTool, TextEditingController>{};
-  final _persistDebouncers = <CliTool, Timer>{};
-  final _detectedPaths = <CliTool, String?>{};
+  final _controllers = <AgentId, TextEditingController>{};
+  final _persistDebouncers = <AgentId, Timer>{};
+  final _detectedPaths = <AgentId, String?>{};
   final _detecting = ValueNotifier(false);
   final _busy = ValueNotifier(false);
   var _hasStartedDetect = false;
@@ -84,19 +84,18 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
     super.dispose();
   }
 
-  CliToolRegistry get _registry =>
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
-  List<CliToolDefinition> get _launchable => _registry.launchable.toList();
+  List<kernel.AgentDefinition> get _launchable => _registry.launchable.toList();
 
-  TextEditingController _controllerFor(CliTool cli) =>
+  TextEditingController _controllerFor(AgentId cli) =>
       _controllers.putIfAbsent(cli, TextEditingController.new);
 
-  bool _supportsInstall(CliTool cli) =>
+  bool _supportsInstall(AgentId cli) =>
       _registry.capability<CliExecutableCapability>(cli)?.supportsInstaller ??
       false;
 
-  InstallJobKey _installJobKey(CliTool cli) {
+  InstallJobKey _installJobKey(AgentId cli) {
     final connectionMode = context.read<ConnectionModeService>();
     final profile = connectionMode.isTermuxMode
         ? _termuxProfile(context)
@@ -138,7 +137,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
 
       final mode = context.read<ConnectionModeService>();
       final discovery = CliExecutableDiscovery(registry: _registry);
-      final Map<CliTool, String> located;
+      final Map<AgentId, String> located;
       if (mode.isRemoteWorkPlane) {
         final profile = mode.isTermuxMode
             ? _termuxProfile(context)
@@ -157,7 +156,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
       }
       if (!mounted) return;
 
-      final toPersist = <CliTool, String>{};
+      final toPersist = <AgentId, String>{};
       var pathsChanged = false;
       for (final def in _launchable) {
         final cli = def.id;
@@ -186,14 +185,14 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
     }
   }
 
-  Future<void> _persistPath(CliTool cli, String value) {
+  Future<void> _persistPath(AgentId cli, String value) {
     return context.read<SessionPreferencesCubit>().setCliExecutablePathFor(
       cli,
       value,
     );
   }
 
-  Future<void> _install(CliTool cli) async {
+  Future<void> _install(AgentId cli) async {
     if (_busy.value || !_supportsInstall(cli)) return;
     _syncBusy();
     setState(() => _detectError = null);
@@ -204,7 +203,7 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
           : context.read<SshProfileCubit>().state.selectedProfile;
       final def = _registry.tryGet(cli);
       final cliLabel = def != null
-          ? cliDisplayName(def, context.l10n, registry: _registry)
+          ? cliDisplayName(def.id, context.l10n, registry: _registry)
           : cli.value;
       final scope = installJobScopeForProfile(sshProfile);
       final registry = context.read<InstallJobRegistry>();
@@ -328,7 +327,11 @@ class _OnboardingCliStepState extends State<OnboardingCliStep> {
                 for (var i = 0; i < launchable.length; i++) ...[
                   OnboardingCliRow(
                     definition: launchable[i],
-                    label: cliDisplayName(launchable[i], l10n),
+                    label: cliDisplayName(
+                      launchable[i].id,
+                      l10n,
+                      registry: AgentCatalogScope.of(context),
+                    ),
                     controller: _controllerFor(launchable[i].id),
                     detectedPath: _detectedPaths[launchable[i].id],
                     supportsInstall: _supportsInstall(launchable[i].id),
@@ -389,7 +392,7 @@ SshProfile? _termuxProfile(BuildContext context) {
   return config == null ? null : termuxTransportProfile(config);
 }
 
-Future<Map<CliTool, String>> _locateRemoteAll(
+Future<Map<AgentId, String>> _locateRemoteAll(
   SshProfile profile,
   SshClientFactory clientFactory,
   CliExecutableDiscovery discovery,

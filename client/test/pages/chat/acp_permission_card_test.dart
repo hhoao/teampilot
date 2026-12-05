@@ -2,18 +2,21 @@ import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/chat/acp_permission_card.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).
 ///
@@ -31,7 +34,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -39,6 +42,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -100,6 +104,8 @@ const _request = AgentPermissionRequest(
 Widget _harness(AcpChatRuntimeCubit cubit) {
   final theme = ThemeData(useMaterial3: true);
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     locale: const Locale('en'),
@@ -126,7 +132,7 @@ void main() {
     cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
   });
 
@@ -168,7 +174,7 @@ void main() {
     cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
     );
     await holdPermission(tester);
 

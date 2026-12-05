@@ -1,10 +1,10 @@
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 /// Caches a resolved remote CLI path into `targets.json` when it differs from
 /// the stored per-target override.
 Future<void> rememberRemoteCliPathIfNeeded({
   required String targetId,
-  required CliTool cli,
+  required AgentId cli,
   required String resolvedPath,
   required Future<String?> Function(String targetId, String cliValue)
   readCliPathOverride,
@@ -22,7 +22,7 @@ Future<void> rememberRemoteCliPathIfNeeded({
 /// differs from the stored per-target override.
 Future<void> rememberRemoteAcpAdapterPathIfNeeded({
   required String targetId,
-  required CliTool cli,
+  required AgentId cli,
   required String resolvedPath,
   required Future<String?> Function(String targetId, String cliValue)
   readAcpAdapterPathOverride,

@@ -1,18 +1,20 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/opencode/provider/opencode_data_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late Directory root;
@@ -34,7 +36,8 @@ void main() {
       home: home,
       cwd: root.path,
     );
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: appData,
       storage: buildTestHomeStorage(),
     );
@@ -77,22 +80,34 @@ void main() {
     );
 
     final service = ProviderImportService(
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
-      flashskyaiExecutablePath: executable,
+      resolveExecutable: (cli) =>
+          cli == const AgentId('flashskyai') ? executable : null,
     );
 
+    expect(service.catalogLoadContext.executablePaths, {
+      const AgentId('flashskyai'): executable,
+    });
+
     final result = await service.importForCli(
-      CliTool.flashskyai,
+      const AgentId('flashskyai'),
       onlyIfEmpty: false,
     );
 
     expect(result.added, 1);
-    final imported = await repository.loadProviders(CliTool.flashskyai);
+    final imported = await repository.loadProviders(
+      const AgentId('flashskyai'),
+    );
     expect(imported.single.id, 'packycode');
     expect(imported.single.apiKey, 'fk-flash');
     expect(imported.single.baseUrl, 'https://api.packycode.com/v1');
-    expect(imported.single.defaultModel, 'gpt-5');
+    final importedModels = imported.single.config['models'] as Map;
+    expect(
+      importedModels.values,
+      contains(predicate((v) => v is Map && v['model'] == 'gpt-5')),
+    );
   });
 
   test(
@@ -106,16 +121,18 @@ void main() {
       });
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
       final result = await service.importForCli(
-        CliTool.claude,
+        const AgentId('claude'),
         onlyIfEmpty: false,
       );
 
       expect(result.added, 1);
-      final claude = await repository.loadProviders(CliTool.claude);
+      final claude = await repository.loadProviders(const AgentId('claude'));
       final official = claude.singleWhere((p) => p.id == 'default');
       expect(official.category, AppProviderCategory.official);
       expect(official.hasCredentialsReady, isTrue);
@@ -144,10 +161,10 @@ void main() {
           'ANTHROPIC_MODEL': 'claude-live',
         },
       });
-      await repository.saveProviders(CliTool.flashskyai, [
+      await repository.saveProviders(const AgentId('flashskyai'), [
         const AppProviderConfig(
           id: 'packycode',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           name: 'Existing Packy',
           baseUrl: 'https://api.packycode.com',
         ),
@@ -172,27 +189,31 @@ void main() {
       );
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
 
       final result = await service.importForCli(
-        CliTool.claude,
+        const AgentId('claude'),
         onlyIfEmpty: false,
       );
 
       expect(result.added, 2);
-      expect(result.mirroredToFlashskyai, 1);
+      expect(result.mirrored, 1);
       expect(result.mirrorSkipped, 1);
 
-      final claude = await repository.loadProviders(CliTool.claude);
+      final claude = await repository.loadProviders(const AgentId('claude'));
       expect(
         claude.map((p) => p.id),
         containsAll(['packycode', 'router-plus']),
       );
       expect(claude.singleWhere((p) => p.id == 'router-plus').apiKey, 'sk-db');
 
-      final flashskyai = await repository.loadProviders(CliTool.flashskyai);
+      final flashskyai = await repository.loadProviders(
+        const AgentId('flashskyai'),
+      );
       expect(
         flashskyai.map((p) => p.id),
         containsAll(['packycode', 'router-plus']),
@@ -213,10 +234,10 @@ void main() {
   );
 
   test('mirrors codex provider with same baseUrl when id differs', () async {
-    await repository.saveProviders(CliTool.flashskyai, [
+    await repository.saveProviders(const AgentId('flashskyai'), [
       const AppProviderConfig(
         id: 'same-url-existing',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'Same URL Existing',
         baseUrl: 'https://same.example.com/v1',
       ),
@@ -234,18 +255,22 @@ wire_api = "chat"
 ''');
 
     final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
     );
 
     final result = await service.importForCli(
-      CliTool.codex,
+      const AgentId('codex'),
       onlyIfEmpty: false,
     );
 
-    expect(result.mirroredToFlashskyai, 1);
+    expect(result.mirrored, 1);
     expect(result.mirrorSkipped, 0);
-    final flashskyai = await repository.loadProviders(CliTool.flashskyai);
+    final flashskyai = await repository.loadProviders(
+      const AgentId('flashskyai'),
+    );
     expect(
       flashskyai.map((p) => p.id),
       containsAll(['same-url-existing', 'deepseek']),
@@ -258,13 +283,12 @@ wire_api = "chat"
   test(
     'does not mirror models that already exist in flashskyai catalog',
     () async {
-      await repository.saveProviders(CliTool.flashskyai, [
+      await repository.saveProviders(const AgentId('flashskyai'), [
         const AppProviderConfig(
           id: 'flashskyai-native',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           name: 'FlashskyAI Native',
           baseUrl: 'https://native.example.com',
-          defaultModel: 'deepseek-chat',
           config: {
             'provider_type': 'openai',
             'models': {
@@ -291,17 +315,21 @@ wire_api = "chat"
 ''');
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
 
       final result = await service.importForCli(
-        CliTool.codex,
+        const AgentId('codex'),
         onlyIfEmpty: false,
       );
 
-      expect(result.mirroredToFlashskyai, 1);
-      final flashskyai = await repository.loadProviders(CliTool.flashskyai);
+      expect(result.mirrored, 1);
+      final flashskyai = await repository.loadProviders(
+        const AgentId('flashskyai'),
+      );
       final mirrored = flashskyai.singleWhere((p) => p.id == 'deepseek');
       expect(mirrored.config['models'], isNot(contains('deepseek-chat')));
 
@@ -324,6 +352,37 @@ wire_api = "chat"
     },
   );
 
+  test('mirror capabilities opt into their source CLIs', () async {
+    final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
+      storage: buildTestHomeStorage(),
+      repository: repository,
+    );
+    for (final cli in [const AgentId('cursor'), const AgentId('opencode')]) {
+      final result = await service.applySnapshot(
+        cli,
+        ProviderCatalogSnapshot(
+          providers: [
+            AppProviderConfig(
+              id: 'source-${cli.value}',
+              cli: cli,
+              name: 'Source ${cli.value}',
+              baseUrl: 'https://source.example.com',
+              apiKey: 'sk-source',
+            ),
+          ],
+        ),
+        onlyIfEmpty: false,
+      );
+      expect(result.mirrors, isEmpty, reason: cli.value);
+    }
+    expect(
+      await repository.loadProviders(const AgentId('flashskyai')),
+      isEmpty,
+    );
+  });
+
   test(
     'imports cursor account from global auth during provider import',
     () async {
@@ -340,20 +399,22 @@ wire_api = "chat"
       });
 
       final service = ProviderImportService(
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repository,
       );
       final result = await service.importForCli(
-        CliTool.cursor,
+        const AgentId('cursor'),
         onlyIfEmpty: false,
       );
 
       expect(result.added, 1);
       await repository.loadProviders(
-        CliTool.cursor,
+        const AgentId('cursor'),
         importCredentialsFromGlobal: true,
       );
-      final cursor = await repository.loadProviders(CliTool.cursor);
+      final cursor = await repository.loadProviders(const AgentId('cursor'));
       final account = cursor.singleWhere((p) => p.id == 'cursor-account');
       expect(account.isOfficial, isTrue);
       final providerHome = p.join(
@@ -386,22 +447,24 @@ wire_api = "chat"
     );
 
     final service = ProviderImportService(
+      resolveExecutable: (_) => null,
+      cliRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repository,
     );
     final result = await service.importForCli(
-      CliTool.opencode,
+      const AgentId('opencode'),
       onlyIfEmpty: false,
     );
 
     expect(result.added, 2);
     final opencode = await repository.loadProviders(
-      CliTool.opencode,
+      const AgentId('opencode'),
       importCredentialsFromGlobal: true,
     );
     expect(opencode.map((p) => p.id), containsAll(['openai', 'anthropic']));
     final openai = opencode.singleWhere((p) => p.id == 'openai');
-    expect(openai.defaultModel, 'gpt-4o');
+    expect(openai.config['models'], contains('gpt-4o'));
     expect(openai.apiKey, 'sk-openai');
     expect(openai.hasCredentialsReady, isTrue);
     final anthropic = opencode.singleWhere((p) => p.id == 'anthropic');

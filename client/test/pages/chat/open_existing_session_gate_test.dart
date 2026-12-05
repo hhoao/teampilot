@@ -1,6 +1,7 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
@@ -16,10 +17,15 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 
 class _SpyTerminalSession extends TerminalSession {
   _SpyTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var connectCalls = 0;
   var _running = false;
@@ -33,19 +39,16 @@ class _SpyTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
     void Function()? onProcessExited,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
-    busUserInputRouting,
+    BusUserInputRouting? busUserInputRouting,
     String? executableOverride,
-    observation,
+    TerminalObservationAttach? observation,
   }) {
     connectCalls++;
     _running = true;
@@ -60,7 +63,9 @@ class _SpyTerminalSession extends TerminalSession {
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({
+    required super.cliToolRegistry,
     required super.executableResolver,
+    required super.executionCapabilities,
     required super.automationRepository,
     required super.sessionRepository,
     required super.postFrameScheduler,
@@ -135,11 +140,17 @@ void main() {
 
     Future<void> boot({required bool forwardOpen}) async {
       tmp = await Directory.systemTemp.createTemp('open_existing_gate_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       shells.clear();
       chatCubit = _RecordingChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
         executableResolver: () => 'true',
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
         postFrameScheduler: postFrame.scheduler,
@@ -153,6 +164,7 @@ void main() {
             },
       );
       launchProfiles = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(tmp),
         sessionRepository: repo,

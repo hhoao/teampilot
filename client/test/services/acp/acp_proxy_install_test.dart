@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/acp/acp_proxy_install.dart';
 import 'package:teampilot/services/acp/acp_proxy_route.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   const hash =

@@ -1,13 +1,13 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../support/integration_test_setup.dart';
@@ -19,26 +19,27 @@ void main() {
   setUp(setUpIntegrationAppStorage);
   tearDown(tearDownIntegrationAppStorage);
 
-  const allCli = [
-    CliTool.claude,
-    CliTool.flashskyai,
-    CliTool.codex,
-    CliTool.opencode,
-    CliTool.cursor,
+  final allCli = [
+    const AgentId('claude'),
+    const AgentId('flashskyai'),
+    const AgentId('codex'),
+    const AgentId('opencode'),
+    const AgentId('cursor'),
   ];
 
-  const doneEvent = {
-    CliTool.claude: 'Stop',
-    CliTool.flashskyai: 'Stop',
-    CliTool.codex: 'Stop',
-    CliTool.opencode: 'session.idle',
-    CliTool.cursor: 'stop',
+  final doneEvent = {
+    const AgentId('claude'): 'Stop',
+    const AgentId('flashskyai'): 'Stop',
+    const AgentId('codex'): 'Stop',
+    const AgentId('opencode'): 'session.idle',
+    const AgentId('cursor'): 'stop',
   };
 
   for (final cli in allCli) {
     test('$cli: done event clears working', () async {
       final tmp = await Directory.systemTemp.createTemp('tc_simple_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -70,6 +71,7 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('tc_simple_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -90,11 +92,11 @@ void main() {
         await drainPendingAsyncWork();
 
         final shouldClear = {
-          CliTool.claude: false,
-          CliTool.flashskyai: false,
-          CliTool.codex: false,
-          CliTool.opencode: false,
-          CliTool.cursor: true,
+          const AgentId('claude'): false,
+          const AgentId('flashskyai'): false,
+          const AgentId('codex'): false,
+          const AgentId('opencode'): false,
+          const AgentId('cursor'): true,
         }[cli]!;
         expect(
           opened.cubit.state.busySessionIds.isEmpty,
@@ -111,12 +113,13 @@ void main() {
   test('PTY-quiet fallback never clears a waiting seat', () async {
     final tmp = await Directory.systemTemp.createTemp('tc_wait_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
     final postFrame = PostFrameTestHarness();
     final opened = await openSimpleTurnSession(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       repo: repo,
       postFrame: postFrame,
     );

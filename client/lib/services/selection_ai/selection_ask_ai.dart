@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -11,6 +11,7 @@ import '../../models/landing_launch_context.dart';
 import '../../models/workspace.dart';
 import '../../pages/home_workspace/workspace/unbound_compose_body.dart';
 import '../../pages/home_workspace/workspace/workspace_session_actions.dart';
+import '../../services/chat/send/send_intent.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/workspace/workspace_worktree_registry.dart';
 import '../../utils/logging/logger_utils.dart';
@@ -132,6 +133,7 @@ class _SelectionAskAiDialogState extends State<_SelectionAskAiDialog> {
         message: message,
         workingDirectory: workingDirectory,
         expertKey: draft.expertKey,
+        origin: SendOrigin.selection,
         onSessionOpened: (_) {
           if (mounted) Navigator.of(context).pop();
         },

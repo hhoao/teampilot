@@ -1,7 +1,7 @@
 import '../support/ssh_connectivity_test_harness.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -22,6 +22,7 @@ import 'package:teampilot/services/storage/home_connect_attempt.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Avoids real connection attempts; the status card only reads state.
 class _StubSshConnectionCubit extends SshConnectionCubit {

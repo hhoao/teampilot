@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,11 +6,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/member_presence_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import 'connected_recording_shell.dart';
 import 'integration_prerequisites.dart';
@@ -19,7 +20,10 @@ import '../../support/in_memory_filesystem.dart';
 /// Running + connected fake shell so idle-watch and presence treat it as live.
 class RunningConnectedFakeShell extends TerminalSession {
   RunningConnectedFakeShell({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -85,7 +89,7 @@ openMixedSessionWithShells({
     rosterMembers: kIdleBusyMixedTeam.members,
 
     memberClis: {
-      for (final m in kIdleBusyMixedTeam.members) m.id: CliTool.claude,
+      for (final m in kIdleBusyMixedTeam.members) m.id: const AgentId('claude'),
     },
   )).session;
 
@@ -117,8 +121,8 @@ openMixedSessionWithShells({
   final installedBus = bus!;
   final leadShell = await ConnectedRecordingShell.connect();
   final workerShell = await ConnectedRecordingShell.connect();
-  tab.memberShells['team-lead'] = leadShell.session;
-  tab.memberShells['worker-1'] = workerShell.session;
+  tab.attachShell('team-lead', leadShell.session);
+  tab.attachShell('worker-1', workerShell.session);
   final bootAt = DateTime.now().subtract(const Duration(seconds: 5));
   leadShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);
   workerShell.session.activityTracker.latchBootFrameReadyForTest(bootAt);

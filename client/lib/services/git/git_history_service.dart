@@ -222,22 +222,30 @@ class GitHistoryService {
     return files;
   }
 
+  /// 提交内单文件 diff。[ignoreWhitespace] / [fullContext] 对应 diff 工具栏的
+  /// 「忽略空白」「显示全部」，切换时由调用方重新取一次。
   Future<String> commitFileDiff(
     String dir, {
     required String hash,
     String? parent,
     required String path,
-  }) => parent == null
-      ? _run(dir, [
-          'diff-tree',
-          '-p',
-          '--root',
-          '--no-commit-id',
-          hash,
-          '--',
-          path,
-        ])
-      : _run(dir, ['diff', parent, hash, '--', path]);
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) {
+    final flags = [if (ignoreWhitespace) '-w', if (fullContext) '-U1000000'];
+    return parent == null
+        ? _run(dir, [
+            'diff-tree',
+            '-p',
+            '--root',
+            '--no-commit-id',
+            ...flags,
+            hash,
+            '--',
+            path,
+          ])
+        : _run(dir, ['diff', ...flags, parent, hash, '--', path]);
+  }
 
   /// 分支 + 标签快照：一次 `for-each-ref` 取回（此前 branches+tags 是 3 次
   /// 子进程调用；SSH 后端每次调用都是一次网络往返）。

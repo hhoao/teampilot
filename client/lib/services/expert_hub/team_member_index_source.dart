@@ -1,5 +1,4 @@
-import '../../models/discoverable_member.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Flattens template [DiscoverableTeam.roster] expert keys for Expert Hub
 /// "from teams" discovery. Skips built-in catalog keys (already listed).

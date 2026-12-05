@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/managed_provider.dart';
 import '../app_provider/provider_brand_icon.dart';
@@ -55,42 +55,62 @@ class ManagedProviderInitialsIcon extends ManagedProviderBrandIconSpec {
   int get hashCode => name.hashCode;
 }
 
+final class _ManagedProviderBrandRule {
+  const _ManagedProviderBrandRule({
+    required this.iconKey,
+    this.hosts = const {},
+    this.names = const {},
+  });
+
+  final String iconKey;
+  final Set<String> hosts;
+  final Set<String> names;
+}
+
+const _managedProviderBrandRules = [
+  _ManagedProviderBrandRule(iconKey: 'cursor', hosts: {'cursor.com'}),
+  _ManagedProviderBrandRule(iconKey: 'grok', hosts: {'grok.com'}),
+  _ManagedProviderBrandRule(
+    iconKey: 'claude',
+    hosts: {'api.anthropic.com', 'anthropic.com'},
+    names: {'claude code', 'claude'},
+  ),
+  _ManagedProviderBrandRule(
+    iconKey: 'openai',
+    hosts: {'chatgpt.com', 'openai.com'},
+  ),
+  _ManagedProviderBrandRule(
+    iconKey: 'deepseek',
+    hosts: {'api.deepseek.com'},
+    names: {'deepseek'},
+  ),
+  _ManagedProviderBrandRule(
+    iconKey: 'codebuddy',
+    hosts: {'www.codebuddy.cn', 'www.codebuddy.ai'},
+    names: {'codebuddy'},
+  ),
+  _ManagedProviderBrandRule(
+    iconKey: 'opencode',
+    hosts: {'opencode.ai'},
+    names: {'opencode', 'opencode go'},
+  ),
+  _ManagedProviderBrandRule(
+    iconKey: 'qoder',
+    hosts: {'openapi.qoder.sh', 'openapi.qoder.com.cn'},
+    names: {'qoder', 'qoder cn'},
+  ),
+];
+
 ManagedProviderBrandIconSpec resolveManagedProviderBrandIcon(
   ManagedProvider provider,
 ) {
   final host = Uri.tryParse(provider.endpointConfig.url)?.host.toLowerCase();
   final name = provider.name.trim().toLowerCase();
-  if (host == 'cursor.com') {
-    return const ManagedProviderBrandIconSpec.bundled('cursor');
-  }
-  if (host == 'grok.com') {
-    return const ManagedProviderBrandIconSpec.bundled('grok');
-  }
-  if (host == 'api.anthropic.com' ||
-      host == 'anthropic.com' ||
-      name == 'claude code' ||
-      name == 'claude') {
-    return const ManagedProviderBrandIconSpec.bundled('claude');
-  }
-  if (host == 'chatgpt.com' || host == 'openai.com') {
-    return const ManagedProviderBrandIconSpec.bundled('openai');
-  }
-  if (host == 'api.deepseek.com' || name == 'deepseek') {
-    return const ManagedProviderBrandIconSpec.bundled('deepseek');
-  }
-  if (host == 'www.codebuddy.cn' ||
-      host == 'www.codebuddy.ai' ||
-      name == 'codebuddy') {
-    return const ManagedProviderBrandIconSpec.bundled('codebuddy');
-  }
-  if (host == 'opencode.ai' || name == 'opencode' || name == 'opencode go') {
-    return const ManagedProviderBrandIconSpec.bundled('opencode');
-  }
-  if (host == 'openapi.qoder.sh' ||
-      host == 'openapi.qoder.com.cn' ||
-      name == 'qoder' ||
-      name == 'qoder cn') {
-    return const ManagedProviderBrandIconSpec.bundled('qoder');
+  for (final rule in _managedProviderBrandRules) {
+    if ((host != null && rule.hosts.contains(host)) ||
+        rule.names.contains(name)) {
+      return ManagedProviderBrandIconSpec.bundled(rule.iconKey);
+    }
   }
   final iconUrl = provider.brand.iconUrl?.trim() ?? '';
   if (iconUrl.startsWith('https://')) {

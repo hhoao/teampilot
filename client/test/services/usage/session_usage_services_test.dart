@@ -1,8 +1,9 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/session_usage_services.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
@@ -13,6 +14,7 @@ void main() {
 
   test('startSync returns a handle for the current home plane', () async {
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       loadSessions: () async => const <AppSession>[],
       loadTeams: () async => const <TeamProfile>[],
@@ -28,7 +30,7 @@ void main() {
   test('merges the injected account usage into the event view', () async {
     final event = SessionUsageEvent(
       requestId: 'cursor-account:acct1:1:auto',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       model: 'auto',
       inputTokens: 10,
       outputTokens: 5,
@@ -40,6 +42,7 @@ void main() {
       costMicroUsd: 35000,
     );
     final services = SessionUsageServices.forStorage(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       loadSessions: () async => const <AppSession>[],
       loadTeams: () async => const <TeamProfile>[],
@@ -50,6 +53,6 @@ void main() {
 
     expect(events, hasLength(1));
     expect(events.single.requestId, event.requestId);
-    expect(events.single.cli, CliTool.cursor);
+    expect(events.single.cli, const AgentId('cursor'));
   });
 }

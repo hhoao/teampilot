@@ -300,6 +300,30 @@ void main() {
     );
   });
 
+  test('gitCommitFileOpenMode defaults to tab and round-trips', () {
+    expect(
+      const LayoutPreferences().gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+    expect(
+      LayoutPreferences.fromJson(const {}).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+    final inline = const LayoutPreferences().copyWith(
+      gitCommitFileOpenMode: GitCommitFileOpenMode.inline,
+    );
+    expect(
+      LayoutPreferences.fromJson(inline.toJson()).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.inline,
+    );
+    expect(
+      LayoutPreferences.fromJson(const {
+        'gitCommitFileOpenMode': 'nope',
+      }).gitCommitFileOpenMode,
+      GitCommitFileOpenMode.tab,
+    );
+  });
+
   test('content display modes default foldFixedHeight and round-trip', () {
     final defaults = LayoutPreferences.fromJson(const {});
     expect(defaults.chatUserMessageMode, ContentDisplayMode.foldFixedHeight);
@@ -332,6 +356,10 @@ void main() {
     );
     expect(
       prefs.foldToolCallCategories.contains(AiToolCallCategory.read),
+      isTrue,
+    );
+    expect(
+      prefs.foldToolCallCategories.contains(AiToolCallCategory.other),
       isTrue,
     );
     for (final visible in [
@@ -386,6 +414,18 @@ void main() {
         'foldToolCallCategories': [...names, 'subagent'],
       }).foldToolCallCategories.contains(AiToolCallCategory.task),
       isTrue,
+    );
+  });
+
+  test('legacy workhorse fold set migrates other into the default', () {
+    final names = LayoutPreferences.legacyWorkhorseFoldToolCallCategories
+        .map((c) => c.name)
+        .toList();
+    expect(
+      LayoutPreferences.fromJson({
+        'foldToolCallCategories': names,
+      }).foldToolCallCategories,
+      LayoutPreferences.defaultFoldToolCallCategories,
     );
   });
 
@@ -468,6 +508,22 @@ void main() {
 
   test('fromJson tolerates missing floatingPreviewTabs', () {
     expect(LayoutPreferences.fromJson(const {}).floatingPreviewTabs, isTrue);
+  });
+
+  test('treeIndentGuidesVisible defaults to true and round-trips', () {
+    expect(const LayoutPreferences().treeIndentGuidesVisible, isTrue);
+    expect(
+      LayoutPreferences.fromJson(const {}).treeIndentGuidesVisible,
+      isTrue,
+    );
+    final off = const LayoutPreferences().copyWith(
+      treeIndentGuidesVisible: false,
+    );
+    expect(off.toJson()['treeIndentGuidesVisible'], isFalse);
+    expect(
+      LayoutPreferences.fromJson(off.toJson()).treeIndentGuidesVisible,
+      isFalse,
+    );
   });
 
   test('right-tool open set defaults empty and round-trips', () {

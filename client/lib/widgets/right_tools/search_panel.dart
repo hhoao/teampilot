@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_search/teampilot_search.dart' show TpSearchOptions;
@@ -9,6 +11,7 @@ import '../../l10n/l10n_extensions.dart';
 import '../../services/io/filesystem.dart';
 import '../../services/search/content_search_runner.dart';
 import '../../services/search/multi_root_content_search.dart';
+import '../../services/workbench/workbench_editor_opener.dart';
 import '../../utils/debounce/debounce.dart';
 import '../find/find_bar_widgets.dart';
 import 'search_panel_form.dart';
@@ -394,7 +397,9 @@ class _WorkspaceSearchPanelState extends State<WorkspaceSearchPanel> {
                     _collapsedPaths.remove(collapseKey);
                   }
                 }),
-                onOpenResult: (path, line) => _openResult(context, path, line),
+                onOpenResult: (path, line) {
+                  unawaited(_openResult(context, path, line));
+                },
                 onReplaceSingle: (path, replacement) =>
                     _cubit.replaceSingle(path, replacement),
               ),
@@ -422,14 +427,23 @@ class _WorkspaceSearchPanelState extends State<WorkspaceSearchPanel> {
     return null;
   }
 
-  void _openResult(BuildContext context, String path, int lineNumber) {
+  Future<void> _openResult(
+    BuildContext context,
+    String path,
+    int lineNumber,
+  ) async {
     final handler = widget.onOpenResult;
     if (handler != null) {
       handler(path, lineNumber);
       return;
     }
+    final opener = context.read<WorkbenchEditorOpener>();
     final editor = context.read<EditorCubit>();
-    editor.openFile(widget.workspaceId, path, fs: _fsForPath(path));
+    // Route through the opener: EditorCubit.openFile only loads content into
+    // its bucket, while the editor surface renders the active workbench tab.
+    // Await the open before selecting — the controller exists only once the
+    // load finishes.
+    await opener.openFile(widget.workspaceId, path, fs: _fsForPath(path));
     editor.selectLines(widget.workspaceId, path, startLine: lineNumber);
   }
 

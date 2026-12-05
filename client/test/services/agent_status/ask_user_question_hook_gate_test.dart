@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/ask_user_question.dart';
-import 'package:teampilot/services/agent_status/ask_user_question_hook_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   const questions = [

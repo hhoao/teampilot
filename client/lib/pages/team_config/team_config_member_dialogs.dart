@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/launch_profile_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_member.dart';
-import '../../models/team_config.dart';
-import '../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../expert_hub/expert_landing_picker_sheet.dart';
 

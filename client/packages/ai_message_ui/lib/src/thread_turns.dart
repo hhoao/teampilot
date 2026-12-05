@@ -6,34 +6,54 @@ import 'part_range.dart';
 export 'package:ai_message_core/ai_message_core.dart' show messageContentIdentity;
 
 class ThreadTurn {
-  const ThreadTurn({required this.id, required this.messageIds});
+  const ThreadTurn({required this.id, required this.entryIds});
   final String id;
-  final List<String> messageIds;
+  final List<String> entryIds;
 }
 
-List<ThreadTurn> buildTurns(List<AiMessage> messages) {
-  if (messages.isEmpty) return const [];
+/// Group transcript entries into virtualized turns.
+///
+/// A turn starts at a user [MessageEntry] or at any [BlockEntry]. Assistant and
+/// system messages attach to the turn above them; a block never merges into a
+/// neighboring turn, so process chrome is always its own measurable block.
+List<ThreadTurn> buildTurns(List<TranscriptEntry> entries) {
+  if (entries.isEmpty) return const [];
   final turns = <ThreadTurn>[];
-  for (final m in messages) {
-    if (m.role == AiRole.user || turns.isEmpty) {
-      turns.add(ThreadTurn(id: m.id, messageIds: [m.id]));
+  for (final entry in entries) {
+    final opensTurn =
+        entry is BlockEntry ||
+        (entry is MessageEntry && entry.message.role == AiRole.user);
+    if (opensTurn || turns.isEmpty) {
+      turns.add(ThreadTurn(id: entry.id, entryIds: [entry.id]));
     } else {
       final last = turns.removeLast();
       turns.add(
-        ThreadTurn(id: last.id, messageIds: [...last.messageIds, m.id]),
+        ThreadTurn(id: last.id, entryIds: [...last.entryIds, entry.id]),
       );
     }
   }
   return turns;
 }
 
-String turnContentIdentity(ThreadTurn turn, List<AiMessage> messages) {
-  final byId = {for (final m in messages) m.id: m};
+/// Content fingerprint for a single entry.
+///
+/// Message entries reuse [messageContentIdentity]; block entries use their host
+/// supplied [BlockEntry.identity] (empty when static).
+String entryContentIdentity(TranscriptEntry entry) => switch (entry) {
+  MessageEntry(:final message) => 'm:${messageContentIdentity(message)}',
+  BlockEntry(:final kind, :final identity) => 'b:$kind:${identity ?? ''}',
+};
+
+String turnContentIdentity(
+  ThreadTurn turn,
+  List<TranscriptEntry> entries,
+) {
+  final byId = {for (final e in entries) e.id: e};
   final buf = StringBuffer(turn.id);
-  for (final id in turn.messageIds) {
-    final m = byId[id];
+  for (final id in turn.entryIds) {
+    final entry = byId[id];
     buf.write('|');
-    buf.write(m == null ? 'missing:$id' : messageContentIdentity(m));
+    buf.write(entry == null ? 'missing:$id' : entryContentIdentity(entry));
   }
   return buf.toString();
 }
@@ -67,7 +87,7 @@ const double kChunkTextFragmentHeight = 500;
 final class ThreadChunk extends ThreadTurn {
   ThreadChunk({
     required String id,
-    required List<String> messageIds,
+    required List<String> entryIds,
     required this.turnId,
     required this.turnIndex,
     this.messageId,
@@ -76,12 +96,12 @@ final class ThreadChunk extends ThreadTurn {
     this.startOffset = 0,
     this.endOffset = -1,
     this.estimate = 0,
-  }) : super(id: id, messageIds: messageIds);
+  }) : super(id: id, entryIds: entryIds);
 
   final String turnId;
   final int turnIndex;
 
-  /// Null in legacy mode (the chunk spans [messageIds]); set in chunked mode.
+  /// Null in legacy mode (the chunk spans [entryIds]); set in chunked mode.
   final String? messageId;
   final int partStart;
   final int partEnd;
@@ -105,29 +125,46 @@ List<ThreadChunk> buildTurnChunks(List<ThreadTurn> turns) => [
       for (var i = 0; i < turns.length; i++)
         ThreadChunk(
           id: turns[i].id,
-          messageIds: turns[i].messageIds,
+          entryIds: turns[i].entryIds,
           turnId: turns[i].id,
           turnIndex: i,
         ),
     ];
 
-List<ThreadChunk> buildMessageChunks(
-  List<AiMessage> messages, {
+/// Slices every assistant [MessageEntry] into node-aligned chunks.
+///
+/// A [BlockEntry] is never sliced: it is its own turn, so it becomes exactly
+/// one chunk.
+List<ThreadChunk> buildEntryChunks(
+  List<TranscriptEntry> entries, {
   int targetNodes = kChunkTargetNodes,
   MessageChunkCache? cache,
 }) {
-  final turns = buildTurns(messages);
-  final byId = {for (final m in messages) m.id: m};
+  final turns = buildTurns(entries);
+  final byId = {for (final e in entries) e.id: e};
   final active = cache ?? MessageChunkCache(targetNodes: targetNodes);
   final out = <ThreadChunk>[];
   for (var t = 0; t < turns.length; t++) {
-    for (final id in turns[t].messageIds) {
-      final message = byId[id];
-      if (message == null) continue;
-      out.addAll(active.chunksFor(turns[t], t, message));
+    for (final id in turns[t].entryIds) {
+      final entry = byId[id];
+      if (entry == null) continue;
+      if (entry is MessageEntry) {
+        out.addAll(active.chunksFor(turns[t], t, entry.message));
+      } else {
+        out.add(
+          ThreadChunk(
+            id: entry.id,
+            entryIds: [entry.id],
+            turnId: turns[t].id,
+            turnIndex: t,
+          ),
+        );
+      }
     }
   }
-  active.retainOnly(byId.keys);
+  active.retainOnly(
+    entries.whereType<MessageEntry>().map((e) => e.id),
+  );
   return out;
 }
 
@@ -173,8 +210,8 @@ class MessageChunkCache {
     return chunks;
   }
 
-  void retainOnly(Iterable<String> messageIds) {
-    final live = messageIds.toSet();
+  void retainOnly(Iterable<String> entryIds) {
+    final live = entryIds.toSet();
     _byMessageId.removeWhere((id, _) => !live.contains(id));
   }
 
@@ -243,7 +280,7 @@ List<ThreadChunk> _chunksForMessage(
           ? '${turn.id}/${message.id}'
           : '${turn.id}/${message.id}#${range.start}'
               '${range.startOffset == 0 ? '' : '+${range.startOffset}'}',
-      messageIds: [message.id],
+      entryIds: [message.id],
       turnId: turn.id,
       turnIndex: turnIndex,
       messageId: message.id,
@@ -549,14 +586,14 @@ double _estimateTextHeight(String text) {
 
 List<ThreadTurn> reuseTurnsIfSameMembership({
   required List<ThreadTurn> previous,
-  required List<AiMessage> messages,
+  required List<TranscriptEntry> entries,
 }) {
-  final next = buildTurns(messages);
+  final next = buildTurns(entries);
   if (previous.length != next.length) return next;
   for (var i = 0; i < next.length; i++) {
     if (previous[i].id != next[i].id) return next;
-    final a = previous[i].messageIds;
-    final b = next[i].messageIds;
+    final a = previous[i].entryIds;
+    final b = next[i].entryIds;
     if (a.length != b.length) return next;
     for (var j = 0; j < a.length; j++) {
       if (a[j] != b[j]) return next;

@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import '../../../io/filesystem.dart';
-import '../../../../models/team_config.dart';
 import '../../../ssh/ssh_member_session.dart';
 import '../../session/chat_tab.dart';
-import '../mcp/teammate_bus_mcp_gateway_port.dart';
-import 'member_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'remote_bus_binding_resolver.dart';
 import 'ssh_remote_bus_mount_factory.dart';
 
@@ -14,7 +14,7 @@ abstract interface class RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,
@@ -34,8 +34,12 @@ abstract interface class RemoteMemberBusSetupPort {
 
 /// Production [RemoteMemberBusSetupPort]: tab-owned [RemoteBusMount] + resolver.
 class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
-  RemoteMemberBusSetup({RemoteBusBindingResolver? resolver})
-    : _resolver = resolver ?? RemoteBusBindingResolver();
+  RemoteMemberBusSetup({
+    required AgentExecutionCapabilities executionCapabilities,
+    RemoteBusBindingResolver? resolver,
+  }) : _resolver =
+           resolver ??
+           RemoteBusBindingResolver(registry: executionCapabilities);
 
   final RemoteBusBindingResolver _resolver;
 
@@ -43,7 +47,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
   Future<RemoteBusBinding> mountAndBindMixed({
     required ChatTab tab,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     required SshMemberSession memberSession,
     required TeammateBusMcpGatewayPort gateway,
     required Filesystem storageFs,
@@ -60,7 +64,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
       storageFs: storageFs,
       arch: arch,
     );
-    tab.memberRemoteBusMounts[memberId] = mount;
+    tab.attachBusMount(memberId, mount);
     return _resolver.bindMember(mount: mount, memberId: memberId, cli: cli);
   }
 
@@ -81,7 +85,7 @@ class RemoteMemberBusSetup implements RemoteMemberBusSetupPort {
       arch: arch,
       token: token,
     );
-    tab.memberRemoteBusMounts[memberId] = mount;
+    tab.attachBusMount(memberId, mount);
     return mount.bindHttpMember(memberId);
   }
 }

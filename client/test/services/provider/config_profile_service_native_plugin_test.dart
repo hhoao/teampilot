@@ -1,9 +1,7 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/host/host_one_shot_runner.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -26,6 +24,7 @@ void main() {
     final fs = InMemoryFilesystem();
     final runner = _RecordingRunner();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       storage: fakeHomeStorage(filesystem: fs, appDataRoot: '/tp'),
       home: '/home/u',
@@ -38,7 +37,7 @@ void main() {
       workspaceId: 'ws',
       sessionId: 'sess',
       runtimeBundle: const ConfigBundle(),
-      cli: CliTool.codex,
+      cli: const AgentId('codex'),
     );
     return (runner, [for (final call in runner.calls) ...call.pathPrepend]);
   }

@@ -1,8 +1,6 @@
 import 'member_instance.dart';
-import 'runtime_target.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'workspace_folder.dart';
-import '../utils/team/team_member_naming.dart';
 import '../utils/workspace/workspace_path_utils.dart';
 
 /// Mixed-workspace machine pin per runtime instance (instanceId → targetId).

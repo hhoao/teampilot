@@ -8,12 +8,13 @@ import '../../cubits/floating_workspace/floating_workspace_cubit.dart';
 import '../../cubits/layout_cubit.dart';
 import '../../cubits/session_groups_cubit.dart';
 import '../../cubits/workspace_tools_cubit.dart';
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/extension_repository.dart';
 import '../../repositories/layout_repository.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../repositories/workspace_project_config_repository.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
+import '../../services/ai_generation/headless_ai_service.dart';
 import '../../services/file_tree/workspace_file_tree_store.dart';
 import '../../services/floating_workspace/floating_workspace_persistence.dart';
 import '../../services/git/git_repo_store.dart';
@@ -61,6 +62,7 @@ WorkspaceWiring wireWorkspaces({
   required SshClientFactory sshClientFactory,
   required RuntimeTarget Function() homeTarget,
   required ChatCubit Function() chatCubit,
+  required HeadlessAiService headlessAiService,
 }) {
   final lifecycle = sessionLifecycleService();
   final layoutCubit = LayoutCubit(repository: LayoutRepository(preferences));
@@ -75,9 +77,16 @@ WorkspaceWiring wireWorkspaces({
     },
   );
   final workspaceTerminalRegistry = WorkspaceTerminalRegistry();
-  final gitRepoStore = GitRepoStore(storage: storage);
+  final gitRepoStore = GitRepoStore(
+    storage: storage,
+    headlessAiService: headlessAiService,
+    registry: lifecycle.cliToolRegistry,
+  );
   final workspaceFileTreeStore = WorkspaceFileTreeStore();
-  final workspaceSearchIndexes = WorkspaceSearchIndexes(storage: storage);
+  final workspaceSearchIndexes = WorkspaceSearchIndexes(
+    storage: storage,
+    registry: lifecycle.cliToolRegistry,
+  );
   final workspaceWorktreeRegistry = WorkspaceWorktreeRegistry(
     storage: storage,
     gitMutationSignals: gitRepoStore.headChanged,

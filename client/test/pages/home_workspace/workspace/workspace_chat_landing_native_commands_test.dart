@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,17 +13,14 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_project_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_slash_catalog.dart';
 import 'package:teampilot/theme/app_theme.dart';
@@ -31,6 +29,7 @@ import 'package:teampilot/widgets/compose/compose_trigger_field.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 
@@ -141,8 +140,8 @@ void main() {
             BlocProvider<SkillCubit>.value(value: skillCubit),
             BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -184,7 +183,10 @@ void main() {
     (tester) async {
       await pumpLanding(
         tester,
-        draft: const LandingLaunchContext(isPersonal: true, cli: CliTool.codex),
+        draft: const LandingLaunchContext(
+          isPersonal: true,
+          cli: AgentId('codex'),
+        ),
       );
 
       final field = tester.widget<ComposeTriggerField>(

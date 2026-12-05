@@ -1,20 +1,21 @@
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../models/agent_identity.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_feature_setting.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/cli_preset.dart';
-import '../cli/registry/capabilities/provider_capability.dart';
-import '../cli/registry/cli_display_name.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Resolves the effective [AiFeatureSetting] for a feature, filling in CLI,
 /// provider, and model from stored prefs, active preset, and global defaults.
 AiFeatureSetting resolveAiFeatureSetting({
   required AiFeatureSetting? stored,
   required AppProviderState appProviders,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   List<CliPreset> globalPresets = const [],
-  CliTool defaultCli = CliTool.claude,
+  AgentId defaultCli = kDefaultAgentId,
 }) {
   final presetId = stored?.activePresetId?.trim();
   if (presetId != null && presetId.isNotEmpty) {
@@ -49,30 +50,24 @@ AiFeatureSetting resolveAiFeatureSetting({
       ? storedProviderId
       : _defaultProviderId(appProviders, catalogCli ?? cli, providers);
 
-  final provider = providers.where((p) => p.id == providerId).firstOrNull;
-  final modelCap = registry.capability<ProviderCapability>(cli);
   final storedModel = stored?.model.trim() ?? '';
-  final model = storedModel.isNotEmpty
-      ? storedModel
-      : (modelCap?.defaultModel(provider: provider, providerId: providerId) ??
-            '');
 
   return AiFeatureSetting(
     activePresetId: stored?.activePresetId,
     cli: cli,
     providerId: providerId,
-    model: model,
+    model: storedModel,
     effort: stored?.effort ?? '',
   );
 }
 
-CliTool? _catalogCli(CliToolRegistry registry, CliTool cli) {
+AgentId? _catalogCli(AgentCapabilityCatalog registry, AgentId cli) {
   return registry.capability<ProviderCapability>(cli) != null ? cli : null;
 }
 
 String _defaultProviderId(
   AppProviderState appProviders,
-  CliTool cli,
+  AgentId cli,
   List<AppProviderConfig> providers,
 ) {
   final global = appProviders.selectedProviderIdByCli[cli];
@@ -84,9 +79,9 @@ String _defaultProviderId(
 
 /// Provider list for [cli] when a catalog exists; empty otherwise.
 List<AppProviderConfig> aiFeatureProvidersForCli(
-  CliTool cli,
+  AgentId cli,
   AppProviderState appProviders,
-  CliToolRegistry registry,
+  AgentCapabilityCatalog registry,
 ) {
   final catalogCli = _catalogCli(registry, cli);
   if (catalogCli == null) return const [];
@@ -98,7 +93,7 @@ List<AppProviderConfig> aiFeatureProvidersForCli(
 /// [stored] must be non-null — global provider defaults alone do not count.
 bool aiFeatureIsConfigured({
   required AiFeatureSetting? stored,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required AppProviderState appProviders,
   List<CliPreset> globalPresets = const [],
 }) {
@@ -134,7 +129,7 @@ bool aiFeatureIsConfigured({
 /// Config line under the feature intro (preset name or CLI · provider · model).
 String aiFeatureConfigLine({
   required AppLocalizations l10n,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required bool configured,
   required AiFeatureSetting? stored,
   required AiFeatureSetting resolved,
@@ -151,7 +146,7 @@ String aiFeatureConfigLine({
         final def = registry.tryGet(preset.cli);
         final cliLabel = def == null
             ? preset.cli.value
-            : cliDisplayName(def, l10n);
+            : cliDisplayName(def.id, l10n, registry: registry);
         final providerName = provider?.name.trim() ?? preset.provider.trim();
         final modelLabel = preset.model.trim();
         final effortLabel = preset.effort.trim();
@@ -174,7 +169,9 @@ String aiFeatureConfigLine({
   }
 
   final def = registry.tryGet(resolved.cli);
-  final cliLabel = def == null ? resolved.cli.value : cliDisplayName(def, l10n);
+  final cliLabel = def == null
+      ? resolved.cli.value
+      : cliDisplayName(def.id, l10n, registry: registry);
   final providerName = provider?.name.trim() ?? '';
   final modelLabel = resolved.model.trim();
   final effortLabel = resolved.effort.trim();

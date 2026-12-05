@@ -1,29 +1,35 @@
 import 'dart:io';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/onboarding/steps/default_preset_step.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/app_provider/cli_effort_picker_field.dart';
 import 'package:teampilot/widgets/app_provider/provider_model_picker_field.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Test-only cubit that seeds provider state without disk I/O.
 class _SeededAppProviderCubit extends AppProviderCubit {
   _SeededAppProviderCubit(AppProviderState initial)
-    : super(storage: buildTestHomeStorage()) {
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(initial);
   }
 }
@@ -39,9 +45,13 @@ Future<void> _pumpDefaultPresetStep(
   addTearDown(() => launchRoot.deleteSync(recursive: true));
 
   final launchCubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(launchRoot),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   addTearDown(launchCubit.close);
@@ -65,8 +75,8 @@ Future<void> _pumpDefaultPresetStep(
           BlocProvider.value(value: cliPresetsCubit),
           BlocProvider<AppProviderCubit>.value(value: providerCubit),
         ],
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: const Scaffold(
             body: SingleChildScrollView(child: OnboardingDefaultPresetStep()),
           ),
@@ -87,16 +97,15 @@ void main() {
     (tester) async {
       await _pumpDefaultPresetStep(
         tester,
-        providerState: const AppProviderState(
+        providerState: AppProviderState(
           providersByCli: {
-            CliTool.claude: [],
-            CliTool.codex: [
+            AgentId('claude'): [],
+            AgentId('codex'): [
               AppProviderConfig(
                 id: 'codex-openai',
-                cli: CliTool.codex,
+                cli: AgentId('codex'),
                 name: 'OpenAI',
                 baseUrl: 'https://api.openai.com',
-                defaultModel: 'gpt-5',
               ),
             ],
           },
@@ -121,22 +130,21 @@ void main() {
     (tester) async {
       await _pumpDefaultPresetStep(
         tester,
-        providerState: const AppProviderState(
+        providerState: AppProviderState(
           providersByCli: {
-            CliTool.claude: [
+            AgentId('claude'): [
               AppProviderConfig(
                 id: 'packy',
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
-                defaultModel: 'claude-sonnet-4-6',
               ),
             ],
           },
         ),
       );
 
-      expect(find.text('Default model'), findsOneWidget);
+      expect(find.text('Models'), findsOneWidget);
       expect(find.byType(ProviderModelPickerField), findsOneWidget);
       expect(find.text('Reasoning effort'), findsOneWidget);
       expect(find.byType(CliEffortPickerField), findsOneWidget);
@@ -148,24 +156,22 @@ void main() {
   ) async {
     await _pumpDefaultPresetStep(
       tester,
-      providerState: const AppProviderState(
+      providerState: AppProviderState(
         providersByCli: {
-          CliTool.claude: [
+          AgentId('claude'): [
             AppProviderConfig(
               id: 'packy',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
               name: 'Packy',
               baseUrl: 'https://api.example.com',
-              defaultModel: 'claude-sonnet-4-6',
             ),
           ],
-          CliTool.codex: [
+          AgentId('codex'): [
             AppProviderConfig(
               id: 'codex-openai',
-              cli: CliTool.codex,
+              cli: AgentId('codex'),
               name: 'OpenAI',
               baseUrl: 'https://api.openai.com',
-              defaultModel: 'gpt-5',
             ),
           ],
         },
@@ -177,7 +183,7 @@ void main() {
     await tester.tap(find.text('Codex').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Default model'), findsOneWidget);
+    expect(find.text('Models'), findsOneWidget);
     expect(find.byType(ProviderModelPickerField), findsOneWidget);
     expect(find.text('Reasoning effort'), findsOneWidget);
     expect(find.byType(CliEffortPickerField), findsOneWidget);
@@ -187,15 +193,14 @@ void main() {
     'shows model and effort when preset provider id is empty but providers exist',
     (tester) async {
       final providerCubit = _SeededAppProviderCubit(
-        const AppProviderState(
+        AppProviderState(
           providersByCli: {
-            CliTool.claude: [
+            AgentId('claude'): [
               AppProviderConfig(
                 id: 'packy',
-                cli: CliTool.claude,
+                cli: AgentId('claude'),
                 name: 'Packy',
                 baseUrl: 'https://api.example.com',
-                defaultModel: 'claude-sonnet-4-6',
               ),
             ],
           },
@@ -209,9 +214,13 @@ void main() {
       addTearDown(() => launchRoot.deleteSync(recursive: true));
 
       final launchCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(launchRoot),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       addTearDown(launchCubit.close);
@@ -241,8 +250,8 @@ void main() {
               BlocProvider.value(value: cliPresetsCubit),
               BlocProvider<AppProviderCubit>.value(value: providerCubit),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: const Scaffold(
                 body: SingleChildScrollView(
                   child: OnboardingDefaultPresetStep(),
@@ -255,7 +264,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Default model'), findsOneWidget);
+      expect(find.text('Models'), findsOneWidget);
       expect(find.byType(ProviderModelPickerField), findsOneWidget);
       expect(find.text('Reasoning effort'), findsOneWidget);
     },

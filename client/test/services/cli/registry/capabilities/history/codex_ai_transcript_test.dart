@@ -4,10 +4,8 @@ import 'dart:io';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 void main() {
@@ -175,7 +173,7 @@ void main() {
     () async {
       await _writeParentAndChildRollouts(base.path);
 
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ResumeContext(
           fs: fs,
           toolValue: 'codex',
@@ -195,7 +193,7 @@ void main() {
     () async {
       await _writeParentAndChildRollouts(base.path);
 
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ResumeContext(
           fs: fs,
           toolValue: 'codex',

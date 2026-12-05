@@ -54,8 +54,8 @@ final class DartSsh2AcpChannel implements AcpSshChannel {
 
   @override
   Future<int> get exitCode => _worker != null
-      ? _worker!.done.catchError((_) => -1)
-      : _session!.done.then((_) => _session!.exitCode ?? -1);
+      ? _worker.done.catchError((_) => -1)
+      : _session!.done.then((_) => _session.exitCode ?? -1);
 
   @override
   void write(Uint8List data) {

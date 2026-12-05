@@ -1,9 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/w')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'anthropic',
       model: 'claude-sonnet',
       effort: 'high',
@@ -28,7 +28,7 @@ void main() {
     return CliPreset(
       id: id,
       name: 'Beta',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'openai',
       model: 'gpt-4o',
       effort: 'medium',
@@ -42,7 +42,7 @@ void main() {
       final patched = controller.patchPreset(
         session: simpleSession(),
         preset: claudePreset(),
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(patched, isNotNull);
@@ -55,8 +55,8 @@ void main() {
     test('cross-CLI preset is rejected', () {
       final patched = controller.patchPreset(
         session: simpleSession(),
-        preset: claudePreset().copyWith(cli: CliTool.codex),
-        lockedCli: CliTool.claude,
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
+        lockedCli: const AgentId('claude'),
       );
 
       expect(patched, isNull);
@@ -82,7 +82,7 @@ void main() {
           session: session,
           preset: claudePreset(),
           memberId: 'builder-0',
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
 
         expect(patched, isNotNull);
@@ -113,7 +113,7 @@ void main() {
       expect(patched.provider, 'openai');
       expect(patched.model, 'gpt-4o');
       expect(patched.effort, 'low');
-      expect(patched.cli, CliTool.claude);
+      expect(patched.cli, const AgentId('claude'));
     });
 
     test('returns null for team sessions', () {

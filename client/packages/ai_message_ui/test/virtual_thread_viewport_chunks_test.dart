@@ -45,7 +45,7 @@ Widget _harness({
           child: ValueListenableBuilder<bool>(
             valueListenable: allowFill,
             builder: (_, allow, __) => VirtualThreadViewport(
-              messages: messages,
+              entries: [for (final m in messages) MessageEntry(m)],
               scrollController: controller,
               anchorEnd: anchorEnd,
               overscan: 5,
@@ -61,8 +61,8 @@ Widget _harness({
               revealEpoch: revealEpoch,
               onRevealOffset: onRevealOffset,
               onVisibleRange: onVisibleRange,
-              messageBuilder: (_, m) =>
-                  SizedBox(height: 100, child: Text('whole-${m.id}')),
+              entryBuilder: (_, e) =>
+                  SizedBox(height: 100, child: Text('whole-${e.id}')),
               chunkMessageBuilder: (_, m, range) {
                 final key = '${m.id}#${range.start}';
                 log.built.add(key);
@@ -230,7 +230,8 @@ void main() {
     expect(
       maxPerFrame,
       lessThanOrEqualTo(2),
-      reason: 'one frame mounted $maxPerFrame slices: ${log.built.sublist(closed)}',
+      reason:
+          'one frame mounted $maxPerFrame slices: ${log.built.sublist(closed)}',
     );
   });
 

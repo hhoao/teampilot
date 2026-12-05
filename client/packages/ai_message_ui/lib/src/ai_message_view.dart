@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'ai_message_interaction_scope.dart';
@@ -15,17 +15,22 @@ import 'part_registry.dart';
 import 'parts/fade_expand_body.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'user_message_attachments.dart';
 
 /// Role layout aligned with assistant-ui UserMessage / AssistantMessage.
 class AiMessageView extends StatefulWidget {
   const AiMessageView({
     required this.message,
+    this.userAttachmentWorkspaceRoot = '',
+    this.userAttachmentUsesPosixPaths = true,
+    this.onOpenUserImage,
     this.registry = AiPartRegistry.defaults,
     this.showActionBar = true,
     this.actionBarReveal = AiActionBarReveal.always,
     this.actionBarHoverEnabled,
     this.chainOfThoughtAutoExpand = false,
     this.partRange,
+    this.liveTurn = false,
     this.timestampText,
     this.onRetryDelivery,
     this.onEdit,
@@ -51,6 +56,10 @@ class AiMessageView extends StatefulWidget {
   });
 
   final AiMessage message;
+
+  final String userAttachmentWorkspaceRoot;
+  final bool userAttachmentUsesPosixPaths;
+  final ValueChanged<AiUserMessageImage>? onOpenUserImage;
 
   /// Pre-formatted timestamp for the action bar; null hides the label.
   final String? timestampText;
@@ -113,6 +122,12 @@ class AiMessageView extends StatefulWidget {
   /// node-aligned slice of an oversized message; null renders the whole message.
   final AiPartRange? partRange;
 
+  /// True when this message is the live turn's tip. Tool calls still marked
+  /// incomplete then read as running (spinner + in-progress label) instead of a
+  /// settled "used" row, since structured CLIs report an executing call as
+  /// pending until its result lands.
+  final bool liveTurn;
+
   @override
   State<AiMessageView> createState() => _AiMessageViewState();
 }
@@ -156,16 +171,28 @@ class _AiMessageViewState extends State<AiMessageView> {
     final aiTheme = AiMessageTheme.of(context);
     final scheme = Theme.of(context).colorScheme;
     final message = widget.message;
+    final images = message.role == AiRole.user
+        ? parseAiUserMessageImages(
+            plainTextForCopy(message),
+            workspaceRoot: widget.userAttachmentWorkspaceRoot,
+            usesPosixPaths: widget.userAttachmentUsesPosixPaths,
+          )
+        : const AiUserMessageImageContent(images: [], text: '');
+    final allParts = images.isNotEmpty
+        ? <AiMessagePart>[
+            if (images.text.isNotEmpty) AiTextPart(text: images.text),
+          ]
+        : message.parts;
     final raw = widget.partRange;
-    final total = message.parts.length;
+    final total = allParts.length;
     final start = (raw?.start ?? 0).clamp(0, total);
     final end = (raw?.end ?? total).clamp(start, total);
     final startOffset = raw?.startOffset ?? 0;
     final endOffset = raw?.endOffset ?? -1;
     final isFirstSlice = raw?.startsAtMessageStart ?? true;
     final isLastSlice = end >= total && endOffset < 0;
-    final visibleParts = _sliceParts(
-      message.parts,
+    final messageParts = _sliceParts(
+      allParts,
       start,
       end,
       startOffset,
@@ -175,8 +202,9 @@ class _AiMessageViewState extends State<AiMessageView> {
       role: message.role,
       child: AiMessageStreamingScope(
         streaming: message.status == AiMessageStatus.incomplete,
+        liveTurn: widget.liveTurn,
         child: AiMessageParts(
-          parts: visibleParts,
+          parts: messageParts,
           registry: widget.registry,
           // Auto-expand targets the message's thinking tail; an inner slice's
           // last chain-of-thought is not it.
@@ -216,6 +244,13 @@ class _AiMessageViewState extends State<AiMessageView> {
             scheme: scheme,
             aiTheme: aiTheme,
             parts: parts,
+            hasText: messageParts.isNotEmpty,
+            attachments: images.isNotEmpty
+                ? AiUserMessageImages(
+                    images: images.images,
+                    onOpen: widget.onOpenUserImage,
+                  )
+                : null,
             message: message,
             showActionBar: showActions,
             actionBarReveal: widget.actionBarReveal,
@@ -391,6 +426,8 @@ class _UserBubble extends StatelessWidget {
     required this.scheme,
     required this.aiTheme,
     required this.parts,
+    required this.hasText,
+    this.attachments,
     required this.message,
     required this.showActionBar,
     required this.actionBarReveal,
@@ -421,6 +458,8 @@ class _UserBubble extends StatelessWidget {
   final ColorScheme scheme;
   final AiMessageTheme aiTheme;
   final Widget parts;
+  final bool hasText;
+  final Widget? attachments;
   final AiMessage message;
   final bool showActionBar;
   final AiActionBarReveal actionBarReveal;
@@ -517,12 +556,26 @@ class _UserBubble extends StatelessWidget {
               ),
             ),
           );
+          final content = attachments == null
+              ? bubble
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: bubbleMax),
+                      child: attachments,
+                    ),
+                    if (hasText) SizedBox(height: aiTheme.partSpacing),
+                    if (hasText) bubble,
+                  ],
+                );
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (leadingAction == null)
-                bubble
+                content
               else
                 // The action centres on the bubble itself, not on the bubble
                 // plus the action bar underneath it.
@@ -532,7 +585,7 @@ class _UserBubble extends StatelessWidget {
                   children: [
                     leadingAction!,
                     const SizedBox(width: 6),
-                    Flexible(child: bubble),
+                    Flexible(child: content),
                   ],
                 ),
               if (showActionBar)

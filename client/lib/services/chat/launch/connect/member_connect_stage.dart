@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../session/chat_tab_store.dart';
 import '../chat_state_port.dart';
@@ -10,7 +11,7 @@ import '../../session/session_open_request.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../repositories/session_repository.dart';
 import '../../../terminal/terminal_session.dart';
@@ -323,7 +324,7 @@ class MemberConnectStage {
       return;
     }
     tab.persistedSession = activeSession;
-    final shell = tab.memberShells[memberId];
+    final shell = tab.shells[memberId];
     final memberConnectPending = tab.membersPendingConnect.contains(memberId);
     if (shell != null &&
         (shell.isRunning || shell.isConnecting) &&
@@ -406,7 +407,7 @@ class MemberConnectStage {
 
   Future<void> _connectPersonalSession({
     required String workspaceId,
-    CliTool? cliOverride,
+    AgentId? cliOverride,
     SessionRepository? repo,
   }) async {
     final r = repo ?? _host.sessionRepository;
@@ -516,7 +517,7 @@ class MemberConnectStage {
       return;
     }
 
-    final liveShell = memberId.isEmpty ? null : tab.memberShells[memberId];
+    final liveShell = memberId.isEmpty ? null : tab.shells[memberId];
     if (liveShell != null && (liveShell.isRunning || liveShell.isConnecting)) {
       // History compose uses ExistingSessionConnect. Re-opening a live seat
       // recovers in-flight doorbell to submittedUnknown and relaunches the PTY.
@@ -601,10 +602,10 @@ class MemberConnectStage {
       final tab = restartTab ?? _activeTab();
       if (tab != null) {
         tab.membersPendingConnect.clear();
-        for (final shell in tab.memberShells.values) {
+        for (final shell in tab.shells.values) {
           shell.disconnect();
         }
-        for (final memberId in tab.memberSshSessions.keys.toList()) {
+        for (final memberId in tab.sshSessions.keys.toList()) {
           unawaited(tab.closeMemberRemotePlane(memberId));
         }
         _host.updateTabRunning(tab.sessionId);
@@ -669,7 +670,7 @@ bool shouldSerializeConnect({
         memberId.isNotEmpty &&
         tab != null &&
         (tab.membersPendingConnect.contains(memberId) ||
-            tab.memberShells[memberId]?.isConnecting == true);
+            tab.shells[memberId]?.isConnecting == true);
     return isSessionConnecting(session.sessionId) || memberOwnedElsewhere;
   }
   return isMaterializingInFlight;

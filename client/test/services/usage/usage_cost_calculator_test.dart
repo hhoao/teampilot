@@ -1,7 +1,6 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/usage/usage_cost_calculator.dart';
 
 SessionUsageEvent _event({
@@ -15,7 +14,7 @@ SessionUsageEvent _event({
   int? reported,
 }) => SessionUsageEvent(
   requestId: 'r',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   model: model,
   inputTokens: input,
   outputTokens: output,

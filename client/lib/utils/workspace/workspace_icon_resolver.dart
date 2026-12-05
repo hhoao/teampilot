@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../models/workspace.dart';
-import '../../models/workspace_icon_ref.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'workspace_geometry_catalog.dart';
 
 /// Resolved display target for [WorkspaceIcon].

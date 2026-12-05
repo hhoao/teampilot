@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../utils/logging/logger.dart';
 import 'edit/edit_operation.dart';
@@ -20,7 +20,7 @@ import 'seat_rewind_store.dart';
 abstract interface class SeatRewindHost {
   bool get rewindIsClosed;
   AppSession? rewindSessionFor(String sessionId);
-  CliTool rewindCliFor(AppSession session, String memberId);
+  AgentId rewindCliFor(AppSession session, String memberId);
   bool rewindIsAcp(AppSession session, String memberId);
   SeatProcess rewindSeatProcess(AppSession session, String memberId);
   ForkSessionCreator rewindForkCreator(
@@ -111,6 +111,10 @@ final class SeatRewindController {
         store: store,
         seat: host.rewindSeatProcess(session, memberId),
         commit: tip,
+        // Switching versions only needs the target branch's session loaded;
+        // an ACP seat can do that on its live process instead of paying for a
+        // full relaunch.
+        reuseProcess: true,
       );
       host.rewindMarkHistoryStale(sessionId);
       host.rewindPublishHistory(sessionId);
@@ -155,8 +159,9 @@ final class SeatRewindController {
     // Read the graph only after any in-flight checkpoint settles; otherwise
     // the parent and the previous checked-out tip can be one turn stale.
     await gate.waitForSnapshot(store.gitDir);
+    final checkpoints = await store.checkpoints();
     RewindCheckpoint? target;
-    for (final turn in await store.checkpoints()) {
+    for (final turn in checkpoints) {
       if (turn.userMessageId == userMessageId) {
         target = turn;
         break;
@@ -180,6 +185,13 @@ final class SeatRewindController {
             ? await store.root()
             : target.parentCommit,
         onRestored: () => restored = true,
+        // Swapping a session needs the parent checkpoint's native id; the graph
+        // was just read here, so hand it over instead of paying for a second
+        // `git log` inside the service.
+        checkpoints: checkpoints,
+        // The edit only needs the parent checkpoint's session on the seat; an
+        // ACP seat can load it in place and skip the relaunch.
+        reuseProcess: true,
       );
       if (aborted?.call() ?? false) throw const SeatEditCancelled();
       // The relaunch reconnects the seat asynchronously; a prompt delivered

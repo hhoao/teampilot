@@ -1,0 +1,16 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+void main() {
+  test('npm ACP adapters satisfy the neutral contract', () async {
+    const claude = ClaudeAcpAdapterInstaller();
+    const codex = CodexAcpAdapterInstaller();
+    expect(claude, isA<AcpAdapterInstaller>());
+    expect(codex, isA<AcpAdapterInstaller>());
+    expect(claude.adapterJobTarget, ClaudeAcpAdapterInstaller.jobTarget);
+    expect(codex.adapterJobTarget, CodexAcpAdapterInstaller.jobTarget);
+    expect(await claude.resolveInstalledPath(), isNull);
+    expect(await claude.latestVersion(), isNull);
+  });
+}

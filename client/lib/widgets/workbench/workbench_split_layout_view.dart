@@ -18,7 +18,7 @@
 //   first(=false) choices. PTY resizes are bracketed around the gesture via
 //   [WorkspaceTerminalHoldHandle].
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/workbench/tab_strip.dart';
 import '../../cubits/workbench/workbench_split_layout.dart';

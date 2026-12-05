@@ -1,16 +1,28 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+// extended_text_field 17.x still imports `package:flutter/material.dart`, so its
+// parameters are typed with the legacy Material classes. Keep the interop
+// boundary here: build the decoration and selection theme from the legacy
+// library, and let MaterialUiCompatibilityBridge supply the legacy Theme and
+// localizations the field's internals assert on.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show
+        InputBorder,
+        InputDecoration,
+        Material,
+        MaterialType,
+        TextSelectionTheme,
+        TextSelectionThemeData;
 import 'package:flutter/services.dart';
 import 'package:extended_text_field/extended_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
-import '../../models/config_bundle.dart';
-import '../../services/cli/registry/capabilities/native_command_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/commands/command_bus.dart';
 import '../../services/commands/shortcut_focus.dart';
 import '../home_storage_scope.dart';
@@ -20,12 +32,19 @@ import '../../services/search/workspace_search_indexes.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
 import '../../services/chat/conversation/compose/compose_slash_catalog.dart';
 import '../../services/chat/conversation/compose/compose_trigger_query.dart';
-import '../../services/cli/registry/capabilities/skill_capability.dart';
 import '../../services/keyboard/compose_keyboard_shortcut_handler.dart';
 import '../../services/chat/conversation/compose/compose_text_controller.dart';
 import '../../services/chat/conversation/compose/compose_token_document.dart';
 import '../../services/inline_token/inline_token_palette.dart';
 import 'package:shared_ui/shared_ui.dart';
+
+/// Line height of the compose input text.
+///
+/// Matches the chat body rhythm (`MarkdownTokens.body`, 1.7) so typed text keeps
+/// the same line spacing as the transcript. It is also what separates stacked
+/// `@` file token chips: each chip's line box is taller than the text line, so
+/// a taller line height leaves visible air between wrapped chip rows.
+const double kComposeInputLineHeight = 1.7;
 
 /// Paste key pressed in the compose field. Re-routes Ctrl/Cmd+V out of
 /// EditableText's default [PasteTextIntent] so a clipboard image can be
@@ -372,7 +391,10 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
           overflow: TextOverflow.ellipsis,
           style: (style ?? const TextStyle()).copyWith(
             color: palette.foreground,
-            height: 1.2,
+            // Keep the chip's line box below [kComposeInputLineHeight] so the
+            // row height comes from the text line, leaving a gap between
+            // wrapped chips instead of stacking them edge to edge.
+            height: 1.0,
           ),
         ),
       ),
@@ -491,19 +513,13 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
     _applySuggestions(trigger, suggestions);
   }
 
-  /// Resolves `@`-mention file candidates. Path-segment queries (containing
-  /// `/`) list one directory directly (already cheap); plain name queries hit
-  /// the shared [WorkspaceFileIndex] so the tree is walked once per root
-  /// instead of on every keystroke. The compose suggestion semantics are
-  /// preserved: files and directories whose name contains the query, dirs
-  /// first.
+  /// Resolves `@`-mention file candidates. The bare `@` (empty query) and
+  /// path-segment queries (containing `/`) list one directory directly (already
+  /// cheap); plain name queries hit the shared [WorkspaceFileIndex] so the tree
+  /// is walked once per root instead of on every keystroke. The index answers
+  /// only non-empty names, so it cannot serve the empty query.
   Future<List<ComposeFileCandidate>> _searchComposeFiles(String query) async {
-    final segments = query
-        .split('/')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (segments.length > 1) {
+    if (query.isEmpty || query.contains('/')) {
       return searchComposeFiles(
         fs: homeStorageOf(context).fs,
         workspaceRoot: widget.workspaceRoot,
@@ -511,17 +527,16 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
         usesPosixPaths: homeStorageOf(context).usesPosixPaths,
       );
     }
-    final needle = segments.isEmpty ? '' : segments.first;
     final index = context.read<WorkspaceSearchIndexes>().fileIndexFor(
       widget.workspaceRoot,
     );
     await index.ensureFresh();
     final fileMatches = await index.query(
-      needle,
+      query,
       mode: WorkspaceFileMatchMode.contains,
       limit: 40,
     );
-    final dirs = await index.queryDirectories(needle, limit: 20);
+    final dirs = await index.queryDirectories(query, limit: 20);
     return mergeComposeCandidates(
       fileMatches: fileMatches,
       directoryPaths: dirs,
@@ -555,7 +570,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
     switch (suggestion) {
       case ComposeTriggerFileSuggestion(:final candidate):
         tokenText = candidate.insertText;
-        suffix = ' ';
+        // A directory ends in `/`: keep the caret right after it so typing the
+        // next segment stays in the same `@path` token and drills in.
+        suffix = candidate.isDirectory ? '' : ' ';
         kind = ComposeTokenKind.fileReference;
         payload = candidate.insertText;
       case ComposeTriggerSlashSuggestion(:final candidate):
@@ -713,7 +730,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final textStyle = styles.mdColored(widget.mutedColor);
+    final textStyle = styles
+        .mdColored(widget.mutedColor)
+        .copyWith(height: kComposeInputLineHeight);
 
     if (_overlayVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -721,7 +740,9 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
       });
     }
 
-    final lineHeight = (textStyle.fontSize ?? 14) * (textStyle.height ?? 1.35);
+    final lineHeight =
+        (textStyle.fontSize ?? 14) *
+        (textStyle.height ?? kComposeInputLineHeight);
     final minH = lineHeight * 3;
     final maxH = lineHeight * 6;
 
@@ -751,54 +772,64 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
             builder: (context, _) {
               final inlineField = KeyedSubtree(
                 key: _fieldKey,
-                child: TextSelectionTheme(
-                  data: TextSelectionThemeData(
-                    selectionColor: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.25),
-                    cursorColor: widget.mutedColor,
-                  ),
-                  child: ExtendedTextField(
-                    controller: widget.controller,
-                    focusNode: widget.focusNode,
-                    specialTextSpanBuilder: _ComposeTokenSpanBuilder(
-                      controller: widget.controller,
-                      chipBuilder: (token, style) =>
-                          _buildTokenChip(context, token, style),
-                    ),
-                    // Fill the shell so blank viewport areas remain tappable.
-                    expands: true,
-                    minLines: null,
-                    maxLines: null,
-                    enabled: widget.enabled,
-                    style: textStyle,
-                    cursorColor: widget.mutedColor,
-                    textAlignVertical: TextAlignVertical.top,
-                    // extended_text_field ships its own EditableText copy, so
-                    // the stock `contextMenuBuilder` slot is unavailable; use
-                    // the extended slot to surface the Tp action menu instead
-                    // of the platform toolbar.
-                    extendedContextMenuBuilder: (context, editableTextState) =>
-                        buildTpTextSelectionContextMenu(
-                          items: editableTextState.contextMenuButtonItems,
-                          anchor: editableTextState
-                              .contextMenuAnchors
-                              .primaryAnchor,
-                          hideToolbar: editableTextState.hideToolbar,
+                // ignore: deprecated_member_use
+                child: MaterialUiCompatibilityBridge(
+                  child: legacy.Material(
+                    type: legacy.MaterialType.transparency,
+                    child: legacy.TextSelectionTheme(
+                      data: legacy.TextSelectionThemeData(
+                        selectionColor: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.25),
+                        cursorColor: widget.mutedColor,
+                      ),
+                      child: ExtendedTextField(
+                        controller: widget.controller,
+                        focusNode: widget.focusNode,
+                        specialTextSpanBuilder: _ComposeTokenSpanBuilder(
+                          controller: widget.controller,
+                          chipBuilder: (token, style) =>
+                              _buildTokenChip(context, token, style),
                         ),
-                    decoration: InputDecoration(
-                      filled: false,
-                      hoverColor: Colors.transparent,
-                      hintText: widget.hint,
-                      hintStyle: styles.mdColored(widget.hintColor),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
+                        // Fill the shell so blank viewport areas remain tappable.
+                        expands: true,
+                        minLines: null,
+                        maxLines: null,
+                        enabled: widget.enabled,
+                        style: textStyle,
+                        cursorColor: widget.mutedColor,
+                        textAlignVertical: TextAlignVertical.top,
+                        // extended_text_field ships its own EditableText copy, so
+                        // the stock `contextMenuBuilder` slot is unavailable; use
+                        // the extended slot to surface the Tp action menu instead
+                        // of the platform toolbar.
+                        extendedContextMenuBuilder:
+                            (context, editableTextState) =>
+                                buildTpTextSelectionContextMenu(
+                                  items:
+                                      editableTextState.contextMenuButtonItems,
+                                  anchor: editableTextState
+                                      .contextMenuAnchors
+                                      .primaryAnchor,
+                                  hideToolbar: editableTextState.hideToolbar,
+                                ),
+                        decoration: legacy.InputDecoration(
+                          filled: false,
+                          hoverColor: Colors.transparent,
+                          hintText: widget.hint,
+                          hintStyle: styles
+                              .mdColored(widget.hintColor)
+                              .copyWith(height: kComposeInputLineHeight),
+                          border: legacy.InputBorder.none,
+                          enabledBorder: legacy.InputBorder.none,
+                          focusedBorder: legacy.InputBorder.none,
+                          disabledBorder: legacy.InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          isDense: true,
+                        ),
+                        onChanged: widget.onChanged,
+                      ),
                     ),
-                    onChanged: widget.onChanged,
                   ),
                 ),
               );

@@ -1,10 +1,9 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_contribution.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_arg_provider.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import '../../../../support/test_agent_catalog.dart';
 
 void main() {
   test(
@@ -15,8 +14,8 @@ void main() {
 
       final firstLaunchable = firstRegistry.launchable.toList();
       expect(
-        firstLaunchable.map((definition) => definition.id),
-        unorderedEquals(CliTool.values),
+        firstLaunchable.map((definition) => definition.id.value),
+        unorderedEquals(builtInAgentIds.map((cli) => cli.value)),
       );
 
       for (final definition in firstLaunchable) {
@@ -60,13 +59,13 @@ void main() {
   );
 }
 
-CliToolRegistry _newBuiltInRegistry() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _newBuiltInRegistry() {
+  final registry = TestAgentCatalog();
   registerBuiltInCliTools(registry);
   return registry;
 }
 
-CliLaunchContext _contextFor(CliTool cli) {
+CliLaunchContext _contextFor(AgentId cli) {
   return CliLaunchContext(
     team: TeamProfile(
       id: 'launch-contract-team',

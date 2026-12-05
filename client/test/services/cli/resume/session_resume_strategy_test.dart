@@ -2,14 +2,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,21 +59,21 @@ void main() {
         p.join(dir, 'rollout-2026-06-17T10-00-00-$id.jsonl'),
       ).writeAsString('{}');
 
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ctx(env: {'CODEX_HOME': base.path}),
       );
       expect(got, id);
     });
 
     test('persisted id wins without scanning', () async {
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ctx(env: {'CODEX_HOME': base.path}, persistedNativeId: 'kept'),
       );
       expect(got, 'kept');
     });
 
     test('returns null when nothing is stored', () async {
-      final got = await const CodexAiHistoryCapability().detectNativeId(
+      final got = await CodexAiHistoryCapability().detectNativeId(
         ctx(env: {'CODEX_HOME': base.path}),
       );
       expect(got, isNull);
@@ -95,7 +89,7 @@ void main() {
       insertOpencodeV2Session(db, id: 'ses_new', timeUpdated: 2);
       db.close();
 
-      final got = await const OpencodeAiHistoryCapability().detectNativeId(
+      final got = await OpencodeAiHistoryCapability().detectNativeId(
         ctx(env: {'OPENCODE_DB': dbPath}),
       );
       expect(got, 'ses_new');
@@ -108,7 +102,7 @@ void main() {
       insertOpencodeV2Session(db, id: 'ses_db', timeUpdated: 1);
       db.close();
 
-      final got = await const OpencodeAiHistoryCapability().detectNativeId(
+      final got = await OpencodeAiHistoryCapability().detectNativeId(
         ctx(env: {'OPENCODE_DB': dbPath}, persistedNativeId: 'ses_kept'),
       );
       expect(got, 'ses_kept');
@@ -135,7 +129,7 @@ void main() {
       await writeChat('real-old', hasConversation: true, updatedAtMs: 100);
       await writeChat('real-new', hasConversation: true, updatedAtMs: 150);
 
-      final got = await const CursorAiHistoryCapability().detectNativeId(
+      final got = await CursorAiHistoryCapability().detectNativeId(
         ctx(env: {'CURSOR_CONFIG_DIR': base.path}),
       );
       expect(got, 'real-new');
@@ -143,14 +137,14 @@ void main() {
 
     test('returns null when only empty chats exist', () async {
       await writeChat('empty', hasConversation: false, updatedAtMs: 200);
-      final got = await const CursorAiHistoryCapability().detectNativeId(
+      final got = await CursorAiHistoryCapability().detectNativeId(
         ctx(env: {'CURSOR_CONFIG_DIR': base.path}),
       );
       expect(got, isNull);
     });
 
     test('returns null when there is no chats dir', () async {
-      final got = await const CursorAiHistoryCapability().detectNativeId(
+      final got = await CursorAiHistoryCapability().detectNativeId(
         ctx(env: {'CURSOR_CONFIG_DIR': base.path}),
       );
       expect(got, isNull);
@@ -167,7 +161,7 @@ void main() {
           '{"schemaVersion":1,"hasConversation":true,"updatedAtMs":300}',
         );
 
-        final got = await const CursorAiHistoryCapability().detectNativeId(
+        final got = await CursorAiHistoryCapability().detectNativeId(
           ctx(env: {'HOME': home, 'USERPROFILE': home}),
         );
         expect(got, 'mixed-chat');
@@ -176,7 +170,7 @@ void main() {
 
     test('persistedNativeId wins over scanned chats', () async {
       await writeChat('scanned-chat', hasConversation: true, updatedAtMs: 300);
-      final got = await const CursorAiHistoryCapability().detectNativeId(
+      final got = await CursorAiHistoryCapability().detectNativeId(
         ctx(
           env: {'CURSOR_CONFIG_DIR': base.path},
           persistedNativeId: 'kept-chat',
@@ -207,7 +201,7 @@ void main() {
         '"chatId":"manifest-chat"}},"sessionOverlays":{}}',
       );
 
-      final got = await const CursorAiHistoryCapability().detectNativeId(
+      final got = await CursorAiHistoryCapability().detectNativeId(
         ctx(
           env: {'HOME': home, 'USERPROFILE': home},
           workspaceId: 'ws',
@@ -227,7 +221,7 @@ void main() {
       await Directory(projects).create(recursive: true);
       await File(p.join(projects, 'task-1.jsonl')).writeAsString('{}');
 
-      final got = await const ClaudeAiHistoryCapability().detectNativeId(
+      final got = await ClaudeAiHistoryCapability().detectNativeId(
         ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
       );
       expect(got, 'task-1');
@@ -238,14 +232,14 @@ void main() {
       await Directory(workspaces).create(recursive: true);
       await File(p.join(workspaces, 'task-1.jsonl')).writeAsString('{}');
 
-      final got = await const ClaudeAiHistoryCapability().detectNativeId(
+      final got = await ClaudeAiHistoryCapability().detectNativeId(
         ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
       );
       expect(got, isNull);
     });
 
     test('returns null when no transcript exists', () async {
-      final got = await const ClaudeAiHistoryCapability().detectNativeId(
+      final got = await ClaudeAiHistoryCapability().detectNativeId(
         ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
       );
       expect(got, isNull);
@@ -258,7 +252,7 @@ void main() {
       await Directory(workspaces).create(recursive: true);
       await File(p.join(workspaces, 'task-1.jsonl')).writeAsString('{}');
 
-      final got = await const FlashskyaiAiHistoryCapability().detectNativeId(
+      final got = await FlashskyaiAiHistoryCapability().detectNativeId(
         ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
       );
       expect(got, 'task-1');
@@ -271,7 +265,7 @@ void main() {
         await Directory(projects).create(recursive: true);
         await File(p.join(projects, 'task-1.jsonl')).writeAsString('{}');
 
-        final got = await const FlashskyaiAiHistoryCapability().detectNativeId(
+        final got = await FlashskyaiAiHistoryCapability().detectNativeId(
           ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
         );
         expect(got, 'task-1');
@@ -279,7 +273,7 @@ void main() {
     );
 
     test('returns null when no transcript exists', () async {
-      final got = await const FlashskyaiAiHistoryCapability().detectNativeId(
+      final got = await FlashskyaiAiHistoryCapability().detectNativeId(
         ctx(transcriptRoots: [base.path], bucket: 'home-me-proj'),
       );
       expect(got, isNull);

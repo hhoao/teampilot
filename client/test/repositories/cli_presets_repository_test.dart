@@ -1,6 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 
 import '../support/in_memory_filesystem.dart';
@@ -33,7 +33,7 @@ void main() {
       expect(presets.length, 1);
       expect(presets.first.id, '1');
       expect(presets.first.name, 'Claude Work');
-      expect(presets.first.cli, CliTool.claude);
+      expect(presets.first.cli, const AgentId('claude'));
       expect(presets.first.effort, 'high');
     });
 
@@ -48,7 +48,7 @@ void main() {
         CliPreset(
           id: '1',
           name: 'Test',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'p',
           model: 'm',
           effort: '',
@@ -69,7 +69,7 @@ void main() {
         CliPreset(
           id: 'a',
           name: 'A',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'p',
           model: 'm1',
           effort: '',
@@ -79,7 +79,7 @@ void main() {
         CliPreset(
           id: 'b',
           name: 'B',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           provider: 'p2',
           model: 'm2',
           effort: 'low',

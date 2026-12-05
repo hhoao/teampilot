@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/pages/usage/widgets/usage_summary_cards.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _dashboard = UsageDashboard(
   summary: const UsageSummary(
@@ -29,6 +32,8 @@ Widget _wrap({
   final base = ThemeData(useMaterial3: true);
   final textTheme = base.textTheme;
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     locale: locale,
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,

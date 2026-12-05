@@ -6,10 +6,10 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_handler.dart';
@@ -69,12 +69,15 @@ void main() {
     'bootstrap exposes one graph-owned coordinator and attaches builder-only wiring once',
     () {
       final chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
       );
       final workbench = WorkbenchCubit();
       final sessionRepository = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: '/team-generation',
         storage: testHomeStorage,
       );
@@ -83,6 +86,7 @@ void main() {
         storage: testHomeStorage,
       );
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: profileRepository,
         sessionRepository: sessionRepository,
         storage: testHomeStorage,
@@ -98,7 +102,7 @@ void main() {
         teamCubit: teamCubit,
         sessionRepo: sessionRepository,
         identityRepository: profileRepository,
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: AgentCatalog.instance,
         targetRegistry: _TargetRegistry(),
         remoteCliReadiness: _RemoteCliReadiness(),
         storage: testHomeStorage,

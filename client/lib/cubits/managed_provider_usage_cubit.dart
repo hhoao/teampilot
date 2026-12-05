@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/managed_provider.dart';
+import '../models/managed_provider_usage_status_bar_preferences.dart';
 import '../models/provider_usage_snapshot.dart';
 import '../services/provider_usage/managed_provider_usage_adapter.dart';
 import '../services/provider_usage/managed_provider_usage_coordinator.dart'
@@ -30,6 +31,7 @@ class ManagedProviderUsageState extends Equatable {
     this.errorCode,
     this.errorMessage,
     this.queryErrorCode,
+    this.statusBar = const ManagedProviderUsageStatusBarPreferences(),
   }) : snapshots = Map.unmodifiable(snapshots),
        refreshingProviderIds = Set.unmodifiable(refreshingProviderIds),
        refreshOperationCounts = Map.unmodifiable(refreshOperationCounts);
@@ -43,6 +45,7 @@ class ManagedProviderUsageState extends Equatable {
   final ManagedProviderUsageErrorCode? errorCode;
   final String? errorMessage;
   final ManagedProviderUsageQueryErrorCode? queryErrorCode;
+  final ManagedProviderUsageStatusBarPreferences statusBar;
 
   ProviderUsageSnapshot? snapshotFor(String providerId) =>
       snapshots[providerId.trim()];
@@ -66,6 +69,7 @@ class ManagedProviderUsageState extends Equatable {
     ManagedProviderUsageErrorCode? errorCode,
     String? errorMessage,
     ManagedProviderUsageQueryErrorCode? queryErrorCode,
+    ManagedProviderUsageStatusBarPreferences? statusBar,
     bool clearError = false,
   }) => ManagedProviderUsageState(
     status: status ?? this.status,
@@ -78,6 +82,7 @@ class ManagedProviderUsageState extends Equatable {
     errorCode: clearError ? null : errorCode ?? this.errorCode,
     errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     queryErrorCode: clearError ? null : queryErrorCode ?? this.queryErrorCode,
+    statusBar: statusBar ?? this.statusBar,
   );
 
   @override
@@ -91,6 +96,7 @@ class ManagedProviderUsageState extends Equatable {
     errorCode,
     errorMessage,
     queryErrorCode,
+    statusBar,
   ];
 }
 
@@ -278,6 +284,27 @@ class ManagedProviderUsageCubit extends Cubit<ManagedProviderUsageState> {
     return refreshAll();
   }
 
+  Future<void> setStatusBarProviderCount(int providerCount) async {
+    await load();
+    if (isClosed) return;
+    try {
+      await _coordinator.setStatusBarProviderCount(providerCount);
+      if (!isClosed) {
+        _emitCoordinatorState(
+          _coordinator.state,
+          status: ManagedProviderUsageLoadStatus.ready,
+          clearError: true,
+        );
+      }
+    } on coordinator.ManagedProviderUsageInvalidated catch (error) {
+      await _handleInvalidation(error);
+    } on coordinator.ManagedProviderUsagePersistenceError {
+      _setOperationError(ManagedProviderUsageErrorCode.persistenceFailed);
+    } on Object {
+      _setOperationError(ManagedProviderUsageErrorCode.refreshFailed);
+    }
+  }
+
   Future<void> cancelForProvider(String providerId) async {
     if (isClosed) return;
     final id = providerId.trim();
@@ -300,7 +327,10 @@ class ManagedProviderUsageCubit extends Cubit<ManagedProviderUsageState> {
       _invalidateEnsureFlight(id);
     }
     _refreshOperations.clear();
-    _emitRefreshState(clearError: true);
+    _emitRefreshState(
+      clearError: true,
+      statusBar: const ManagedProviderUsageStatusBarPreferences(),
+    );
     await _coordinator.invalidateForStorageContextChange();
   }
 
@@ -429,7 +459,10 @@ class ManagedProviderUsageCubit extends Cubit<ManagedProviderUsageState> {
     _emitRefreshState();
   }
 
-  void _emitRefreshState({bool clearError = false}) {
+  void _emitRefreshState({
+    bool clearError = false,
+    ManagedProviderUsageStatusBarPreferences? statusBar,
+  }) {
     if (isClosed) return;
     final refreshing = _refreshOperations.keys.toSet();
     emit(
@@ -437,6 +470,7 @@ class ManagedProviderUsageCubit extends Cubit<ManagedProviderUsageState> {
         refreshingProviderIds: refreshing,
         refreshOperationCounts: _refreshOperationCounts(),
         isRefreshing: refreshing.isNotEmpty,
+        statusBar: statusBar,
         clearError: clearError,
       ),
     );
@@ -463,6 +497,7 @@ class ManagedProviderUsageCubit extends Cubit<ManagedProviderUsageState> {
         status: status ?? ManagedProviderUsageLoadStatus.ready,
         snapshots: source.snapshots,
         generation: source.generation,
+        statusBar: source.statusBar,
         clearError: clearError,
       ),
     );

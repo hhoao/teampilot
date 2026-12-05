@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:equatable/equatable.dart';
 
-import 'catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 Map<String, Object?>? _catalogMetricsToJson(CatalogMetrics metrics) {
   final json = <String, Object?>{

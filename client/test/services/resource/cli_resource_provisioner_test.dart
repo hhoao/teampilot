@@ -1,41 +1,21 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_hook_writer.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/opencode_hook_writer.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/prompt_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/config_profile/config_profile_scope.dart';
-import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/resource/cli_resource_provisioner.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/catalog_mcp_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
-import 'package:teampilot/services/resource/resource_scope.dart';
-import 'package:teampilot/services/resource/resource_materializer.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/cursor_lifecycle_test_paths.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   test(
     'assembles registry providers before injected providers and materializes after all four assemblers',
     () async {
@@ -302,15 +282,15 @@ void main() {
   test(
     'uses the requested real CLI capability for every launchable CLI',
     () async {
-      final registry = CliToolRegistry.builtIn();
-      const launchable = [
-        CliTool.claude,
-        CliTool.flashskyai,
-        CliTool.codex,
-        CliTool.opencode,
-        CliTool.cursor,
+      final registry = AgentCatalog.instance;
+      final launchable = [
+        const AgentId('claude'),
+        const AgentId('flashskyai'),
+        const AgentId('codex'),
+        const AgentId('opencode'),
+        const AgentId('cursor'),
       ];
-      final selected = <CliTool>[];
+      final selected = <AgentId>[];
 
       for (final cli in launchable) {
         final fs = InMemoryFilesystem();
@@ -348,15 +328,17 @@ void main() {
       final fs = InMemoryFilesystem();
       final registry = _registry([
         const OpencodeHookWriter(),
-      ], id: CliTool.opencode);
+        const OpencodeChatInteraction(),
+      ], id: const AgentId('opencode'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
             _context(
               fs: fs,
-              cli: CliTool.opencode,
+              cli: const AgentId('opencode'),
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
+                    registry: registry,
                     endpoint: const MemberAgentStatusEndpoint(
                       url: 'http://127.0.0.1:9/agent-status',
                     ),
@@ -380,15 +362,19 @@ void main() {
     'codex agent-status hooks wrap scripts with bash so they do not need +x',
     () async {
       final fs = InMemoryFilesystem();
-      final registry = _registry([const CodexHookWriter()], id: CliTool.codex);
+      final registry = _registry([
+        const CodexHookWriter(),
+        const CodexChatInteraction(),
+      ], id: const AgentId('codex'));
       final report = await CliResourceProvisioner(fs: fs, registry: registry)
           .provision(
             _context(
               fs: fs,
-              cli: CliTool.codex,
+              cli: const AgentId('codex'),
               injected: ResourceProviderSet(
                 hooks: [
                   RuntimeEventHookContributionProvider(
+                    registry: registry,
                     endpoint: const MemberAgentStatusEndpoint(
                       url: 'http://127.0.0.1:9/agent-status',
                     ),
@@ -455,7 +441,7 @@ void main() {
             registry: _registry([_WritingHookCapability()]),
           ).provision(
             CliResourceProvisionContext(
-              cli: CliTool.claude,
+              cli: const AgentId('claude'),
               scope: const SimpleResourceScope(bundle: ConfigBundle()),
               runtimeBundle: const ConfigBundle(),
               fs: fs,
@@ -601,7 +587,7 @@ void main() {
           ]),
         ).provision(
           CliResourceProvisionContext(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             scope: const SimpleResourceScope(bundle: ConfigBundle()),
             runtimeBundle: const ConfigBundle(),
             fs: fs,
@@ -646,7 +632,7 @@ void main() {
 
 CliResourceProvisionContext _context({
   required InMemoryFilesystem fs,
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
   String configDir = '/config',
   ResourceProviderSet injected = ResourceProviderSet.empty,
 }) => CliResourceProvisionContext(
@@ -660,23 +646,23 @@ CliResourceProvisionContext _context({
   resourceProviders: injected,
 );
 
-CliToolRegistry _registry(
-  List<CliCapability> capabilities, {
-  CliTool id = CliTool.claude,
-}) => CliToolRegistry()..register(_Tool(capabilities, id: id));
+AgentCapabilityCatalog _registry(
+  List<AgentCapability> capabilities, {
+  AgentId id = const AgentId('claude'),
+}) => TestAgentCatalog()..register(_Tool(capabilities, id: id));
 
-final class _Tool implements CliToolDefinition {
-  const _Tool(this.capabilities, {this.id = CliTool.claude});
+final class _Tool implements TestCliTool {
+  const _Tool(this.capabilities, {this.id = const AgentId('claude')});
   @override
-  final List<CliCapability> capabilities;
+  final List<AgentCapability> capabilities;
   @override
-  final CliTool id;
+  final AgentId id;
   @override
   bool get isLaunchSupported => true;
 }
 
 final class _RecordingPromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   const _RecordingPromptProvider(this.providerId, this.events);
   @override
   final String providerId;
@@ -700,7 +686,7 @@ final class _RecordingPromptProvider
 }
 
 final class _FailingPromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   @override
   String get providerId => 'failing-prompt';
   @override
@@ -709,7 +695,7 @@ final class _FailingPromptProvider
 }
 
 final class _FailingHookProvider
-    implements CliCapability, HookContributionProvider {
+    implements AgentCapability, HookContributionProvider {
   @override
   String get providerId => 'failing-hook';
 
@@ -719,7 +705,7 @@ final class _FailingHookProvider
 }
 
 final class _RecordingSkillProvider
-    implements CliCapability, SkillContributionProvider {
+    implements AgentCapability, SkillContributionProvider {
   const _RecordingSkillProvider(
     this.providerId,
     this.events, {
@@ -748,7 +734,7 @@ final class _RecordingSkillProvider
 }
 
 final class _RecordingMcpProvider
-    implements CliCapability, McpContributionProvider {
+    implements AgentCapability, McpContributionProvider {
   const _RecordingMcpProvider(this.providerId, this.events);
   @override
   final String providerId;
@@ -795,7 +781,7 @@ final class _CountingMcpProvider implements McpContributionProvider {
 
 final class _McpSelectionProvider implements McpContributionProvider {
   _McpSelectionProvider(this.onSelected);
-  final void Function(CliTool cli) onSelected;
+  final void Function(AgentId cli) onSelected;
 
   @override
   String get providerId => 'actual-cli-mcp';
@@ -834,7 +820,7 @@ final class _ManagedMcpProvider implements McpContributionProvider {
 }
 
 final class _RecordingHookProvider
-    implements CliCapability, HookContributionProvider {
+    implements AgentCapability, HookContributionProvider {
   const _RecordingHookProvider(this.providerId, this.events);
   @override
   final String providerId;
@@ -864,12 +850,19 @@ final class _RecordingPromptCapability implements PromptCapability {
   const _RecordingPromptCapability(this.events);
   final List<String> events;
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     events.add('materialize:prompt');
-    return const PromptMaterializeResult(written: true);
+    final fs = ctx.paths?.fs ?? ctx.planTarget;
+    if (fs == null) return null;
+    final plan = AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: '/config',
+      operationPrefix: 'recording-prompt',
+    )..writeText('/config/recording-prompt.md', document.content);
+    return plan.build();
   }
 }
 
@@ -889,18 +882,16 @@ final class _RecordingSkillCapability
   String skillInvocationText(String skillName, {String? namespace}) =>
       '/$skillName';
   @override
-  Future<MaterializeResult> materializeSkills({
-    required Filesystem fs,
+  Future<SkillMaterializePlan> planSkills({
+    required AgentWritableFileSystem fs,
     required String configDir,
     required Iterable<SkillContribution> contributions,
-    ResourceMaterializer? materializer,
   }) {
     events.add('materialize:skill');
-    return super.materializeSkills(
+    return super.planSkills(
       fs: fs,
       configDir: configDir,
       contributions: contributions,
-      materializer: materializer,
     );
   }
 }
@@ -909,31 +900,41 @@ final class _RecordingMcpCapability implements McpCapability {
   const _RecordingMcpCapability(this.events);
   final List<String> events;
   @override
-  Future<void> write({
-    required Filesystem fs,
+  Future<ApplyPlan> planConfig({
+    required AgentFileSystem fs,
     required String configDir,
     required List<McpServerSpec> servers,
   }) async {
     events.add('materialize:mcp');
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: configDir,
+      operationPrefix: 'recording-mcp',
+    ).build();
   }
 
   @override
-  Future<void> mergeAppCredentials({
-    required Filesystem fs,
+  Future<ApplyPlan?> planAppCredentials({
+    required AgentFileSystem fs,
     required String appConfigDir,
     required String sessionConfigDir,
     String? fallbackAppConfigDir,
   }) async {
     events.add('materialize:mcp-credentials');
+    return AgentConfigPlanBuilder(
+      fs: fs,
+      workRoot: sessionConfigDir,
+      operationPrefix: 'recording-mcp-credentials',
+    ).build();
   }
 
   @override
-  Future<void> maybeRemoveStaleProjectTeammateBus({
-    required Filesystem fs,
+  Future<List<ApplyPlan>> planStaleProjectTeammateBusRemoval({
+    required AgentFileSystem fs,
     Map<String, Map<String, Object?>>? extraServers,
     required String workingDirectory,
     Iterable<String> additionalDirectories = const [],
-  }) async {}
+  }) async => const [];
 }
 
 final class _RecordingHookCapability
@@ -967,26 +968,27 @@ final class _WritingPromptCapability implements PromptCapability {
   final void Function(PromptMaterializeContext context)? onContext;
 
   @override
-  Future<PromptMaterializeResult> materialize(
+  Future<ApplyPlan?> plan(
     PromptMaterializeContext ctx, {
     required PromptDocument document,
   }) async {
     onContext?.call(ctx);
     final paths = ctx.paths!;
-    final path = paths.pathContext.join(
-      paths.sessionToolDir(
-        ctx.scope!.workspaceId,
-        ctx.scope!.sessionId,
-        'claude',
-      ),
-      'prompts/role.md',
+    final workRoot = paths.sessionToolDir(
+      ctx.scope!.workspaceId,
+      ctx.scope!.sessionId,
+      'claude',
     );
-    await paths.fs.ensureDir(paths.pathContext.dirname(path));
-    await paths.fs.atomicWrite(path, document.content);
-    return PromptMaterializeResult(
-      written: true,
-      environment: {'TEAMPILOT_APPEND_SYSTEM_PROMPT_FILE': path},
-    );
+    final path = paths.pathContext.join(workRoot, 'prompts/role.md');
+    final plan =
+        AgentConfigPlanBuilder(
+            fs: paths.fs,
+            workRoot: workRoot,
+            operationPrefix: 'writing-prompt',
+          )
+          ..writeText(path, document.content)
+          ..addEnvironment('TEAMPILOT_APPEND_SYSTEM_PROMPT_FILE', path);
+    return plan.build();
   }
 }
 

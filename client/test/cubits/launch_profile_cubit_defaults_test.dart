@@ -1,8 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
-import 'package:teampilot/models/discoverable_member.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
@@ -41,12 +41,17 @@ void main() {
     addTearDown(() => deleteTempDirBestEffort(appData));
     final repository = testLaunchProfileRepository(tmp);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       storage: testHomeStorage,
       executableResolver: _testExecutable,
       appDataBasePath: appData.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: appData.path,
         storage: testHomeStorage,
       ),

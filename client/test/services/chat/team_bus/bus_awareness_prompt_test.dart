@@ -1,11 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   const lead = TeamMemberConfig(id: 'team-lead', name: 'Team Lead');
@@ -54,8 +52,8 @@ void main() {
         member: worker,
         pushDelivery: false,
       );
-      final payload = CliToolRegistry.builtIn()
-          .capability<HookCapability>(CliTool.claude)!
+      final payload = AgentCatalog.instance
+          .capability<HookCapability>(const AgentId('claude'))!
           .sessionStartStdoutPayload(additionalContext: context);
       expect(payload['additional_context'], isNull);
       final hook = payload['hookSpecificOutput'] as Map;
@@ -69,8 +67,8 @@ void main() {
       member: worker,
       pushDelivery: true,
     );
-    final payload = CliToolRegistry.builtIn()
-        .capability<HookCapability>(CliTool.cursor)!
+    final payload = AgentCatalog.instance
+        .capability<HookCapability>(const AgentId('cursor'))!
         .sessionStartStdoutPayload(additionalContext: context);
     expect(payload['additional_context'], context);
     expect(payload.containsKey('hookSpecificOutput'), isFalse);

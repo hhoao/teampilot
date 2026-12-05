@@ -7,6 +7,7 @@ class ResourceTreeViewModel {
   const ResourceTreeViewModel({
     required this.terminalCount,
     required this.groups,
+    this.hostedServices = const [],
     this.totalCpu,
     this.totalMemory,
   });
@@ -14,6 +15,9 @@ class ResourceTreeViewModel {
   /// Running session/shell leaf count (connected bindings), not host process count.
   final int terminalCount;
   final List<ResourceTreeGroupVm> groups;
+
+  /// Host-managed background services, rendered under the app row.
+  final List<ResourceTreeLeafVm> hostedServices;
   final double? totalCpu;
   final int? totalMemory;
 }
@@ -51,6 +55,7 @@ class ResourceTreeLeafVm {
     this.memberId,
     this.workspaceId,
     this.shellEntryId,
+    this.serviceId,
   });
 
   final String key;
@@ -66,6 +71,7 @@ class ResourceTreeLeafVm {
   final String? memberId;
   final String? workspaceId;
   final String? shellEntryId;
+  final String? serviceId;
 }
 
 /// Pure merge: workspace bindings + optional snapshot → two-level tree VM.
@@ -76,6 +82,7 @@ ResourceTreeViewModel mergeResourceTree({
   final leafMetrics =
       snapshot?.leafMetrics ?? const <String, ResourceLeafMetrics>{};
   final grouped = <String, _GroupAccumulator>{};
+  final hostedServices = <ResourceTreeLeafVm>[];
 
   for (final binding in bindings) {
     final metrics = leafMetrics[binding.key];
@@ -95,7 +102,13 @@ ResourceTreeViewModel mergeResourceTree({
       memberId: binding.memberId,
       workspaceId: binding.workspaceId,
       shellEntryId: binding.shellEntryId,
+      serviceId: binding.serviceId,
     );
+
+    if (binding.kind == ResourceBindingKind.hostedService) {
+      hostedServices.add(leaf);
+      continue;
+    }
 
     final acc = grouped.putIfAbsent(
       binding.groupKey,
@@ -126,9 +139,14 @@ ResourceTreeViewModel mergeResourceTree({
     );
   }).toList()..sort(_compareGroups);
 
+  hostedServices.sort((a, b) => a.title.compareTo(b.title));
+
   return ResourceTreeViewModel(
-    terminalCount: bindings.length,
+    terminalCount: bindings
+        .where((binding) => binding.kind != ResourceBindingKind.hostedService)
+        .length,
     groups: groups,
+    hostedServices: hostedServices,
     totalCpu: snapshot?.totalCpu,
     totalMemory: snapshot?.totalMemory,
   );

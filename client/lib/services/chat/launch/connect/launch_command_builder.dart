@@ -1,22 +1,58 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, PathDialect, PathProjection;
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../cli/preset_resolver.dart';
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/launch/cli_launch_arg_assembler.dart';
-import '../../../cli/registry/launch/cli_launch_arg_provider.dart';
-import '../../../cli/registry/launch/cli_launch_context.dart' as launch_context;
-import '../../../cli/registry/launch/cli_launch_capability_error.dart';
-import '../../../cli/registry/launch/user_extra_args_provider.dart'
-    as launch_args;
-import '../session/shell_launch_spec.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/capabilities/provider_capability.dart';
-import '../../../cli/cli_invocation.dart';
-import '../../../cli/registry/member_role_provision.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_context;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' as launch_args;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+/// Final transport input for one TUI seat.
+///
+/// Executable and argv are resolved once at the seat boundary; the terminal
+/// transport spawns this command verbatim. [environment] is the normalized CLI
+/// environment (including launch-settings keys); the PTY environment is built
+/// from it by the transport.
+final class TuiLaunchCommand {
+  const TuiLaunchCommand({
+    required this.executable,
+    required this.arguments,
+    required this.environment,
+    required this.workingDirectory,
+    required this.dialect,
+    required this.launchCli,
+    required this.memberId,
+    this.sessionTeam,
+    this.fixedSessionId,
+    this.resumeSessionId,
+    this.additionalDirectories = const [],
+  });
+
+  final String executable;
+  final List<String> arguments;
+  final Map<String, String> environment;
+
+  /// Process working directory after dialect spelling.
+  final String workingDirectory;
+
+  /// How the child process spells paths. [PathDialect.wsl] means the child is
+  /// a POSIX process wrapped by `wsl.exe`, so CreateProcess needs a native cwd.
+  final PathDialect dialect;
+
+  /// CLI identity and member whose argv this command was built for.
+  final AgentId launchCli;
+  final String memberId;
+  final String? sessionTeam;
+
+  final String? fixedSessionId;
+  final String? resumeSessionId;
+  final List<String> additionalDirectories;
+}
 
 typedef ProcessStarter =
     Future<Process> Function(
@@ -31,18 +67,12 @@ typedef ProcessStarter =
 class LaunchCommandBuilder {
   const LaunchCommandBuilder._();
 
-  static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
-    return r;
-  }();
-
   static List<String> buildArgumentsFromContext(
     launch_context.CliLaunchContext context, {
-    CliToolRegistry? cliRegistry,
+    required AgentExecutionCapabilities executionCapabilities,
   }) {
-    final registry = cliRegistry ?? _defaultCliRegistry;
     final cli = stagedMemberLaunchCli(context.team, context.member);
-    final tool = registry.tryGet(cli);
+    final tool = executionCapabilities.definition(cli);
     if (tool == null) {
       throw CliLaunchCapabilityException(
         cli: cli,
@@ -61,7 +91,9 @@ class LaunchCommandBuilder {
     }
     if (context.team.teamMode == TeamMode.native &&
         !context.isSimpleSynthetic &&
-        registry.capability<TeamBehaviorCapability>(cli)?.supportsNativeTeam !=
+        executionCapabilities
+                .capability<TeamBehaviorCapability>(cli)
+                ?.supportsNativeTeam !=
             true) {
       throw CliLaunchCapabilityException(
         cli: cli,
@@ -84,26 +116,92 @@ class LaunchCommandBuilder {
     return const CliLaunchArgAssembler().assemble(tool, context);
   }
 
-  /// CLI argv for [TerminalSession.connect] after env normalization.
-  static List<String> buildShellArguments(
-    ShellLaunchSpec spec, {
+  /// Resolves executable, argv, cwd, and normalized env for one TUI seat.
+  ///
+  /// This is the single argv-assembly point for the embedded terminal and the
+  /// package TUI runtime; [TerminalSession.connect] only spawns the result.
+  static TuiLaunchCommand prepareTuiLaunchCommand({
+    required String executable,
+    required CliLaunchContext launchContext,
+    required String workingDirectory,
+    String? executableOverride,
     String? fixedSessionId,
     String? resumeSessionId,
-    Map<String, String>? environment,
-    bool useWslPaths = false,
-    CliToolRegistry? cliRegistry,
+    Map<String, String>? extraEnvironment,
+    bool parseExecutable = true,
+    required AgentExecutionCapabilities executionCapabilities,
+    required AgentCapabilityCatalog cliRegistry,
   }) {
-    return buildArgumentsFromContext(
-      spec.launchContext.copyWith(
+    final effectiveCliRegistry = cliRegistry;
+    final override = executableOverride?.trim() ?? '';
+    final effectiveExecutable = override.isNotEmpty ? override : executable;
+    final invocation = parseExecutable
+        ? CliInvocation.fromExecutable(effectiveExecutable)
+        : CliInvocation(executable: effectiveExecutable);
+    // `wsl.exe` wraps a POSIX child; any other executable here is spawned
+    // natively, so it keeps the caller's dialect (host or Git Bash).
+    final dialect = invocation.usesWsl
+        ? PathDialect.wsl
+        : launchContext.dialect;
+    final normalizedEnvironment =
+        spellEnvironmentForProcess(
+          extraEnvironment,
+          addressing: _hostAddressing,
+          dialect: dialect,
+        ) ??
+        const <String, String>{};
+    final args = buildArgumentsFromContext(
+      launchContext.copyWith(
         fixedSessionId: fixedSessionId,
         resumeSessionId: resumeSessionId,
-        settingsPath: settingsPathFromEnvironment(environment),
-        appendSystemPromptFile: appendSystemPromptFileFromEnvironment(
-          environment,
+        settingsPath: settingsPathFromEnvironment(
+          normalizedEnvironment,
+          cliRegistry: effectiveCliRegistry,
         ),
-        useWslPaths: useWslPaths,
+        appendSystemPromptFile: appendSystemPromptFileFromEnvironment(
+          normalizedEnvironment,
+        ),
+        dialect: dialect,
       ),
-      cliRegistry: cliRegistry,
+      executionCapabilities: executionCapabilities,
+    );
+    var launchArgs = invocation.withArgs(
+      args,
+      environment: launchEnvironmentForProcess(
+        normalizedEnvironment,
+        cliRegistry: effectiveCliRegistry,
+      ),
+    );
+    if (invocation.usesWsl) {
+      final linuxCwd = spellPathForProcess(
+        workingDirectory,
+        addressing: launchContext.addressing,
+        dialect: _childDialect(launchContext.addressing, dialect),
+      ).trim();
+      if (linuxCwd.isNotEmpty && !launchArgs.contains('--cd')) {
+        launchArgs = ['--cd', linuxCwd, ...launchArgs];
+      }
+    }
+    return TuiLaunchCommand(
+      executable: invocation.executable,
+      arguments: List<String>.unmodifiable(launchArgs),
+      environment: Map<String, String>.unmodifiable(normalizedEnvironment),
+      workingDirectory: workingDirectoryForProcess(
+        workingDirectory,
+        dialect: dialect,
+      ),
+      dialect: dialect,
+      launchCli: stagedMemberLaunchCli(
+        launchContext.team,
+        launchContext.member,
+      ),
+      memberId: launchContext.member.id,
+      sessionTeam: launchContext.sessionTeam,
+      fixedSessionId: fixedSessionId,
+      resumeSessionId: resumeSessionId,
+      additionalDirectories: List<String>.unmodifiable(
+        launchContext.additionalDirectories,
+      ),
     );
   }
 
@@ -116,6 +214,7 @@ class LaunchCommandBuilder {
     List<String> additionalDirectories = const [],
     String? fixedSessionId,
     String? resumeSessionId,
+    required AgentExecutionCapabilities executionCapabilities,
   }) {
     final invocation = CliInvocation.fromExecutable(executable);
     return [
@@ -131,8 +230,9 @@ class LaunchCommandBuilder {
           additionalDirectories: additionalDirectories,
           fixedSessionId: fixedSessionId,
           resumeSessionId: resumeSessionId,
-          useWslPaths: invocation.usesWsl,
+          dialect: invocation.usesWsl ? PathDialect.wsl : null,
         ),
+        executionCapabilities: executionCapabilities,
       ),
     ].map(_quoteForPreview).join(' ');
   }
@@ -151,21 +251,35 @@ class LaunchCommandBuilder {
     Map<String, String>? extraEnvironment,
     ProcessStarter starter = Process.start,
     bool launchInExternalTerminal = true,
+    required AgentExecutionCapabilities executionCapabilities,
+    required AgentCapabilityCatalog cliRegistry,
   }) async {
+    final effectiveCliRegistry = cliRegistry;
     final wd = workingDirectory ?? '';
     final invocation = CliInvocation.fromExecutable(executable);
+    final dialect = invocation.usesWsl
+        ? PathDialect.wsl
+        : (Platform.isWindows ? PathDialect.windows : PathDialect.posix);
     final processWorkingDirectory = workingDirectoryForProcess(
       wd,
-      useWslPaths: invocation.usesWsl,
+      dialect: dialect,
     );
-    final normalizedEnvironment = invocation.usesWsl
-        ? normalizeEnvironmentForCli(extraEnvironment, useWslPaths: true)
-        : extraEnvironment;
-    final settingsPath = settingsPathFromEnvironment(normalizedEnvironment);
+    final normalizedEnvironment = spellEnvironmentForProcess(
+      extraEnvironment,
+      addressing: _hostAddressing,
+      dialect: dialect,
+    );
+    final settingsPath = settingsPathFromEnvironment(
+      normalizedEnvironment,
+      cliRegistry: effectiveCliRegistry,
+    );
     final appendSystemPromptFile = appendSystemPromptFileFromEnvironment(
       normalizedEnvironment,
     );
-    final env = launchEnvironmentForProcess(normalizedEnvironment);
+    final env = launchEnvironmentForProcess(
+      normalizedEnvironment,
+      cliRegistry: effectiveCliRegistry,
+    );
     final args = buildArgumentsFromContext(
       launch_context.CliLaunchContext(
         team: team,
@@ -178,8 +292,9 @@ class LaunchCommandBuilder {
         resumeSessionId: resumeSessionId,
         settingsPath: settingsPath,
         appendSystemPromptFile: appendSystemPromptFile,
-        useWslPaths: invocation.usesWsl,
+        dialect: dialect,
       ),
+      executionCapabilities: executionCapabilities,
     );
     final launchArgs = invocation.withArgs(args, environment: env);
 
@@ -240,7 +355,7 @@ class LaunchCommandBuilder {
       }
     } else if (launchInExternalTerminal && Platform.isWindows) {
       // `cmd /c start ... cmd /k` doesn't reliably forward parent env. Prefix
-      // explicit `set` commands so flashskyai sees them in the new console.
+      // explicit `set` commands so the child process sees them in the new console.
       final sets = env == null || env.isEmpty
           ? ''
           : '${env.entries.map((e) => 'set ${e.key}=${e.value}').join(' && ')} && ';
@@ -249,7 +364,7 @@ class LaunchCommandBuilder {
       if (await _tryStartTerminal(
         starter,
         'cmd',
-        ['/c', 'start', 'FlashskyAI', 'cmd', '/k', command],
+        ['/c', 'start', 'TeamPilot', 'cmd', '/k', command],
         processWorkingDirectory,
         env,
       )) {
@@ -310,35 +425,44 @@ class LaunchCommandBuilder {
     return '"${value.replaceAll('"', r'\"')}"';
   }
 
-  static String normalizePathForCli(String path, {required bool useWslPaths}) =>
-      launch_context.normalizePathForCli(path, useWslPaths: useWslPaths);
+  /// The plane host-produced values (config dirs, home roots) are written for.
+  static PathAddressing get _hostAddressing =>
+      Platform.isWindows ? PathAddressing.windows : PathAddressing.posix;
+
+  /// A value already written on a POSIX plane is the child's own spelling;
+  /// only a Windows-addressed value needs the Windows-side dialect.
+  static PathDialect _childDialect(
+    PathAddressing addressing,
+    PathDialect dialect,
+  ) => addressing == PathAddressing.posix ? PathDialect.posix : dialect;
+
+  static String spellPathForProcess(
+    String path, {
+    required PathAddressing addressing,
+    required PathDialect dialect,
+  }) => launch_context.spellPathForProcess(
+    path,
+    addressing: addressing,
+    dialect: dialect,
+  );
 
   static String? windowsPathToWsl(String path) =>
       launch_context.windowsPathToWsl(path);
 
   /// Inverse of [windowsPathToWsl] for `/mnt/<drive>/...` paths.
-  static String? wslPathToWindows(String path) {
-    final trimmed = path.trim();
-    if (!trimmed.startsWith('/')) return null;
-
-    final normalized = p.Context(style: p.Style.posix).normalize(trimmed);
-    final match = RegExp(r'^/mnt/([a-zA-Z])(?:/(.*))?$').firstMatch(normalized);
-    if (match == null) return null;
-
-    final drive = match.group(1)!.toUpperCase();
-    final rest = match.group(2);
-    if (rest == null || rest.isEmpty) {
-      return '$drive:\\';
-    }
-    return p.normalize('$drive:\\${rest.replaceAll('/', r'\')}');
-  }
+  static String? wslPathToWindows(String path) =>
+      PathProjection.wslToWindows(path);
 
   static String workingDirectoryForProcess(
     String workingDirectory, {
-    required bool useWslPaths,
+    required PathDialect dialect,
   }) {
-    if (!useWslPaths) return workingDirectory;
-    if (!Platform.isWindows) return workingDirectory;
+    // A POSIX child hosted on Windows (`wsl.exe`, Git Bash) cannot receive a
+    // `/mnt/c/...` or `/c/...` CreateProcess cwd; the workspace dir rides argv.
+    final posixOnWindows =
+        Platform.isWindows &&
+        (dialect == PathDialect.wsl || dialect == PathDialect.msys);
+    if (!posixOnWindows) return workingDirectory;
     // Windows PTY wraps `wsl.exe`; CreateProcess cwd must be a native path.
     // Workspace dirs are passed separately via CLI args in WSL form.
     final userProfile = Platform.environment['USERPROFILE']?.trim();
@@ -352,33 +476,51 @@ class LaunchCommandBuilder {
     return Directory.current.path;
   }
 
-  static Map<String, String>? normalizeEnvironmentForCli(
+  /// Spells every path-valued entry for [dialect].
+  ///
+  /// Native pairs are returned untouched: the environment also carries values
+  /// that are not paths (tokens, URLs, bare flags), and normalizing those
+  /// through a path library would rewrite them.
+  static Map<String, String>? spellEnvironmentForProcess(
     Map<String, String>? environment, {
-    required bool useWslPaths,
+    required PathAddressing addressing,
+    required PathDialect dialect,
   }) {
-    if (environment == null || !useWslPaths) return environment;
+    if (environment == null) return null;
+    final native =
+        (addressing == PathAddressing.windows &&
+            dialect == PathDialect.windows) ||
+        (addressing == PathAddressing.posix && dialect == PathDialect.posix);
+    if (native) return environment;
     return {
       for (final entry in environment.entries)
-        entry.key: normalizePathForCli(entry.value, useWslPaths: true),
+        entry.key: spellPathForProcess(
+          entry.value,
+          addressing: addressing,
+          dialect: dialect,
+        ),
     };
   }
 
   static Iterable<String> _launchSettingsFileEnvKeys([
-    CliToolRegistry? cliRegistry,
+    AgentCapabilityCatalog? cliRegistry,
   ]) {
-    final registry = cliRegistry ?? _defaultCliRegistry;
-    return registry.launchable
+    if (cliRegistry == null) return const [];
+    return cliRegistry.launchable
         .map(
-          (def) => registry
+          (def) => cliRegistry
               .capability<ProviderCapability>(def.id)
               ?.launchSettingsFileEnvKey,
         )
         .whereType<String>();
   }
 
-  static String? settingsPathFromEnvironment(Map<String, String>? environment) {
+  static String? settingsPathFromEnvironment(
+    Map<String, String>? environment, {
+    AgentCapabilityCatalog? cliRegistry,
+  }) {
     if (environment == null) return null;
-    for (final key in _launchSettingsFileEnvKeys()) {
+    for (final key in _launchSettingsFileEnvKeys(cliRegistry)) {
       final value = environment[key]?.trim();
       if (value != null && value.isNotEmpty) return value;
     }
@@ -393,16 +535,19 @@ class LaunchCommandBuilder {
     return value == null || value.isEmpty ? null : value;
   }
 
-  static Set<String> _launchOnlyEnvKeys([CliToolRegistry? cliRegistry]) => {
+  static Set<String> _launchOnlyEnvKeys([
+    AgentCapabilityCatalog? cliRegistry,
+  ]) => {
     ..._launchSettingsFileEnvKeys(cliRegistry),
     MemberRoleProvision.appendSystemPromptFileEnvKey,
   };
 
   static Map<String, String>? launchEnvironmentForProcess(
-    Map<String, String>? environment,
-  ) {
+    Map<String, String>? environment, {
+    AgentCapabilityCatalog? cliRegistry,
+  }) {
     if (environment == null) return null;
-    final keys = _launchOnlyEnvKeys();
+    final keys = _launchOnlyEnvKeys(cliRegistry);
     if (!keys.any(environment.containsKey)) {
       return environment;
     }

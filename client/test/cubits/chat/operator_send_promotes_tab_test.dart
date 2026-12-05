@@ -1,12 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Records the bar calls the session domain makes.
 final class _RecordingWorkbenchPort implements ChatWorkbenchPort {
@@ -42,6 +43,8 @@ final class _RecordingWorkbenchPort implements ChatWorkbenchPort {
 final class _NoDeliveryChatCubit extends ChatCubit {
   _NoDeliveryChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -83,7 +86,7 @@ void main() {
           sessionId: 'session-1',
           workspaceId: 'workspace-1',
           sessionTeam: '',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           createdAt: 0,
         ),
     );

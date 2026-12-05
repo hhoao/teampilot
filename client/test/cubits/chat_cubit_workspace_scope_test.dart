@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -6,6 +7,8 @@ import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
 
 ChatCubit _cubit() => ChatCubit(
+  cliToolRegistry: AgentCatalog.instance,
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executableResolver: () => '/bin/true',
   automationRepository: testAutomationRepository(),
   storage: fakeHomeStorage(),
@@ -17,7 +20,12 @@ ChatTab _tab(String id) => ChatTab(
 );
 
 class _RunningShell extends TerminalSession {
-  _RunningShell() : super(executable: '/bin/true', fs: InMemoryFilesystem());
+  _RunningShell()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executable: '/bin/true',
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -107,7 +115,7 @@ void main() {
       cubit.setActiveWorkspace('B');
       final bTab = _tab('b-session');
       const shellId = 'b-shell';
-      bTab.memberShells[shellId] = _RunningShell();
+      bTab.attachShell(shellId, _RunningShell());
       cubit.tabStore.registerSession(bTab);
 
       cubit.setActiveWorkspace('A');

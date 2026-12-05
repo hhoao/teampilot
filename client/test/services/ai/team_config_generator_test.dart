@@ -1,13 +1,14 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ai_generation/team_config_draft.dart';
 import 'package:teampilot/services/ai_generation/team_config_generator.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 import '../../support/post_frame_test_harness.dart';
 
 const _setting = AiFeatureSetting(
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   providerId: 'p',
   model: 'm',
 );
@@ -20,6 +21,7 @@ void main() {
     String? seenPrompt;
     final progress = <double>[];
     final gen = TeamConfigGenerator(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       runHeadlessStream:
           ({required setting, required prompt, required onEvent}) async {
@@ -51,6 +53,7 @@ void main() {
   test('returns a parsed draft on first success', () async {
     String? seenPrompt;
     final gen = TeamConfigGenerator(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       runHeadless:
           ({required setting, required prompt, required expectJson}) async {
@@ -75,6 +78,7 @@ void main() {
   test('mixed mode builds the mixed prompt', () async {
     String? seenPrompt;
     final gen = TeamConfigGenerator(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       runHeadless:
           ({required setting, required prompt, required expectJson}) async {
@@ -94,6 +98,7 @@ void main() {
   test('retries once on bad JSON then succeeds', () async {
     var calls = 0;
     final gen = TeamConfigGenerator(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       runHeadless:
           ({required setting, required prompt, required expectJson}) async {
@@ -117,6 +122,7 @@ void main() {
 
   test('throws after two bad JSON attempts', () async {
     final gen = TeamConfigGenerator(
+      registry: AgentCatalog.instance,
       storage: testHomeStorage,
       runHeadless:
           ({required setting, required prompt, required expectJson}) async =>

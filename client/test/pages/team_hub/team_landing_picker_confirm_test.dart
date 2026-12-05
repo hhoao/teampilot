@@ -1,20 +1,21 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/cubits/team_hub_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_landing_picker_sheet.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 import 'package:teampilot/services/team_hub/team_hub_source.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSource implements TeamHubSource {
   _FakeSource(this.teams);
@@ -67,9 +68,13 @@ void main() {
       } on FileSystemException catch (_) {}
     });
     return LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       repository: testLaunchProfileRepository(dir),
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       executableResolver: () => 'claude',
     );
   }
@@ -87,8 +92,8 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     await tester.pumpWidget(
-      CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: cubit),

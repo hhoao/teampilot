@@ -1,24 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 import 'package:teampilot/models/member_instance.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
-import 'package:teampilot/services/cli/claude/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     HomeStorage.forTesting(
@@ -29,11 +27,12 @@ HomeStorage _homeStorageFor(String basePath, Filesystem fs, {String? home}) =>
     );
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    ClaudeProviderCapability capability,
+    ClaudeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.claude),
+    sessionHomeContextFromLaunch(ctx, const AgentId('claude')),
   );
 
   test('mergeApprovedCustomApiKeyMetadata stores last-20 suffix', () {
@@ -55,16 +54,21 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
+    final capability = ClaudeProviderHost(
       storage: _homeStorageFor(base.path, fs),
     );
     const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
-    const team = TeamProfile(id: 'team-a', name: 'agent', cli: CliTool.claude);
+    const team = TeamProfile(
+      id: 'team-a',
+      name: 'agent',
+      cli: AgentId('claude'),
+    );
 
     final scope = resolveLaunchProfileScope(
       workspaceId: 'workspace-1',
@@ -107,13 +111,21 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
-        storage: _homeStorageFor(base.path, fs),
+      final storage = _homeStorageFor(base.path, fs);
+      final capability = ClaudeProviderHost(
+        storage: storage,
+        environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
       );
       const launched = TeamMemberConfig(
         id: 'm1',
@@ -129,7 +141,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [launched, rosterMember],
       );
 
@@ -190,23 +202,26 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
-      storage: _homeStorageFor(base.path, fs),
-    );
-    const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
-    await repository.saveProviders(CliTool.claude, [
+    final capability = ClaudeProviderHost(
+      storage: _homeStorageFor(base.path, fs),
+      catalog: repository,
+    );
+    const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'leaky',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'leaky',
         category: AppProviderCategory.thirdParty,
         apiKey: 'mock-third-party-key',
@@ -222,7 +237,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       providerIdsByTool: {'claude': 'leaky'},
     );
@@ -317,26 +332,28 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
     );
-    final capability = ClaudeProviderCapability(
-      storage: _homeStorageFor(base.path, fs),
-    );
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base.path,
       storage: _homeStorageFor(base.path, fs),
     );
-    await repository.saveProviders(CliTool.claude, [
+    final capability = ClaudeProviderHost(
+      storage: _homeStorageFor(base.path, fs),
+      catalog: repository,
+    );
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'tiered',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'tiered',
         category: AppProviderCategory.thirdParty,
         baseUrl: 'https://api.example.com/anthropic',
-        defaultModel: 'provider-main',
         config: {
           'env': {'ANTHROPIC_BASE_URL': 'https://api.example.com/anthropic'},
           'models': {
@@ -358,7 +375,7 @@ void main() {
     const team = TeamProfile(
       id: 'team-a',
       name: 'agent',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       providerIdsByTool: {'claude': 'tiered'},
     );
@@ -421,24 +438,27 @@ void main() {
       final fs = LocalFilesystem();
       final home = p.join(base.path, 'home');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
-        storage: _homeStorageFor(base.path, fs, home: home),
-      );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      final capability = ClaudeProviderHost(
+        storage: _homeStorageFor(base.path, fs, home: home),
+        catalog: repository,
+      );
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'leaky',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'leaky',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -447,7 +467,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'official',
           category: AppProviderCategory.official,
           config: withCredentialBinding({
@@ -469,7 +489,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         providerIdsByTool: {'claude': 'leaky'},
       );
@@ -500,7 +520,13 @@ void main() {
 
       expect(
         contribution.warnings,
-        isNot(contains('claude_credentials_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
       );
       final claudeDir = contribution.environment['CLAUDE_CONFIG_DIR']!;
       final credPath = p.join(claudeDir, '.credentials.json');
@@ -524,24 +550,27 @@ void main() {
       final fs = LocalFilesystem();
       final home = p.join(base.path, 'home');
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
         home: home,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       );
-      final capability = ClaudeProviderCapability(
-        storage: _homeStorageFor(base.path, fs, home: home),
-      );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs, home: home),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      final capability = ClaudeProviderHost(
+        storage: _homeStorageFor(base.path, fs, home: home),
+        catalog: repository,
+      );
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'third',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'third',
           category: AppProviderCategory.thirdParty,
           config: {
@@ -550,7 +579,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Claude Official',
           category: AppProviderCategory.official,
           isOfficial: true,
@@ -560,7 +589,7 @@ void main() {
         ),
         AppProviderConfig(
           id: 'default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Default',
           category: AppProviderCategory.official,
           isOfficial: true,
@@ -601,7 +630,13 @@ void main() {
 
       expect(
         contribution.warnings,
-        isNot(contains('claude_credentials_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.credentialsMissing(
+              diagnosticCode: 'claude_credentials_missing',
+            ),
+          ),
+        ),
       );
       final claudeDir = contribution.environment['CLAUDE_CONFIG_DIR']!;
       final credPath = p.join(claudeDir, '.credentials.json');
@@ -618,7 +653,7 @@ void main() {
     const thirdPartyPreset = CliPreset(
       id: 'preset-deepseek',
       name: 'DeepSeek',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'third-party',
       model: 'deepseek-chat',
       createdAt: 0,
@@ -630,6 +665,7 @@ void main() {
         Directory base,
         HomeStorage storage,
         ConfigProfileService service,
+        AppProviderRepository repository,
         TeamProfile team,
         List<TeamMemberConfig> launchMembers,
       })
@@ -639,21 +675,23 @@ void main() {
       final fs = LocalFilesystem();
       final storage = _homeStorageFor(base.path, fs);
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         loadGlobalPresets: () async => [thirdPartyPreset],
       );
-      final repository = AppProviderRepository(
+      final repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         storage: _homeStorageFor(base.path, fs),
         fs: fs,
       );
-      await repository.saveProviders(CliTool.claude, [
+      await repository.saveProviders(const AgentId('claude'), [
         const AppProviderConfig(
           id: 'third-party',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Third',
           category: AppProviderCategory.thirdParty,
           apiKey: 'fixture-auth-token',
@@ -664,7 +702,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         activePresetId: thirdPartyPreset.id,
         members: [
@@ -693,6 +731,7 @@ void main() {
         base: base,
         storage: storage,
         service: service,
+        repository: repository,
         team: team,
         launchMembers: launchMembers,
       );
@@ -728,7 +767,7 @@ void main() {
         const teamPreset = CliPreset(
           id: 'preset-team',
           name: 'Team Default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'team-provider',
           model: 'team-model',
           createdAt: 0,
@@ -737,7 +776,7 @@ void main() {
         const memberPreset = CliPreset(
           id: 'preset-member',
           name: 'Member Override',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'member-provider',
           model: 'member-model',
           createdAt: 0,
@@ -753,21 +792,23 @@ void main() {
 
         final fs = LocalFilesystem();
         final service = ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: _homeStorageFor(base.path, fs),
           fs: fs,
           layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
           loadGlobalPresets: () async => [teamPreset, memberPreset],
         );
-        final repository = AppProviderRepository(
+        final repository = createAppProviderRepository(
+          linkedCredentialLookup: null,
           basePath: base.path,
           storage: _homeStorageFor(base.path, fs),
           fs: fs,
         );
-        await repository.saveProviders(CliTool.claude, [
+        await repository.saveProviders(const AgentId('claude'), [
           const AppProviderConfig(
             id: 'team-provider',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             name: 'Team',
             category: AppProviderCategory.thirdParty,
             apiKey: 'team-token',
@@ -775,7 +816,7 @@ void main() {
           ),
           const AppProviderConfig(
             id: 'member-provider',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             name: 'Member',
             category: AppProviderCategory.thirdParty,
             apiKey: 'member-token',
@@ -786,7 +827,7 @@ void main() {
         final team = TeamProfile(
           id: 'team-a',
           name: 'agent',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.native,
           activePresetId: teamPreset.id,
           members: [
@@ -810,8 +851,9 @@ void main() {
         );
         final override = launchMembers.firstWhere((m) => m.id == 'override');
 
-        final capability = ClaudeProviderCapability(
+        final capability = ClaudeProviderHost(
           storage: _homeStorageFor(base.path, fs),
+          catalog: repository,
         );
         const sessionId = 'session-member-preset';
         final scope = resolveLaunchProfileScope(
@@ -880,7 +922,10 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderCapability(storage: fixture.storage);
+        final capability = ClaudeProviderHost(
+          storage: fixture.storage,
+          catalog: fixture.repository,
+        );
         const sessionId = 'session-preset-roster';
         final lead = fixture.launchMembers.firstWhere(
           (m) => m.id == 'team-lead',
@@ -932,7 +977,10 @@ void main() {
           }
         });
 
-        final capability = ClaudeProviderCapability(storage: fixture.storage);
+        final capability = ClaudeProviderHost(
+          storage: fixture.storage,
+          catalog: fixture.repository,
+        );
         const sessionId = 'session-preset-seq';
         final dev0 = fixture.launchMembers.firstWhere(
           (m) => m.id == 'developer-0',

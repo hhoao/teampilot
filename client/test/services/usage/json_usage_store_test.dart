@@ -1,7 +1,6 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/usage/json_usage_store.dart';
 
 import '../../support/in_memory_filesystem.dart';
@@ -17,7 +16,7 @@ SessionUsageEvent event({
 }) {
   return SessionUsageEvent(
     requestId: id,
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     model: model,
     inputTokens: 10,
     outputTokens: output,
@@ -90,7 +89,7 @@ void main() {
     final result = await store.upsert([
       SessionUsageEvent(
         requestId: 'zero',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         model: '',
         inputTokens: 0,
         outputTokens: 0,

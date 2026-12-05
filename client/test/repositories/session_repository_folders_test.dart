@@ -1,9 +1,11 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/in_memory_filesystem.dart';
 
@@ -14,6 +16,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -44,6 +47,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -71,6 +75,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -94,6 +99,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -117,6 +123,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -140,6 +147,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -157,7 +165,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
           ],
 
-          memberClis: const {'team-lead': CliTool.claude},
+          memberClis: {'team-lead': const AgentId('claude')},
         ),
         throwsA(
           isA<StateError>().having(
@@ -176,6 +184,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -210,6 +219,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -230,7 +240,7 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
       ],
 
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
     expect(session.memberTargets['team-lead'], 'local');
 
@@ -247,6 +257,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -267,6 +278,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -285,6 +297,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -307,7 +320,10 @@ void main() {
           TeamMemberConfig(id: 'dev', name: 'Dev'),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude, 'dev': CliTool.claude},
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'dev': const AgentId('claude'),
+        },
       )).session;
       expect(session.memberTargets['team-lead'], 'local');
       expect(session.memberTargets['dev'], 'ssh:p1');
@@ -320,6 +336,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -354,6 +371,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -382,6 +400,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('fs_repo_folders_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );

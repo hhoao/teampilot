@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -7,20 +7,22 @@ import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/chat/agent_permission_attention_banner.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/ask_user_question.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -29,7 +31,7 @@ class _RecordingChatCubit extends ChatCubit {
 
 AppSession _simpleSession({
   String id = 'sess-1',
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
 }) {
   return AppSession(
     sessionId: id,
@@ -48,6 +50,8 @@ Widget _bannerHarness({
 }) {
   final theme = ThemeData(useMaterial3: true);
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     locale: const Locale('en'),
@@ -133,7 +137,8 @@ void main() {
           attention: attention,
           session: session,
           selectedMemberId: '',
-          seatCli: CliTool.claude,
+          seatCli: const AgentId('claude'),
+          registry: AgentCatalog.instance,
         ),
         isTrue,
       );
@@ -142,7 +147,7 @@ void main() {
     testWidgets('Cursor seat keeps terminal confirmation banner', (
       tester,
     ) async {
-      final session = _simpleSession(cli: CliTool.cursor);
+      final session = _simpleSession(cli: const AgentId('cursor'));
       final chat = _RecordingChatCubit();
       addTearDown(chat.close);
       chat.tabStore.setActiveWorkspaceId(session.workspaceId);
@@ -189,7 +194,8 @@ void main() {
           attention: attention,
           session: session,
           selectedMemberId: '',
-          seatCli: CliTool.cursor,
+          seatCli: const AgentId('cursor'),
+          registry: AgentCatalog.instance,
         ),
         isFalse,
       );

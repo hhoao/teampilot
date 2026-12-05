@@ -1,13 +1,11 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'dart:async';
 
-import '../../../../models/runtime_target.dart';
-import '../../../../models/ssh_profile.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../utils/logging/logger.dart';
-import '../../../cli/installer_types.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../cli/remote_cli_installer.dart';
-import '../../../cli/remote_cli_locator.dart';
 import '../config_profile_service.dart';
 import 'remote_app_data_materializer.dart';
 import '../../../remote/remember_remote_cli_path.dart';
@@ -28,6 +26,7 @@ typedef WorkspaceContextResolver =
 class WorkspaceProvisioner {
   WorkspaceProvisioner({
     required this.registry,
+    required this.executionCapabilities,
     required this.sshClientFactory,
     required this.profileById,
     required this.contextForTarget,
@@ -44,12 +43,14 @@ class WorkspaceProvisioner {
          locator: RemoteCliLocator(registry: registry),
        ),
        _appData = RemoteAppDataMaterializer(
+         executionCapabilities: executionCapabilities,
          loadLocalCredentials: loadLocalCredentials,
          linkResources: linkResources,
          provisionRelay: provisionRelay,
        );
 
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
+  final AgentExecutionCapabilities executionCapabilities;
   final SshClientFactory sshClientFactory;
   final SshProfile? Function(String profileId) profileById;
   final WorkspaceContextResolver contextForTarget;
@@ -62,7 +63,7 @@ class WorkspaceProvisioner {
   final LocalCredentialsLoader loadLocalCredentials;
   final Future<ConfigProfileService> Function(RuntimeContext workContext)
   configProfileFactory;
-  final Future<String> Function(CliTool cli) localCliPath;
+  final Future<String> Function(AgentId cli) localCliPath;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
 
@@ -72,7 +73,7 @@ class WorkspaceProvisioner {
   Future<WorkspaceProvisionResult> getProvision({
     required RuntimeTarget target,
     required String workspaceId,
-    required CliTool cli,
+    required AgentId cli,
     Iterable<String> trustedDirectories = const [],
     void Function(CliInstallProgress progress)? onProgress,
   }) async {
@@ -160,7 +161,7 @@ class WorkspaceProvisioner {
   /// Locate-only. Never installs — install from Machines UI.
   Future<String> getCliLocation({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     if (!usesSshTransport(target.kind)) {
       return localCliPath(cli);

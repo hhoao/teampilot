@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/automation.dart';
 import 'package:teampilot/repositories/automation_repository.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../support/automation_test_fixtures.dart';
 import '../support/post_frame_test_harness.dart';

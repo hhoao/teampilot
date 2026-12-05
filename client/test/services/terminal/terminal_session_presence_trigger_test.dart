@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -48,6 +49,7 @@ void main() {
     required void Function() onPresenceInputsChanged,
   }) {
     return TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'unused',
       validateLaunch: false,
       parseExecutable: false,
@@ -77,6 +79,7 @@ void main() {
   test('turn latch transitions request a presence refresh', () {
     var calls = 0;
     final s = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'unused',
       validateLaunch: false,
       parseExecutable: false,
@@ -91,6 +94,7 @@ void main() {
 
   test('presenceSeat is null until an observation binds an identity', () {
     final s = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'unused',
       validateLaunch: false,
       parseExecutable: false,
@@ -133,16 +137,17 @@ void main() {
     injected.setBootFrameListener((_) => injectedCalls++);
     var sessionCalls = 0;
     final s = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: 'unused',
       validateLaunch: false,
       parseExecutable: false,
       launchController: TerminalLaunchController(
         engine: TerminalEngine(config: TerminalConfig.defaults()),
         activityTracker: injected,
-        defaultExecutable: 'unused',
         startupDeadline: const Duration(seconds: 5),
         confirmFallback: const Duration(milliseconds: 50),
         validateLaunch: false,
+        cliName: () => 'CLI',
       ),
       fs: InMemoryFilesystem(),
       onPresenceInputsChanged: () => sessionCalls++,

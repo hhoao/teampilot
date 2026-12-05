@@ -7,8 +7,13 @@ import 'package:teampilot/services/chat/launch/staging/manifest/apply_plan.dart'
 import 'package:teampilot/services/chat/launch/staging/manifest/blob_store.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_applier.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show PathAddressing, RootedPath, SymlinkTarget;
 
 import '../../../support/in_memory_filesystem.dart';
+
+RootedPath _work(String spelled) =>
+    RootedPath.inPlane(spelled, addressing: PathAddressing.posix);
 
 void main() {
   test('writeInline uses atomicWrite', () async {
@@ -16,11 +21,13 @@ void main() {
     await WorkPlaneApplier(
       fs: fs,
       blobs: MemoryBlobStore(),
-      workRoot: '/w',
+      workRoot: _work('/w'),
     ).apply(
       ApplyPlan(
-        workRoot: '/w',
-        ops: [ApplyWriteInline(path: '/w/a/file.txt', content: 'content')],
+        workRoot: _work('/w'),
+        ops: [
+          ApplyWriteInline(path: _work('/w/a/file.txt'), content: 'content'),
+        ],
       ),
     );
 
@@ -34,29 +41,29 @@ void main() {
     final bytes = utf8.encode('x');
     final hash = contentSha256Hex(bytes);
     await blobs.put(hash, bytes);
-    const root = '/w';
+    final root = _work('/w');
 
     await WorkPlaneApplier(fs: fs, blobs: blobs, workRoot: root).apply(
       ApplyPlan(
         workRoot: root,
         ops: [
-          ApplyRemove('$root/a.txt'),
-          ApplyWriteBlob(path: '$root/a.txt', sha256: hash),
+          ApplyRemove(_work('/w/a.txt')),
+          ApplyWriteBlob(path: _work('/w/a.txt'), sha256: hash),
         ],
       ),
     );
-    expect(await fs.readString('$root/a.txt'), 'x');
+    expect(await fs.readString('/w/a.txt'), 'x');
 
     await WorkPlaneApplier(fs: fs, blobs: blobs, workRoot: root).apply(
       ApplyPlan(
         workRoot: root,
         ops: [
-          ApplyWriteBlob(path: '$root/a.txt', sha256: hash),
-          ApplyRemove('$root/a.txt'),
+          ApplyWriteBlob(path: _work('/w/a.txt'), sha256: hash),
+          ApplyRemove(_work('/w/a.txt')),
         ],
       ),
     );
-    expect((await fs.stat('$root/a.txt')).exists, isFalse);
+    expect((await fs.stat('/w/a.txt')).exists, isFalse);
   });
 
   test('symlink replaces leftover directory', () async {
@@ -67,11 +74,19 @@ void main() {
     await WorkPlaneApplier(
       fs: fs,
       blobs: MemoryBlobStore(),
-      workRoot: '/w',
+      workRoot: _work('/w'),
     ).apply(
       ApplyPlan(
-        workRoot: '/w',
-        ops: [ApplySymlink(linkPath: '/w/link', target: '/w/target')],
+        workRoot: _work('/w'),
+        ops: [
+          ApplySymlink(
+            linkPath: _work('/w/link'),
+            target: SymlinkTarget.parse(
+              '/w/target',
+              addressing: PathAddressing.posix,
+            ),
+          ),
+        ],
       ),
     );
     expect(await fs.readSymlinkTarget('/w/link'), '/w/target');
@@ -90,12 +105,16 @@ void main() {
     await blobs.put(hash, bytes);
     final path = p.join(tmp.path, '.auth', 'user');
 
-    await WorkPlaneApplier(fs: fs, blobs: blobs, workRoot: tmp.path).apply(
+    await WorkPlaneApplier(
+      fs: fs,
+      blobs: blobs,
+      workRoot: _work(tmp.path),
+    ).apply(
       ApplyPlan(
-        workRoot: tmp.path,
+        workRoot: _work(tmp.path),
         ops: [
           ApplyWriteBlob(
-            path: path,
+            path: _work(path),
             sha256: hash,
             mode: applyPlanPrivateFileMode,
           ),
@@ -109,14 +128,21 @@ void main() {
   test('middle escape fails closed before applying any ops', () async {
     final fs = InMemoryFilesystem();
     expect(
-      () => WorkPlaneApplier(fs: fs, blobs: MemoryBlobStore(), workRoot: '/w')
-          .apply(
+      () =>
+          WorkPlaneApplier(
+            fs: fs,
+            blobs: MemoryBlobStore(),
+            workRoot: _work('/w'),
+          ).apply(
             ApplyPlan(
-              workRoot: '/w',
+              workRoot: _work('/w'),
               ops: [
-                ApplyWriteInline(path: '/w/created.txt', content: 'created'),
-                ApplyRemove('/etc/passwd'),
-                ApplyWriteInline(path: '/w/later.txt', content: 'later'),
+                ApplyWriteInline(
+                  path: _work('/w/created.txt'),
+                  content: 'created',
+                ),
+                ApplyRemove(_work('/etc/passwd')),
+                ApplyWriteInline(path: _work('/w/later.txt'), content: 'later'),
               ],
             ),
           ),

@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/jsonrpc.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_handler.dart';
@@ -55,7 +56,7 @@ void main() {
     const team = TeamProfile(
       id: 'my-team',
       name: 'My Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
     );
     const member = TeamMemberConfig(
@@ -64,7 +65,7 @@ void main() {
       agentType: 'implementer',
       model: 'claude-sonnet-4-20250514',
       provider: 'anthropic',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       responsibilities: 'You implement features.',
     );
 
@@ -183,7 +184,7 @@ void main() {
               member: const TeamMemberConfig(
                 id: 'developer',
                 name: 'Developer',
-                cli: CliTool.opencode,
+                cli: AgentId('opencode'),
                 agentType: 'implementer',
                 responsibilities: 'You implement features.',
                 playbook: 'Use TDD and open a PR.',

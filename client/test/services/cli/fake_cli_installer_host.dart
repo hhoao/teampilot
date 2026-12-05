@@ -1,29 +1,34 @@
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/host/host_script_runner.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 typedef FakeSshResponse =
     CliInstallerCommandResult Function(CliInstallerCommand command);
 
 final class FakeCliInstallerHost implements CliInstallerHost {
-  FakeCliInstallerHost({required this.sshResponses});
+  FakeCliInstallerHost({
+    required this.sshResponses,
+    this.windows = false,
+    this.executablePaths = const {},
+  });
 
   final FakeSshResponse sshResponses;
+  final bool windows;
+
+  /// What `locateExecutable` resolves, keyed by executable name.
+  final Map<String, String> executablePaths;
+  final locatedExecutables = <String>[];
   final sshCommands = <String>[];
   final reported = <CliInstallPhase>[];
+  final runLocalScripts = <PlatformScript>[];
 
   @override
   HostExecutionEnvironment get hostEnvironment =>
       HostExecutionEnvironment.resolve(
-        isWindowsHost: false,
+        isWindowsHost: windows,
         storageMode: StorageBackendMode.native,
       );
 
   @override
-  bool get isWindows => false;
+  bool get isWindows => windows;
 
   @override
   HostScriptRunner get scriptRunner => hostEnvironment.scriptRunner;
@@ -39,6 +44,16 @@ final class FakeCliInstallerHost implements CliInstallerHost {
   }) async => const CliInstallerCommandResult(exitCode: 1);
 
   @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async {
+    runLocalScripts.add(script);
+    return const CliInstallerCommandResult(exitCode: 0);
+  }
+
+  @override
   Future<CliInstallerCommandResult> runSsh(
     SshProfile profile,
     CliInstallerCommand command,
@@ -48,7 +63,10 @@ final class FakeCliInstallerHost implements CliInstallerHost {
   }
 
   @override
-  Future<String?> locateExecutable(String name) async => null;
+  Future<String?> locateExecutable(String name) async {
+    locatedExecutables.add(name);
+    return executablePaths[name];
+  }
 
   @override
   Future<String?> locateLocalNpm() async => null;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'generate_l10n.dart';
 import 'test_run_store.dart';
 
 const defaultTestConcurrency = 4;
@@ -173,20 +174,86 @@ String? pubSourceMismatchMessage({
       'lockfile, or set $allowPubSourceMismatchEnv=1 to proceed anyway.';
 }
 
+const packageOption = '--package';
+
+/// Removes `--package <path>` / `--package=<path>` from [args].
+/// Returns the path and the remaining arguments, or null when absent.
+({String path, List<String> rest})? extractPackageOption(List<String> args) {
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == packageOption) {
+      if (i + 1 >= args.length) {
+        throw FormatException('$packageOption requires a path');
+      }
+      return (
+        path: args[i + 1],
+        rest: [...args.sublist(0, i), ...args.sublist(i + 2)],
+      );
+    }
+    if (arg.startsWith('$packageOption=')) {
+      return (
+        path: arg.substring(packageOption.length + 1),
+        rest: [...args.sublist(0, i), ...args.sublist(i + 1)],
+      );
+    }
+  }
+  return null;
+}
+
+/// Whether the package at [packageDir] declares a Flutter dependency.
+bool packageNeedsFlutter(String packageDir) {
+  final pubspec = File('$packageDir/pubspec.yaml');
+  if (!pubspec.existsSync()) {
+    throw StateError('No pubspec.yaml in $packageDir');
+  }
+  return RegExp(
+    r'^\s+flutter:\s*$',
+    multiLine: true,
+  ).hasMatch(pubspec.readAsStringSync());
+}
+
 Future<void> main(List<String> args) async {
   final env = Platform.environment;
-  final lockFile = File('pubspec.lock');
-  final mismatch = pubSourceMismatchMessage(
-    lockedUrl: lockFile.existsSync()
-        ? firstHostedUrl(await lockFile.readAsString())
-        : null,
-    effectiveSource: env['PUB_HOSTED_URL'] ?? defaultHostedUrl,
-  );
-  if (mismatch != null) {
-    final allowed = env[allowPubSourceMismatchEnv] == '1';
-    stderr.writeln('${allowed ? 'warning' : 'error'}: $mismatch');
-    if (!allowed) {
-      exitCode = 1;
+  final package = extractPackageOption(args);
+  final effectiveArgs = package?.rest ?? args;
+
+  // The pub-source check targets the client lockfile; path packages have
+  // their own resolution and are checked by `pub get` in their own dir.
+  if (package == null) {
+    final lockFile = File('pubspec.lock');
+    final mismatch = pubSourceMismatchMessage(
+      lockedUrl: lockFile.existsSync()
+          ? firstHostedUrl(await lockFile.readAsString())
+          : null,
+      effectiveSource: env['PUB_HOSTED_URL'] ?? defaultHostedUrl,
+    );
+    if (mismatch != null) {
+      final allowed = env[allowPubSourceMismatchEnv] == '1';
+      stderr.writeln('${allowed ? 'warning' : 'error'}: $mismatch');
+      if (!allowed) {
+        exitCode = 1;
+        return;
+      }
+    }
+  }
+
+  final useFlutter = package == null || packageNeedsFlutter(package.path);
+  final executable = useFlutter
+      ? (Platform.isWindows ? 'flutter.bat' : 'flutter')
+      : (Platform.isWindows ? 'dart.bat' : 'dart');
+
+  // Path packages in this repo carry their own pubspec.lock; resolving in
+  // the package dir makes `dart test` / `flutter test` deterministic.
+  if (package != null) {
+    final pubGet = await Process.start(
+      executable,
+      ['pub', 'get'],
+      workingDirectory: package.path,
+      mode: ProcessStartMode.inheritStdio,
+    );
+    final pubGetCode = await pubGet.exitCode;
+    if (pubGetCode != 0) {
+      exitCode = pubGetCode;
       return;
     }
   }
@@ -194,7 +261,7 @@ Future<void> main(List<String> args) async {
   var reuse = false;
   var noWait = false;
   final flutterArgs = <String>[];
-  for (final arg in args) {
+  for (final arg in effectiveArgs) {
     if (arg == '--reuse') {
       reuse = true;
     } else if (arg == '--no-wait') {
@@ -205,14 +272,28 @@ Future<void> main(List<String> args) async {
   }
 
   final store = TestRunStore.atDefaultLocation(env[runDirEnv]);
-  final scope = classifyScope(flutterArgs);
-  final selectionKey = selectionKeyFor(flutterArgs);
+  // A `--package` run is never a full-suite run: keep it out of the reuse
+  // path and out of `describeWorkspace()` (which inspects the client root,
+  // not the package dir). Without this, an empty `flutterArgs` would be
+  // classified as 'full' and a package run could be reused as a full run.
+  final scope = package != null ? 'scoped' : classifyScope(flutterArgs);
+  final recordedArgs = <String>[
+    if (package != null) ...[packageOption, package.path],
+    ...flutterArgs,
+  ];
+  final selectionKey = selectionKeyFor(recordedArgs);
   final maxAge = _reuseMaxAge(env);
 
   try {
     exitCode = await withTestSuiteLock(
       testSuiteLockPath,
       () async {
+        if (package == null) {
+          final generationCode = await generateLocalizations(
+            clientRoot: Directory.current,
+          );
+          if (generationCode != 0) return generationCode;
+        }
         final snapshot = scope == 'full'
             ? await describeWorkspace()
             : WorkspaceSnapshot.unknown;
@@ -238,7 +319,7 @@ Future<void> main(List<String> args) async {
         }
         await store.prune();
         final record = await store.startRun(
-          args: flutterArgs,
+          args: recordedArgs,
           selectionKey: selectionKey,
           scope: scope,
           headSha: snapshot.headSha,
@@ -247,7 +328,12 @@ Future<void> main(List<String> args) async {
         );
         var code = 1;
         try {
-          code = await _runFlutterTest(flutterArgs, logPath: record.logPath);
+          code = await _runFlutterTest(
+            flutterArgs,
+            logPath: record.logPath,
+            executable: executable,
+            workingDirectory: package?.path,
+          );
         } catch (_) {
           await store.finishRun(record.id, status: TestRunStatus.error);
           rethrow;
@@ -372,13 +458,16 @@ Future<String> _git(List<String> args) async {
 Future<int> _runFlutterTest(
   List<String> flutterArgs, {
   required String logPath,
+  String? executable,
+  String? workingDirectory,
 }) async {
   final process = await Process.start(
-    Platform.isWindows ? 'flutter.bat' : 'flutter',
+    executable ?? (Platform.isWindows ? 'flutter.bat' : 'flutter'),
     buildFlutterTestArgs(
       flutterArgs,
       concurrencyOverride: Platform.environment[testConcurrencyEnv],
     ),
+    workingDirectory: workingDirectory,
     mode: ProcessStartMode.normal,
   );
   IOSink? logSink;
@@ -387,18 +476,14 @@ Future<int> _runFlutterTest(
   } catch (_) {
     logSink = null;
   }
-  final outDone = process.stdout
-      .listen((data) {
-        stdout.add(data);
-        logSink?.add(data);
-      })
-      .asFuture<void>();
-  final errDone = process.stderr
-      .listen((data) {
-        stderr.add(data);
-        logSink?.add(data);
-      })
-      .asFuture<void>();
+  final outDone = process.stdout.listen((data) {
+    stdout.add(data);
+    logSink?.add(data);
+  }).asFuture<void>();
+  final errDone = process.stderr.listen((data) {
+    stderr.add(data);
+    logSink?.add(data);
+  }).asFuture<void>();
   final code = await process.exitCode;
   await Future.wait<void>([outDone, errDone]);
   if (logSink != null) {

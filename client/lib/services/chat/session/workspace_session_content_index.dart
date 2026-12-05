@@ -1,15 +1,12 @@
 import 'package:ai_message_core/ai_message_core.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
-import '../../cli/registry/capabilities/ai_history_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../io/filesystem.dart';
 import '../conversation/history/ai_history_locator.dart';
-import '../conversation/history/session_history_context.dart';
 import '../conversation/history/session_history_context_builder.dart';
-import '../../storage/runtime_layout.dart';
-
 import 'isolated_transcript_doc.dart';
 import 'session_transcript_doc.dart';
 
@@ -49,10 +46,10 @@ class _Seat {
   });
 
   final String memberId;
-  final CliTool cli;
+  final AgentId cli;
   final String memberLabel;
 
-  _Seat copyWith({CliTool? cli}) =>
+  _Seat copyWith({AgentId? cli}) =>
       _Seat(memberId: memberId, cli: cli ?? this.cli, memberLabel: memberLabel);
 }
 
@@ -90,21 +87,21 @@ class WorkspaceSessionContentIndex {
     required Filesystem fs,
     required RuntimeLayout layout,
     required String appDataRoot,
-    CliToolRegistry? registry,
+    required AgentCapabilityCatalog registry,
     this.cachedHistoryMessages,
   }) : _fs = fs,
        _layout = layout,
        _appDataRoot = appDataRoot,
-       _registry = registry ?? CliToolRegistry.builtIn(),
-       _locator = AiHistoryLocator(
-         registry: registry ?? CliToolRegistry.builtIn(),
-       );
+       _registry = registry,
+       _locator = AiHistoryLocator(registry: registry.executionCapabilities),
+       _contextBuilder = SessionHistoryContextBuilder(registry: registry);
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
   final String _appDataRoot;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final AiHistoryLocator _locator;
+  final SessionHistoryContextBuilder _contextBuilder;
 
   /// Chat-history messages for a seat when the transcript [token] still
   /// matches. Warm reuses this instead of a second [AiTranscriptAdapter.parse].
@@ -115,8 +112,6 @@ class WorkspaceSessionContentIndex {
   })?
   cachedHistoryMessages;
   static final String _keySeparator = String.fromCharCode(0);
-
-  static const _contextBuilder = SessionHistoryContextBuilder();
 
   /// Re-locate a seat's transcript once it is older than this. Generous so a
   /// stable workspace stays cached across dialog opens; small enough that a
@@ -243,13 +238,15 @@ class WorkspaceSessionContentIndex {
 
   /// Locates the seat's transcript with its resolved CLI, falling back to each
   /// remaining supported CLI (cheap stat probes) when the primary guess misses.
-  Future<({AiTranscriptBundle bundle, CliTool cli})?> _locateTranscript(
+  Future<({AiTranscriptBundle bundle, AgentId cli})?> _locateTranscript(
     AppSession session,
     _Seat seat,
   ) async {
-    final tools = <CliTool>[
+    final tools = <AgentId>[
       seat.cli,
-      ...CliTool.values.where((t) => t != seat.cli),
+      ..._registry.all
+          .map((definition) => definition.id)
+          .where((tool) => tool != seat.cli),
     ];
     for (final tool in tools) {
       final ctx = _buildContext(session, seat.copyWith(cli: tool));
@@ -277,17 +274,17 @@ class WorkspaceSessionContentIndex {
       return [
         _Seat(
           memberId: '',
-          cli: session.cli ?? CliTool.claude,
+          cli: session.cli ?? kDefaultAgentId,
           memberLabel: '',
         ),
       ];
     }
-    final teamCli = session.cli ?? CliTool.claude;
+    final teamCli = session.cli ?? kDefaultAgentId;
     return [
       for (final binding in session.members)
         _Seat(
           memberId: binding.rosterMemberId,
-          cli: binding.cli ?? teamCli,
+          cli: binding.cli == null ? teamCli : binding.cli!,
           memberLabel: binding.typeId.trim().isNotEmpty
               ? binding.typeId
               : binding.rosterMemberId,

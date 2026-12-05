@@ -1,15 +1,16 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/chat/session_tab_cli.dart';
 
 void main() {
   ChatTab tab({
     required String id,
-    CliTool? sessionCli,
+    AgentId? sessionCli,
     String memberId = 'team-lead',
     String sessionTeam = '',
     List<SessionMemberBinding> members = const [],
@@ -32,22 +33,22 @@ void main() {
   final team = TeamProfile(
     id: 't1',
     name: 'Team',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
     members: [
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-      TeamMemberConfig(id: 'coder', name: 'Coder', cli: CliTool.cursor),
+      TeamMemberConfig(id: 'coder', name: 'Coder', cli: AgentId('cursor')),
     ],
   );
 
   test('personal tab uses session cli when pinned', () {
     final resolved = resolveSessionTabCli(
-      tab: tab(id: 's1', sessionCli: CliTool.codex),
+      tab: tab(id: 's1', sessionCli: const AgentId('codex')),
       sessions: const [],
       isPersonal: true,
-      personalFallbackCli: CliTool.opencode,
+      personalFallbackCli: const AgentId('opencode'),
     );
-    expect(resolved, CliTool.codex);
+    expect(resolved.value, const AgentId('codex').value);
   });
 
   test('personal tab falls back to active preset cli', () {
@@ -55,9 +56,9 @@ void main() {
       tab: tab(id: 's1'),
       sessions: const [],
       isPersonal: true,
-      personalFallbackCli: CliTool.opencode,
+      personalFallbackCli: const AgentId('opencode'),
     );
-    expect(resolved, CliTool.opencode);
+    expect(resolved.value, const AgentId('opencode').value);
   });
 
   test('team tab uses selected member cli override in mixed mode', () {
@@ -67,7 +68,7 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved, CliTool.cursor);
+    expect(resolved.value, const AgentId('cursor').value);
   });
 
   test('team tab falls back to team cli for lead', () {
@@ -77,17 +78,17 @@ void main() {
       isPersonal: false,
       team: team,
     );
-    expect(resolved, CliTool.claude);
+    expect(resolved.value, const AgentId('claude').value);
   });
 
   test('team tab prefers binding.cli over live member override', () {
     final liveTeam = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       teamMode: TeamMode.mixed,
       members: [
-        TeamMemberConfig(id: 'coder', name: 'Coder', cli: CliTool.cursor),
+        TeamMemberConfig(id: 'coder', name: 'Coder', cli: AgentId('cursor')),
       ],
     );
     final resolved = resolveSessionTabCli(
@@ -99,7 +100,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'coder',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
       ),
@@ -107,18 +108,22 @@ void main() {
       isPersonal: false,
       team: liveTeam,
     );
-    expect(resolved, CliTool.claude);
+    expect(resolved.value, const AgentId('claude').value);
   });
 
   test('team tab uses builder-0 binding cli not lead or live type', () {
     final replicaTeam = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [
         TeamMemberConfig(id: 'team-lead', name: 'Lead'),
-        TeamMemberConfig(id: 'builder', name: 'Builder', cli: CliTool.cursor),
+        TeamMemberConfig(
+          id: 'builder',
+          name: 'Builder',
+          cli: AgentId('cursor'),
+        ),
       ],
     );
     final resolved = resolveSessionTabCli(
@@ -130,13 +135,13 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task-lead',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
           SessionMemberBinding(
             rosterMemberId: 'builder-0',
             typeId: 'builder',
             taskId: 'task-b0',
-            cli: CliTool.opencode,
+            cli: AgentId('opencode'),
           ),
         ],
       ),
@@ -144,6 +149,6 @@ void main() {
       isPersonal: false,
       team: replicaTeam,
     );
-    expect(resolved, CliTool.opencode);
+    expect(resolved.value, const AgentId('opencode').value);
   });
 }

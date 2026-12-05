@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -8,13 +8,14 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/config/workspace_folders_section.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/repositories/combined_ssh_profile_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/storage/home_target_controller.dart';
 
 import '../../../support/test_home_target_controller.dart';
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
@@ -25,6 +26,7 @@ void main() {
         addTearDown(() => tmp.deleteSync(recursive: true));
 
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -32,6 +34,8 @@ void main() {
           const WorkspaceFolder(path: '/proj'),
         ]);
         final chat = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'flashskyai',
           automationRepository: testAutomationRepository(),
           storage: fakeHomeStorage(),
@@ -54,8 +58,8 @@ void main() {
                 RepositoryProvider<SshProfileRepository>.value(
                   value: testSshProfileRepository(),
                 ),
-                RepositoryProvider<CombinedSshProfileRepository>.value(
-                  value: testCombinedSshProfileRepository(),
+                RepositoryProvider<SshProfileRepository>.value(
+                  value: testSshProfileRepository(),
                 ),
                 RepositoryProvider<SessionRepository>.value(value: repo),
               ],

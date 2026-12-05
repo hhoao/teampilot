@@ -1,14 +1,15 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late Directory tmp;
@@ -22,6 +23,7 @@ void main() {
     fs = LocalFilesystem();
     layout = RuntimeLayout(teampilotRoot: tmp.path, fs: fs);
     service = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       appDataBasePath: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -45,7 +47,7 @@ void main() {
     sessionId: 'fork-session-id',
     workspaceId: 'ws1',
     folders: [WorkspaceFolder(path: '/tmp/proj')],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     nativeSessionIds: nativeIds,
     createdAt: 1,
   );

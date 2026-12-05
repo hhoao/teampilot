@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/io/filesystem.dart';
 import '../utils/logging/logger.dart';
 

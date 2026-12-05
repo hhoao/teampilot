@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_pty_new/flutter_pty_new.dart';
 
-import '../cli/cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../chat/runtime/pty/local_pty_transport.dart';
 import 'terminal_transport.dart';
@@ -25,7 +25,12 @@ Future<TerminalTransport> defaultTransportStarter(
   required int rows,
   Map<String, String>? environment,
 }) async {
-  final spawnExecutable = CliToolLocator.resolveSpawnExecutable(executable);
+  // Windows cannot start a bare command name (no PATHEXT in CreateProcess), so
+  // npm `.cmd` shims and vendor binaries outside PATH must be resolved here or
+  // the PTY dies with an opaque `Win32 error 2`.
+  final spawnExecutable = CliSpawnPath(
+    environment: environment,
+  ).resolve(executable);
   final pty = Pty.start(
     spawnExecutable,
     arguments: arguments,

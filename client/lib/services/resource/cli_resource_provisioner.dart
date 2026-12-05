@@ -1,32 +1,14 @@
+import '../hook/hook_event_capability.dart';
 import 'dart:convert';
 
-import '../../models/config_bundle.dart';
-import '../../models/hook_entry.dart';
-import '../../models/mcp_server_spec.dart';
-import '../../models/team_config.dart';
-import '../cli/registry/capabilities/hook_capability.dart';
-import '../cli/registry/capabilities/mcp_capability.dart';
-import '../cli/registry/capabilities/prompt_capability.dart';
-import '../cli/registry/capabilities/skill_capability.dart';
-import '../cli/registry/capabilities/workspace_base_info_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import '../cli/registry/config_profile/config_profile_context.dart';
-import '../hook/glue_script_builder.dart';
-import '../host/host_execution_environment.dart';
-import '../cli/registry/hook/managed_hook_provisioner.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../chat/launch/config_profile_context.dart';
 import '../io/filesystem.dart';
-import '../storage/runtime_layout.dart';
-import 'assemblers/hook_assembler.dart';
 import 'assemblers/mcp_assembler.dart';
 import 'assemblers/prompt_assembler.dart';
 import 'assemblers/skill_assembler.dart';
-import 'contribution/resource_assembly_error.dart';
-import 'contribution/resource_assembly_result.dart';
-import 'providers/hook_contribution_provider.dart';
-import 'providers/mcp_contribution_provider.dart';
-import 'providers/skill_contribution_provider.dart';
-import 'resource_provider_set.dart';
-import 'resource_scope.dart';
+import 'config_plan_applier.dart';
 
 /// All target paths and launch data needed by one actual CLI member.
 ///
@@ -61,7 +43,7 @@ class CliResourceProvisionContext {
   }) : members = List.unmodifiable(members),
        additionalDirectories = List.unmodifiable(additionalDirectories);
 
-  final CliTool cli;
+  final AgentId cli;
   final ResourceScope scope;
   final ConfigBundle runtimeBundle;
   final Filesystem fs;
@@ -170,12 +152,12 @@ class ResourceProvisionReport {
 final class CliResourceProvisioner {
   CliResourceProvisioner({
     required Filesystem fs,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
   }) : _fs = fs,
        _registry = registry;
 
   final Filesystem _fs;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
   Future<ResourceProvisionReport> provision(
     CliResourceProvisionContext context,
@@ -258,18 +240,19 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          final result = await capability.materializeSkills(
+          final planned = await capability.planSkills(
             fs: _fs,
             configDir: context.configDir,
             contributions: skills,
           );
-          warnings.addAll(_materializeWarnings(context.cli, result.errors));
+          warnings.addAll(_materializeWarnings(context.cli, planned.errors));
+          await ConfigPlanApplier(_fs).apply(planned.plan);
           materializations[ResourceContributionKind.skill] =
               ResourceMaterializationResult(
                 kind: ResourceContributionKind.skill,
                 attempted: true,
-                materialized: result.errors.isEmpty,
-                warnings: result.errors,
+                materialized: planned.errors.isEmpty,
+                warnings: planned.errors,
                 diagnostics: const [],
               );
         } on Object catch (error, stackTrace) {
@@ -312,20 +295,25 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          final result = await capability.materialize(
-            PromptMaterializeContext(
-              paths: context.paths,
-              scope: context.launchScope,
-              member: context.member,
-              forceTeamLeadDelegateMode: context.forceTeamLeadDelegateMode,
-              mixed: context.mixed,
-              pushDelivery: context.pushDelivery,
-              additionalDirectories: context.additionalDirectories,
-              memberHome: context.memberHome,
-              workspaceBaseInfo: context.workspaceBaseInfo,
-            ),
+          final materializeContext = PromptMaterializeContext(
+            paths: context.paths,
+            scope: context.launchScope,
+            member: context.member,
+            forceTeamLeadDelegateMode: context.forceTeamLeadDelegateMode,
+            mixed: context.mixed,
+            pushDelivery: context.pushDelivery,
+            additionalDirectories: context.additionalDirectories,
+            memberHome: context.memberHome,
+            workspaceBaseInfo: context.workspaceBaseInfo,
+            planTarget: context.paths?.fs ?? _fs,
+          );
+          final plan = await capability.plan(
+            materializeContext,
             document: prompt,
           );
+          final result = plan == null || plan.operations.isEmpty
+              ? const PromptMaterializeResult()
+              : await _applyPromptPlan(materializeContext, plan);
           promptMaterialization = result;
           warnings.addAll(result.diagnostics.where(_isWarning));
           materializations[ResourceContributionKind.prompt] =
@@ -374,11 +362,12 @@ final class CliResourceProvisioner {
             );
       } else {
         try {
-          await capability.write(
+          final plan = await capability.planConfig(
             fs: _fs,
             configDir: context.configDir,
             servers: mcpServers,
           );
+          await ConfigPlanApplier(_fs).apply(plan);
           materializations[ResourceContributionKind.mcp] =
               ResourceMaterializationResult(
                 kind: ResourceContributionKind.mcp,
@@ -469,14 +458,17 @@ final class CliResourceProvisioner {
         mcpAssembly?.hasCatalogCredentialSource == true &&
         _registry.capability<McpCapability>(context.cli) != null) {
       try {
-        await _registry
+        final plan = await _registry
             .capability<McpCapability>(context.cli)!
-            .mergeAppCredentials(
+            .planAppCredentials(
               fs: _fs,
               appConfigDir: context.appConfigDir!,
               sessionConfigDir: context.configDir,
               fallbackAppConfigDir: context.fallbackAppConfigDir,
             );
+        if (plan != null) {
+          await ConfigPlanApplier(_fs).apply(plan);
+        }
       } on Object catch (error, stackTrace) {
         hard.add(
           _materializerFailure(
@@ -818,6 +810,10 @@ final class CliResourceProvisioner {
           filesystem: _fs,
           hooksDirectory: context.hooksDir,
           scope: context.launchScope,
+          hookSupport: HookEventCapability.supportFor(
+            context.cli,
+            registry: _registry,
+          ),
         ),
         providers: providers.hooks,
       );
@@ -866,7 +862,7 @@ final class CliResourceProvisioner {
       diagnostic.severity == ResourceAssemblyDiagnosticSeverity.warning;
 
   List<ResourceAssemblyDiagnostic> _materializeWarnings(
-    CliTool cli,
+    AgentId cli,
     List<String> errors,
   ) => [
     for (final error in errors)
@@ -880,7 +876,7 @@ final class CliResourceProvisioner {
   ];
 
   List<ResourceAssemblyDiagnostic> _hookWarnings(
-    CliTool cli,
+    AgentId cli,
     List<String> values,
   ) => [
     for (final value in values)
@@ -893,9 +889,24 @@ final class CliResourceProvisioner {
       ),
   ];
 
+  Future<PromptMaterializeResult> _applyPromptPlan(
+    PromptMaterializeContext ctx,
+    ApplyPlan plan,
+  ) async {
+    final target = ctx.paths?.fs ?? ctx.planTarget;
+    if (target == null) {
+      throw StateError('Prompt plan has no target filesystem');
+    }
+    final result = await ConfigPlanApplier(target).apply(plan);
+    return PromptMaterializeResult(
+      environment: result.environment,
+      written: planWritesContent(plan),
+    );
+  }
+
   ResourceAssemblyError _unsupported(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentId cli,
   ) => ResourceAssemblyError.unsupported(
     resourceKind: kind,
     cli: cli,
@@ -906,7 +917,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _providerFailure(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentId cli,
     Object error,
     StackTrace stackTrace,
   ) => ResourceAssemblyError.provider(
@@ -921,7 +932,7 @@ final class CliResourceProvisioner {
 
   ResourceAssemblyError _materializerFailure(
     ResourceContributionKind kind,
-    CliTool cli,
+    AgentId cli,
     Object error,
     StackTrace stackTrace, {
     String? message,

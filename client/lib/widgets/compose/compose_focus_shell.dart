@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// assistant-ui composer shell focus-within chrome (border + light shadow).
 ///

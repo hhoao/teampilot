@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../cli_launch_config/cli_launch_custom_fields.dart';
 
 /// Explicit Simple launch four-tuple chosen in [showSimpleCustomLaunchDialog].
@@ -18,7 +20,7 @@ class SimpleCustomLaunchResult {
     required this.effort,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -30,7 +32,7 @@ class SimpleCustomLaunchResult {
 /// Continue: [lockCli] true, CLI field hidden; seed [initialCli] from the session.
 Future<SimpleCustomLaunchResult?> showSimpleCustomLaunchDialog(
   BuildContext context, {
-  required CliTool? initialCli,
+  required AgentId? initialCli,
   required String initialProvider,
   required String initialModel,
   required String initialEffort,
@@ -142,7 +144,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
     required this.lockCli,
   });
 
-  final CliTool? initialCli;
+  final AgentId? initialCli;
   final String initialProvider;
   final String initialModel;
   final String initialEffort;
@@ -154,7 +156,7 @@ class _SimpleCustomLaunchDialog extends StatefulWidget {
 }
 
 class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
-  late CliTool? _cli;
+  late AgentId? _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -164,7 +166,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
     super.initState();
     _cli = widget.lockCli
         ? widget.initialCli!
-        : (widget.initialCli ?? CliTool.claude);
+        : (widget.initialCli ?? kDefaultAgentId);
     _providerId = widget.initialProvider;
     _modelId = widget.initialModel;
     _effortId = widget.initialEffort;
@@ -172,7 +174,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
 
   bool get _canConfirm => _cli != null;
 
-  CliTool get _catalogCli => _cli ?? CliTool.claude;
+  AgentId get _catalogCli => _cli ?? kDefaultAgentId;
 
   AppProviderConfig? _selectedProvider(Iterable<AppProviderConfig> providers) {
     for (final provider in providers) {
@@ -197,7 +199,7 @@ class _SimpleCustomLaunchDialogState extends State<_SimpleCustomLaunchDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final catalogCli = _catalogCli;
     final providers = context

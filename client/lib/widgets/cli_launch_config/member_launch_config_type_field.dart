@@ -1,14 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/app_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/team_config/team_config_helpers.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'cli_launch_config_dropdown.dart';
 import 'member_launch_config_kind.dart';
@@ -76,7 +74,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
 
   final TeamProfile team;
   final List<CliPreset> presets;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AppProviderState providerState;
 
   @override
@@ -113,7 +111,7 @@ class MemberLaunchInheritSummary extends StatelessWidget {
 
   static String _bundleSummary({
     required AppLocalizations l10n,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     required TeamLaunchBundle bundle,
     required AppProviderState providerState,
   }) {
@@ -132,7 +130,9 @@ class MemberLaunchInheritSummary extends StatelessWidget {
     }
 
     final def = registry.tryGet(bundle.cli);
-    final cliName = def != null ? cliDisplayName(def, l10n) : bundle.cli.value;
+    final cliName = def != null
+        ? cliDisplayName(def.id, l10n, registry: registry)
+        : bundle.cli.value;
     AppProviderConfig? provider;
     for (final p in providerState.providersFor(bundle.cli)) {
       if (p.id == bundle.provider.trim()) {
@@ -169,7 +169,7 @@ class MemberLaunchPresetField extends StatelessWidget {
   final List<String> items;
   final String currentToken;
   final List<CliPreset> eligiblePresets;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final AppProviderState providerState;
   final ValueChanged<String> onChanged;
   final TpSelectDecoration? decoration;

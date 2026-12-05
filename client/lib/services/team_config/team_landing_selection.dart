@@ -1,5 +1,5 @@
-import '../../models/discoverable_team.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'team_clone_service.dart';
 
 class TeamLandingResolveSuccess {
@@ -48,7 +48,7 @@ typedef TeamLandingCloner =
     Future<CloneResult> Function(
       DiscoverableTeam team, {
       TeamMode? teamMode,
-      CliTool? cli,
+      AgentId? cli,
     });
 
 class TeamLandingSelection {
@@ -78,7 +78,7 @@ class TeamLandingSelection {
     required DiscoverableTeam team,
     required List<TeamProfile> teams,
     TeamMode? teamMode,
-    CliTool? cli,
+    AgentId? cli,
   }) async {
     final existing = earliestTeamWithHubSourceKey(teams, team.key);
     if (existing != null) {

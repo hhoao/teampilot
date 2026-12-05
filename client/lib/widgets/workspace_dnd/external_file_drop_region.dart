@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/workspace_dnd/path_namespace.dart';
 import '../../services/workspace_dnd/workspace_drop_target.dart';

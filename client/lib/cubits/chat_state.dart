@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../models/workspace.dart';
 import '../models/app_session.dart';
@@ -6,6 +8,19 @@ import '../models/session_activity.dart';
 import '../services/chat/launch/session/team_config_launch_validator.dart';
 
 export '../services/chat/launch/shell_launch_typedefs.dart';
+
+/// Transient chat notification carrying typed session-home warning semantics.
+class ChatSnackbarMessage extends Equatable {
+  const ChatSnackbarMessage({required this.warning, required this.agentId});
+
+  final SessionHomeWarning warning;
+  final AgentId agentId;
+
+  String get message => warning.diagnosticCode;
+
+  @override
+  List<Object?> get props => [warning, agentId];
+}
 
 class ChatState extends Equatable {
   const ChatState({
@@ -22,7 +37,6 @@ class ChatState extends Equatable {
     this.sessionActivities = const {},
     this.rewindForkInProgress = const {},
     this.rewindHistoryGenerations = const {},
-    this.pendingLandingPrompts = const {},
   });
 
   final List<Workspace> workspaces;
@@ -45,7 +59,7 @@ class ChatState extends Equatable {
   /// rebuild without a catch-all state version.
   final int memberSelectionVersion;
 
-  final String? snackbarMessage;
+  final ChatSnackbarMessage? snackbarMessage;
 
   /// Launch error when connect fails before a tab exists (empty workbench).
   final String? sessionLaunchError;
@@ -72,7 +86,6 @@ class ChatState extends Equatable {
   /// UI-only transport for the transient in-thread user bubble: never
   /// persisted and never written to the history store. Cleared once the
   /// delivery call settles — by then the real user turn lives in the runtime.
-  final Map<String, String> pendingLandingPrompts;
 
   Set<String> get busySessionIds => {
     for (final e in sessionActivities.entries)
@@ -89,7 +102,7 @@ class ChatState extends Equatable {
     int? provisionVersion,
     int? podViewVersion,
     int? memberSelectionVersion,
-    String? snackbarMessage,
+    ChatSnackbarMessage? snackbarMessage,
     bool clearSnackbarMessage = false,
     String? sessionLaunchError,
     bool clearSessionLaunchError = false,
@@ -98,7 +111,6 @@ class ChatState extends Equatable {
     Map<String, SessionActivity>? sessionActivities,
     Set<String>? rewindForkInProgress,
     Map<String, int>? rewindHistoryGenerations,
-    Map<String, String>? pendingLandingPrompts,
   }) {
     return ChatState(
       workspaces: workspaces ?? this.workspaces,
@@ -122,8 +134,6 @@ class ChatState extends Equatable {
       rewindForkInProgress: rewindForkInProgress ?? this.rewindForkInProgress,
       rewindHistoryGenerations:
           rewindHistoryGenerations ?? this.rewindHistoryGenerations,
-      pendingLandingPrompts:
-          pendingLandingPrompts ?? this.pendingLandingPrompts,
     );
   }
 
@@ -142,6 +152,5 @@ class ChatState extends Equatable {
     sessionActivities,
     rewindForkInProgress,
     rewindHistoryGenerations,
-    pendingLandingPrompts,
   ];
 }

@@ -44,8 +44,8 @@ void main() {
     );
 
     final grokX = managedProviderPresetById('grok-x')!;
-    expect(grokX.labelId, 'grok-x');
-    expect(grokX.hintId, 'grok-x');
+    expect(grokX.labelKey, 'grok.managedProviderGrokXLabel');
+    expect(grokX.hintKey, 'grok.managedProviderGrokXHint');
     expect(grokX.schema, isNull);
     expect(grokX.template.name, 'Grok / Cursor / X');
     expect(grokX.template.kind, ManagedProviderKind.subscriptionQuota);
@@ -194,6 +194,18 @@ void main() {
     expect(
       l10n.managedProviderPresetHint('qoder'),
       isNot(contains('qoder.com.cn')),
+    );
+  });
+
+  test('every quick preset resolves Chinese copy from its declared keys', () {
+    final l10n = AppLocalizationsZh();
+    for (final id in managedProviderQuickPresetOptionIds) {
+      expect(l10n.managedProviderPresetLabel(id), isNotEmpty, reason: id);
+      expect(l10n.managedProviderPresetHint(id), isNotEmpty, reason: id);
+    }
+    expect(
+      l10n.managedProviderPresetLabel(kManagedProviderQuickPresetCustomId),
+      '自定义',
     );
   });
 }

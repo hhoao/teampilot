@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/board_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/tasks/team_task.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/widgets/right_tools/board_panel.dart';
@@ -61,7 +62,7 @@ void main() {
     final team = TeamProfile(
       id: 't1',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [TeamMemberConfig(id: 'developer', name: 'Dev')],
     );
@@ -99,7 +100,7 @@ void main() {
           team: TeamProfile(
             id: 't1',
             name: 'Team',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             teamMode: TeamMode.mixed,
             members: const [],
           ),

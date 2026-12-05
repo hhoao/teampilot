@@ -1,8 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_agent_models_service.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -17,11 +16,11 @@ void main() {
       },
       storage: fakeHomeStorage(filesystem: fs),
     );
-    final capability = CursorProviderCapability(modelsService: models);
+    final capability = CursorProviderHost(modelsService: models);
 
     const provider = AppProviderConfig(
       id: 'cursor-account',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       name: 'Cursor Account',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -50,10 +49,6 @@ void main() {
         currentModel: '',
       ),
       ['composer-2.5-fast', 'gpt-5.2'],
-    );
-    expect(
-      capability.defaultModel(provider: provider, providerId: 'cursor-account'),
-      'composer-2.5-fast',
     );
   });
 }

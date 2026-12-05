@@ -1,5 +1,5 @@
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Host-injected resolvers for task / ask-user / workflow tool chrome.
 @immutable

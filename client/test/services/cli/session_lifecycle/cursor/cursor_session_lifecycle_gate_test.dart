@@ -1,11 +1,7 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest.dart';
-import 'package:teampilot/services/cli/session_lifecycle/cli_session_manifest_store.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/cursor_warm_tier_manifest_paths.dart';
 import '../../../../support/in_memory_filesystem.dart';
@@ -39,7 +35,7 @@ void main() {
   TeamProfile gateTeam() => const TeamProfile(
     id: teamId,
     name: 'Team',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     teamMode: TeamMode.mixed,
     members: [
       TeamMemberConfig(id: 'team-lead', name: 'Team Lead'),
@@ -100,7 +96,7 @@ void main() {
         workspaceId: workspaceId,
         sessionId: sessionId,
         memberId: memberId,
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
         team: gateTeam(),
         busIdle: endpoint ?? busIdle,
       ),

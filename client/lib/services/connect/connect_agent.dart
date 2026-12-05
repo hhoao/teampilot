@@ -6,9 +6,10 @@ import 'dart:typed_data';
 
 import 'package:synchronized/synchronized.dart';
 
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'connect_relay_client.dart';
+import 'connect_relay_protocol.dart';
 import 'connect_settings_store.dart';
 import 'connect_ssh_backend.dart';
 import 'paired_device_store.dart';
@@ -89,6 +90,7 @@ class ConnectAgent {
     ConnectRelayRegistration? relayRegistration,
     GrantGenerator? generateGrant,
     RelaySocketSeam? relayConnectSocket,
+    bool Function(String host, int port)? allowRelayTarget,
   }) : _sshBackend = sshBackend,
        _deviceStore = deviceStore,
        _gate = gate,
@@ -105,7 +107,8 @@ class ConnectAgent {
                  List<int>.generate(32, (_) => Random.secure().nextInt(256)),
                )
                .replaceAll('=', '')),
-       _relayConnectSocket = relayConnectSocket;
+       _relayConnectSocket = relayConnectSocket,
+       _allowRelayTarget = allowRelayTarget;
 
   factory ConnectAgent.production({
     required ConnectSshBackend sshBackend,
@@ -115,6 +118,7 @@ class ConnectAgent {
     ConnectRelayRegistration? relayRegistration,
     PairingCertificateProvider? certificateProvider,
     RelaySocketSeam? relayConnectSocket,
+    bool Function(String host, int port)? allowRelayTarget,
   }) {
     return ConnectAgent(
       sshBackend: sshBackend,
@@ -130,6 +134,7 @@ class ConnectAgent {
       extraEndpoints: extraEndpoints,
       relayRegistration: relayRegistration,
       relayConnectSocket: relayConnectSocket,
+      allowRelayTarget: allowRelayTarget,
     );
   }
 
@@ -146,6 +151,12 @@ class ConnectAgent {
   final PairedDeviceStore _deviceStore;
   final GrantGenerator _generateGrant;
   final RelaySocketSeam? _relayConnectSocket;
+
+  /// Catalog-backed allowlist for relay `target` dials. A paired device may ask
+  /// this home to reach a workload host it cannot dial directly; the home only
+  /// honours targets this predicate accepts, so the relay never becomes an open
+  /// proxy. When null, no target is ever honoured (fail closed).
+  final bool Function(String host, int port)? _allowRelayTarget;
   final Lock _lifecycleLock = Lock();
 
   PairingBinding? _binding;
@@ -322,9 +333,16 @@ class ConnectAgent {
 
   /// Loopback target for an accepted dial; null rejects without touching
   /// local services.
+  ///
+  /// A paired device may ask this home to reach a workload host it cannot dial
+  /// directly by sending [target] (`host:port`). The home only honours a target
+  /// its [_allowRelayTarget] predicate accepts (fail closed when unset), so the
+  /// relay can never become an open proxy. Without a target it keeps the
+  /// original behaviour: the paired desktop's own sshd.
   Future<({InternetAddress host, int port})?> resolveRelayTarget(
-    String channel,
-  ) async {
+    String channel, {
+    String? target,
+  }) async {
     switch (channel) {
       case 'pair':
         // Only while the pairing HTTPS listener exists (QR surface visible).
@@ -332,10 +350,34 @@ class ConnectAgent {
         if (binding == null) return null;
         return (host: InternetAddress.loopbackIPv4, port: binding.port);
       case 'ssh':
+        final requested = ConnectRelayProtocol.parseTarget(target);
+        if (requested != null) {
+          final allow = _allowRelayTarget;
+          if (allow == null || !allow(requested.host, requested.port)) {
+            return null;
+          }
+          final address = await _resolveRelayTargetHost(requested.host);
+          if (address == null) return null;
+          return (host: address, port: requested.port);
+        }
+        // A non-empty target that did not parse is rejected outright — never
+        // silently fall back to the local sshd.
+        if (target != null && target.trim().isNotEmpty) return null;
         if (!_sshBackend.isListening) return null;
         return (host: InternetAddress.loopbackIPv4, port: _sshBackend.port);
       default:
         return null;
+    }
+  }
+
+  Future<InternetAddress?> _resolveRelayTargetHost(String host) async {
+    final literal = InternetAddress.tryParse(host);
+    if (literal != null) return literal;
+    try {
+      final addresses = await InternetAddress.lookup(host);
+      return addresses.isEmpty ? null : addresses.first;
+    } on Object {
+      return null;
     }
   }
 

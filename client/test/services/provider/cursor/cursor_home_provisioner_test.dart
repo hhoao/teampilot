@@ -1,26 +1,22 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/credential_link_result.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_cli_config_policy.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_provisioner.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_provider_credentials_service.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/storage/workspace_cli_cache.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   late InMemoryFilesystem fs;
   late CursorHomeProvisioner provisioner;
   late CursorProviderCredentialsService credentials;
   late CursorHomeLayout layout;
+  late AgentHostEnvironment hostEnvironment;
   const base = '/data/tp';
 
   const loggedInCliConfig = '''
@@ -57,7 +53,17 @@ void main() {
       basePath: base,
       storage: fakeHomeStorage(filesystem: fs),
     );
-    provisioner = CursorHomeProvisioner(fs: fs, credentials: credentials);
+    hostEnvironment = buildAppHostEnvironment(
+      registry: AgentCatalog.instance,
+      linkedCredentialLookup: null,
+      storage: null,
+      sessionCapability: (_) => const DefaultCliConfigLayout(),
+    );
+    provisioner = CursorHomeProvisioner(
+      fs: fs,
+      credentials: credentials,
+      environment: hostEnvironment,
+    );
   });
 
   const localBusIdle = MemberBusIdleEndpoint(url: 'http://127.0.0.1:4321/idle');
@@ -499,7 +505,11 @@ void main() {
         runtime.sessionRuntimeToolDir('proj-1', 's1', 'cursor'),
         'home',
       );
-      await CursorHomeProvisioner(fs: fs, runtimeLayout: runtime).provision(
+      await CursorHomeProvisioner(
+        fs: fs,
+        runtimeLayout: runtime,
+        environment: hostEnvironment,
+      ).provision(
         memberHome: memberHome,
         providerId: 'acct-1',
         member: member,
@@ -563,7 +573,11 @@ void main() {
         runtime.sessionRuntimeToolDir('proj-1', 's1', 'cursor'),
         'home',
       );
-      await CursorHomeProvisioner(fs: fs, runtimeLayout: runtime).provision(
+      await CursorHomeProvisioner(
+        fs: fs,
+        runtimeLayout: runtime,
+        environment: hostEnvironment,
+      ).provision(
         memberHome: memberHome,
         providerId: 'acct-1',
         member: member,
@@ -584,7 +598,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       expect((await fs.lstat(dest)).isSymlink, isTrue);
       expect(await fs.readSymlinkTarget(dest), workspace);

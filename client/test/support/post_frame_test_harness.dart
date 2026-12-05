@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/cubits/automation_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/automation_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -17,8 +19,7 @@ import 'package:teampilot/services/automation/automation_dispatcher.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
 import 'package:teampilot/services/automation/automation_scheduler.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/git/git_command_runner.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -30,7 +31,8 @@ import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
 import 'package:teampilot/services/skill/skill_acquisition_engine.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/mcp/mcp_oauth_service.dart';
 
 // Shared test-home state + install/reset seams live in test_runtime_context;
 // re-exported so existing `post_frame_test_harness` imports keep resolving.
@@ -77,9 +79,10 @@ void setUpTestAppStorage() {
   // Production parity: app bootstrap configures the CLI registry with the
   // home storage right after binding it, so capabilities (trust provisioning,
   // credential actions) get storage. Mirror that for every harness user.
-  CliToolRegistry.builtIn().configure(
-    CliBootstrap(const {}, storage: testHomeStorage),
-  );
+  AgentCatalog.instance.configure(storage: testHomeStorage);
+  AgentCatalog.instance
+    ..resetForTest()
+    ..configure(storage: testHomeStorage);
   // The source control panel self-builds a GitService that would otherwise
   // spawn a real `git` process on mount, leaking timers in widget tests. Use a
   // process-free runner so it reports "git unavailable" instead.
@@ -115,6 +118,32 @@ LaunchProfileRepository testLaunchProfileRepository(Directory isolatedRoot) {
     storage: testHomeStorage,
   );
 }
+
+class _TestMcpOAuthPolicy implements McpOAuthPolicy {
+  const _TestMcpOAuthPolicy();
+
+  @override
+  String get clientMetadataUrl => 'https://example.test/mcp-client-metadata';
+
+  @override
+  String credentialConfigDir(AgentHomeStorage storage) =>
+      '${storage.rootPath}/test-mcp-oauth';
+}
+
+McpOAuthService testMcpOAuthService({HomeStorage? storage}) => McpOAuthService(
+  storage: storage ?? testHomeStorage,
+  policy: const _TestMcpOAuthPolicy(),
+);
+
+AppProviderRepository testAppProviderRepository({
+  HomeStorage? storage,
+  String? basePath,
+  LinkedCredentialLookup? linkedCredentialLookup,
+}) => createAppProviderRepository(
+  storage: storage ?? buildTestHomeStorage(),
+  basePath: basePath,
+  linkedCredentialLookup: linkedCredentialLookup,
+);
 
 void tearDownTestAppStorage() {
   GitService.debugOverrideFactory = null;
@@ -324,8 +353,13 @@ AutomationCubit testAutomationCubit({SessionRepository? sessionRepository}) {
   final repo = testAutomationRepository();
   final calc = AutomationScheduleCalculator();
   final sessions =
-      sessionRepository ?? SessionRepository(storage: testHomeStorage);
+      sessionRepository ??
+      SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      );
   final dispatcher = AutomationDispatcher(
+    registry: AgentCatalog.instance,
     repository: repo,
     scheduleCalculator: calc,
     sessionRepository: sessions,
@@ -366,8 +400,10 @@ ChatCubit testChatCubit({
     );
   }
   return ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     executableResolver: executableResolver,
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     automationRepository: automationRepository ?? testAutomationRepository(),
     sessionRepository: sessionRepository,
   );

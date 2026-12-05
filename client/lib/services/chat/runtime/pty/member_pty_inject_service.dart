@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'fullscreen_pty_automation.dart';
 import 'fullscreen_pty_submission_machine.dart';
 import 'terminal_fullscreen_pty_port.dart';

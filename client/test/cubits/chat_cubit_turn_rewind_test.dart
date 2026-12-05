@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -5,11 +6,9 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
@@ -25,10 +24,16 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -40,7 +45,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -50,7 +58,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       await cubit.loadWorkspaceData(repo);
       await cubit.requestOpenSession(
@@ -63,9 +71,9 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
+      final memberId = tab.shells.keys.single;
       tab.persistedSession = tab.persistedSession!.withNativeSessionId(
-        CliTool.claude.value,
+        const AgentId('claude').value,
         'native-1',
       );
       const lastId = 'msg-last';
@@ -107,7 +115,7 @@ void main() {
             parts: [AiTextPart(text: 'go')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       attention.applyEvent(
         sessionId: session.sessionId,
@@ -134,7 +142,7 @@ void main() {
             parts: const [AiTextPart(text: 'done')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       attention.applyEvent(
         sessionId: session.sessionId,
@@ -182,10 +190,16 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -197,7 +211,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -207,7 +224,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       await cubit.loadWorkspaceData(repo);
       await cubit.requestOpenSession(
@@ -219,7 +236,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
       final commits = <String>[];
       cubit.debugCommitPtyTurn =
           ({
@@ -256,7 +273,7 @@ void main() {
             parts: [AiTextPart(text: 'old')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       attention.applyEvent(
         sessionId: session.sessionId,
@@ -299,7 +316,7 @@ void main() {
             parts: [AiTextPart(text: 'new')],
           ),
         ],
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       await drainPendingAsyncWork();
 
@@ -317,10 +334,16 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -332,7 +355,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -342,7 +368,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       )).session;
       await cubit.loadWorkspaceData(repo);
       await cubit.requestOpenSession(
@@ -355,8 +381,8 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
-      final shell = tab.memberShells.values.single;
+      final memberId = tab.shells.keys.single;
+      final shell = tab.shells.values.single;
       final commits = <String>[];
       cubit.debugCommitPtyTurn =
           ({
@@ -393,7 +419,7 @@ void main() {
             parts: [AiTextPart(text: 'before')],
           ),
         ],
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
 
       final skipped = Stopwatch()..start();
@@ -425,7 +451,7 @@ void main() {
             parts: [AiTextPart(text: 'after')],
           ),
         ],
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
       simulateFingerprintQuietGap(shell);
       cubit.debugTickIdleWatch();
@@ -445,10 +471,16 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -460,7 +492,10 @@ void main() {
         storage: storage,
       );
       final loader = AiHistoryLoader(
-        contextBuilder: const SessionHistoryContextBuilder(),
+        registry: AgentCatalog.instance,
+        contextBuilder: SessionHistoryContextBuilder(
+          registry: AgentCatalog.instance,
+        ),
         resolveWorkContext: (_, {String? memberId}) async => storage.context,
       );
       cubit.historyLoader = loader;
@@ -470,7 +505,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       )).session;
       await cubit.loadWorkspaceData(repo);
       await cubit.requestOpenSession(
@@ -483,8 +518,8 @@ void main() {
       );
       await drainPendingAsyncWork();
       final tab = cubit.activeTab!;
-      final memberId = tab.memberShells.keys.single;
-      final shell = tab.memberShells.values.single;
+      final memberId = tab.shells.keys.single;
+      final shell = tab.shells.values.single;
 
       final started = Completer<void>();
       final release = Completer<void>();
@@ -524,7 +559,7 @@ void main() {
             parts: [AiTextPart(text: 'before')],
           ),
         ],
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
       shell.markUserTurnStarted();
       cubit.debugTickIdleWatch();
@@ -548,7 +583,7 @@ void main() {
             parts: [AiTextPart(text: 'after')],
           ),
         ],
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
       simulateFingerprintQuietGap(shell);
       cubit.debugTickIdleWatch();
@@ -577,10 +612,16 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('cubit_turn_rewind_');
       final storage = fakeHomeStorage();
-      final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: storage,
+      );
       final attention = AgentAttentionCubit(pruneInterval: null);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -597,7 +638,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       )).session;
       await cubit.loadWorkspaceData(repo);
       await cubit.requestOpenSession(
@@ -609,7 +650,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       cubit.debugCommitPtyTurn =
           ({

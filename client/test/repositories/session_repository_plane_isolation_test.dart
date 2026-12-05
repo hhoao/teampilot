@@ -1,5 +1,6 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -31,10 +32,12 @@ void main() {
       const root = '/home/ubuntu/.teampilot';
 
       final repoA = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: root,
         storage: fakeHomeStorage(filesystem: fsA, appDataRoot: root),
       );
       final repoB = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: root,
         storage: fakeHomeStorage(filesystem: fsB, appDataRoot: root),
       );
@@ -56,7 +59,10 @@ void main() {
       final fsB = InMemoryFilesystem();
       final contextA = _context(fsA, appDataRoot: '/plane-a');
       final storage = HomeStorage(contextA);
-      final repo = SessionRepository(storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: storage,
+      );
 
       final workspaceA = await repo.createWorkspace([
         const WorkspaceFolder(path: '/srv/app-a'),
@@ -75,7 +81,10 @@ void main() {
       final fsB = InMemoryFilesystem();
       final contextA = _context(fsA, appDataRoot: '/plane-a');
       final storage = HomeStorage(contextA);
-      final repo = SessionRepository(storage: storage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: storage,
+      );
 
       final workspaceA = await repo.createWorkspace([
         const WorkspaceFolder(path: '/srv/app-a'),
@@ -104,7 +113,10 @@ void main() {
         // Two hosts whose user resolves the identical root string.
         const root = '/home/ubuntu/.teampilot';
         final storage = HomeStorage(_context(fsA, appDataRoot: root));
-        final repo = SessionRepository(storage: storage);
+        final repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: storage,
+        );
 
         final workspaceA = await repo.createWorkspace([
           const WorkspaceFolder(path: '/srv/app-a'),

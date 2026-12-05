@@ -1,17 +1,20 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/app_provider_config.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_settings_parser.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_cc_switch_import.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   group('ClaudeSettingsParser', () {
@@ -52,7 +55,8 @@ void main() {
         home: home,
         cwd: root.path,
       );
-      repository = AppProviderRepository(
+      repository = createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: appData,
         storage: buildTestHomeStorage(),
       );
@@ -103,12 +107,14 @@ void main() {
         });
 
         final service = ProviderImportService(
+          resolveExecutable: (_) => null,
+          cliRegistry: AgentCatalog.instance,
           repository: repository,
           storage: buildTestHomeStorage(),
         );
-        await service.importForCli(CliTool.claude, onlyIfEmpty: false);
+        await service.importForCli(const AgentId('claude'), onlyIfEmpty: false);
 
-        final claude = await repository.loadProviders(CliTool.claude);
+        final claude = await repository.loadProviders(const AgentId('claude'));
         final current = claude.singleWhere((p) => p.id == currentId);
         expect(current.baseUrl, 'http://127.0.0.1:15721');
         expect(current.apiKey, ClaudeSettingsParser.proxyManagedToken);
@@ -171,12 +177,14 @@ void main() {
         });
 
         final service = ProviderImportService(
+          resolveExecutable: (_) => null,
+          cliRegistry: AgentCatalog.instance,
           repository: repository,
           storage: buildTestHomeStorage(),
         );
-        await service.importForCli(CliTool.claude, onlyIfEmpty: false);
+        await service.importForCli(const AgentId('claude'), onlyIfEmpty: false);
 
-        final claude = await repository.loadProviders(CliTool.claude);
+        final claude = await repository.loadProviders(const AgentId('claude'));
         final other = claude.singleWhere(
           (p) => p.id == sanitizeImportedProviderId(otherRaw),
         );

@@ -1,49 +1,43 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/ai_generation/ai_feature_setting_resolver.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
-  final registry = CliToolRegistry.builtIn();
+  final registry = AgentCatalog.instance;
 
-  const providers = AppProviderState(
+  final providers = AppProviderState(
     providersByCli: {
-      CliTool.claude: [
+      AgentId('claude'): [
         AppProviderConfig(
           id: 'claude-official',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'Official',
-          defaultModel: 'sonnet',
         ),
-        AppProviderConfig(
-          id: 'custom',
-          cli: CliTool.claude,
-          name: 'Custom',
-          defaultModel: 'opus',
-        ),
+        AppProviderConfig(id: 'custom', cli: AgentId('claude'), name: 'Custom'),
       ],
     },
-    selectedProviderIdByCli: {CliTool.claude: 'custom'},
+    selectedProviderIdByCli: {AgentId('claude'): 'custom'},
   );
 
-  test('fills provider and model from global default when unset', () {
+  test('fills provider from global default and leaves model unset', () {
     final resolved = resolveAiFeatureSetting(
       stored: null,
       appProviders: providers,
       registry: registry,
     );
 
-    expect(resolved.cli, CliTool.claude);
+    expect(resolved.cli, const AgentId('claude'));
     expect(resolved.providerId, 'custom');
-    expect(resolved.model, 'opus');
+    expect(resolved.model, isEmpty);
   });
 
   test('keeps stored provider and model when valid', () {
     const stored = AiFeatureSetting(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'claude-official',
       model: 'haiku',
     );
@@ -59,7 +53,7 @@ void main() {
 
   test('falls back when stored provider id is unknown', () {
     const stored = AiFeatureSetting(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerId: 'missing',
       model: 'm',
     );
@@ -74,11 +68,11 @@ void main() {
   });
 
   test('resolves from active preset when set', () {
-    const presets = [
+    final presets = [
       CliPreset(
         id: 'p1',
         name: 'Fast',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'claude-official',
         model: 'haiku',
         effort: 'low',
@@ -88,7 +82,7 @@ void main() {
     ];
     const stored = AiFeatureSetting(
       activePresetId: 'p1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       providerId: 'ignored',
       model: 'ignored',
     );
@@ -99,7 +93,7 @@ void main() {
       globalPresets: presets,
     );
 
-    expect(resolved.cli, CliTool.claude);
+    expect(resolved.cli, const AgentId('claude'));
     expect(resolved.providerId, 'claude-official');
     expect(resolved.model, 'haiku');
     expect(resolved.effort, 'low');
@@ -119,7 +113,7 @@ void main() {
 
     test('true for saved custom provider and model', () {
       const stored = AiFeatureSetting(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'claude-official',
         model: 'haiku',
       );
@@ -134,11 +128,11 @@ void main() {
     });
 
     test('true for saved active preset', () {
-      const presets = [
+      final presets = [
         CliPreset(
           id: 'p1',
           name: 'Fast',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'claude-official',
           model: 'haiku',
           createdAt: 0,
@@ -147,7 +141,7 @@ void main() {
       ];
       const stored = AiFeatureSetting(
         activePresetId: 'p1',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: '',
         model: '',
       );
@@ -164,7 +158,7 @@ void main() {
 
     test('false for custom without model when picker required', () {
       const stored = AiFeatureSetting(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'claude-official',
         model: '',
       );

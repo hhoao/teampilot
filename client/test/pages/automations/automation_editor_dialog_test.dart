@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/automation_cubit.dart';
@@ -12,9 +13,7 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/automation.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/automations/automation_editor_dialog.dart';
@@ -24,20 +23,21 @@ import 'package:teampilot/widgets/cli/cli_preset_dropdown_field.dart';
 import 'package:teampilot/services/automation/automation_schedule_defaults.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../../support/automation_test_fixtures.dart';
 import '../../support/desktop_app_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/stub_member_roster_service.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/storage/app_paths.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _testPresetId = 'preset-test';
 
@@ -103,7 +103,7 @@ ChatCubit _chatCubitWithSessions(List<AppSession> sessions) {
 
 AppSession _simpleSession(
   String id, {
-  required CliTool cli,
+  required AgentId cli,
   String display = 'Session',
 }) => AppSession(
   sessionId: id,
@@ -127,7 +127,7 @@ CliPresetsCubit _cliPresetsCubitWithTwoClis() {
         CliPreset(
           id: 'p-claude',
           name: 'Claude preset',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'sonnet',
           createdAt: 1,
@@ -136,7 +136,7 @@ CliPresetsCubit _cliPresetsCubitWithTwoClis() {
         CliPreset(
           id: 'p-codex',
           name: 'Codex preset',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'openai',
           model: 'o3',
           createdAt: 1,
@@ -175,7 +175,7 @@ CliPresetsCubit _cliPresetsCubitWithPreset() {
         CliPreset(
           id: _testPresetId,
           name: 'Default',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           createdAt: 1,
@@ -189,11 +189,15 @@ CliPresetsCubit _cliPresetsCubitWithPreset() {
 
 LaunchProfileCubit _emptyLaunchProfileCubit() {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('automation_editor_empty_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(const LaunchProfileState(isLoading: false));
@@ -202,11 +206,15 @@ LaunchProfileCubit _emptyLaunchProfileCubit() {
 
 LaunchProfileCubit _teamLaunchProfileCubit() {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('automation_editor_team_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'claude',
   );
   cubit.applyState(
@@ -268,18 +276,27 @@ Widget _host({
   }
 
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
     home: Scaffold(
       body: MultiBlocProvider(
         providers: providers,
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
-          child: child,
-        ),
+        child: AgentCatalogScope(registry: AgentCatalog.instance, child: child),
       ),
     ),
   );
+}
+
+/// Pins "now" to noon of the current day.
+///
+/// The expired-once tests move the picker to 23:59. Using the wall clock makes
+/// "now - 2h" land on yesterday just after midnight, so the edited target would
+/// still be in the past and the save would abort.
+DateTime _pinnedNoon() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day, 12);
 }
 
 void main() {
@@ -745,7 +762,8 @@ void main() {
     tester,
   ) async {
     final setup = testAutomationSetup();
-    final initialRunAt = DateTime.now()
+    final clock = _pinnedNoon();
+    final initialRunAt = clock
         .subtract(const Duration(hours: 2))
         .millisecondsSinceEpoch;
     await tester.runAsync(() async {
@@ -774,6 +792,7 @@ void main() {
             kind: AutomationEditorKind.scheduledMessage,
             workspaceId: 'ws1',
             sessionId: 'sess-1',
+            now: () => clock,
             initial: setup.cubit.state.automations
                 .where((a) => a.id == 'expired-rerun')
                 .first,
@@ -810,7 +829,7 @@ void main() {
         .where((a) => a.id == 'expired-rerun')
         .single;
     expect(saved.runAtMs, isNot(initialRunAt));
-    expect(saved.runAtMs, greaterThan(DateTime.now().millisecondsSinceEpoch));
+    expect(saved.runAtMs, greaterThan(clock.millisecondsSinceEpoch));
     // Time changed on a once schedule → runCount resets so it can fire again.
     expect(saved.runCount, 0);
     expect(saved.enabled, isTrue);
@@ -821,7 +840,8 @@ void main() {
     're-arming a fired once automation with an implicit run limit re-enables it',
     (tester) async {
       final setup = testAutomationSetup();
-      final initialRunAt = DateTime.now()
+      final clock = _pinnedNoon();
+      final initialRunAt = clock
           .subtract(const Duration(hours: 2))
           .millisecondsSinceEpoch;
       await tester.runAsync(() async {
@@ -850,6 +870,7 @@ void main() {
               kind: AutomationEditorKind.scheduledMessage,
               workspaceId: 'ws1',
               sessionId: 'sess-1',
+              now: () => clock,
               initial: setup.cubit.state.automations
                   .where((a) => a.id == 'fired-limit')
                   .first,
@@ -889,7 +910,7 @@ void main() {
           .single;
       expect(saved.preset, AutomationSchedulePreset.once);
       expect(saved.runAtMs, isNot(initialRunAt));
-      expect(saved.runAtMs, greaterThan(DateTime.now().millisecondsSinceEpoch));
+      expect(saved.runAtMs, greaterThan(clock.millisecondsSinceEpoch));
       expect(saved.maxRunCount, 1);
       expect(saved.runCount, 0);
       expect(saved.enabled, isTrue);
@@ -1099,6 +1120,7 @@ void main() {
     'past-time error clears when the target is moved into the future',
     (tester) async {
       final setup = testAutomationSetup();
+      final clock = _pinnedNoon();
       await tester.runAsync(() async {
         await setup.cubit.loadForWorkspace('ws1');
         await setup.cubit.save(
@@ -1107,7 +1129,7 @@ void main() {
             workspaceId: 'ws1',
             sessionId: 'sess-1',
             preset: AutomationSchedulePreset.once,
-            runAtMs: DateTime.now()
+            runAtMs: clock
                 .subtract(const Duration(hours: 2))
                 .millisecondsSinceEpoch,
           ),
@@ -1124,6 +1146,7 @@ void main() {
               kind: AutomationEditorKind.scheduledMessage,
               workspaceId: 'ws1',
               sessionId: 'sess-1',
+              now: () => clock,
               initial: setup.cubit.state.automations
                   .where((a) => a.id == 'stale-error')
                   .first,
@@ -1173,7 +1196,7 @@ void main() {
             .having(
               (a) => a.runAtMs,
               'runAtMs',
-              greaterThan(DateTime.now().millisecondsSinceEpoch),
+              greaterThan(clock.millisecondsSinceEpoch),
             )
             .having((a) => a.enabled, 'enabled', isTrue),
       );
@@ -1437,7 +1460,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1484,7 +1507,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1538,12 +1561,12 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
       _simpleSession(
         'sess-claude',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         display: 'Claude session',
       ),
     ]);
@@ -1598,7 +1621,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);
@@ -1641,7 +1664,7 @@ void main() {
     final chatCubit = _chatCubitWithSessions([
       _simpleSession(
         'sess-codex',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         display: 'Codex session',
       ),
     ]);

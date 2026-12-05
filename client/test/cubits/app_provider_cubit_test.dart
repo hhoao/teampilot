@@ -1,9 +1,10 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/app_provider_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
@@ -17,17 +18,25 @@ import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
 import 'package:teampilot/services/vault/keychain_vault_backend.dart';
 import 'package:teampilot/services/vault/vault_crypto.dart';
 import 'package:teampilot/services/vault/vault_service.dart';
+
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _SpyProviderImportService extends ProviderImportService {
   _SpyProviderImportService()
     : super(
-        repository: AppProviderRepository(storage: fakeHomeStorage()),
+        resolveExecutable: (_) => null,
+        cliRegistry: AgentCatalog.instance,
+        repository: createAppProviderRepository(
+          linkedCredentialLookup: null,
+          storage: fakeHomeStorage(),
+        ),
         storage: fakeHomeStorage(),
       );
 
   var importAllCalls = 0;
-  final importForCliCalls = <CliTool>[];
+  final importForCliCalls = <AgentId>[];
 
   @override
   Future<List<ProviderImportResult>> importAllCatalogClis({
@@ -35,14 +44,14 @@ class _SpyProviderImportService extends ProviderImportService {
   }) async {
     importAllCalls++;
     return [
-      const ProviderImportResult(cli: CliTool.claude, added: 1),
-      const ProviderImportResult(cli: CliTool.codex, added: 1),
+      const ProviderImportResult(cli: AgentId('claude'), added: 1),
+      const ProviderImportResult(cli: AgentId('codex'), added: 1),
     ];
   }
 
   @override
   Future<ProviderImportResult> importForCli(
-    CliTool cli, {
+    AgentId cli, {
     required bool onlyIfEmpty,
   }) async {
     importForCliCalls.add(cli);
@@ -57,13 +66,14 @@ void main() {
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('app_provider_cubit_');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     cubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
   });
@@ -89,16 +99,16 @@ void main() {
         adapterId: 'http-json',
         endpointConfig: ManagedProviderEndpointConfig(
           credentialSource: managedProviderLinkSourceValue(
-            CliTool.claude,
+            const AgentId('claude'),
             'deepseek',
           ),
         ),
       ),
     );
     final guardedCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: fakeHomeStorage(),
       repository: repository,
-      basePath: temp.path,
       managedProviderRepository: managedRepo,
     );
     addTearDown(guardedCubit.close);
@@ -106,44 +116,51 @@ void main() {
     final saved = await guardedCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
         credentialLink: 'm1',
       ),
     );
     expect(saved, isFalse);
-    expect(guardedCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(guardedCubit.state.providersFor(const AgentId('claude')), isEmpty);
 
     // The same row without a conflicting managed entry persists fine.
     final ok = await guardedCubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'DeepSeek',
         category: AppProviderCategory.thirdParty,
       ),
     );
     expect(ok, isTrue);
-    expect(guardedCubit.state.providersFor(CliTool.claude), isNotEmpty);
+    expect(
+      guardedCubit.state.providersFor(const AgentId('claude')),
+      isNotEmpty,
+    );
     await managedRepo.delete('m1');
   });
 
   test('importAllFromExternal imports every catalog CLI', () async {
     final spy = _SpyProviderImportService();
     final allCliCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
       importService: spy,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
     );
     addTearDown(allCliCubit.close);
 
-    await repository.saveProviders(CliTool.claude, const [
-      AppProviderConfig(id: 'claude-a', cli: CliTool.claude, name: 'Claude A'),
+    await repository.saveProviders(const AgentId('claude'), [
+      AppProviderConfig(
+        id: 'claude-a',
+        cli: AgentId('claude'),
+        name: 'Claude A',
+      ),
     ]);
-    await repository.saveProviders(CliTool.codex, const [
-      AppProviderConfig(id: 'codex-a', cli: CliTool.codex, name: 'Codex A'),
+    await repository.saveProviders(const AgentId('codex'), [
+      AppProviderConfig(id: 'codex-a', cli: AgentId('codex'), name: 'Codex A'),
     ]);
 
     final results = await allCliCubit.importAllFromExternal();
@@ -152,22 +169,25 @@ void main() {
     expect(spy.importForCliCalls, isEmpty);
     expect(
       results.map((r) => r.cli),
-      containsAll([CliTool.claude, CliTool.codex]),
+      containsAll([const AgentId('claude'), const AgentId('codex')]),
     );
     expect(
-      allCliCubit.state.providersFor(CliTool.claude).single.id,
+      allCliCubit.state.providersFor(const AgentId('claude')).single.id,
       'claude-a',
     );
-    expect(allCliCubit.state.providersFor(CliTool.codex).single.id, 'codex-a');
+    expect(
+      allCliCubit.state.providersFor(const AgentId('codex')).single.id,
+      'codex-a',
+    );
     expect(allCliCubit.state.statusMessage, contains('Imported'));
   });
 
   test('deleteProvider selects next provider within current cli', () async {
     await cubit.upsertProvider(
-      const AppProviderConfig(id: 'a', cli: CliTool.claude, name: 'A'),
+      const AppProviderConfig(id: 'a', cli: AgentId('claude'), name: 'A'),
     );
     await cubit.upsertProvider(
-      const AppProviderConfig(id: 'b', cli: CliTool.claude, name: 'B'),
+      const AppProviderConfig(id: 'b', cli: AgentId('claude'), name: 'B'),
     );
     cubit.selectProvider('a');
 
@@ -183,7 +203,7 @@ void main() {
       // Row probed ready by a successful login inside the add form.
       const ready = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
@@ -196,14 +216,14 @@ void main() {
       // AppProviderFormSheet._buildNormalDraft.
       const draft = AppProviderConfig(
         id: 'openai-official-2',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'OpenAI Official',
         category: AppProviderCategory.official,
         isOfficial: true,
       );
       await cubit.upsertProvider(draft);
 
-      final saved = cubit.state.providersFor(CliTool.codex).single;
+      final saved = cubit.state.providersFor(const AgentId('codex')).single;
       expect(saved.credentialStatus, 'ready');
       expect(saved.credentialUpdatedAt, 123);
     },
@@ -212,7 +232,7 @@ void main() {
   test('probe-driven downgrade still clears credential status', () async {
     const ready = AppProviderConfig(
       id: 'openai-official-2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -225,7 +245,7 @@ void main() {
     // credentialUpdatedAt (> 0) but downgrades the status.
     const revoked = AppProviderConfig(
       id: 'openai-official-2',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'OpenAI Official',
       category: AppProviderCategory.official,
       isOfficial: true,
@@ -235,7 +255,7 @@ void main() {
     await cubit.upsertProvider(revoked);
 
     expect(
-      cubit.state.providersFor(CliTool.codex).single.credentialStatus,
+      cubit.state.providersFor(const AgentId('codex')).single.credentialStatus,
       'missing',
     );
   });
@@ -244,25 +264,25 @@ void main() {
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'claude-provider',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Claude Provider',
       ),
     );
-    await cubit.setSelectedCli(CliTool.codex);
+    await cubit.setSelectedCli(const AgentId('codex'));
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'codex-provider',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         name: 'Codex Provider',
       ),
     );
 
-    await cubit.setSelectedCli(CliTool.claude);
-    expect(cubit.state.selectedCli, CliTool.claude);
+    await cubit.setSelectedCli(const AgentId('claude'));
+    expect(cubit.state.selectedCli, const AgentId('claude'));
     expect(cubit.state.selectedId, 'claude-provider');
 
-    await cubit.setSelectedCli(CliTool.codex);
-    expect(cubit.state.selectedCli, CliTool.codex);
+    await cubit.setSelectedCli(const AgentId('codex'));
+    expect(cubit.state.selectedCli, const AgentId('codex'));
     expect(cubit.state.selectedId, 'codex-provider');
   });
 
@@ -270,7 +290,7 @@ void main() {
     await cubit.upsertProvider(
       const AppProviderConfig(
         id: 'deepseek',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         name: 'DeepSeek',
         config: {
           'models': {
@@ -285,7 +305,9 @@ void main() {
       ),
     );
 
-    final saved = (await repository.loadProviders(CliTool.flashskyai)).single;
+    final saved = (await repository.loadProviders(
+      const AgentId('flashskyai'),
+    )).single;
     final models = saved.config['models'] as Map;
     final model = models['deepseek-chat'] as Map;
     expect(model['provider'], 'deepseek');
@@ -316,13 +338,13 @@ void main() {
   );
 
   test('prospectiveIdForNewProvider uses preset id not display name', () {
-    const presets = [
+    final presets = [
       AppProviderPreset(
         id: 'opencode-go',
         label: 'OpenCode Go',
         template: AppProviderConfig(
           id: 'opencode-go',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           name: 'OpenCode Go',
         ),
       ),
@@ -344,8 +366,8 @@ void main() {
       final vault = await _vaultService();
       final capture = VaultCredentialCapture(vault: vault);
       final autoCubit = AppProviderCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: repository,
-        basePath: temp.path,
         storage: fakeHomeStorage(),
         vaultCapture: capture,
         ensureVaultUnlocked: () async => true,
@@ -355,7 +377,7 @@ void main() {
 
       const draft = AppProviderConfig(
         id: 'captured',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Captured',
         apiKey: 'sk-secret',
       );
@@ -365,7 +387,7 @@ void main() {
       );
 
       final saved = autoCubit.state
-          .providersFor(CliTool.claude)
+          .providersFor(const AgentId('claude'))
           .firstWhere((p) => p.id == 'captured');
       expect(saved.apiKey, isEmpty);
       expect(saved.credentialLink, startsWith('vault:'));
@@ -381,8 +403,8 @@ void main() {
     final vault = await _vaultService();
     var prompts = 0;
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async {
@@ -395,14 +417,14 @@ void main() {
 
     const linked = AppProviderConfig(
       id: 'linked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Linked',
       apiKey: 'resolved-in-memory',
       credentialLink: 'm1',
     );
     expect(await autoCubit.upsertProvider(linked), isTrue);
     final saved = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'linked');
     expect(saved.credentialLink, 'm1');
     expect(saved.apiKey, 'resolved-in-memory');
@@ -411,13 +433,13 @@ void main() {
 
     const unlinked = AppProviderConfig(
       id: 'unlinked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Unlinked',
       apiKey: 'plain',
     );
     expect(await autoCubit.upsertProvider(unlinked), isTrue);
     final persisted = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'unlinked');
     expect(persisted.apiKey, 'plain');
     expect(await vault.list(), isEmpty);
@@ -427,8 +449,8 @@ void main() {
   test('dropping a managed link never persists the resolved key', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -438,7 +460,7 @@ void main() {
 
     const linked = AppProviderConfig(
       id: 'linked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Linked',
       credentialLink: 'm1',
     );
@@ -446,7 +468,7 @@ void main() {
     final resolved = linked.copyWith(apiKey: 'resolved', credentialLink: '');
     await autoCubit.upsertProvider(resolved);
     final saved = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'linked');
     expect(saved.apiKey, isEmpty);
   });
@@ -454,8 +476,8 @@ void main() {
   test('same provider id in two CLIs keeps separate vault entries', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -465,13 +487,13 @@ void main() {
 
     const claudeRow = AppProviderConfig(
       id: 'shared',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Shared',
       apiKey: 'claude-key',
     );
     const codexRow = AppProviderConfig(
       id: 'shared',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       name: 'Shared',
       apiKey: 'codex-key',
     );
@@ -484,7 +506,7 @@ void main() {
       'codex-key',
     });
 
-    await autoCubit.setSelectedCli(CliTool.claude);
+    await autoCubit.setSelectedCli(const AgentId('claude'));
     await autoCubit.deleteProvider('shared');
     expect((await vault.list()).single.fields['apiKey'], 'codex-key');
   });
@@ -496,8 +518,8 @@ void main() {
       storage: fakeHomeStorage(),
     );
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: throwing,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -507,7 +529,7 @@ void main() {
     throwing.failSaves = true;
     const draft = AppProviderConfig(
       id: 'rollback',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Rollback',
       apiKey: 'sk-rollback',
     );
@@ -526,8 +548,8 @@ void main() {
       storage: fakeHomeStorage(),
     );
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: throwing,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -536,13 +558,13 @@ void main() {
     await autoCubit.load();
     const row = AppProviderConfig(
       id: 'keep',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Keep',
       apiKey: 'k',
     );
     await autoCubit.upsertProvider(row, captureVaultCredentials: true);
     final entryId = autoCubit.state
-        .providersFor(CliTool.claude)
+        .providersFor(const AgentId('claude'))
         .firstWhere((p) => p.id == 'keep')
         .credentialLink
         .substring('vault:'.length);
@@ -558,8 +580,8 @@ void main() {
   test('removeProviderRow deletes the vault entry best-effort', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: vault),
       ensureVaultUnlocked: () async => true,
@@ -569,7 +591,7 @@ void main() {
 
     const draft = AppProviderConfig(
       id: 'row',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Row',
       apiKey: 'sk-row',
     );
@@ -577,21 +599,21 @@ void main() {
       await autoCubit.upsertProvider(draft, captureVaultCredentials: true),
       isTrue,
     );
-    final saved = autoCubit.state.providersFor(CliTool.claude).single;
+    final saved = autoCubit.state.providersFor(const AgentId('claude')).single;
     final entryId = saved.credentialLink.substring('vault:'.length);
     expect(await vault.get(entryId), isNotNull);
 
-    await autoCubit.removeProviderRow(CliTool.claude, 'row');
+    await autoCubit.removeProviderRow(const AgentId('claude'), 'row');
 
-    expect(autoCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(autoCubit.state.providersFor(const AgentId('claude')), isEmpty);
     expect(await vault.get(entryId), isNull);
   });
 
   test('a refused unlock aborts the save', () async {
     final vault = await _vaultService();
     final autoCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: repository,
-      basePath: temp.path,
       storage: fakeHomeStorage(),
       vaultCapture: VaultCredentialCapture(vault: _LockedVaultService(vault)),
       ensureVaultUnlocked: () async => false,
@@ -601,7 +623,7 @@ void main() {
 
     const draft = AppProviderConfig(
       id: 'blocked',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       name: 'Blocked',
       apiKey: 'sk-secret',
     );
@@ -609,7 +631,7 @@ void main() {
       await autoCubit.upsertProvider(draft, captureVaultCredentials: true),
       isFalse,
     );
-    expect(autoCubit.state.providersFor(CliTool.claude), isEmpty);
+    expect(autoCubit.state.providersFor(const AgentId('claude')), isEmpty);
   });
 }
 
@@ -629,12 +651,16 @@ Future<VaultService> _vaultService() async {
 }
 
 class _ThrowingSaveRepository extends AppProviderRepository {
-  _ThrowingSaveRepository({required super.basePath, required super.storage});
+  _ThrowingSaveRepository({required super.basePath, required super.storage})
+    : super(
+        persistenceResolver: const NoopProviderPersistenceStrategyResolver(),
+        linkedCredentialLookup: null,
+      );
 
   bool failSaves = false;
 
   @override
-  Future<void> saveProviders(CliTool cli, List<AppProviderConfig> providers) {
+  Future<void> saveProviders(AgentId cli, List<AppProviderConfig> providers) {
     if (failSaves) throw StateError('save failed');
     return super.saveProviders(cli, providers);
   }

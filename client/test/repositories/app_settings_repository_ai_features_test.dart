@@ -1,7 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
     await repo.saveAiFeatureSetting(
       AiFeatureId.commitMessage,
       const AiFeatureSetting(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'claude-official',
         model: 'sonnet',
         effort: 'high',
@@ -23,7 +23,7 @@ void main() {
 
     final all = await repo.loadAiFeatureSettings();
     final s = all[AiFeatureId.commitMessage]!;
-    expect(s.cli, CliTool.claude);
+    expect(s.cli, const AgentId('claude'));
     expect(s.model, 'sonnet');
     expect(s.effort, 'high');
   });
@@ -38,9 +38,13 @@ void main() {
     final repo = InMemoryAppSettingsRepository();
     await repo.saveAiFeatureSetting(
       AiFeatureId.teamGenerate,
-      const AiFeatureSetting(cli: CliTool.codex, providerId: 'p', model: 'm'),
+      const AiFeatureSetting(
+        cli: AgentId('codex'),
+        providerId: 'p',
+        model: 'm',
+      ),
     );
     final all = await repo.loadAiFeatureSettings();
-    expect(all[AiFeatureId.teamGenerate]!.cli, CliTool.codex);
+    expect(all[AiFeatureId.teamGenerate]!.cli, const AgentId('codex'));
   });
 }

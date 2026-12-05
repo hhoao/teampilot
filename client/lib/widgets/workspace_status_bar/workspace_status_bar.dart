@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One segment in the workspace workbench status bar.
 abstract class WorkspaceStatusBarItem {
@@ -57,21 +57,36 @@ class WorkspaceStatusBar extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < compactBreakpoint;
+              final trailing = trailingItems ?? items;
+              final hasTrailing = trailing.isNotEmpty;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  for (var i = 0; i < leadingItems.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    leadingItems[i].buildSegment(context, compact: compact),
-                  ],
-                  if (leadingItems.isNotEmpty) const Spacer(),
-                  for (var i = 0; i < (trailingItems ?? items).length; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    (trailingItems ?? items)[i].buildSegment(
-                      context,
-                      compact: compact,
+                  if (leadingItems.isNotEmpty)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < leadingItems.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 4),
+                              leadingItems[i].buildSegment(
+                                context,
+                                compact: compact,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
+                  if (leadingItems.isNotEmpty && hasTrailing)
+                    const SizedBox(width: 4),
+                  for (var i = 0; i < trailing.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    trailing[i].buildSegment(context, compact: compact),
                   ],
                 ],
               );

@@ -1,21 +1,20 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/storage/app_paths.dart';
 
 const _leadSlot = TeamRosterSlot(
   id: 'team-lead',
@@ -44,9 +43,13 @@ void main() {
     LaunchProfileRepository repo, {
     ExpertHubCatalog? expertHubCatalog,
   }) => LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: repo,
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
     expertHubCatalog: expertHubCatalog,
   );
@@ -61,7 +64,7 @@ void main() {
 
       final id = await cubit.addClonedTeam(
         name: 'Research Squad',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: const [_leadSlot],
         skillIds: const ['anthropics/skills:deep-research'],
@@ -74,7 +77,7 @@ void main() {
       expect(id, isNotNull);
       final team = cubit.state.teams.firstWhere((t) => t.id == id);
       expect(team.name, 'Research Squad');
-      expect(team.cli, CliTool.claude);
+      expect(team.cli, const AgentId('claude'));
       expect(team.skillIds, ['anthropics/skills:deep-research']);
       expect(team.pluginIds, ['acme/plugins/linter']);
       expect(team.mcpServerIds, ['context7']);
@@ -95,12 +98,12 @@ void main() {
 
     final first = await cubit.addClonedTeam(
       name: 'Squad',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       roster: const [_leadSlot],
     );
     final second = await cubit.addClonedTeam(
       name: 'Squad',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       roster: const [_leadSlot],
     );
 
@@ -136,7 +139,7 @@ void main() {
 
       final id = await cubit.addClonedTeam(
         name: 'gstack Requirement Dev',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         roster: const [_registrySlot],
       );
 

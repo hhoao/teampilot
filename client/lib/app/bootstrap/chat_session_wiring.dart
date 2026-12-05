@@ -5,14 +5,13 @@ import '../../cubits/seat_lease_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/ssh_profile_cubit.dart';
 import '../../cubits/termux_cubit.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/launch_profile_repository.dart';
 import '../../repositories/session_repository.dart';
+import '../../services/agent_runtime/production_agent_runtime.dart';
 import '../../services/agent_status/agent_status_seat_lookup.dart';
-import '../../services/agent_status/ask_user_answer_pending_store.dart';
-import '../../services/agent_status/general_permission_request_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import '../../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../../services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -20,9 +19,8 @@ import '../../services/chat/launch/launch_factory.dart';
 import '../../services/chat/launch/staging/session_runtime_plan_builder.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
-import '../../services/chat/team_bus/remote/remote_bus_binding_resolver.dart';
 import '../../services/chat/team_bus/remote/remote_member_bus_setup.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/remote/local_credential_exporter.dart';
 import '../../services/remote/remote_cli_readiness.dart';
@@ -46,7 +44,9 @@ ChatCubit wireChatSession({
   required SessionRepository Function() sessions,
   required SessionLifecycleService Function() lifecycle,
   required RuntimeContextRegistry runtimeContexts,
-  required CliToolRegistry cliToolRegistry,
+  required AgentCapabilityCatalog cliToolRegistry,
+  required AgentExecutionCapabilities executionCapabilities,
+  ProductionAgentRuntimeOwner? packageRuntimeOwner,
   required SessionPreferencesCubit sessionPreferences,
   required LaunchProfileRepository Function() identities,
   required SshProfileCubit Function() sshProfiles,
@@ -85,6 +85,9 @@ ChatCubit wireChatSession({
 
   final chatCubit = ChatCubit(
     storage: homeStorage,
+    packageRuntimeOwner: packageRuntimeOwner,
+    cliToolRegistry: cliToolRegistry,
+    executionCapabilities: executionCapabilities,
     promptDeliveries: promptDeliveries,
     teammateBusMcpGateway: teammateBusMcpGateway,
     agentStatusSeatLookup: agentStatusSeatLookup,
@@ -98,10 +101,8 @@ ChatCubit wireChatSession({
     lifecycleService: sessionLifecycleService,
     automationRepository: automationRepo,
     layoutCubit: layoutCubit,
-    autoLaunchAllMembersOnConnect: () => sessionPreferencesCubit
-        .state
-        .preferences
-        .autoLaunchAllMembersOnConnect,
+    autoLaunchAllMembersOnConnect: () =>
+        sessionPreferencesCubit.state.preferences.autoLaunchAllMembersOnConnect,
     discoveredAcpAdapterPath: sessionPreferencesCubit.resolveAcpAdapterPath,
     acpAdapterPathOverride: targetsRepo.acpAdapterPathOverride,
     reclaimIdleTerminalsEnabled: () =>
@@ -131,11 +132,12 @@ ChatCubit wireChatSession({
     // P3b (#1): connect remote (ssh) mixed-team members back to the in-process
     // bus over a reverse tunnel. Local members resolve to null (unchanged).
     remoteBusSetup: RemoteMemberBusSetup(
-      resolver: RemoteBusBindingResolver(registry: cliToolRegistry),
+      executionCapabilities: executionCapabilities,
     ),
     sessionConnect: buildSessionConnectOrchestrator(
       lifecycle: sessionLifecycleService,
       registry: cliToolRegistry,
+      executionCapabilities: executionCapabilities,
       sshClientFactory: sshClientFactory,
       profileById: sshProfileById,
       contextForTarget: runtimeContextRegistry.forTarget,
@@ -144,8 +146,11 @@ ChatCubit wireChatSession({
       isCredentialOptIn: targetsRepo.isCredentialOptIn,
       cliPathOverride: targetsRepo.cliPathOverride,
       setCliPathOverride: targetsRepo.setCliPathOverride,
-      loadLocalCredentials: (cli) =>
-          LocalCredentialExporter(storage: homeStorage).export(cli),
+      loadLocalCredentials: (cli) => LocalCredentialExporter(
+        storage: homeStorage,
+        registry: cliToolRegistry,
+        catalog: cliToolRegistry.hostEnvironment.providerCatalogOf(homeStorage),
+      ).export(cli),
       localCliPath: (cli) async =>
           sessionPreferencesCubit.resolveExecutable(cli),
       runtimePlanBuilder: sessionRuntimePlanBuilder,

@@ -1,13 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_member_cli_resolver.dart';
 
 void main() {
   group('SessionMemberCliResolver', () {
-    CliTool cliForMember(
+    AgentId cliForMember(
       TeamProfile team,
       String memberId, {
       List<CliPreset> globalPresets = const [],
@@ -23,7 +23,7 @@ void main() {
         persistedSession: AppSession(
           sessionId: 's1',
           workspaceId: 'w1',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           createdAt: 1,
         ),
         team: null,
@@ -31,7 +31,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.cursor);
+      expect(cli.value, const AgentId('cursor').value);
     });
 
     test('personal session without pinned cli falls back to claude', () {
@@ -46,16 +46,20 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.claude);
+      expect(cli.value, const AgentId('claude').value);
     });
 
     test('team session resolves member override', () {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.cursor),
+          TeamMemberConfig(
+            id: 'worker',
+            name: 'Worker',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
 
@@ -71,14 +75,14 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.cursor);
+      expect(cli.value, const AgentId('cursor').value);
     });
 
     test('team session falls back to team cli for unknown member', () {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [],
       );
 
@@ -94,16 +98,20 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.codex);
+      expect(cli.value, const AgentId('codex').value);
     });
 
     test('team session prefers binding.cli over live profile', () {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final session = AppSession(
@@ -114,7 +122,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,
@@ -127,16 +135,20 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.claude);
+      expect(cli.value, const AgentId('claude').value);
     });
 
     test('team session without binding.cli uses cliForMember', () {
       final team = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.opencode),
+          TeamMemberConfig(
+            id: 'worker',
+            name: 'Worker',
+            cli: AgentId('opencode'),
+          ),
         ],
       );
       final session = AppSession(
@@ -156,7 +168,7 @@ void main() {
         cliForMember: cliForMember,
       );
 
-      expect(cli, CliTool.opencode);
+      expect(cli.value, const AgentId('opencode').value);
     });
   });
 }

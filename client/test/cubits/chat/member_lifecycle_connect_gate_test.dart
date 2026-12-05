@@ -1,10 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/member_lifecycle_connect_gate.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway_port.dart';
+import '../../support/test_agent_catalog.dart';
 
 void main() {
   group('lifecycle gate reason helpers', () {
@@ -36,7 +34,7 @@ void main() {
       createdAt: 1,
     );
     final gate = MemberLifecycleConnectGate(
-      cliRegistry: CliToolRegistry(),
+      cliRegistry: TestAgentCatalog(),
       teammateBusMcpGateway: _UnregisteredGateway(),
       resolvePaths: (_, __) async => throw StateError('not reached'),
       memberWorkDirs: (_, __) => (workingDirectory: '/', addDirs: const []),

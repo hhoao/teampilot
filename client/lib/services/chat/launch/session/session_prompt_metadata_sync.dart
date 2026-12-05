@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import '../chat_state_port.dart';
 import '../session_launch_host.dart';
@@ -88,7 +89,15 @@ class SessionPromptMetadataSync {
     final last = _lastTouchTimes[sessionId] ?? 0;
     if (now - last < sessionActivityTouchDebounceMs) return;
     _lastTouchTimes[sessionId] = now;
-    unawaited(repo.touchSession(sessionId));
+    // Best-effort. A turn can end as the test (or a closing workspace) drops
+    // the session file; a sharing violation must not escape this unawaited
+    // future.
+    unawaited(
+      repo.touchSession(sessionId).catchError((Object error, StackTrace stack) {
+        if (error is FileSystemException) return null;
+        Error.throwWithStackTrace(error, stack);
+      }),
+    );
     if (_host.isClosed) return;
     AppSession? current;
     for (final s in _state().sessions) {

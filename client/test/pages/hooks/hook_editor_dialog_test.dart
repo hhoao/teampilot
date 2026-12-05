@@ -1,17 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/hook_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/hook_definition.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/pages/hooks/hook_editor_dialog.dart';
 import 'package:teampilot/services/hook/hook_repository.dart';
 import 'package:teampilot/services/io/filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   late Filesystem fs;
@@ -32,23 +35,26 @@ void main() {
   }) async {
     final scheme = ColorScheme.fromSeed(seedColor: Colors.indigo);
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appLocalizationsSupportedLocales,
-        home: TpTheme(
-          data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
-          child: BlocProvider<HookCubit>.value(
-            value: cubit,
-            child: Builder(
-              builder: (context) => Scaffold(
-                body: TextButton(
-                  onPressed: () => showHookEditorDialog(
-                    context,
-                    cubit: cubit,
-                    definition: definition,
-                    repository: repository,
+      AgentCatalogScope(
+        registry: AgentCatalog.instance,
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: TpTheme(
+            data: TpThemeData.fromColorScheme(scheme, scale: 1.0),
+            child: BlocProvider<HookCubit>.value(
+              value: cubit,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => showHookEditorDialog(
+                      context,
+                      cubit: cubit,
+                      definition: definition,
+                      repository: repository,
+                    ),
+                    child: const Text('open'),
                   ),
-                  child: const Text('open'),
                 ),
               ),
             ),
@@ -162,7 +168,8 @@ void main() {
 
     expect(find.text('preToolUse'), findsOneWidget);
     expect(find.text('shellCommandRequest'), findsOneWidget);
-    expect(find.text('claude'), findsOneWidget);
+    // Column headers use the product display name, not the raw enum name.
+    expect(find.text('Claude Code'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.close_rounded).last);
     await tester.pumpAndSettle();

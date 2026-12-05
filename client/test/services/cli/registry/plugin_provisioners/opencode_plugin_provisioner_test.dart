@@ -1,14 +1,12 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/plugin.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
 
 void main() {
   group('OpencodePluginCapability', () {
@@ -302,8 +300,9 @@ Future<void> _provision(
       enabledPluginIds: const [],
       installedCatalog: const [],
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
-      tool: CliTool.opencode,
+      tool: const AgentId('opencode'),
       assembledMcpServers: assembledMcpServers,
+      configPlanExecutor: ConfigPlanApplier.execute,
     ),
   );
 }

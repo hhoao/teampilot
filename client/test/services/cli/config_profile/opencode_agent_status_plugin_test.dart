@@ -1,37 +1,28 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/agent_status_plugin.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/opencode_hook_writer.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/hook/glue_script_builder.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUpAll(() {
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: fakeHomeStorage()),
-    );
+    AgentCatalog.instance.configure(storage: fakeHomeStorage());
   });
 
   Future<SessionHomeContribution> contribute(
-    OpencodeProviderCapability capability,
+    OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   Map<String, Object?> mergeRuntimePlugin(
@@ -44,6 +35,7 @@ void main() {
   }) {
     final entries =
         RuntimeEventHookContributionProvider(
+              registry: AgentCatalog.instance,
               endpoint: MemberAgentStatusEndpoint(
                 url: url,
                 token: token,
@@ -53,7 +45,10 @@ void main() {
               memberId: memberId,
             )
             .provide(
-              HookProviderContext(cli: CliTool.opencode, supportsHttp: false),
+              HookProviderContext(
+                cli: const AgentId('opencode'),
+                supportsHttp: false,
+              ),
             )
             .map((contribution) => contribution.entry)
             .toList();
@@ -271,18 +266,19 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
-      final capability = OpencodeProviderCapability(storage: fakeHomeStorage());
+      final capability = OpencodeProviderHost(storage: fakeHomeStorage());
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
       // Native (non-mixed) team — status must still install.
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.native,
       );
 
@@ -375,6 +371,7 @@ void main() {
 
     final fs = LocalFilesystem();
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
@@ -385,7 +382,7 @@ void main() {
     const member = TeamMemberConfig(
       id: sessionId,
       name: 'Solo',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
     );
 
     await service.prepareSimpleSessionLaunch(

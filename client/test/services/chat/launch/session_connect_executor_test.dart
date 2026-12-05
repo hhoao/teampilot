@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_open_request.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/connect/session_connect_executor.dart';
@@ -17,6 +18,10 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late List<String> events;
@@ -58,7 +63,7 @@ void main() {
   test(
     'simple claude acp session attaches ACP and skips shell stages',
     () async {
-      job = _job(cli: CliTool.claude, acp: true, simple: true);
+      job = _job(cli: const AgentId('claude'), acp: true, simple: true);
 
       await executor.execute(job);
 
@@ -69,7 +74,7 @@ void main() {
   );
 
   test('simple claude PTY session falls through to the shell', () async {
-    job = _job(cli: CliTool.claude, acp: false, simple: true);
+    job = _job(cli: const AgentId('claude'), acp: false, simple: true);
 
     await executor.execute(job);
 
@@ -80,7 +85,7 @@ void main() {
   test(
     'simple codex acp session attaches ACP and skips shell stages',
     () async {
-      job = _job(cli: CliTool.codex, acp: true, simple: true);
+      job = _job(cli: const AgentId('codex'), acp: true, simple: true);
 
       await executor.execute(job);
 
@@ -91,7 +96,7 @@ void main() {
   );
 
   test('simple codex PTY session falls through to the shell', () async {
-    job = _job(cli: CliTool.codex, acp: false, simple: true);
+    job = _job(cli: const AgentId('codex'), acp: false, simple: true);
 
     await executor.execute(job);
 
@@ -149,7 +154,7 @@ void main() {
       expect(events, isNot(contains('connect-shell')));
       expect(shellConnector.connectCalls, 0);
       expect(preparation.failedMemberIds, <String>['member-1']);
-      expect(preparation.rollbackCalls, 0);
+      expect(preparation.failureReports, 0);
     },
   );
 
@@ -169,7 +174,7 @@ void main() {
     expect(events, isNot(contains('connect-shell')));
     expect(results, isEmpty);
     expect(preparation.failedMemberIds, <String>['member-1']);
-    expect(preparation.rollbackCalls, 0);
+    expect(preparation.failureReports, 0);
   });
 
   test('executor reports the attachment result after connect', () async {
@@ -228,7 +233,7 @@ void main() {
     // Opening an ACP session with "start terminal on open" off must not spawn
     // the agent: staging is enough, the runtime attaches on the first send.
     job = _job(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       acp: true,
       simple: true,
       connectShell: false,
@@ -274,12 +279,12 @@ void main() {
     },
   );
 
-  test('executor rolls back a staged launch when preparation fails', () async {
+  test('a pre-attach failure keeps the tab and reports the error', () async {
     preparation.persistError = StateError('persist failed');
 
     await executor.execute(job);
 
-    expect(preparation.rollbackCalls, 1);
+    expect(preparation.failureReports, 1);
     expect(host.launchErrors, contains(job.sessionId));
   });
 
@@ -366,7 +371,7 @@ void main() {
 SessionConnectJob _job({
   bool connectShell = true,
   bool propagateErrors = false,
-  CliTool? cli,
+  AgentId? cli,
   bool acp = false,
   bool simple = false,
   List<TeamMemberConfig>? members,
@@ -391,13 +396,13 @@ SessionConnectJob _job({
     workspaceId: workspace.workspaceId,
     sessionTeam: sessionTeam ?? (simple ? '' : team.id),
     cli: cli,
-    acp: acp,
+    protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     members: bindingAcp
         ? <SessionMemberBinding>[
             SessionMemberBinding(
               rosterMemberId: member.id,
               taskId: 'task-1',
-              acp: true,
+              protocol: AgentProtocol.acp,
             ),
           ]
         : const <SessionMemberBinding>[],
@@ -441,7 +446,7 @@ class _FakePreparation implements SessionConnectPreparationPort {
   bool memberAcpHandled = false;
   Object? memberAcpError;
   bool ptySupported = true;
-  int rollbackCalls = 0;
+  int failureReports = 0;
   final failedMemberIds = <String>[];
   final materializationSettled = Completer<void>();
   Completer<void>? ensureReadyEntered;
@@ -499,7 +504,7 @@ class _FakePreparation implements SessionConnectPreparationPort {
     return (
       team: job.team,
       member: resolvedMember ?? job.member!,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
   }
 
@@ -541,11 +546,16 @@ class _FakePreparation implements SessionConnectPreparationPort {
   bool isValid(SessionConnectJob job) => valid;
 
   @override
-  bool supportsPtyTransport(CliTool cli) => ptySupported;
+  bool supportsPtyTransport(AgentId cli) => ptySupported;
 
   @override
-  void rollback(SessionConnectJob job, AppSession session) {
-    rollbackCalls++;
+  void reportConnectFailure(
+    SessionConnectJob job,
+    AppSession session,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    failureReports++;
     host.failSessionConnect(job.sessionId, 'Failed to connect session');
   }
 }
@@ -631,4 +641,8 @@ class _FakeHost implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

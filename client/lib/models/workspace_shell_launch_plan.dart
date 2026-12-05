@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Resolved argv/cwd for [TerminalSession.connectWorkspaceShell].
 @immutable
@@ -9,7 +9,7 @@ class WorkspaceShellLaunchPlan {
     required this.executable,
     required this.arguments,
     required this.workingDirectory,
-    required this.useWslPaths,
+    required this.dialect,
     required this.inheritHostEnvironment,
     required this.runtimeTarget,
     required this.usesRemoteTransport,
@@ -18,7 +18,10 @@ class WorkspaceShellLaunchPlan {
   final String executable;
   final List<String> arguments;
   final String workingDirectory;
-  final bool useWslPaths;
+
+  /// How the shell process spells paths. `wsl` identifies a `wsl.exe` shell;
+  /// the other dialects are native locals.
+  final PathDialect dialect;
   final bool inheritHostEnvironment;
   final RuntimeTarget runtimeTarget;
   final bool usesRemoteTransport;

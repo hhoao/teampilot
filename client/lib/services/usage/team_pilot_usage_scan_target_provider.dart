@@ -1,8 +1,10 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../models/app_session.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../chat/conversation/history/session_history_context_builder.dart';
-import '../cli/registry/capabilities/session_usage_capability.dart';
 import '../storage/home_storage.dart';
 import 'usage_scan_target_provider.dart';
 
@@ -16,7 +18,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
     required HomeStorage storage,
     required Future<List<AppSession>> Function() loadSessions,
     required Future<List<TeamProfile>> Function() loadTeams,
-    SessionHistoryContextBuilder builder = const SessionHistoryContextBuilder(),
+    required SessionHistoryContextBuilder builder,
     this.scanAll = true,
     this.sinceMs,
   }) : _storage = storage,
@@ -62,7 +64,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   List<UsageScanContext> _targetsFor(AppSession session, TeamProfile? team) {
     if (session.isSimple || session.members.isEmpty) {
-      final cli = session.cli ?? team?.cli ?? CliTool.claude;
+      final cli = session.cli ?? team?.cli ?? kDefaultAgentId;
       final context = _build(session: session, cli: cli, memberId: '');
       return context == null ? const [] : [context];
     }
@@ -85,7 +87,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
 
   UsageScanContext? _build({
     required AppSession session,
-    required CliTool cli,
+    required AgentId cli,
     required String memberId,
   }) {
     try {
@@ -105,7 +107,7 @@ class TeamPilotUsageScanTargetProvider implements UsageScanTargetProvider {
         teamId: session.sessionTeam,
       );
       return UsageScanContext(
-        fs: history.fs,
+        fs: _storage.fs,
         cli: cli,
         env: history.env,
         transcriptRoots: history.transcriptRoots,

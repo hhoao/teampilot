@@ -1,27 +1,41 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/failed_message_record.dart';
+import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/pages/chat/session_history_review_messages.dart';
+import 'package:teampilot/pages/chat/send_failure_row.dart';
+import 'package:teampilot/pages/chat/worktree_launch_rows.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
+import 'package:teampilot/pages/chat/transcript_block_registry.dart';
 import 'package:teampilot/repositories/layout_repository.dart';
+import 'package:teampilot/services/chat/send/send_state.dart';
+import 'package:teampilot/services/chat/send/send_transaction.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
+
+import '../../support/send_fixtures.dart';
+
+final TranscriptBlockRegistry _testBlocks = TranscriptBlockRegistry({
+  kTranscriptWorktreeStepKind: (context, entry) =>
+      WorktreeLaunchRows(status: entry.payload as SendWorktreeStep),
+  kTranscriptSendFailureKind: (context, entry) =>
+      SendFailureRow(tx: entry.payload as SendTransaction, onRetry: () {}),
+});
 
 Widget _harness({
   required AiHistoryState state,
   required AiThreadRuntime runtime,
-  Map<String, FailedMessageStatus> pendingDeliveryStatuses = const {},
-  ValueChanged<String>? onRetryFailedMessage,
-  bool suppressEmptyPane = false,
+  SendState sends = const SendState(),
+  SessionLiveStatus sendStatus = const NoSessionLiveStatus(),
   SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,
-  String pendingUserText = '',
   String? provisioningLabel,
+  bool historyLoadDeferred = false,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -37,12 +51,12 @@ Widget _harness({
           runtime: runtime,
           onRetry: () {},
           onLoadOlder: () async {},
-          pendingDeliveryStatuses: pendingDeliveryStatuses,
-          onRetryFailedMessage: onRetryFailedMessage,
-          suppressEmptyPane: suppressEmptyPane,
+          sends: sends,
+          sendStatus: sendStatus,
           liveChrome: liveChrome,
-          pendingUserText: pendingUserText,
           provisioningLabel: provisioningLabel,
+          historyLoadDeferred: historyLoadDeferred,
+          blockRegistry: _testBlocks,
         ),
       ),
     ),
@@ -105,6 +119,44 @@ void main() {
     expect(find.text('optimistic continue'), findsOneWidget);
   });
 
+  testWidgets(
+    'empty and loading panes keep a failed worktree row after the prompt is cleared',
+    (tester) async {
+      // ACP failure returns before connect, then clearPendingLandingPrompt
+      // drops the synthetic bubble and leaves no runtime message. The create
+      // row still has to stay, including its expandable git log.
+      final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+      final tx = worktreeTx(SendWorktreePhase.failed).copyWith(
+        worktree: const SendWorktreeStep(
+          phase: SendWorktreePhase.failed,
+          log: 'fatal: boom',
+        ),
+      );
+      final sends = SendState(transactions: [tx]);
+
+      Future<void> show(AiHistoryState state) async {
+        await tester.pumpWidget(
+          _harness(state: state, runtime: runtime, sends: sends),
+        );
+        await tester.pump();
+      }
+
+      await show(const AiHistoryState(status: AiHistoryViewStatus.empty));
+      expect(find.byType(SessionHistoryThread), findsOneWidget);
+      expect(find.text('Creating worktree'), findsOneWidget);
+      expect(find.text('No prior messages for this member yet.'), findsNothing);
+      expect(find.text('fatal: boom'), findsNothing);
+      await tester.tap(find.text('Creating worktree'));
+      await tester.pump();
+      expect(find.text('fatal: boom'), findsOneWidget);
+
+      await show(const AiHistoryState(status: AiHistoryViewStatus.loading));
+      expect(find.byType(SessionHistoryThread), findsOneWidget);
+      expect(find.text('Creating worktree'), findsOneWidget);
+      expect(find.text('Loading conversation history…'), findsNothing);
+    },
+  );
+
   testWidgets('ready status with an empty runtime is never a blank pane', (
     tester,
   ) async {
@@ -125,29 +177,83 @@ void main() {
     expect(find.text('No prior messages for this member yet.'), findsOneWidget);
   });
 
-  testWidgets(
-    'launching session keeps the loading pane instead of empty history',
-    (tester) async {
-      // Landing create+send mounts Chat with a brand-new seat (status empty)
-      // while the session is still connecting. Painting "no prior messages"
-      // there is wrong — the first turn has not been delivered yet.
-      final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+  testWidgets('a hot seat that has never loaded shows loading, not empty', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(
+          status: AiHistoryViewStatus.empty,
+          hasLoadedOnce: false,
+        ),
+        runtime: runtime,
+      ),
+    );
+    await tester.pump();
 
+    expect(find.text('Loading conversation history…'), findsOneWidget);
+    expect(find.text('No prior messages for this member yet.'), findsNothing);
+  });
+
+  testWidgets('a deferred cold seat keeps its empty pane', (tester) async {
+    final runtime = ExternalStoreAiThreadRuntime();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(
+          status: AiHistoryViewStatus.empty,
+          hasLoadedOnce: false,
+        ),
+        runtime: runtime,
+        historyLoadDeferred: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Loading conversation history…'), findsNothing);
+    expect(find.text('No prior messages for this member yet.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'empty history with an active send paints the bubble and Starting on the first pump',
+    (tester) async {
+      final runtime = ExternalStoreAiThreadRuntime();
       await tester.pumpWidget(
         _harness(
           state: const AiHistoryState(status: AiHistoryViewStatus.empty),
           runtime: runtime,
-          suppressEmptyPane: true,
+          sends: SendState(transactions: [activeTx()]),
+          sendStatus: const SessionStartingStatus(),
         ),
       );
-      // The loading pane spins a progress indicator forever, so settle on
-      // fixed frames instead of pumpAndSettle.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
+      expect(find.text('hello'), findsOneWidget);
+      expect(find.text('Starting…'), findsOneWidget);
       expect(find.text('No prior messages for this member yet.'), findsNothing);
-      expect(find.text('Loading conversation history…'), findsOneWidget);
-      expect(find.byType(SessionHistoryThread), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a failed send suppresses the footer even when chrome would run',
+    (tester) async {
+      final runtime = ExternalStoreAiThreadRuntime();
+      await tester.pumpWidget(
+        _harness(
+          state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+          runtime: runtime,
+          sends: SendState(transactions: [failedTx('failed hello')]),
+          liveChrome: SessionHistoryLiveChrome.running,
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(find.text('failed hello'), findsOneWidget);
+      expect(find.byKey(kSessionHistoryRunningFooterKey), findsNothing);
+      expect(find.text('Running…'), findsNothing);
+      expect(find.text('Starting…'), findsNothing);
     },
   );
 
@@ -163,9 +269,8 @@ void main() {
         _harness(
           state: const AiHistoryState(status: AiHistoryViewStatus.empty),
           runtime: runtime,
-          suppressEmptyPane: true,
-          liveChrome: SessionHistoryLiveChrome.starting,
-          pendingUserText: 'landing hello',
+          sends: SendState(transactions: [activeTx('landing hello')]),
+          sendStatus: const SessionStartingStatus(),
         ),
       );
       // The Starting footer spins forever; settle on fixed frames.
@@ -190,12 +295,9 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        suppressEmptyPane: true,
-        liveChrome: SessionHistoryLiveChrome.starting,
-        // A synthetic user bubble is what mounts the thread (and its running
-        // footer); matches the landing-prompt harness above and the spec's
-        // "bubble + status row" case.
-        pendingUserText: 'landing hello',
+        // A send bubble is what mounts the thread (and its running footer);
+        // the status itself comes from the non-send fallback path.
+        sends: SendState(transactions: [activeTx('landing hello')]),
         provisioningLabel: 'Preparing remote environment…',
       ),
     );
@@ -227,8 +329,8 @@ void main() {
       _harness(
         state: const AiHistoryState(status: AiHistoryViewStatus.empty),
         runtime: runtime,
-        liveChrome: SessionHistoryLiveChrome.starting,
-        pendingUserText: 'landing hello',
+        sends: SendState(transactions: [activeTx('landing hello')]),
+        sendStatus: const SessionStartingStatus(),
       ),
     );
     for (var i = 0; i < 5; i++) {
@@ -236,63 +338,6 @@ void main() {
     }
 
     expect(find.text('landing hello'), findsOneWidget);
-  });
-
-  testWidgets('pending delivery status does not show inline labels', (
-    tester,
-  ) async {
-    final runtime = ExternalStoreAiThreadRuntime()
-      ..setMessages([
-        const AiMessage(
-          id: 'pending:failed',
-          role: AiRole.user,
-          parts: [AiTextPart(text: 'recover me')],
-        ),
-      ]);
-
-    await tester.pumpWidget(
-      _harness(
-        state: const AiHistoryState(status: AiHistoryViewStatus.ready),
-        runtime: runtime,
-        pendingDeliveryStatuses: const {
-          'pending:failed': FailedMessageStatus.failed,
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('recover me'), findsOneWidget);
-    expect(find.text('Failed'), findsNothing);
-    expect(find.text('Sending'), findsNothing);
-  });
-
-  testWidgets('failed bubble exposes retry in the action bar', (tester) async {
-    String? retryId;
-    final runtime = ExternalStoreAiThreadRuntime()
-      ..setMessages([
-        const AiMessage(
-          id: 'pending:failed',
-          role: AiRole.user,
-          parts: [AiTextPart(text: 'recover me')],
-        ),
-      ]);
-
-    await tester.pumpWidget(
-      _harness(
-        state: const AiHistoryState(status: AiHistoryViewStatus.ready),
-        runtime: runtime,
-        pendingDeliveryStatuses: const {
-          'pending:failed': FailedMessageStatus.failed,
-        },
-        onRetryFailedMessage: (id) => retryId = id,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-
-    expect(retryId, 'pending:failed');
   });
 
   testWidgets('default prefs fold read but keep subagent standalone', (
@@ -346,8 +391,8 @@ void main() {
 
     // Exactly one chain head (reasoning + Read folded in).
     expect(find.textContaining('Explored 1 file'), findsOneWidget);
-    // Task (subagent, not folded) stays standalone and visible.
-    expect(find.textContaining('Task'), findsWidgets);
+    // Subagent (not folded) stays standalone and visible.
+    expect(find.textContaining('Subagent'), findsWidgets);
 
     // History review opens with the tip chain folded; expanding it must show
     // the folded Read row *inside* the chain, while the unfolded Task stays
@@ -361,8 +406,78 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: chain, matching: find.textContaining('Task')),
+      find.descendant(of: chain, matching: find.textContaining('Subagent')),
       findsNothing,
     );
+  });
+
+  testWidgets('worktree step renders with the pending prompt', (tester) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Worktree created'), findsOneWidget);
+    expect(find.text('hello'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
+    );
+  });
+
+  testWidgets('created worktree keeps Starting below the prompt', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
+        sendStatus: const SessionStartingStatus(),
+      ),
+    );
+    await tester.pump();
+    // The gated open mounts only the visible tail; scroll up to mount the
+    // worktree row pinned above the conversation.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pump();
+
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Worktree created'), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worktree created')).dy,
+      lessThan(tester.getTopLeft(find.text('hello')).dy),
+    );
+  });
+
+  testWidgets('created worktree still defers the running footer', (
+    tester,
+  ) async {
+    final runtime = ExternalStoreAiThreadRuntime()..setEmpty();
+    await tester.pumpWidget(
+      _harness(
+        state: const AiHistoryState(status: AiHistoryViewStatus.empty),
+        runtime: runtime,
+        sends: SendState(transactions: [worktreeTx(SendWorktreePhase.created)]),
+        liveChrome: SessionHistoryLiveChrome.running,
+        sendStatus: const SessionStartingStatus(),
+      ),
+    );
+    await tester.pump();
+    // The gated open mounts only the visible tail; scroll up to mount the
+    // worktree row pinned above the conversation.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pump();
+
+    expect(find.text('Worktree created'), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
+    expect(find.text('Running…'), findsNothing);
   });
 }

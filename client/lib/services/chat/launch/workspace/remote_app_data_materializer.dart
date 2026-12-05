@@ -1,6 +1,7 @@
-import '../../../cli/registry/capabilities/plugin_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../../plugin/plugin_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
 import '../../../remote/materialization_manifest.dart';
@@ -11,7 +12,7 @@ import '../../../remote/work_machine_materializer.dart';
 /// services produce them locally). Injected so the work-machine materialize is
 /// unit-testable without touching real credential stores.
 typedef LocalCredentialsLoader =
-    Future<List<CredentialFile>> Function(CliTool cli);
+    Future<List<CredentialFile>> Function(AgentId cli);
 
 /// Seeds home `cli-defaults/opencode` plugin deps (local npm). Injected so
 /// materialize tests can assert call order without a real `npm install`.
@@ -28,7 +29,7 @@ typedef RemoteResourceLinker =
     Future<void> Function({
       required Filesystem workFs,
       required String machineRoot,
-      required CliTool cli,
+      required AgentId cli,
       required String workspaceId,
     });
 
@@ -38,7 +39,7 @@ typedef RemoteRelayProvisioner =
     Future<void> Function({
       required Filesystem workFs,
       required String machineRoot,
-      required CliTool cli,
+      required AgentId cli,
     });
 
 /// Composes the full work-machine app-data materialize (P3c §3.3): ancestry +
@@ -52,19 +53,21 @@ class RemoteAppDataMaterializer {
     this.linkResources,
     this.provisionRelay,
     this.ensureOpencodeSharedPluginDeps,
-  });
+    required AgentExecutionCapabilities executionCapabilities,
+  }) : _executionCapabilities = executionCapabilities;
 
   final LocalCredentialsLoader loadLocalCredentials;
   final RemoteResourceLinker? linkResources;
   final RemoteRelayProvisioner? provisionRelay;
   final HomeOpencodeSharedPluginDepsSeeder? ensureOpencodeSharedPluginDeps;
+  final AgentExecutionCapabilities _executionCapabilities;
 
   Future<void> materialize({
     required Filesystem homeFs,
     required String homeRoot,
     required Filesystem workFs,
     required String machineRoot,
-    required CliTool cli,
+    required AgentId cli,
     required String workspaceId,
     required bool optInCredentials,
   }) async {
@@ -84,8 +87,9 @@ class RemoteAppDataMaterializer {
 
     // Seed shared opencode plugin deps on home before reconcile copies
     // cli-defaults onto the work machine. Never npm-install on workFs/SFTP.
-    final remoteAppData = CliToolRegistry.builtIn()
-        .capability<PluginCapability>(cli);
+    final remoteAppData = _executionCapabilities.capability<PluginCapability>(
+      cli,
+    );
     if (remoteAppData?.needsSharedPluginDepsBeforeReconcile == true) {
       step('shared-plugin-deps begin');
       final seeder = ensureOpencodeSharedPluginDeps;
@@ -107,6 +111,7 @@ class RemoteAppDataMaterializer {
       workFs: workFs,
       machineRoot: machineRoot,
       manifest: manifest,
+      executionCapabilities: _executionCapabilities,
     ).reconcile(tools: {cli.value}, workspaceId: workspaceId);
     step('reconcile done');
 

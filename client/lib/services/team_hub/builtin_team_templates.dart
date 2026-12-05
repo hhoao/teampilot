@@ -1,10 +1,11 @@
-import '../../models/discoverable_team.dart';
-import '../../models/team_config.dart';
-import '../../models/team_roster_slot.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+export 'package:teampilot_common/teampilot_common.dart'
+    show kBuiltinTeamHubKeyPrefix;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Canonical key prefix for templates shipped inside TeamPilot (not from a
 /// remote TeamHub registry).
-const kBuiltinTeamHubKeyPrefix = 'teampilot/builtin';
 
 /// Portable Superpowers skill ref shared by Team Hub + Expert Hub builtins.
 SkillDependencyRef superpowersSkillDep(String slug, String displayName) =>
@@ -48,7 +49,7 @@ final DiscoverableTeam kSuperpowersTrioTeamTemplate = DiscoverableTeam(
   category: 'Workflow',
   author: 'TeamPilot',
   updatedAt: 1_781_654_400_000,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   roster: [
     TeamRosterSlot(

@@ -2,13 +2,46 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/storage/workspace_cli_cache.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/in_memory_filesystem.dart';
+
+const _cursorBindings = <CliCacheBinding>[
+  CliCacheBinding(
+    cacheRel: 'plugins/cache',
+    toolRel: 'home/.cursor/plugins/cache',
+  ),
+  CliCacheBinding(
+    cacheRel: 'statsig-cache.json',
+    toolRel: 'home/.cursor/statsig-cache.json',
+    isFile: true,
+  ),
+];
+const _codexBindings = <CliCacheBinding>[
+  CliCacheBinding(cacheRel: 'tmp-plugins', toolRel: '.tmp/plugins'),
+  CliCacheBinding(cacheRel: 'plugins-cache', toolRel: 'plugins/cache'),
+  CliCacheBinding(
+    cacheRel: 'remote-plugin-catalog',
+    toolRel: 'cache/remote_plugin_catalog',
+  ),
+];
+const _opencodeBindings = <CliCacheBinding>[
+  CliCacheBinding(
+    cacheRel: 'package.json',
+    toolRel: 'package.json',
+    isFile: true,
+  ),
+  CliCacheBinding(
+    cacheRel: 'package-lock.json',
+    toolRel: 'package-lock.json',
+    isFile: true,
+  ),
+  CliCacheBinding(cacheRel: 'node_modules', toolRel: 'node_modules'),
+];
 
 final _posixPath = p.Context(style: p.Style.posix);
 
@@ -23,6 +56,8 @@ class _NoSymlinkFilesystem extends InMemoryFilesystem {
 }
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   const workspaceId = 'proj-1';
 
   group('RuntimeLayout path computation', () {
@@ -53,19 +88,19 @@ void main() {
     test(
       'transcriptSearchRoots returns app + team + workspace + session for each tool',
       () {
+        const tools = ['claude', 'codex'];
         final roots = layout.transcriptSearchRoots(
           workspaceId: workspaceId,
           sessionId: 'sess-1',
           profileId: 'team-a',
+          tools: tools,
         );
         expect(roots, [
-          for (final tool in runtimeLayoutDefaultTools)
-            '/tp/cli-defaults/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
-            '/tp/identities-runtime/team-a/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
+          for (final tool in tools) '/tp/cli-defaults/$tool',
+          for (final tool in tools) '/tp/identities-runtime/team-a/$tool',
+          for (final tool in tools)
             '/tp/workspace/workspaces/proj-1/config/$tool',
-          for (final tool in runtimeLayoutDefaultTools)
+          for (final tool in tools)
             '/tp/workspace/workspaces/proj-1/sessions/sess-1/runtime/$tool',
         ]);
       },
@@ -215,14 +250,18 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'codex',
         providerId: null,
-        cacheRel: WorkspaceCliCache.codexTmpPluginsCacheRel,
+        cacheRel: 'tmp-plugins',
       );
       await fs.writeString(
         p.join(layout.appToolRoot('codex'), '.tmp', 'plugins', 'stale.json'),
         'stale',
       );
 
-      await layout.ensureSessionOwnsCodexTmpPlugins(workspaceId, 'sess-1');
+      await layout.ensureSessionOwnsCodexTmpPlugins(
+        workspaceId,
+        'sess-1',
+        bindings: _codexBindings,
+      );
 
       final sessionPlugins = fs.pathContext.join(
         layout.sessionRuntimeToolDir(workspaceId, 'sess-1', 'codex'),
@@ -251,7 +290,11 @@ void main() {
       );
       await fs.writeString(p.join(global, 'catalog.json'), '{"v":1}');
 
-      await layout.ensureSessionOwnsCodexTmpPlugins(workspaceId, 'sess-1');
+      await layout.ensureSessionOwnsCodexTmpPlugins(
+        workspaceId,
+        'sess-1',
+        bindings: _codexBindings,
+      );
 
       final sessionCatalog = fs.pathContext.join(
         layout.sessionRuntimeToolDir(workspaceId, 'sess-1', 'codex'),
@@ -548,7 +591,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -570,6 +613,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc',
+          bindings: _opencodeBindings,
         );
 
         final linkedNm = _posixPath.join(sessionDir, 'node_modules');
@@ -596,7 +640,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -618,6 +662,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc-lock',
+          bindings: _opencodeBindings,
         );
 
         final linkedLock = p.join(sessionDir, 'package-lock.json');
@@ -638,7 +683,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         final pkgSource = p.join(app, 'package.json');
         await File(
@@ -662,6 +707,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-oc-relink',
+          bindings: _opencodeBindings,
         );
 
         expect(
@@ -684,7 +730,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -704,6 +750,7 @@ void main() {
         await layout.ensureSessionInheritsOpencodePluginDeps(
           workspaceId,
           'sess-mixed',
+          bindings: _opencodeBindings,
           memberId: 'coder-1',
         );
 
@@ -730,7 +777,7 @@ void main() {
         );
         final app = WorkspaceCliCache(
           layout: layout,
-        ).globalRoot(tool: CliTool.opencode.value);
+        ).globalRoot(tool: const AgentId('opencode').value);
         await Directory(app).create(recursive: true);
         await File(
           p.join(app, 'package.json'),
@@ -740,9 +787,21 @@ void main() {
         ).create(recursive: true);
 
         await Future.wait([
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-a'),
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-b'),
-          layout.ensureSessionInheritsOpencodePluginDeps(workspaceId, 'sess-c'),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-a',
+            bindings: _opencodeBindings,
+          ),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-b',
+            bindings: _opencodeBindings,
+          ),
+          layout.ensureSessionInheritsOpencodePluginDeps(
+            workspaceId,
+            'sess-c',
+            bindings: _opencodeBindings,
+          ),
         ]);
 
         for (final sessionId in ['sess-a', 'sess-b', 'sess-c']) {
@@ -816,14 +875,15 @@ void main() {
         final global = cache.globalEntryPath(
           tool: 'cursor',
           providerId: 'acct-1',
-          cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+          cacheRel: 'plugins/cache',
         );
         await fs.writeString('$global/keep.txt', 'ok');
 
         await layout.ensureSessionInheritsCliCache(
           workspaceId: 'proj-1',
           sessionId: 's1',
-          tool: CliTool.cursor,
+          tool: const AgentId('cursor'),
+          bindings: _cursorBindings,
           providerId: 'acct-1',
         );
 
@@ -848,13 +908,14 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
 
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 
@@ -879,7 +940,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       await fs.writeString('$global/from-global.txt', 'g');
       final workspace = cache.workspaceToolRelPath(
@@ -892,7 +953,8 @@ void main() {
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 
@@ -913,7 +975,7 @@ void main() {
       final global = cache.globalEntryPath(
         tool: 'cursor',
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       );
       await fs.writeString('$global/keep.txt', 'ok');
       final session = layout.pathContext.join(
@@ -925,7 +987,8 @@ void main() {
       await layout.ensureSessionInheritsCliCache(
         workspaceId: 'proj-1',
         sessionId: 's1',
-        tool: CliTool.cursor,
+        tool: const AgentId('cursor'),
+        bindings: _cursorBindings,
         providerId: 'acct-1',
       );
 

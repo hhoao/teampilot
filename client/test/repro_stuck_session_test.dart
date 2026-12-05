@@ -4,10 +4,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   const realDbPath =
@@ -52,7 +51,7 @@ void main() {
       'messages=${messages.length}',
     );
 
-    final cap = const OpencodeAiHistoryCapability();
+    final cap = OpencodeAiHistoryCapability();
     final token = await cap.liveCacheToken(ctx);
     // ignore: avoid_print
     print('[repro] liveCacheToken=$token');

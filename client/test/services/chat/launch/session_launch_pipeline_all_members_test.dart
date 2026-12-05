@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
@@ -13,9 +14,8 @@ import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -29,6 +29,8 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   TeamProfile team(TeamMode mode) => TeamProfile(
@@ -38,7 +40,7 @@ void main() {
       TeamMemberConfig(id: 'team-lead', name: 'Lead'),
       TeamMemberConfig(id: 'builder', name: 'Builder'),
     ],
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: mode,
   );
 
@@ -98,7 +100,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final scheduled = <String>[];
 
@@ -130,7 +132,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'Lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
         );
         final scheduled = <String>[];
@@ -275,16 +277,20 @@ class _CapturingHost implements SessionLaunchHost {
        lifecycle =
            lifecycle ??
            SessionLifecycleService(
+             cliToolRegistry: AgentCatalog.instance,
              storage: fakeHomeStorage(),
              loadPresets: () => const [],
            ),
        // ignore: prefer_initializing_formals
        sessionRepository = sessionRepository,
        shellFactory = ChatSessionShellFactory(
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'true',
          terminalSessionFactory:
              ({required executable, scrollbackLines = 10000}) =>
                  TerminalSession(
+                   executionCapabilities:
+                       AgentCatalog.instance.executionCapabilities,
                    executable: executable,
                    fs: InMemoryFilesystem(),
                  ),
@@ -293,6 +299,7 @@ class _CapturingHost implements SessionLaunchHost {
        sessionRuntime = TabSessionRuntimeCoordinator(
          tabStore: tabStore,
          shellFactory: ChatSessionShellFactory(
+           executionCapabilities: AgentCatalog.instance.executionCapabilities,
            executableResolver: () => 'true',
          ),
          globalPresets: () => const [],
@@ -430,4 +437,8 @@ class _CapturingHost implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

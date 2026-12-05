@@ -1,18 +1,15 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
 
 import '../../support/post_frame_test_harness.dart';
 
@@ -42,6 +39,7 @@ void main() {
 
       // --- Construct the service with loadInstalledSkills injected ---
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -70,7 +68,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
       );
 
@@ -102,6 +100,7 @@ void main() {
 
       // --- Construct the service: skill 'ghost' references a non-existent dir ---
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -130,7 +129,7 @@ void main() {
         member: const TeamMemberConfig(
           id: 'solo',
           name: 'solo',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
         ),
       );
 

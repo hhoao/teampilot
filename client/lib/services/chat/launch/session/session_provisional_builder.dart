@@ -1,20 +1,24 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../../../models/app_session.dart';
-import '../../../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/simple_launch_identity.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../../storage/work_target_canonicalizer.dart';
 import 'launch_acp_policy.dart';
 
 /// In-memory session used to stage the workbench before disk persistence.
 AppSession buildProvisionalSession({
+  required AgentExecutionCapabilities executionCapabilities,
   required String sessionId,
   required Workspace workspace,
   required bool isPersonal,
   required bool usesPosixPaths,
-  CliTool? cli,
+  AgentId? cli,
   SimpleLaunchIdentity? simpleIdentity,
   String? workingDirectory,
   String sessionTeamId = '',
@@ -23,7 +27,9 @@ AppSession buildProvisionalSession({
   SessionPurpose purpose = SessionPurpose.normal,
   String workflowId = '',
   bool? acp,
+  AgentCapabilityCatalog? registry,
 }) {
+  final effectiveRegistry = registry;
   final now = DateTime.now().millisecondsSinceEpoch;
   final trimmedTeam = sessionTeamId.trim();
   final folders = Workspace.foldersForPrimaryPath(
@@ -39,15 +45,14 @@ AppSession buildProvisionalSession({
             SimpleLaunchIdentity.resolve(
               cli: cli,
               expertKey: expertKey,
-              officialProviderId:
-                  CliToolRegistry.builtIn().defaultOfficialProviderId,
+              officialProviderId: effectiveRegistry?.defaultOfficialProviderId,
             ))
       : null;
 
   // Personal-only by contract: team ACP lives on the member seats
   // (`isAcpChatSeat`), never on the session, so a team session is always
   // `acp: false` even when the caller requests it.
-  final launchCli = identity?.cli ?? cli;
+  final launchCli = identity == null ? cli : identity.cli;
   final targetId = folders.isEmpty
       ? WorkspaceFolder.localTargetId
       : folders.first.targetId;
@@ -55,6 +60,7 @@ AppSession buildProvisionalSession({
       trimmedTeam.isEmpty &&
       isPersonal &&
       resolveAcpOnTarget(
+        executionCapabilities: executionCapabilities,
         cli: launchCli,
         targetId: targetId,
         requested: acp ?? false,
@@ -83,6 +89,6 @@ AppSession buildProvisionalSession({
         : (expertKey?.trim() ?? ''),
     purpose: purpose,
     workflowId: workflowId,
-    acp: resolvedAcp,
+    protocol: resolvedAcp ? AgentProtocol.acp : AgentProtocol.tui,
   );
 }

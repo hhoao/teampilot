@@ -1,13 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/ask_user_question.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/agent_status/ask_user_question_policy.dart';
-import 'package:teampilot/services/cli/claude/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   const permissionRequest = AgentPermissionRequest(
@@ -255,8 +251,8 @@ void main() {
     });
 
     test('hook-hold channel needs no request id', () {
-      final claude = CliToolRegistry.builtIn()
-          .capability<ChatInteractionCapability>(CliTool.claude);
+      final claude = AgentCatalog.instance
+          .capability<ChatInteractionCapability>(const AgentId('claude'));
       expect(
         shouldShowPermissionCard(
           capability: claude,
@@ -271,8 +267,8 @@ void main() {
     });
 
     test('plugin-SDK channel still requires a request id', () {
-      final opencode = CliToolRegistry.builtIn()
-          .capability<ChatInteractionCapability>(CliTool.opencode);
+      final opencode = AgentCatalog.instance
+          .capability<ChatInteractionCapability>(const AgentId('opencode'));
       expect(
         shouldShowPermissionCard(
           capability: opencode,

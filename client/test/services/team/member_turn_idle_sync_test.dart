@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/runtime/member_turn_idle_sync.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
@@ -7,6 +8,7 @@ import '../../support/in_memory_filesystem.dart';
 class _RunningShell extends TerminalSession {
   _RunningShell()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'true',
         validateLaunch: false,
         fs: InMemoryFilesystem(),

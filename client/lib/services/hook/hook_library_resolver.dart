@@ -1,5 +1,5 @@
 import '../../models/hook_definition.dart';
-import '../../models/hook_entry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'hook_repository.dart';
 

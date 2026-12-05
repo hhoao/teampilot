@@ -1,16 +1,17 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -23,8 +24,14 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('chat_continue_overrides_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -41,7 +48,7 @@ void main() {
       return CliPreset(
         id: id,
         name: 'Beta',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'openai',
         model: 'gpt-4o',
         effort: 'medium',
@@ -58,7 +65,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -69,7 +76,7 @@ void main() {
         final ok = await cubit.setSessionContinuePreset(
           sessionId: session.sessionId,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
 
         expect(ok, isTrue);
@@ -91,15 +98,15 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         presetId: 'preset-a',
       )).session;
       await cubit.loadWorkspaceData(repo);
 
       final ok = await cubit.setSessionContinuePreset(
         sessionId: session.sessionId,
-        preset: claudePreset().copyWith(cli: CliTool.codex),
-        lockedCli: CliTool.claude,
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
+        lockedCli: const AgentId('claude'),
       );
 
       expect(ok, isFalse);
@@ -128,9 +135,9 @@ void main() {
           },
         ),
 
-        memberClis: const {
-          'builder-0': CliTool.claude,
-          'reviewer-0': CliTool.claude,
+        memberClis: {
+          'builder-0': const AgentId('claude'),
+          'reviewer-0': const AgentId('claude'),
         },
       )).session;
       await cubit.loadWorkspaceData(repo);
@@ -139,7 +146,7 @@ void main() {
         sessionId: session.sessionId,
         preset: claudePreset(),
         memberId: 'builder-0',
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
 
       expect(ok, isTrue);

@@ -25,10 +25,10 @@ void main() {
     controller = TerminalLaunchController(
       engine: engine,
       activityTracker: TerminalActivityTracker(),
-      defaultExecutable: 'claude',
       startupDeadline: const Duration(seconds: 5),
       confirmFallback: const Duration(milliseconds: 50),
       validateLaunch: false,
+      cliName: () => 'CLI',
     );
   });
 

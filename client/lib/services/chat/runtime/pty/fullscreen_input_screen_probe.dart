@@ -6,7 +6,7 @@
 /// when the on-screen painter already shows it.
 library;
 
-import 'fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'pty_automation_needle.dart';
 
 abstract interface class TerminalScreenGrid {

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -7,11 +8,9 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/member_presence_cubit.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../support/post_frame_test_harness.dart';
@@ -20,7 +19,10 @@ import '../support/in_memory_filesystem.dart';
 /// Running fake so the non-bus idle-watch branch does not skip it.
 class _RunningFakeSession extends TerminalSession {
   _RunningFakeSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -46,11 +48,17 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('chat_simple_working_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       created.clear();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -81,7 +89,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       )).session;
       await cubit.loadWorkspaceData(repo);
 
@@ -142,7 +150,7 @@ void main() {
       );
       await drainPendingAsyncWork();
       final shell = created.single;
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       shell.markUserTurnStarted();
       shell.activityTracker.isWorking;
@@ -194,7 +202,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
         )).session;
         await cubit.loadWorkspaceData(repo);
 
@@ -208,7 +216,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final shell = created.single;
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Real submit path: shell latch + operator-turn callback (attention).
         shell.markUserTurnStarted();
@@ -264,7 +272,7 @@ void main() {
           ),
         );
         await drainPendingAsyncWork();
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         attention.applyEvent(
           sessionId: session.sessionId,
@@ -313,7 +321,10 @@ void main() {
         );
         await drainPendingAsyncWork();
 
-        final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+        final presenceCubit = MemberPresenceCubit(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          storage: testHomeStorage,
+        );
         cubit.bindPresenceCubit(presenceCubit);
         presenceCubit.emit(
           const MemberPresenceState(
@@ -326,7 +337,7 @@ void main() {
           ),
         );
 
-        final shell = cubit.activeTab!.memberShells.values.single;
+        final shell = cubit.activeTab!.shells.values.single;
         shell.activityTracker.latchBootFrameReadyForTest(
           DateTime.now().subtract(const Duration(seconds: 5)),
         );
@@ -395,7 +406,7 @@ void main() {
         );
         await drainPendingAsyncWork();
         final shell = created.single;
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Simulate permission hold ending the PTY latch (quiet wait).
         shell.markUserTurnStarted();
@@ -460,7 +471,7 @@ void main() {
           ),
         );
         await drainPendingAsyncWork();
-        final memberId = cubit.activeTab!.memberShells.keys.single;
+        final memberId = cubit.activeTab!.shells.keys.single;
 
         // Agent is mid-turn: attention hook reports working (real agent hook).
         attention.applyEvent(
@@ -568,7 +579,7 @@ void main() {
         ),
       );
       await drainPendingAsyncWork();
-      final memberId = cubit.activeTab!.memberShells.keys.single;
+      final memberId = cubit.activeTab!.shells.keys.single;
 
       final result = await cubit.submitSessionOperatorMessage(
         sessionId: session.sessionId,

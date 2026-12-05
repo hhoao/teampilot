@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/diff/diff_engine.dart';
+import 'package:teampilot/widgets/diff/unified_diff_gutter.dart';
 import 'package:teampilot/widgets/diff/unified_diff_view.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUpAll(setUpTestAppStorage);
@@ -15,9 +18,12 @@ void main() {
     required String oldText,
     required String newText,
     String? filePath,
+    bool foldUnchanged = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
         home: Scaffold(
           body: SizedBox(
             width: 800,
@@ -25,6 +31,7 @@ void main() {
             child: UnifiedDiffView(
               result: computeLineDiff(oldText, newText),
               filePath: filePath,
+              foldUnchanged: foldUnchanged,
             ),
           ),
         ),
@@ -62,6 +69,55 @@ void main() {
   testWidgets('updates when inputs change', (tester) async {
     await pump(tester, oldText: 'x', newText: 'y');
     await pump(tester, oldText: 'hello', newText: 'hello world');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows every line when folding is off (default)', (
+    tester,
+  ) async {
+    final oldLines = [for (var i = 1; i <= 30; i++) 'line $i'];
+    final newLines = [...oldLines]..[15] = 'line 16 changed';
+    await pump(
+      tester,
+      oldText: oldLines.join('\n'),
+      newText: newLines.join('\n'),
+    );
+
+    final controller = tester
+        .widget<CodeEditor>(find.byType(CodeEditor))
+        .controller!;
+    // 30 rows, one of which is a modify row => old + new visual line.
+    expect(controller.lineCount, 31);
+    expect(controller.text, isNot(contains('unchanged lines')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('folds long unchanged runs and expands them again', (
+    tester,
+  ) async {
+    final oldLines = [for (var i = 1; i <= 30; i++) 'line $i'];
+    final newLines = [...oldLines]..[15] = 'line 16 changed';
+    await pump(
+      tester,
+      oldText: oldLines.join('\n'),
+      newText: newLines.join('\n'),
+      foldUnchanged: true,
+    );
+
+    final controller = tester
+        .widget<CodeEditor>(find.byType(CodeEditor))
+        .controller!;
+    expect(controller.text, contains('unchanged lines'));
+    expect(controller.lineCount, lessThan(30));
+
+    // Expanding the leading fold restores every line of that run.
+    tester
+        .widget<UnifiedDiffGutter>(find.byType(UnifiedDiffGutter))
+        .onExpandFold!(0);
+    await tester.pumpAndSettle();
+
+    expect(controller.text, contains('line 1\n'));
+    expect(controller.text, isNot(contains('13 unchanged lines')));
     expect(tester.takeException(), isNull);
   });
 

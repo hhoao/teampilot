@@ -21,9 +21,10 @@ class SessionListIndexStore {
   static final _mutationLocks = <String, Lock>{};
 
   /// Bumped when the entry shape changes so a stale file (e.g. rows written
-  /// before `acp`/`cli` were indexed) is rebuilt from the session documents
-  /// instead of leaving rows that read as PTY.
-  static const indexVersion = 2;
+  /// before `acp`/`cli` were indexed, or by a build that read legacy ACP
+  /// documents as PTY) is rebuilt from the session documents instead of
+  /// leaving rows that read as PTY.
+  static const indexVersion = 3;
 
   String get _indexFile => _fs.layout.sessionsIndexFile(_workspaceId);
 

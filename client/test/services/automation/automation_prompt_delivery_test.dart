@@ -1,22 +1,24 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   final acpSession = AppSession(
     sessionId: 'sess-acp',
     workspaceId: 'ws',
-    cli: CliTool.claude,
-    acp: true,
+    cli: AgentId('claude'),
+    protocol: AgentProtocol.acp,
     createdAt: 1,
   );
   final ptySession = AppSession(
     sessionId: 'sess-pty',
     workspaceId: 'ws',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     createdAt: 1,
   );
 

@@ -1,11 +1,10 @@
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/session/launch_acp_policy.dart';
 import 'package:teampilot/services/chat/launch/pre_send/workspace_landing_launch_gate.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
@@ -13,13 +12,13 @@ import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/chat/launch/session/team_config_launch_validator.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
   final gate = WorkspaceLandingLaunchGate(
+    registry: AgentCatalog.instance,
     storage: HomeStorage.forTesting(
       filesystem: InMemoryFilesystem(),
       paths: AppPaths('/test-home'),
@@ -47,7 +46,7 @@ void main() {
         workspace: workspace,
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.gemini,
+          cli: AgentId('gemini'),
           projectFolderPath: '/repo',
         ),
         team: null,
@@ -124,18 +123,14 @@ void main() {
   });
 
   group('WorkspaceLandingLaunchGate.asyncRemoteCliBlock', () {
-    const sshTarget = RuntimeTarget(
-      id: 'ssh:host-a',
-      label: 'Remote',
-      kind: RuntimeKind.ssh,
-      sshProfileId: 'host-a',
-    );
+    const sshTarget = RuntimeTarget(id: 'ssh:host-a',
+      label: 'Remote');
 
     test('allows when all required remote CLIs are ready', () async {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -165,7 +160,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -191,17 +186,13 @@ void main() {
       expect(block, isA<RemoteCliMissingLaunchBlock>());
       final missing = (block! as RemoteCliMissingLaunchBlock).missing;
       expect(missing, hasLength(1));
-      expect(missing.single.cli, CliTool.codex);
+      expect(missing.single.cli.value, const AgentId('codex').value);
     });
   });
 
   group('WorkspaceLandingLaunchGate.asyncRemoteCliBlockForSimple', () {
-    const sshTarget = RuntimeTarget(
-      id: 'ssh:host-a',
-      label: 'Remote',
-      kind: RuntimeKind.ssh,
-      sshProfileId: 'host-a',
-    );
+    const sshTarget = RuntimeTarget(id: 'ssh:host-a',
+      label: 'Remote');
     final localHome = RuntimeTarget.local();
 
     test('blocks when remote CLI is missing on SSH project folder', () async {
@@ -265,7 +256,7 @@ void main() {
           draft: const LandingLaunchContext(
             isPersonal: true,
             acp: true,
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
           projectFolderPath: '/remote',
           globalPresets: const [],
@@ -297,6 +288,49 @@ void main() {
         );
       },
     );
+
+    test(
+      'probes the Antigravity adapter when the draft requested ACP',
+      () async {
+        final probed = <(String, CliBinaryKind)>[];
+        final workspace = Workspace(
+          workspaceId: 'ws-1',
+          folders: [
+            const WorkspaceFolder(path: '/remote', targetId: 'ssh:host-a'),
+          ],
+          createdAt: 1,
+        );
+
+        final block = await gate.asyncRemoteCliBlockForSimple(
+          workspace: workspace,
+          draft: const LandingLaunchContext(
+            isPersonal: true,
+            acp: true,
+            cli: AgentId('antigravity'),
+          ),
+          projectFolderPath: '/remote',
+          globalPresets: const [],
+          selectableTargets: const [sshTarget],
+          readiness: _FakeRemoteCliReadiness(
+            onProbe: (target, cli, kind) async {
+              probed.add((cli.value, kind));
+              return RemoteCliReady(
+                targetId: target.id,
+                cli: cli,
+                path: '/home/u/.local/bin/${cli.value}',
+              );
+            },
+          ),
+          home: localHome,
+        );
+
+        expect(probed, [
+          ('antigravity', CliBinaryKind.cli),
+          ('antigravity', CliBinaryKind.adapter),
+        ]);
+        expect(block, isNull);
+      },
+    );
   });
 
   group('WorkspaceLandingLaunchGate.localBlock', () {
@@ -305,6 +339,7 @@ void main() {
       MemberAcpSeed? acpSeed,
     }) {
       return WorkspaceLandingLaunchGate(
+        registry: AgentCatalog.instance,
         storage: HomeStorage.forTesting(
           filesystem: InMemoryFilesystem(),
           paths: AppPaths('/test-home'),
@@ -328,13 +363,13 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.codex);
+      expect(block!.missing.single.cli.value, const AgentId('codex').value);
       expect(block.missing.single.kind, CliBinaryKind.cli);
     });
 
@@ -343,7 +378,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -356,14 +391,36 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           projectFolderPath: '/local',
           acp: true,
         ),
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, const AgentId('claude').value);
+      expect(block.missing.single.kind, CliBinaryKind.adapter);
+    });
+
+    test('requires the ACP adapter for Antigravity host-only settings', () {
+      // Antigravity's AcpSettingsCapability is injected host-side, so the
+      // package-only execution view reports usesSeparateAdapter=false. The gate
+      // must resolve it through the full app registry instead.
+      final block = gateWithKnown({'cli|antigravity'}).localBlock(
+        workspace: localWorkspace(),
+        draft: const LandingLaunchContext(
+          isPersonal: true,
+          cli: AgentId('antigravity'),
+          projectFolderPath: '/local',
+          acp: true,
+        ),
+      );
+
+      expect(block, isA<LocalCliMissingLaunchBlock>());
+      expect(
+        block!.missing.single.cli.value,
+        const AgentId('antigravity').value,
+      );
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 
@@ -378,7 +435,7 @@ void main() {
         ),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/remote',
         ),
       );
@@ -390,7 +447,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -411,14 +468,14 @@ void main() {
       );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.codex);
+      expect(block!.missing.single.cli.value, const AgentId('codex').value);
     });
 
     test('adds the ACP adapter for a mixed-team local member', () {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
@@ -441,7 +498,7 @@ void main() {
           );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, const AgentId('claude').value);
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 
@@ -449,7 +506,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -471,7 +528,7 @@ void main() {
           );
 
       expect(block, isA<LocalCliMissingLaunchBlock>());
-      expect(block!.missing.single.cli, CliTool.claude);
+      expect(block!.missing.single.cli.value, const AgentId('claude').value);
       expect(block.missing.single.kind, CliBinaryKind.adapter);
     });
 
@@ -479,7 +536,7 @@ void main() {
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [TeamMemberConfig(id: 'dev', name: 'Dev')],
         createdAt: 1,
       );
@@ -508,7 +565,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -521,7 +578,7 @@ void main() {
         workspace: localWorkspace(),
         draft: const LandingLaunchContext(
           isPersonal: true,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           projectFolderPath: '/local',
         ),
       );
@@ -566,7 +623,8 @@ TeamProfile _singleMemberTeam() {
 }
 
 class _AlwaysValidTeamConfigValidator extends TeamConfigLaunchValidator {
-  _AlwaysValidTeamConfigValidator() : super(storage: fakeHomeStorage());
+  _AlwaysValidTeamConfigValidator()
+    : super(isOfficialProvider: (cli, providerId) async => false);
 
   @override
   Future<TeamConfigValidation> validate(
@@ -585,7 +643,7 @@ class _AlwaysValidTeamConfigValidator extends TeamConfigLaunchValidator {
 class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   _FakeRemoteCliReadiness({this.alwaysReady = false, this.onProbe})
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -595,7 +653,7 @@ class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   final bool alwaysReady;
   final Future<RemoteCliReadiness> Function(
     RuntimeTarget target,
-    CliTool cli,
+    AgentId cli,
     CliBinaryKind kind,
   )?
   onProbe;
@@ -603,7 +661,7 @@ class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     final custom = onProbe;

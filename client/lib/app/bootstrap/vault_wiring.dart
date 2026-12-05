@@ -4,7 +4,6 @@ import '../../cubits/github_account_cubit.dart';
 import '../../cubits/vault_cubit.dart';
 import '../../pages/vault/vault_status_section.dart'
     show promptVaultUnlockFromRouter;
-import '../../repositories/app_provider_repository.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
@@ -12,6 +11,7 @@ import '../../services/github/github_credentials_store.dart';
 import '../../services/provider_usage/managed_provider_secret_store.dart';
 import '../../services/storage/device_local_control_plane.dart';
 import '../../services/storage/home_storage.dart';
+import '../../services/cli/agent_capability_catalog.dart';
 import '../../services/vault/credential_capture.dart';
 import '../../services/vault/encrypted_vault_backend.dart';
 import '../../services/vault/home_vault_service.dart';
@@ -22,6 +22,7 @@ import '../../services/vault/vault_service.dart';
 import '../../services/vault/vault_split_migration.dart';
 import '../../services/vault/vault_unlock_gate.dart';
 import '../../utils/logging/logger.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// The device-local vault core: the SSH credential store, the business vault
 /// service with its keychain/encrypted backends, the functional-read accessor,
@@ -94,6 +95,7 @@ Future<VaultCoreWiring> wireVaultCore({
 /// that graph (its repository and secret store come from there).
 VaultCubit wireVaultCubit({
   required HomeStorage homeStorage,
+  required AgentCapabilityCatalog registry,
   required SshProfileRepository sshProfileRepo,
   required GithubAccountCubit githubAccountCubit,
   required VaultService vaultService,
@@ -103,7 +105,11 @@ VaultCubit wireVaultCubit({
   vaultCubit = VaultCubit(
     service: vaultService,
     sshProfiles: sshProfileRepo,
-    appProviders: AppProviderRepository(storage: homeStorage),
+    appProviders: createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: homeStorage,
+    ),
+    cliToolRegistry: registry,
     onUnlocked: () async {
       // Import first: GitHub hydration reads the store, and a token that only
       // lives in the vault must be captured before the pointer is consulted.
@@ -146,6 +152,7 @@ typedef VaultStateWiring = ({
 /// getter; the sync listener reads it per change.
 VaultStateWiring wireVaultState({
   required HomeStorage homeStorage,
+  required AgentCapabilityCatalog registry,
   required SshProfileRepository sshProfileRepo,
   required GithubAccountCubit githubAccountCubit,
   required GithubCredentialsStore githubCredentialsStore,
@@ -168,10 +175,14 @@ VaultStateWiring wireVaultState({
     importKey: nativeAppDataPath,
     sshProfiles: sshProfileRepo,
     sshCredentials: sshCredentialStore,
-    appProviders: AppProviderRepository(storage: homeStorage),
+    appProviders: createAppProviderRepository(
+      linkedCredentialLookup: null,
+      storage: homeStorage,
+    ),
     managedProviders: resolvedManagedProviderRepository,
     managedSecrets: resolvedManagedProviderSecretStore,
     github: githubCredentialsStore,
+    cliIds: registry.all.map((definition) => definition.id),
   );
   // One background sequence, not two: hydration reads the GitHub store that
   // the import writes, so running them independently can duplicate the vault
@@ -210,6 +221,15 @@ VaultStateWiring wireVaultState({
           device: vaultService,
           home: scope.service,
         );
+        // Share workload SSH credentials with the plane so a paired device can
+        // reach a workload host through the home without re-entering it.
+        // Home/pair connections are excluded so one home's login never follows
+        // the device onto another home plane.
+        await mirrorSshCredentialsToHome(
+          device: vaultService,
+          home: scope.service,
+          excludeOwnerIds: await _pairedOwnerIds(sshProfileRepo),
+        );
         await legacyImporter.runRepair();
         await vaultCubit.reloadEntries();
       } on Object catch (error, stackTrace) {
@@ -223,4 +243,18 @@ VaultStateWiring wireVaultState({
   });
 
   return (importer: legacyImporter, planeSyncSubscription: vaultPlaneSyncSub);
+}
+
+/// SSH connections that carry a paired desktop are home/pair bindings: their
+/// credentials must stay device-local and never be mirrored onto a plane.
+Future<Set<String>> _pairedOwnerIds(SshProfileRepository profiles) async {
+  try {
+    final all = await profiles.loadAll();
+    return {
+      for (final profile in all)
+        if (profile.pairedDesktopId != null) profile.id,
+    };
+  } on Object {
+    return const {};
+  }
 }

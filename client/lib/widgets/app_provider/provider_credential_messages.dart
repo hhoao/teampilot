@@ -1,31 +1,111 @@
-import '../../l10n/app_localizations.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/credential_action_result.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
+import '../../services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
-String providerCredentialSuccessMessage(AppLocalizations l10n, CliTool cli) {
-  return switch (cli) {
-    CliTool.claude => l10n.claude.officialCredentialsActionSuccess,
-    CliTool.cursor => l10n.cursor.credentialsActionSuccess,
-    CliTool.codex => l10n.codex.credentialsActionSuccess,
-    CliTool.opencode => l10n.opencode.credentialsActionSuccess,
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.codebuddy.credentialsSignedIn,
-    CliTool.antigravity => l10n.antigravity.credentialsSignedIn,
-    CliTool.qoder => l10n.qoder.credentialsSignedIn,
-    CliTool.qoderCn => l10n.qoder.credentialsSignedIn,
-    CliTool.grok => l10n.grok.credentialsSignedIn,
+String providerCredentialActionLabel(
+  AppLocalizations l10n,
+  ProviderCredentialActionSpec spec,
+) {
+  final labelArgs = <Symbol, Object?>{
+    for (final entry in spec.labelArgs.entries) Symbol(entry.key): entry.value,
+  };
+  final overrideKey = spec.labelKeyOverride;
+  if (overrideKey != null) {
+    return l10n.providerCredentialText(overrideKey, namedArgs: labelArgs);
+  }
+  final key = switch (spec.kind) {
+    ProviderCredentialActionKind.login =>
+      spec.labelArgs.containsKey('loginName')
+          ? 'provider.credentialsLoginWith'
+          : 'provider.credentialsLogin',
+    ProviderCredentialActionKind.importGlobal =>
+      spec.labelArgs.containsKey('path')
+          ? 'provider.credentialsImportFrom'
+          : 'provider.credentialsImportExisting',
+    ProviderCredentialActionKind.importFile =>
+      spec.labelArgs.containsKey('fileName')
+          ? 'provider.credentialsImportNamedFile'
+          : 'provider.credentialsImportFile',
+    ProviderCredentialActionKind.importDirectory =>
+      'provider.credentialsImportDirectory',
+    ProviderCredentialActionKind.revoke => 'provider.credentialsRevoke',
+  };
+  return l10n.providerCredentialText(key, namedArgs: labelArgs);
+}
+
+String providerCredentialBindingText(
+  AppLocalizations l10n,
+  AgentId cli,
+  ProviderCapability capability,
+  String key, {
+  required AgentCapabilityCatalog registry,
+}) {
+  final directory = capability.credentialBindingDirectory;
+  final namedArgs = switch (key) {
+    'credentialBindingLinked' => {
+      if (directory != null) #credentialDirectory: directory,
+    },
+    'credentialBindingIsolatedHint' => {
+      #cliName: cliDisplayName(cli, l10n, registry: registry),
+    },
+    _ => const <Symbol, Object?>{},
+  };
+  return l10n.providerCredentialText('provider.$key', namedArgs: namedArgs);
+}
+
+String providerCredentialBindingHintText(
+  AppLocalizations l10n,
+  AgentId cli,
+  String key, {
+  required AgentCapabilityCatalog registry,
+}) {
+  return l10n.providerCredentialText(
+    'provider.$key',
+    cliName: cliDisplayName(cli, l10n, registry: registry),
+  );
+}
+
+String providerCredentialRevokeConfirmMessage(
+  AppLocalizations l10n,
+  AppProviderConfig provider, {
+  String? messageKey,
+}) {
+  return l10n.providerCredentialText(
+    messageKey ?? 'provider.credentialsRevokeConfirm',
+    providerName: provider.name,
+  );
+}
+
+String providerCredentialSuccessMessage(
+  AppLocalizations l10n,
+  AgentId cli, {
+  required AgentCapabilityCatalog registry,
+  ProviderCredentialSuccessStyle style = ProviderCredentialSuccessStyle.updated,
+}) {
+  final cliName = cliDisplayName(cli, l10n, registry: registry);
+  return switch (style) {
+    ProviderCredentialSuccessStyle.updated =>
+      l10n.provider.credentialsActionSuccess,
+    ProviderCredentialSuccessStyle.signedIn =>
+      l10n.provider.credentialsSignedIn(cliName: cliName),
+    ProviderCredentialSuccessStyle.signedInSimple =>
+      l10n.provider.credentialsSignedInSimple,
   };
 }
 
 String providerCredentialFailureMessage(
   AppLocalizations l10n,
-  CliTool cli,
-  CredentialActionResult result,
-) {
+  AgentId cli,
+  CredentialActionResult result, {
+  required AgentCapabilityCatalog registry,
+  ProviderCredentialFailureStyle style =
+      ProviderCredentialFailureStyle.updateFailed,
+}) {
   final failure = result.failure;
   if (failure == null) {
-    return _genericFailureMessage(l10n, cli);
+    return _genericFailureMessage(l10n, cli, registry: registry, style: style);
   }
 
   return switch (failure.code) {
@@ -92,18 +172,19 @@ String _providerEntryMissingMessage(
   );
 }
 
-String _genericFailureMessage(AppLocalizations l10n, CliTool cli) {
-  return switch (cli) {
-    CliTool.claude => l10n.claude.officialCredentialsActionFailed,
-    CliTool.cursor => l10n.cursor.credentialsActionFailed,
-    CliTool.codex => l10n.codex.credentialsActionFailed,
-    CliTool.opencode => l10n.opencode.credentialsActionFailed,
-    CliTool.flashskyai => l10n.appProvider.toolFlashskyai,
-    CliTool.gemini => l10n.appProvider.toolGemini,
-    CliTool.codebuddy => l10n.codebuddy.credentialsActionFailed,
-    CliTool.antigravity => l10n.antigravity.credentialsActionFailed,
-    CliTool.qoder => l10n.qoder.credentialsActionFailed,
-    CliTool.qoderCn => l10n.qoder.credentialsActionFailed,
-    CliTool.grok => l10n.grok.credentialsActionFailed,
+String _genericFailureMessage(
+  AppLocalizations l10n,
+  AgentId cli, {
+  required AgentCapabilityCatalog registry,
+  required ProviderCredentialFailureStyle style,
+}) {
+  final agentName = cliDisplayName(cli, l10n, registry: registry);
+  return switch (style) {
+    ProviderCredentialFailureStyle.updateFailed =>
+      l10n.provider.credentialsActionFailed,
+    ProviderCredentialFailureStyle.actionFailedWithName =>
+      l10n.provider.credentialsActionFailedWithName(agentName: agentName),
+    ProviderCredentialFailureStyle.signInFailed =>
+      l10n.provider.credentialsSignInFailed(agentName: agentName),
   };
 }

@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/remote_cli_path_cache.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -11,25 +12,28 @@ void main() {
 
   InMemoryFilesystem newFs() => InMemoryFilesystem();
 
-  RemoteCliPathCache newCache(InMemoryFilesystem fs) =>
-      RemoteCliPathCache(fs: fs, filePath: filePath);
+  RemoteCliPathCache newCache(InMemoryFilesystem fs) => RemoteCliPathCache(
+    fs: fs,
+    registry: AgentCatalog.instance,
+    filePath: filePath,
+  );
 
   test('save then load round-trips per profile', () async {
     final fs = newFs();
     final cache = newCache(fs);
 
-    await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
-    await cache.save('p2', const {
-      CliTool.codex: '/remote/bin/codex',
-      CliTool.cursor: '/usr/bin/cu',
+    await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
+    await cache.save('p2', {
+      const AgentId('codex'): '/remote/bin/codex',
+      const AgentId('cursor'): '/usr/bin/cu',
     });
 
-    expect(await cache.load('p1'), const {
-      CliTool.claude: '/remote/bin/claude',
+    expect(await cache.load('p1'), {
+      const AgentId('claude'): '/remote/bin/claude',
     });
-    expect(await cache.load('p2'), const {
-      CliTool.codex: '/remote/bin/codex',
-      CliTool.cursor: '/usr/bin/cu',
+    expect(await cache.load('p2'), {
+      const AgentId('codex'): '/remote/bin/codex',
+      const AgentId('cursor'): '/usr/bin/cu',
     });
   });
 
@@ -58,8 +62,8 @@ void main() {
     );
     final cache = newCache(fs);
 
-    expect(await cache.load('p1'), const {
-      CliTool.claude: '/remote/bin/claude',
+    expect(await cache.load('p1'), {
+      const AgentId('claude'): '/remote/bin/claude',
     });
     expect(await cache.load('p2'), isEmpty);
   });
@@ -68,23 +72,25 @@ void main() {
     final fs = newFs();
     final cache = newCache(fs);
 
-    await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
-    await cache.save('p2', const {CliTool.codex: '/remote/bin/codex'});
+    await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
+    await cache.save('p2', {const AgentId('codex'): '/remote/bin/codex'});
 
     await cache.invalidate('p1');
 
     expect(await cache.load('p1'), isEmpty);
-    expect(await cache.load('p2'), const {CliTool.codex: '/remote/bin/codex'});
+    expect(await cache.load('p2'), {
+      const AgentId('codex'): '/remote/bin/codex',
+    });
   });
 
   test('save overwrites the previous entry for a profile', () async {
     final fs = newFs();
     final cache = newCache(fs);
 
-    await cache.save('p1', const {CliTool.claude: '/old/claude'});
-    await cache.save('p1', const {CliTool.claude: '/new/claude'});
+    await cache.save('p1', {const AgentId('claude'): '/old/claude'});
+    await cache.save('p1', {const AgentId('claude'): '/new/claude'});
 
-    expect(await cache.load('p1'), const {CliTool.claude: '/new/claude'});
+    expect(await cache.load('p1'), {const AgentId('claude'): '/new/claude'});
   });
 
   test('invalidate on a missing file is a no-op', () async {
@@ -99,7 +105,7 @@ void main() {
     final fs = newFs();
     final cache = newCache(fs);
 
-    await cache.save('p1', const {CliTool.claude: '/remote/bin/claude'});
+    await cache.save('p1', {const AgentId('claude'): '/remote/bin/claude'});
 
     final raw = await fs.readString(filePath);
     expect(jsonDecode(raw!), {

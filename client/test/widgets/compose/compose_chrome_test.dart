@@ -3,12 +3,8 @@ import 'package:teampilot/widgets/compose/compose_chrome.dart';
 
 void main() {
   test('ComposeChrome exhaustiveness covers unbound and bound', () {
-    final ComposeChrome unbound = UnboundComposeChrome(
-      conversationModeLabel: 'Simple',
-      autoChipLabel: 'Preset',
-      conversationModeSpecs: const [],
-      autoChipSpecs: const [],
-      onConversationModeSelected: _noop,
+    const ComposeChrome unbound = UnboundComposeChrome(
+      autoChipSpecs: <Never>[],
       onAutoChipSelected: _noop,
     );
     const ComposeChrome bound = BoundComposeChrome(identityLabel: 'Team');

@@ -1,5 +1,5 @@
 import '../storage/runtime_context.dart';
-import 'host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Picks the runner for the active [RuntimeContext] storage backend.
 HostOneShotRunner hostOneShotRunnerForContext(RuntimeContext ctx) {

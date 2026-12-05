@@ -1,6 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_presence.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/runtime/member_coordination.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
@@ -35,8 +37,8 @@ void main() {
           teamMode: TeamMode.native,
           globalPresets: const [],
           bus: null,
-          claudeRosterWorking: false,
-          usesClaudeRoster: false,
+          rosterWorking: false,
+          usesRosterActivity: false,
           usesShellActivity: true,
         ).availability(),
         MemberAvailability.working,
@@ -55,8 +57,8 @@ void main() {
           teamMode: TeamMode.mixed,
           globalPresets: const [],
           bus: null,
-          claudeRosterWorking: false,
-          usesClaudeRoster: false,
+          rosterWorking: false,
+          usesRosterActivity: false,
           usesShellActivity: true,
         ).isReadyForAutomationInput(),
         isFalse,
@@ -70,8 +72,8 @@ void main() {
           teamMode: TeamMode.mixed,
           globalPresets: const [],
           bus: null,
-          claudeRosterWorking: false,
-          usesClaudeRoster: false,
+          rosterWorking: false,
+          usesRosterActivity: false,
           usesShellActivity: true,
         ).isReadyForAutomationInput(),
         isTrue,
@@ -111,8 +113,8 @@ void main() {
             teamMode: TeamMode.mixed,
             globalPresets: const [],
             bus: bus,
-            claudeRosterWorking: false,
-            usesClaudeRoster: false,
+            rosterWorking: false,
+            usesRosterActivity: false,
             usesShellActivity: false,
           ).isReadyForAutomationInput(),
           isFalse,
@@ -141,8 +143,8 @@ void main() {
             teamMode: TeamMode.mixed,
             globalPresets: const [],
             bus: bus,
-            claudeRosterWorking: false,
-            usesClaudeRoster: false,
+            rosterWorking: false,
+            usesRosterActivity: false,
             usesShellActivity: false,
           ).isReadyForAutomationInput(),
           isTrue,
@@ -363,8 +365,8 @@ MemberAvailability _resolve(TerminalSession shell, {required TeamBus? bus}) {
     teamMode: TeamMode.mixed,
     globalPresets: const [],
     bus: bus,
-    claudeRosterWorking: false,
-    usesClaudeRoster: false,
+    rosterWorking: false,
+    usesRosterActivity: false,
     usesShellActivity: false,
   ).availability();
 }
@@ -378,22 +380,22 @@ MemberAvailability _resolvePushCli(
     member: const TeamMemberConfig(
       id: 'worker',
       name: 'worker',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
     ),
     team: const TeamProfile(
       id: 't',
       name: 'T',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [
-        TeamMemberConfig(id: 'worker', name: 'worker', cli: CliTool.cursor),
+        TeamMemberConfig(id: 'worker', name: 'worker', cli: AgentId('cursor')),
       ],
     ),
     teamMode: TeamMode.mixed,
     globalPresets: const [],
     bus: bus,
-    claudeRosterWorking: false,
-    usesClaudeRoster: false,
+    rosterWorking: false,
+    usesRosterActivity: false,
     usesShellActivity: false,
   ).availability();
 }
@@ -401,6 +403,7 @@ MemberAvailability _resolvePushCli(
 class _ConnectedShell extends TerminalSession {
   _ConnectedShell()
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'claude',
         validateLaunch: false,
         fs: InMemoryFilesystem(),

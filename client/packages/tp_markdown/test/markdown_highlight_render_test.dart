@@ -1,6 +1,6 @@
 // Render-level highlight threading tests: match washes must reach paragraph,
 // heading, list-item, table-cell, and code-block text via container paths.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tp_markdown/tp_markdown.dart';
 

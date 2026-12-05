@@ -1,15 +1,15 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_credentials_service.dart';
-import 'package:teampilot/services/provider/credential_binding.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -20,15 +20,10 @@ void main() {
   setUp(() {
     fs = InMemoryFilesystem();
     repoStorage = fakeHomeStorage(filesystem: fs, home: '/home/user');
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
-      claudeCredentialsService: ClaudeProviderCredentialsService(
-        fs: fs,
-        basePath: base,
-        resolveHomeDirectory: () => '/home/user',
-        storage: repoStorage,
-      ),
       storage: repoStorage,
     );
   });
@@ -66,10 +61,10 @@ void main() {
       }),
     );
 
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'work',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Work',
         category: AppProviderCategory.official,
         config: {'env': {}},
@@ -112,7 +107,7 @@ void main() {
       '{"claudeAiOauth":{"accessToken":"work"}}',
     );
 
-    final providers = await repository.loadProviders(CliTool.claude);
+    final providers = await repository.loadProviders(const AgentId('claude'));
     expect(providers.single.hasCredentialsReady, isTrue);
     expect(
       fs.symlinks[fs.pathContext.join(
@@ -156,7 +151,7 @@ void main() {
         '{"claudeAiOauth":{"accessToken":"global"}}',
       );
 
-      final providers = await repository.loadProviders(CliTool.claude);
+      final providers = await repository.loadProviders(const AgentId('claude'));
       expect(providers.single.hasCredentialsReady, isFalse);
       expect(
         (await fs.stat(
@@ -204,7 +199,7 @@ void main() {
       );
 
       final providers = await repository.loadProviders(
-        CliTool.claude,
+        const AgentId('claude'),
         importCredentialsFromGlobal: true,
       );
       expect(providers.single.hasCredentialsReady, isTrue);
@@ -261,7 +256,7 @@ void main() {
         '{"claudeAiOauth":{"accessToken":"global"}}',
       );
 
-      await repository.loadProviders(CliTool.claude);
+      await repository.loadProviders(const AgentId('claude'));
 
       final bytes = await fs.readBytes(
         fs.pathContext.join(

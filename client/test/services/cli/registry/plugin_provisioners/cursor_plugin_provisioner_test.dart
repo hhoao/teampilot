@@ -1,13 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/plugin_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/plugin.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/resource/config_plan_applier.dart';
 
 void main() {
   group('CursorPluginCapability', () {
@@ -45,10 +44,11 @@ void main() {
             enabledPluginIds: const [],
             installedCatalog: const [],
             layout: RuntimeLayout(teampilotRoot: teampilotRoot, fs: fs),
-            tool: CliTool.cursor,
+            tool: const AgentId('cursor'),
             assembledMcpServers: const [
               StdioMcpServer(name: 'assembled', command: 'assembled-command'),
             ],
+            configPlanExecutor: ConfigPlanApplier.execute,
           ),
         );
 
@@ -111,7 +111,7 @@ void main() {
             enabledPluginIds: const [],
             installedCatalog: const [],
             layout: RuntimeLayout(teampilotRoot: teampilotRoot, fs: fs),
-            tool: CliTool.cursor,
+            tool: const AgentId('cursor'),
           ),
         );
 

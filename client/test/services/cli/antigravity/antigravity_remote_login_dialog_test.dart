@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/services/cli/antigravity/provider/antigravity_remote_login_dialog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/ssh/agent_ssh_session_adapter.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
@@ -26,7 +28,7 @@ void main() {
           home: AntigravityRemoteLoginDialog(
             provider: const AppProviderConfig(
               id: 'antigravity',
-              cli: CliTool.antigravity,
+              cli: AgentId('antigravity'),
               name: 'Antigravity',
               isOfficial: true,
             ),
@@ -38,7 +40,25 @@ void main() {
               username: 'dev',
               authType: SshAuthType.password,
             ),
-            openSession: (_) async => session,
+            openSession: (_) async => AgentSshSessionAdapter(session),
+            labels: AntigravityLoginLabels(
+              title: 'Sign in',
+              intro: 'Sign in to Antigravity',
+              acpIntro: 'Sign in to Antigravity',
+              starting: 'Starting',
+              waiting: 'Waiting',
+              browserPrompt: 'Open',
+              openBrowser: 'Open browser',
+              copyLink: 'Copy',
+              linkCopied: 'Copied',
+              adapterMissing: 'Install',
+              failed: (error) => error,
+              exited: 'Exited',
+              verifyFailed: 'Verify failed',
+              cancel: 'Cancel',
+              done: 'Done',
+              retry: 'Retry',
+            ),
             terminalBuilder: (_) => const SizedBox.shrink(),
           ),
         ),

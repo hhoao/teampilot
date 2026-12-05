@@ -1,8 +1,8 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/chat/team_generation/team_generation_settings_store.dart';
 
@@ -91,11 +91,11 @@ void main() {
 
       final hydrated = hydrateTeamGenerationSettings(
         settings: loaded,
-        presets: const [
+        presets: [
           CliPreset(
             id: 'strong',
             name: 'Strong',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: 'anthropic',
             model: 'opus',
             effort: 'high',

@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -10,7 +11,7 @@ import 'package:teampilot/services/chat/session/session_data_store.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/connect/launch_generation_store.dart';
@@ -18,6 +19,7 @@ import 'package:teampilot/services/chat/launch/session/session_tab_surface_coord
 
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 void main() {
   group('SessionTabSurfaceCoordinator.surfaceExistingTab', () {
@@ -388,7 +390,10 @@ class _FakeHost implements SessionLaunchHost {
   _FakeHost(this.state, {required ChatTabStore tabStore})
     : sessionRuntime = TabSessionRuntimeCoordinator(
         tabStore: tabStore,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -452,4 +457,8 @@ class _FakeHost implements SessionLaunchHost {
     if (invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

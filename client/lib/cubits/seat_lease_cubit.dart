@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../services/agent_status/agent_attention_state.dart' show agentSeatKey;
-import '../services/agent_status/seat_lease_port.dart';
-import '../services/agent_status/seat_lease.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../utils/logging/logger.dart';
 
 /// How often [SeatLeaseCubit] physically prunes TTL-expired leases.

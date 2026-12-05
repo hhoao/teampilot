@@ -1,11 +1,12 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/agent_runtime/agent_event_gateway.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 
 void main() {
@@ -23,8 +24,9 @@ void main() {
     await gateway.ensureStarted();
     gateway.attachAgentEventGateway(
       AgentEventGateway.forAttention(
+        registry: AgentCatalog.instance.executionCapabilities,
         attention: cubit,
-        resolveCli: (_, __) => CliTool.claude,
+        resolveCli: (_, __) => AgentId('claude'),
         resolveSkipPermissions: (_, __) => false,
       ),
     );

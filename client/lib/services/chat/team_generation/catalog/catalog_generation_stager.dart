@@ -4,7 +4,7 @@ import '../../../catalog/catalog_kind.dart';
 import '../../../catalog/catalog_kind_registry.dart';
 import '../../../io/filesystem.dart';
 import '../../../storage/home_storage.dart';
-import '../../../storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/team_generation_job.dart';
 import '../generated_team_commit_service.dart';
 import '../team_generation_job_store.dart';

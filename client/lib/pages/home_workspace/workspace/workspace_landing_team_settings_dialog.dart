@@ -1,29 +1,27 @@
 import 'dart:async';
-import '../../../widgets/settings/configured_status_badge.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import '../../../widgets/settings/configured_status_badge.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
 import '../../../cubits/launch_profile_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/app_provider_config.dart';
-import '../../../models/cli_preset.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../models/workspace_topology.dart';
 import '../../../repositories/session_repository.dart';
 import '../../../services/cli/preset_resolver.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/team_config/member_placement_save.dart';
 import '../../../services/team_config/team_settings_commit_service.dart';
 import '../../../services/workspace/workspace_pane_policy.dart';
-import '../../../utils/team/team_member_naming.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../../../widgets/settings/settings_dialog_pane_host.dart';
 import '../../../widgets/team/team_lead_badge.dart';
@@ -471,7 +469,7 @@ class _TeamPane extends StatelessWidget {
     final catalogCli = catalogCliForTeam(context, team.cli);
     final showDelegateRow =
         catalogCli != null &&
-        (CliToolRegistryScope.of(
+        (AgentCatalogScope.of(
               context,
             ).capability<ProviderCapability>(catalogCli)?.supportsDelegate ??
             false);
@@ -529,7 +527,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
     final catalogCli = team.cli;
     final activePreset = team.activePresetId != null
@@ -547,7 +545,7 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
     AppProviderConfig? selectedProvider;
     var hidesModelPicker = false;
     String configLine;
-    CliTool displayCli = catalogCli;
+    AgentId displayCli = catalogCli;
     if (activePreset != null) {
       displayCli = activePreset.cli;
       final providers = context
@@ -627,7 +625,11 @@ class _TeamDefaultPresetSummary extends StatelessWidget {
                   ? CliBrandIcon(
                       cli: displayCli,
                       definition: catalogDef,
-                      label: cliDisplayName(catalogDef, l10n),
+                      label: cliDisplayName(
+                        catalogDef.id,
+                        l10n,
+                        registry: registry,
+                      ),
                       size: 40,
                       borderRadius: 10,
                     )
@@ -762,7 +764,7 @@ class _MemberRow extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final presets = context.watch<CliPresetsCubit>().state.presets;
     final providers = context
         .watch<AppProviderCubit>()

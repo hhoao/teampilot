@@ -5,11 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/automation/automation_bus_gateway.dart';
 import 'package:teampilot/services/chat/launch/session/member_input_ready_wait.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
@@ -19,6 +18,8 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late List<AcpChatRuntimeCubit> cubits;
@@ -54,7 +55,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
     );
     cubits.add(cubit);
     if (attach) tab.acpRuntime = cubit;
@@ -165,7 +166,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: session.sessionId,
-      tool: CliTool.cursor,
+      tool: const AgentId('cursor'),
     );
     cubits.add(cubit);
     await cubit.start(
@@ -184,7 +185,7 @@ void main() {
       activatePersonalAcp: (sessionId) async => personalActivations++,
       activateMemberSeat: (sessionId, memberId) async {
         memberActivations++;
-        tab.memberAcpRuntimes[memberId] = cubit;
+        tab.attachAcp(memberId, cubit);
       },
     );
 
@@ -234,8 +235,8 @@ void main() {
 AppSession _personalAcpSession() => AppSession(
   sessionId: 'sess-acp',
   workspaceId: 'ws',
-  cli: CliTool.claude,
-  acp: true,
+  cli: AgentId('claude'),
+  protocol: AgentProtocol.acp,
   createdAt: 1,
 );
 
@@ -248,8 +249,8 @@ AppSession _mixedSession({required bool acp}) => AppSession(
       rosterMemberId: 'builder-1',
       typeId: 'builder',
       taskId: 'task-builder-1',
-      cli: CliTool.cursor,
-      acp: acp,
+      cli: AgentId('cursor'),
+      protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     ),
   ],
   createdAt: 1,
@@ -319,7 +320,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -327,6 +328,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }

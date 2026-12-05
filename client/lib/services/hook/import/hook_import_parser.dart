@@ -1,13 +1,9 @@
+import 'package:teampilot_common/teampilot_common.dart';
+
 import '../../../models/hook_definition.dart';
-import '../../../models/hook_entry.dart';
-import '../../../models/hook_event.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../cli/agent_capability_catalog.dart';
 import '../../io/filesystem.dart';
-import 'claude_family_hooks_json_dialect.dart';
-import 'codex_hooks_json_dialect.dart';
-import 'cursor_hooks_json_dialect.dart';
-import 'hook_event_name_mapper.dart';
-import 'hook_json_dialect.dart';
 import 'hook_script_extractor.dart';
 
 /// 一条可导入的 hook（预览与落库共用）。
@@ -48,39 +44,35 @@ class HookImportParser {
     required Filesystem fs,
     required String teampilotRoot,
     String? homeDir,
+    required AgentCapabilityCatalog catalog,
   }) : _fs = fs,
        _teampilotRoot = teampilotRoot,
-       _homeDir = homeDir;
+       _homeDir = homeDir,
+       _catalog = catalog;
 
   final Filesystem _fs;
   final String _teampilotRoot;
   final String? _homeDir;
+  final AgentCapabilityCatalog _catalog;
 
-  static final Map<CliTool, HookJsonDialect> _dialects = {
-    CliTool.claude: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.codebuddy: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.qoder: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.qoderCn: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.grok: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.flashskyai: const ClaudeFamilyHooksJsonDialect(),
-    CliTool.codex: const CodexHooksJsonDialect(),
-    CliTool.cursor: const CursorHooksJsonDialect(),
-  };
+  Iterable<AgentId> get supportedCliIds => _catalog
+      .withCapability<HookImportCapability>()
+      .map((definition) => definition.id);
 
   Future<HookImportResult> parseJson({
-    required CliTool cli,
+    required AgentId cli,
     required String jsonText,
   }) async {
-    final dialect = _dialects[cli];
-    if (dialect == null) {
+    final capability = _catalog.capability<HookImportCapability>(cli);
+    if (capability == null) {
       return HookImportResult(
-        warnings: ['hook_import_cli_unsupported_${cli.name}'],
+        warnings: ['hook_import_cli_unsupported_${cli.value}'],
       );
     }
     final warnings = <String>[];
     final List<RawHookEntry> raw;
     try {
-      raw = dialect.parseJson(jsonText, warnings);
+      raw = capability.dialect.parseJson(jsonText, warnings);
     } on FormatException catch (e) {
       warnings.add('hook_import_invalid_json: ${e.message}');
       return HookImportResult(warnings: warnings);
@@ -89,7 +81,9 @@ class HookImportParser {
     final extractor = HookScriptExtractor(fs: _fs, homeDir: _homeDir);
     final drafts = <HookImportDraft>[];
     for (final entry in raw) {
-      final event = HookEventNameMapper.map(cli, entry.nativeEvent);
+      final event = capability.hookSupport.eventForNativeName(
+        entry.nativeEvent,
+      );
       if (event == null) {
         warnings.add('hook_import_event_unsupported_${entry.nativeEvent}');
         continue;

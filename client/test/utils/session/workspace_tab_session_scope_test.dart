@@ -5,8 +5,11 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/utils/session/workspace_tab_session_scope.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 ChatCubit _cubit() => ChatCubit(
+  cliToolRegistry: AgentCatalog.instance,
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executableResolver: () => '/bin/true',
   automationRepository: testAutomationRepository(),
   storage: testHomeStorage,
@@ -129,6 +132,8 @@ void main() {
     setUp(() {
       setUpTestAppStorage();
       chat = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,

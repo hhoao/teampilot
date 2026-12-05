@@ -60,6 +60,22 @@
       "focusToolWindow": false,
       "interpreterPath": "C:\\Windows\\System32\\cmd.exe",
       "scriptText": "flutter run -d windows"
+    },
+    {
+      "id": "package",
+      "name": "package",
+      "type": "shellScript",
+      "cwd": "${workspaceFolder}",
+      "execute": "scriptText",
+      "scriptOptions": "",
+      "interpreterOptions": "",
+      "executeInTerminal": true,
+      "allowMultipleInstances": false,
+      "activateToolWindow": true,
+      "focusToolWindow": false,
+      "interpreterPath": "/bin/bash",
+      "scriptPath": ".",
+      "scriptText": "bash tool/activate_fastforge.sh &&  cd client && fastforge package --platform linux --targets deb,appimage"
     }
   ]
 }

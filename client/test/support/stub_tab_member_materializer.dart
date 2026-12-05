@@ -1,4 +1,5 @@
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/launch/connect/member_connector.dart';
 import 'package:teampilot/services/chat/launch/session/tab_member_materializer.dart';
@@ -21,7 +22,10 @@ TabMemberMaterializer stubTabMemberMaterializer(ChatTabStore tabStore) {
   return TabMemberMaterializer(
     runtime: TabSessionRuntimeCoordinator(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,

@@ -1,7 +1,5 @@
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_scope.dart';
-import '../cli/claude/capabilities/acp_adapter_installer.dart';
-import '../cli/codex/capabilities/acp_adapter_installer.dart';
 
 abstract final class InstallJobKeys {
   static InstallJobKey cli(String cliValue, {required InstallJobScope scope}) =>
@@ -11,31 +9,13 @@ abstract final class InstallJobKeys {
         scope: scope,
       );
 
-  /// Separate ACP adapter install (npm or binary archive; not a [CliTool]).
+  /// Separate ACP adapter install (npm or binary archive; not a [AgentId]).
   static InstallJobKey acpAdapter(
     String target, {
     InstallJobScope scope = const InstallJobScopeLocal(),
   }) => InstallJobKey(
     kind: InstallJobKind.cliExecutable,
     target: target,
-    scope: scope,
-  );
-
-  /// Claude ACP adapter npm install (not a [CliTool]).
-  static InstallJobKey claudeAcpAdapter({
-    InstallJobScope scope = const InstallJobScopeLocal(),
-  }) => InstallJobKey(
-    kind: InstallJobKind.cliExecutable,
-    target: ClaudeAcpAdapterInstaller.jobTarget,
-    scope: scope,
-  );
-
-  /// Codex ACP adapter npm install (not a [CliTool]).
-  static InstallJobKey codexAcpAdapter({
-    InstallJobScope scope = const InstallJobScopeLocal(),
-  }) => InstallJobKey(
-    kind: InstallJobKind.cliExecutable,
-    target: CodexAcpAdapterInstaller.jobTarget,
     scope: scope,
   );
 

@@ -1,7 +1,7 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/hook/import/hook_import_parser.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
@@ -14,13 +14,17 @@ void main() {
     fs = InMemoryFilesystem();
   });
 
-  HookImportParser parser({String? home}) =>
-      HookImportParser(fs: fs, teampilotRoot: '/root', homeDir: home);
+  HookImportParser parser({String? home}) => HookImportParser(
+    fs: fs,
+    teampilotRoot: '/root',
+    homeDir: home,
+    catalog: AgentCatalog.instance,
+  );
 
   test('claude json → drafts with mapped event and script copy', () async {
     await fs.writeString('/x/guard.sh', 'exit 2');
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: '''
 {"hooks": {"PreToolUse": [
   {"matcher": "Bash", "hooks": [
@@ -55,8 +59,9 @@ void main() {
           await HookImportParser(
             fs: fs,
             teampilotRoot: '/root/App Support/tp',
+            catalog: AgentCatalog.instance,
           ).parseJson(
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             jsonText: '''
 {"hooks": {"Stop": [
   {"hooks": [{"type": "command", "command": "bash /x/guard.sh"}]}
@@ -80,11 +85,16 @@ void main() {
 
   test('script copy escapes backslashes in rewritten path', () async {
     await fs.writeString('/x/a\\b.sh', 'exit 2');
-    final result = await HookImportParser(fs: fs, teampilotRoot: '/root').parseJson(
-      cli: CliTool.claude,
-      jsonText:
-          '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash /x/a\\\\b.sh"}]}]}}',
-    );
+    final result =
+        await HookImportParser(
+          fs: fs,
+          teampilotRoot: '/root',
+          catalog: AgentCatalog.instance,
+        ).parseJson(
+          cli: AgentId('claude'),
+          jsonText:
+              '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash /x/a\\\\b.sh"}]}]}}',
+        );
     final draft = result.drafts.single;
     final command = (draft.definition.action as CommandHookAction).command;
     expect(command, 'bash "/root/hooks/${draft.definition.id}/a\\\\b.sh"');
@@ -94,7 +104,7 @@ void main() {
     'raw command stays raw; unsupported event dropped with warning',
     () async {
       final result = await parser().parseJson(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         jsonText: '''
 {"hooks": {
   "PostCompact": [{"hooks": [{"type": "command", "command": "echo a"}]}],
@@ -112,7 +122,7 @@ void main() {
 
   test('cursor json maps lowercase events; http keeps url', () async {
     final result = await parser().parseJson(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       jsonText: '''
 {"version": 1, "hooks": {
   "beforeSubmitPrompt": [{"command": "echo a"}]
@@ -124,7 +134,7 @@ void main() {
 
   test('http handler becomes HttpHookAction', () async {
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: '''
 {"hooks": {"Stop": [
   {"hooks": [{"type": "http", "url": "http://127.0.0.1:1/h", "headers": {"X-A": "b"}}]}
@@ -141,15 +151,15 @@ void main() {
   {"hooks": [{"type": "command", "command": "echo a"}]},
   {"hooks": [{"type": "command", "command": "echo b"}]}
 ]}}''';
-    final a = await parser().parseJson(cli: CliTool.claude, jsonText: json);
-    final b = await parser().parseJson(cli: CliTool.claude, jsonText: json);
+    final a = await parser().parseJson(cli: AgentId('claude'), jsonText: json);
+    final b = await parser().parseJson(cli: AgentId('claude'), jsonText: json);
     expect(a.drafts[0].definition.id, b.drafts[0].definition.id);
     expect(a.drafts[0].definition.id, isNot(a.drafts[1].definition.id));
   });
 
   test('bad json produces warning and no drafts', () async {
     final result = await parser().parseJson(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       jsonText: 'not json',
     );
     expect(result.drafts, isEmpty);
@@ -158,10 +168,49 @@ void main() {
 
   test('opencode cli is unsupported', () async {
     final result = await parser().parseJson(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       jsonText: '{}',
     );
     expect(result.drafts, isEmpty);
     expect(result.warnings, ['hook_import_cli_unsupported_opencode']);
+  });
+
+  group('supportedCliIds / dialect contract', () {
+    // The import dialog builds its CLI dropdown from supportedCliIds, while
+    // parseJson dispatches through the private _dialects table. They must stay
+    // in lockstep: an id listed here must have a dialect, and every id must
+    // map to an agent identity (the dropdown is TpSelect<AgentId>).
+    test('listed ids are distinct and each resolves a dialect', () async {
+      final ids = parser().supportedCliIds;
+      expect(ids.map((id) => id.value).toSet().length, ids.length);
+      for (final id in ids) {
+        final result = await parser().parseJson(cli: id, jsonText: '{}');
+        expect(
+          result.warnings.any((w) => w.contains('cli_unsupported')),
+          isFalse,
+          reason: '${id.value} is listed but has no dialect',
+        );
+        expect(
+          AgentCatalog.instance.builtInIds,
+          contains(id),
+          reason: '${id.value} has no registered agent',
+        );
+      }
+    });
+
+    test('every dialect-backed identity is listed', () async {
+      // Probe the built-in identities: an id with a dialect but missing from
+      // the list would be unreachable from the dialog.
+      final listed = {for (final id in parser().supportedCliIds) id.value};
+      for (final id in AgentCatalog.instance.builtInIds) {
+        final result = await parser().parseJson(cli: id, jsonText: '{}');
+        final supported = !result.warnings.any(
+          (w) => w.contains('cli_unsupported'),
+        );
+        if (supported) {
+          expect(listed, contains(id.value), reason: id.value);
+        }
+      }
+    });
   });
 }

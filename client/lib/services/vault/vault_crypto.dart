@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:pointycastle/export.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 import '../../models/vault_document.dart';
 import 'vault_errors.dart';
@@ -116,7 +116,7 @@ class VaultCrypto {
   /// Derives the vault key once; callers cache it for the unlocked session so
   /// saves do not re-run Argon2id on every write.
   Future<Uint8List> deriveKey(String passphrase, Uint8List salt) {
-    return Isolate.run(
+    return runCompute(
       () => _deriveKey(
         passphrase: passphrase,
         salt: salt,
@@ -134,7 +134,7 @@ class VaultCrypto {
   ) async {
     final nonce = _randomBytes(_nonceLength);
     final plaintext = jsonEncode(document.toJson());
-    final payload = await Isolate.run(
+    final payload = await runCompute(
       () => _encryptWithKeySync(plaintext: plaintext, key: key, nonce: nonce),
     );
     return VaultEnvelope(
@@ -152,7 +152,7 @@ class VaultCrypto {
     VaultEnvelope envelope,
     Uint8List key,
   ) async {
-    final plaintext = await Isolate.run(
+    final plaintext = await runCompute(
       () => _decryptWithKeySync(
         payload: envelope.payload,
         key: key,
@@ -177,7 +177,7 @@ class VaultCrypto {
     final salt = _randomBytes(_saltLength);
     final nonce = _randomBytes(_nonceLength);
     final plaintext = jsonEncode(document.toJson());
-    final payload = await Isolate.run(
+    final payload = await runCompute(
       () => _encryptSync(
         plaintext: plaintext,
         passphrase: passphrase,
@@ -203,7 +203,7 @@ class VaultCrypto {
     VaultEnvelope envelope,
     String passphrase,
   ) async {
-    final plaintext = await Isolate.run(
+    final plaintext = await runCompute(
       () => _decryptSync(
         payload: envelope.payload,
         passphrase: passphrase,

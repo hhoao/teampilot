@@ -1,3 +1,4 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/bootstrap/managed_provider_control_plane.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
@@ -6,12 +7,13 @@ import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/provider_usage/adapters/codebuddy_credits_adapter.dart';
+import 'package:teampilot/services/host/provider_usage/codebuddy_credits_adapter.dart';
 import 'package:teampilot/services/provider_usage/adapters/claude_official_subscription_auth.dart';
 import 'package:teampilot/services/provider_usage/adapters/grok_dashboard_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/adapters/http_json_mapping_adapter.dart';
 import 'package:teampilot/services/provider_usage/adapters/qoder_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     as coordinator;
@@ -23,7 +25,7 @@ import '../support/test_runtime_context.dart';
 
 import '../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
@@ -108,6 +110,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final registry = buildDefaultManagedProviderUsageRegistry(
         cliCredentials: CliCredentialSourceResolver(
+          registry: AgentCatalog.instance,
           readers: {
             'claude': ClaudeOfficialSubscriptionAuthReader(
               fs: fs,
@@ -208,7 +211,10 @@ void main() {
     () async {
       final repository = _FakeManagedProviderRepository();
       final coordinator = _FakeManagedProviderUsageCoordinator();
-      final providerCubit = ManagedProviderCubit(repository: repository);
+      final providerCubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+        repository: repository,
+      );
       final usageCubit = ManagedProviderUsageCubit(coordinator: coordinator);
       final controlPlane = ManagedProviderControlPlane(
         providerRepository: repository,
@@ -246,7 +252,10 @@ void main() {
   test('control-plane close is owned, ordered, and idempotent', () async {
     final repository = _FakeManagedProviderRepository();
     final usageCoordinator = _FakeManagedProviderUsageCoordinator();
-    final providerCubit = ManagedProviderCubit(repository: repository);
+    final providerCubit = ManagedProviderCubit(
+      binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+      repository: repository,
+    );
     final usageCubit = ManagedProviderUsageCubit(coordinator: usageCoordinator);
     var httpCloseCalls = 0;
     final controlPlane = ManagedProviderControlPlane(
@@ -279,7 +288,10 @@ void main() {
     () async {
       final repository = _FakeManagedProviderRepository();
       final usageCoordinator = _FakeManagedProviderUsageCoordinator();
-      final providerCubit = ManagedProviderCubit(repository: repository);
+      final providerCubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
+        repository: repository,
+      );
       final usageCubit = ManagedProviderUsageCubit(
         coordinator: usageCoordinator,
       );
@@ -309,6 +321,7 @@ void main() {
 
       final transferredCoordinator = _FakeManagedProviderUsageCoordinator();
       final transferredProviderCubit = ManagedProviderCubit(
+        binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: repository,
       );
       final transferredUsageCubit = ManagedProviderUsageCubit(

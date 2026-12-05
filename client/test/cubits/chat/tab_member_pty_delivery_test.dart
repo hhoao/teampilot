@@ -1,6 +1,10 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    as contracts;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/agent_runtime/production_tui_session_runtime.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -8,8 +12,7 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_coordination_factory.dart';
 import 'package:teampilot/services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
@@ -23,6 +26,86 @@ import '../../support/in_memory_filesystem.dart';
 
 void main() {
   setUpAll(initRustLibForTests);
+
+  test(
+    'package TUI direct send bypasses legacy automation and latches once',
+    () async {
+      final runtime = _FakePackageTuiRuntime();
+      final afterTurn = <String>[];
+      final harness = _DeliveryHarness.package(
+        runtime: runtime,
+        onAfterTurnLatched: (sessionId, memberId) {
+          afterTurn.add('$sessionId:$memberId');
+        },
+      );
+
+      final id = await harness.delivery.deliverUserCommandToMember(
+        's',
+        'm',
+        'inspect this',
+        directToPty: true,
+        deliveryId: 'package-1',
+      );
+
+      expect(id, 'package-1');
+      expect(runtime.prompts, ['inspect this']);
+      expect(
+        (harness.pty! as _RecordingPromptCommands).submittedPrompts,
+        isEmpty,
+      );
+      expect(afterTurn, ['s:m']);
+    },
+  );
+
+  test('tracked package TUI delivery id reuses one start', () async {
+    final runtime = _FakePackageTuiRuntime();
+    final harness = _DeliveryHarness.package(runtime: runtime);
+
+    final first = await harness.delivery.deliverTrackedUserCommandToMember(
+      's',
+      'm',
+      'inspect this',
+      deliveryId: 'package-1',
+    );
+    final repeated = await harness.delivery.deliverTrackedUserCommandToMember(
+      's',
+      'm',
+      'inspect this',
+      deliveryId: 'package-1',
+    );
+
+    expect(first.submitted, isTrue);
+    expect(repeated.submitted, isTrue);
+    expect(runtime.prompts, ['inspect this']);
+    expect(
+      (harness.pty! as _RecordingPromptCommands).submittedPrompts,
+      isEmpty,
+    );
+  });
+
+  test('interrupt cancels a queued package TUI prompt', () async {
+    final runtime = _FakePackageTuiRuntime()..gateStart();
+    final harness = _DeliveryHarness.package(runtime: runtime);
+
+    final send = harness.delivery.deliverUserCommandToMember(
+      's',
+      'm',
+      'inspect this',
+      directToPty: true,
+      deliveryId: 'package-1',
+    );
+    await Future<void>.delayed(Duration.zero);
+    harness.delivery.abortMemberInject('s', 'm');
+    runtime.releaseStart();
+    final id = await send;
+
+    expect(id, isNull);
+    expect(runtime.cancelCalls, 1);
+    expect(
+      (harness.pty! as _RecordingPromptCommands).submittedPrompts,
+      isEmpty,
+    );
+  });
 
   test('unconfirmed first send does not block a later direct retry', () async {
     final harness = _DeliveryHarness();
@@ -142,6 +225,7 @@ void main() {
     addTearDown(shell.dispose);
     final tabStore = _DeliveryHarness._connectedTabStore(shell);
     final commands = TabPromptDeliveryCommands(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       tabStore,
       automation: FullscreenPtyAutomation(
         // Non-zero CR poll window: ConnectedRecordingShell paints the submit
@@ -165,7 +249,7 @@ void main() {
     final delivery = PromptDelivery(
       id: 'delivery-direct-grid-ack',
       seat: const RuntimeSeatKey(sessionId: 's', memberId: 'm'),
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       text: text,
       normalizedText: text,
       promptEpoch: 1,
@@ -232,6 +316,7 @@ void main() {
       addTearDown(shell.dispose);
       final tabStore = _DeliveryHarness._connectedTabStore(shell);
       final commands = TabPromptDeliveryCommands(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         tabStore,
         // Non-zero CR poll window so the hook confirmation can land while
         // the poll is still waiting on the (stale) grid.
@@ -259,7 +344,7 @@ void main() {
 
       await shell.emitPtyOutput('gpt-5.6-luna default · /tmp\r\n›\r\n');
       final delivery = await coordinator.submit(
-        PromptDeliveryRequest(seat: seat, cli: CliTool.codex, text: text),
+        PromptDeliveryRequest(seat: seat, cli: AgentId('codex'), text: text),
       );
       final issuing = coordinator.issueSubmit(delivery.id);
       // Stage the composer row so the paste needle ACKs; the CR then commits
@@ -270,7 +355,7 @@ void main() {
       await coordinator.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: seat,
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: DateTime.utc(2026, 8, 25),
           prompt: text,
@@ -367,7 +452,7 @@ void main() {
         shell: shell,
         commands: commands,
         onAfterTurnLatched: (_, _) {},
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
 
       await harness.delivery.deliverMemberStdin(
@@ -462,7 +547,10 @@ final class _DeliveryHarness {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -476,12 +564,56 @@ final class _DeliveryHarness {
     return _DeliveryHarness._(coordinator, pty, delivery);
   }
 
+  factory _DeliveryHarness.package({
+    required _FakePackageTuiRuntime runtime,
+    void Function(String sessionId, String memberId)? onAfterTurnLatched,
+  }) {
+    final pty = _RecordingPromptCommands();
+    final coordinator = PromptDeliveryCoordinator(
+      store: MemoryPromptDeliveryStore(),
+      commands: pty,
+    );
+    final tabStore = ChatTabStore(storage: fakeHomeStorage());
+    final tab =
+        ChatTab(
+            info: const ChatTabInfo(id: 's', title: 'S', subtitle: ''),
+            cliTeamName: '',
+          )
+          ..persistedSession = AppSession(
+            sessionId: 's',
+            workspaceId: 'workspace',
+            sessionTeam: '',
+            cli: const AgentId('claude'),
+            createdAt: 0,
+          );
+    tab.attachTuiRuntime('m', runtime);
+    tabStore.registerSession(tab);
+    final delivery = TabMemberPtyDelivery(
+      tabStore: tabStore,
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
+      globalPresets: () => const [],
+      activeTeam: () => null,
+      isClosed: () => false,
+      coordinationFactory: TabMemberCoordinationFactory(
+        tabStore: tabStore,
+        globalPresets: () => const [],
+        activeTeam: () => null,
+      ),
+      promptDeliveries: coordinator,
+      onAfterTurnLatched: onAfterTurnLatched ?? (_, _) {},
+    );
+    return _DeliveryHarness._(coordinator, pty, delivery);
+  }
+
   factory _DeliveryHarness.connected({
     required ConnectedRecordingShell shell,
     required PromptDeliveryCommands commands,
     required void Function(String sessionId, String memberId)
     onAfterTurnLatched,
-    CliTool cli = CliTool.codex,
+    AgentId cli = const AgentId('codex'),
   }) {
     final tabStore = _connectedTabStore(shell, cli: cli);
     final coordinator = PromptDeliveryCoordinator(
@@ -490,7 +622,10 @@ final class _DeliveryHarness {
     );
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -513,11 +648,17 @@ final class _DeliveryHarness {
     final tabStore = _connectedTabStore(shell);
     final coordinator = PromptDeliveryCoordinator(
       store: MemoryPromptDeliveryStore(),
-      commands: TabPromptDeliveryCommands(tabStore),
+      commands: TabPromptDeliveryCommands(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        tabStore,
+      ),
     );
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -539,7 +680,10 @@ final class _DeliveryHarness {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final delivery = TabMemberPtyDelivery(
       tabStore: tabStore,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'unused'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'unused',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -555,7 +699,7 @@ final class _DeliveryHarness {
 
   static ChatTabStore _connectedTabStore(
     ConnectedRecordingShell shell, {
-    CliTool cli = CliTool.codex,
+    AgentId cli = const AgentId('codex'),
   }) {
     final tabStore = ChatTabStore(storage: fakeHomeStorage());
     final tab =
@@ -570,7 +714,7 @@ final class _DeliveryHarness {
             cli: cli,
             createdAt: 0,
           );
-    tab.memberShells['m'] = shell.session;
+    tab.attachShell('m', shell.session);
     tabStore.registerSession(tab);
     return tabStore;
   }
@@ -585,7 +729,7 @@ final class _DeliveryHarness {
       coordinator!.onRuntimeEvent(
         RuntimeEventEnvelope(
           seat: const RuntimeSeatKey(sessionId: 's', memberId: 'm'),
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           kind: RuntimeEventKind.promptSubmitted,
           occurredAt: DateTime.utc(2026, 8, 25),
           prompt: prompt,
@@ -594,6 +738,60 @@ final class _DeliveryHarness {
       );
 
   Future<void> flushQueuedAutomation() => Future<void>.delayed(Duration.zero);
+}
+
+final class _FakePackageTuiRuntime implements PackageTuiExecutionRuntime {
+  @override
+  contracts.SeatBinding? binding;
+  final prompts = <String>[];
+  final _starts = <String, Future<contracts.PromptReceipt>>{};
+  Completer<void>? _startGate;
+  int cancelCalls = 0;
+
+  void gateStart() => _startGate = Completer<void>();
+  void releaseStart() => _startGate!.complete();
+
+  @override
+  Future<contracts.PromptReceipt> startPrompt(
+    String text, {
+    String? deliveryId,
+  }) {
+    final id = deliveryId ?? 'package-${prompts.length + 1}';
+    return _starts.putIfAbsent(id, () async {
+      prompts.add(text);
+      final gate = _startGate;
+      if (gate != null) await gate.future;
+      return contracts.PromptReceipt(
+        deliveryId: id,
+        state: contracts.PromptDeliveryState.running,
+      );
+    });
+  }
+
+  @override
+  Future<void> cancelActivePrompt() async => cancelCalls++;
+
+  @override
+  void acknowledgePrompt({
+    String? deliveryId,
+    String? nativeEventId,
+    String? prompt,
+  }) {}
+
+  @override
+  void observeIdle({String? deliveryId}) {}
+
+  @override
+  void observeContent(
+    Map<String, Object?> payload, {
+    String? deliveryId,
+    String? nativeEventId,
+    contracts.EventCursor? sourceCursor,
+    DateTime? occurredAt,
+  }) {}
+
+  @override
+  Future<void> close() async {}
 }
 
 final class _BlockedQueuedPromptCommands implements PromptDeliveryCommands {

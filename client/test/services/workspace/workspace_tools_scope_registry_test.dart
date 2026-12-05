@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -6,6 +6,7 @@ import 'package:teampilot/services/workspace/workspace_tools_scope_registry.dart
 
 import '../../support/test_runtime_context.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   testWidgets(
@@ -13,6 +14,7 @@ void main() {
     (tester) async {
       final home = testRuntimeContext('/home');
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storageRootsResolver: () async => home,
         workContextResolver: (_) async => home,
         storage: fakeHomeStorage(),

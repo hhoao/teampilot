@@ -1,17 +1,17 @@
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/seat_lease_cubit.dart';
 import '../../services/agent_runtime/agent_event_gateway.dart';
 import '../../services/agent_runtime/agent_runtime.dart';
 import '../../services/agent_runtime/runtime_event_journal.dart';
+import '../../services/agent_runtime/package_tui_event_bridge.dart';
 import '../../services/agent_runtime/runtime_event_projection.dart';
-import '../../services/agent_runtime/seat_event_stream.dart';
 import '../../services/agent_runtime/seat_lease_projection.dart';
 import '../../services/agent_status/agent_status_seat_lookup.dart';
-import '../../services/agent_status/ask_user_answer_pending_store.dart';
-import '../../services/agent_status/ask_user_question_hook_gate.dart';
-import '../../services/agent_status/exit_plan_mode_hook_gate.dart';
-import '../../services/agent_status/general_permission_request_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import '../../services/chat/conversation/approvals/exit_plan_mode_approval_service.dart';
 import '../../services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
@@ -20,6 +20,7 @@ import '../../services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import '../../services/chat/session/session_lifecycle_service.dart';
 import '../../services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
 import '../../services/storage/home_storage.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// The app-lifetime agent event/status plane: the teammate-bus MCP gateway,
 /// the shared ask-user store and approval gates/services, the attention and
@@ -48,6 +49,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
 }) async {
   final teammateBusMcpGateway = TeammateBusMcpGateway();
   await teammateBusMcpGateway.ensureStarted();
+  final executionCapabilities = AgentCatalog.instance.executionCapabilities;
 
   // Shared AskUserAnswerPendingStore singleton (lives in buildAppShell):
   // gateway GET /ask-user-answer + ChatCubit answer facade must reuse
@@ -57,6 +59,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
   final askUserQuestionHookGate = AskUserQuestionHookGate();
   final generalPermissionRequestGate = GeneralPermissionRequestGate();
   final askUserQuestionAnswerService = AskUserQuestionAnswerService(
+    registry: executionCapabilities,
     store: askUserAnswerPendingStore,
     hookGate: askUserQuestionHookGate,
     generalPermissionGate: generalPermissionRequestGate,
@@ -68,26 +71,40 @@ Future<AgentEventPlane> wireAgentEventPlane({
     permissionGate: exitPlanPermissionRequestGate,
   );
 
-  final agentAttentionCubit = AgentAttentionCubit();
+  final agentAttentionCubit = AgentAttentionCubit(
+    policies: [
+      for (final definition in executionCapabilities.all)
+        ...executionCapabilities.capabilitiesOf<AgentAttentionPolicy>(
+          definition.id,
+        ),
+    ],
+  );
   final seatLeaseCubit = SeatLeaseCubit();
   final agentStatusSeatLookup = AgentStatusSeatLookup();
   final agentRuntimeStream = SeatEventStream();
   final askUserQuestionProjection = AskUserQuestionRuntimeEventProjection(
     hookGate: askUserQuestionHookGate,
+    registry: executionCapabilities,
   );
   final exitPlanModeProjection = ExitPlanModeRuntimeEventProjection(
     hookGate: exitPlanModeHookGate,
     permissionGate: exitPlanPermissionRequestGate,
+    registry: executionCapabilities,
   );
   final generalPermissionProjection = GeneralPermissionRuntimeEventProjection(
     gate: generalPermissionRequestGate,
+    registry: executionCapabilities,
   );
   final runtimeProjections = [
     RuntimeEventProjection.attention(
       attention: agentAttentionCubit,
       resolveSkipPermissions: agentStatusSeatLookup.resolveSkipPermissions,
+      registry: executionCapabilities,
     ),
-    seatLeaseProjection(leases: seatLeaseCubit),
+    seatLeaseProjection(
+      leases: seatLeaseCubit,
+      registry: executionCapabilities,
+    ),
     askUserQuestionProjection,
     exitPlanModeProjection,
     generalPermissionProjection,
@@ -102,6 +119,7 @@ Future<AgentEventPlane> wireAgentEventPlane({
     ),
     stream: agentRuntimeStream,
     resolveCli: agentStatusSeatLookup.resolveCli,
+    registry: executionCapabilities,
     projections: runtimeProjections,
     responders: [
       askUserQuestionProjection,
@@ -156,7 +174,10 @@ AgentRuntimeWiring wireAgentRuntime({
   );
   final promptDeliveries = PromptDeliveryCoordinator(
     store: promptDeliveryStore,
-    commands: TabPromptDeliveryCommands(chat.tabStore),
+    commands: TabPromptDeliveryCommands(
+      chat.tabStore,
+      executionCapabilities: gateway.registry,
+    ),
   );
   // One app-scoped runtime join: journaled hooks drive delivery correlation
   // under per-seat serialization; restoreSession replays both durable stores
@@ -165,6 +186,11 @@ AgentRuntimeWiring wireAgentRuntime({
     gateway: gateway,
     projections: projections,
     promptDeliveries: promptDeliveries,
+    tuiEvents: PackageTuiEventBridge(
+      resolve: (seat) => chat.tabStore
+          .getOpenTabBySessionId(seat.sessionId)
+          ?.tuiRuntimes[seat.memberId],
+    ),
   );
   lifecycle.attachAgentRuntime(agentRuntime);
 

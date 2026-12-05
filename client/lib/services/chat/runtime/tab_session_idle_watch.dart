@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../models/team_config.dart';
 import 'pty/pty_quiet_turn_end.dart';
 import 'member_turn_idle_sync.dart';
 import '../../../utils/logging/logger.dart';
@@ -17,7 +17,7 @@ final class TabSessionIdleWatch {
     required ChatTabStore tabStore,
     required TabMemberCoordinationFactory coordinationFactory,
     required bool Function() isClosed,
-    CliTool? Function(ChatTab tab, String memberId)? memberCli,
+    AgentId? Function(ChatTab tab, String memberId)? memberCli,
     VoidCallback? onAfterTick,
     void Function(String sessionId, String memberId)? onAfterTurnStarted,
     Future<void> Function(String sessionId, String memberId)? onBeforeTurnEnded,
@@ -34,7 +34,7 @@ final class TabSessionIdleWatch {
   final ChatTabStore _tabStore;
   final TabMemberCoordinationFactory _coordinationFactory;
   final bool Function() _isClosed;
-  final CliTool? Function(ChatTab tab, String memberId)? _memberCli;
+  final AgentId? Function(ChatTab tab, String memberId)? _memberCli;
   final VoidCallback? _onAfterTick;
   final void Function(String sessionId, String memberId)? _onAfterTurnStarted;
   final Future<void> Function(String sessionId, String memberId)?
@@ -85,7 +85,7 @@ final class TabSessionIdleWatch {
         bus.reengageIdleWorkers();
       }
       final isPersonal = _coordinationFactory.sessionWorking.isPersonalTab(tab);
-      tab.memberShells.forEach((memberId, shell) {
+      tab.shells.forEach((memberId, shell) {
         final key = '${tab.sessionId}:$memberId';
         const pendingDelivery = false;
         final coordination = _coordinationFactory.forTabMember(
@@ -104,7 +104,10 @@ final class TabSessionIdleWatch {
               _onAfterTurnStarted?.call(tab.sessionId, memberId),
           endTurn: () {
             final cli = _memberCli?.call(tab, memberId);
-            if (cli == null || !ptyQuietEndsTurn(cli)) return;
+            if (cli == null ||
+                !ptyQuietEndsTurn(cli, registry: shell.executionCapabilities)) {
+              return;
+            }
             if (!_endingTurn.add(key)) return;
             appLogger.d(
               '[idle-watch] end-turn member=$memberId '

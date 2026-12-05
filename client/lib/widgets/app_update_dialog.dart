@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:android_package_installer/android_package_installer.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../l10n/l10n_extensions.dart';
 import '../models/app_models.dart';

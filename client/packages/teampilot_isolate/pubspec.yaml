@@ -1,0 +1,13 @@
+name: teampilot_isolate
+description: >-
+  Isolate worker primitives for TeamPilot: ready handshake, command/event
+  ports, lifecycle, and an in-process test launcher.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.8.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.28.0

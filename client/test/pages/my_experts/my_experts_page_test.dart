@@ -1,16 +1,13 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/expert_hub_cubit.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/my_experts/my_experts_page.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
@@ -23,6 +20,7 @@ import 'package:teampilot/services/hub_publish/hub_publish_record_store.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeSource extends CompositeExpertHubSource {
   _FakeSource()
@@ -58,11 +56,15 @@ class _EmptyRegistry implements ExpertHubSource {
 
 LaunchProfileCubit _launchCubit({List<TeamProfile> teams = const []}) {
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: testLaunchProfileRepository(
       Directory.systemTemp.createTempSync('my_experts_page_'),
     ),
-    sessionRepository: SessionRepository(storage: testHomeStorage),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: testHomeStorage,
+    ),
     executableResolver: () => 'flashskyai',
   );
   cubit.emit(cubit.state.copyWith(identities: teams, isLoading: false));

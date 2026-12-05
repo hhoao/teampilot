@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/agent_id.dart';
 
-import '../../../models/team_config.dart';
-import '../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cubits/launch_profile_state.dart';
 
 /// Member picker chips — rebuild when roster ids/names/lead flags change.
@@ -47,7 +47,7 @@ class TeamMemberFormShell extends Equatable {
 
   final String id;
   final TeamMode teamMode;
-  final CliTool cli;
+  final AgentId cli;
   final int memberCount;
 
   @override
@@ -71,16 +71,16 @@ class MemberLaunchContext extends Equatable {
 
   final String teamId;
   final TeamMode teamMode;
-  final CliTool teamCli;
+  final AgentId teamCli;
   final String? teamActivePresetId;
   final String memberId;
-  final CliTool? memberCli;
+  final AgentId? memberCli;
   final String memberProvider;
   final String memberModel;
   final String memberEffort;
   final String? memberActivePresetId;
 
-  CliTool get catalogCli =>
+  AgentId get catalogCli =>
       teamMode == TeamMode.mixed ? (memberCli ?? teamCli) : teamCli;
 
   factory MemberLaunchContext.from(TeamProfile team, TeamMemberConfig member) {

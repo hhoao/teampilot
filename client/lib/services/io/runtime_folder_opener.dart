@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../host/host_one_shot_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../host/host_one_shot_runner_for_context.dart';
 import '../remote/remote_os_prober.dart';
 import '../storage/runtime_context.dart';

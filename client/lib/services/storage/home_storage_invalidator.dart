@@ -1,5 +1,4 @@
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'home_ssh_profile_impact.dart';
 
 /// Applies [HomeSshProfileImpact] to the home storage plane.

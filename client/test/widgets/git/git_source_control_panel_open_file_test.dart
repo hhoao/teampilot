@@ -1,6 +1,7 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -24,6 +25,7 @@ import 'package:teampilot/widgets/git/git_source_control_panel.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/test_runtime_context.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _UnstagedGitStub extends GitService {
   /// Recorded discardAll command args, mirroring the real `git restore .`.
@@ -112,6 +114,7 @@ class _RecordingOpener extends WorkbenchEditorOpener {
     DiffReload? reloadDiff,
     Future<void> Function()? onWorkingTreeWritten,
     bool preview = true,
+    bool asNewTab = false,
   }) {
     openedDiffs.add(identity.absolutePath);
   }
@@ -128,7 +131,7 @@ void main() {
     workContext = testRuntimeContext('/home');
     GitService.debugOverrideFactory = _UnstagedGitStub.new;
     GitService.debugResetExecutableCache();
-    store = GitRepoStore();
+    store = GitRepoStore(registry: AgentCatalog.instance);
   });
 
   tearDown(() {

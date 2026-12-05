@@ -1,19 +1,20 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/runtime/pty/pending_user_message.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'chat_thread_assertions.dart';
 import 'cli_message_matrix_harness.dart';
 import 'cli_test_profile.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -21,7 +22,7 @@ void main() {
 
   test('startGateway + writeMockProviders for simple claude cell', () async {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.simple,
     );
     addTearDown(harness.dispose);
@@ -30,10 +31,11 @@ void main() {
     await harness.startGateway();
     await harness.writeMockProviders();
 
-    final providers = await AppProviderRepository(
+    final providers = await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).loadProviders(CliTool.claude);
+    ).loadProviders(const AgentId('claude'));
     expect(providers, hasLength(1));
     expect(providers.single.id, kMatrixSimpleProviderId);
     expect(providers.single.apiKey, simpleScriptApiKey);
@@ -48,7 +50,7 @@ void main() {
   test('homogeneous team builders pin row CLI on every member', () {
     for (final mode in [CliMatrixMode.native, CliMatrixMode.mixed]) {
       final harness = CliMessageMatrixHarness(
-        profile: CliTestProfiles.forTool(CliTool.opencode),
+        profile: CliTestProfiles.forTool(const AgentId('opencode')),
         mode: mode,
       );
       if (mode == CliMatrixMode.native) {
@@ -60,10 +62,12 @@ void main() {
         continue;
       }
       final team = harness.buildHomogeneousTeam();
-      expect(team.cli, CliTool.opencode);
+      expect(team.cli, const AgentId('opencode'));
       expect(team.teamMode, TeamMode.mixed);
       expect(
-        team.members.every((m) => (m.cli ?? team.cli) == CliTool.opencode),
+        team.members.every(
+          (m) => (m.cli ?? team.cli) == const AgentId('opencode'),
+        ),
         isTrue,
       );
     }
@@ -108,7 +112,7 @@ void main() {
 
   test('attachCatalogRuntime requires createCubit', () {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.simple,
     );
     expect(harness.attachCatalogRuntime, throwsStateError);
@@ -116,7 +120,7 @@ void main() {
 
   test('shape defaults to singleton on harness', () {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
     );
     expect(harness.shape, RosterShape.singleton);
@@ -124,7 +128,7 @@ void main() {
 
   test('bootMemberIds uses pods for replicated shape', () {
     final h = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
       shape: RosterShape.replicated,
     );
@@ -138,7 +142,7 @@ void main() {
 
   test('bootMemberIds uses singleton pods', () {
     final h = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.native,
     );
     final team = h.buildHomogeneousTeam();
@@ -146,7 +150,7 @@ void main() {
   });
 
   test('composeSeatAssistantMarkers are mode-aware', () {
-    final profile = CliTestProfiles.forTool(CliTool.claude);
+    final profile = CliTestProfiles.forTool(const AgentId('claude'));
     expect(
       CliMessageMatrixHarness(
         profile: profile,
@@ -207,7 +211,7 @@ void main() {
 
   test('mailbox Queued snapshot survives promote for timeline assert', () async {
     final harness = CliMessageMatrixHarness.forCli(
-      CliTool.claude,
+      const AgentId('claude'),
       mode: CliMatrixMode.mixed,
     );
     const mailId = 'mail-99';
@@ -229,7 +233,7 @@ void main() {
       sessionId: 'sess-matrix-sticky',
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
       updatedAt: 1,
     );

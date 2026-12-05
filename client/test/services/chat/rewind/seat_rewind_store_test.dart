@@ -74,6 +74,44 @@ void main() {
     },
   );
 
+  test(
+    'an exclude added later drops the tracked path from the next checkpoint',
+    () async {
+      final tmp = tmpDir.path;
+      final store = SeatRewindStore(
+        gitDir: '$tmp/repo.git',
+        workTree: '$tmp/work',
+        target: const SeatRewindTarget(
+          kind: SeatRewindKind.personalAcp,
+          tool: 'claude',
+        ),
+      );
+      await store.root();
+      // Simulate a repo written before `logs` was excluded: the index still
+      // tracks the file even though the work-tree walk now skips it.
+      await Directory('$tmp/work/claude/logs').create(recursive: true);
+      await File(
+        '$tmp/work/claude/logs/session.log',
+      ).writeAsString('noise');
+      final add = await Process.run('git', [
+        '--git-dir',
+        '$tmp/repo.git',
+        '--work-tree',
+        '$tmp/work',
+        'add',
+        '-f',
+        '--',
+        'claude/logs/session.log',
+      ]);
+      expect(add.exitCode, 0, reason: '${add.stderr}');
+
+      final checkpoint = await store.commitTurn(messageId: 'm1');
+      final names = await _lsTree(store, checkpoint.commit);
+      expect(names, isNot(contains('claude/logs/session.log')));
+      expect(names, contains('claude/projects/a.jsonl'));
+    },
+  );
+
   test('an unreadable seat directory is skipped, not fatal', () async {
     final tmp = tmpDir.path;
     final locked = Directory('$tmp/work/claude/locked');
@@ -225,7 +263,7 @@ exec "$realGit" "\$@"
     );
     expect(await File('$work/claude/projects/a.jsonl').readAsString(), 'two');
     expect(await failing.checkedOut(), second.commit);
-  });
+  }, skip: Platform.isWindows ? 'fake git is a POSIX shell script' : false);
 
   test(
     'forkAt copies the selected commit into a personal dest layout',

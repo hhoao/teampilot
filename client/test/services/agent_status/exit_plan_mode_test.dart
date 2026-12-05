@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/exit_plan_mode.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test('preserves plan payload and toolUseId across a later waiting hook', () {

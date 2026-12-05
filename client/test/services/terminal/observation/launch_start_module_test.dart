@@ -20,7 +20,8 @@ void main() {
       sessionId: 's',
       memberId: 'm',
       phase: TerminalLaunchPhase.confirming,
-      startupExecutable: 'claude',
+      startupExecutable: 'claude-wrapper',
+      cliName: 'Claude Code',
       validateLaunch: false,
       failLaunch: failures.add,
       confirmStarted: () => confirmed++,
@@ -32,7 +33,8 @@ void main() {
         utf8.encode('cannot be used with root/sudo privileges'),
       ),
     );
-    expect(failures, isNotEmpty);
+    expect(failures.single, contains('无法启动远端 Claude Code'));
+    expect(failures.single, isNot(contains('无法启动远端 claude')));
     expect(confirmed, 0);
   });
 
@@ -65,9 +67,15 @@ void main() {
     );
     bus = TerminalObservationBus(seat: seat);
     LaunchStartModule(
-      classify: (text, {required executable, required validateLaunch}) {
-        throw StateError('classifier boom');
-      },
+      classify:
+          (
+            text, {
+            required executable,
+            required cliName,
+            required validateLaunch,
+          }) {
+            throw StateError('classifier boom');
+          },
     ).bind(bus, seat);
     bus.dispatchOutput(Uint8List.fromList(utf8.encode('ready')));
     expect(confirmed, 0);
@@ -101,7 +109,13 @@ void main() {
     bus = TerminalObservationBus(seat: seat);
     // Classifier returns null so exit path keeps the raw output.
     LaunchStartModule(
-      classify: (text, {required executable, required validateLaunch}) => null,
+      classify:
+          (
+            text, {
+            required executable,
+            required cliName,
+            required validateLaunch,
+          }) => null,
     ).bind(bus, seat);
     bus.dispatchOutput(
       Uint8List.fromList(
@@ -144,9 +158,15 @@ void main() {
     );
     bus = TerminalObservationBus(seat: seat);
     LaunchStartModule(
-      classify: (text, {required executable, required validateLaunch}) {
-        throw StateError('classifier boom');
-      },
+      classify:
+          (
+            text, {
+            required executable,
+            required cliName,
+            required validateLaunch,
+          }) {
+            throw StateError('classifier boom');
+          },
     ).bind(bus, seat);
     bus.notifyProcessExited(1);
     expect(failures, ['[process exited with code 1 during startup]']);

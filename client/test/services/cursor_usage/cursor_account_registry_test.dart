@@ -2,18 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/cursor_usage/cursor_account_id.dart';
 import 'package:teampilot/services/cursor_usage/cursor_account_registry.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_usage_auth_resolver.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
   late Filesystem fs;
-  late List<CursorUsageAuth> discovered;
+  late List<UsageAccountAuth> discovered;
   late CursorAccountRegistry registry;
   final nowMs = DateTime.utc(2026, 10, 28).millisecondsSinceEpoch;
 
-  CursorUsageAuth auth(String sub, {required int modifiedAtMs}) =>
-      CursorUsageAuth(
+  UsageAccountAuth auth(String sub, {required int modifiedAtMs}) =>
+      UsageAccountAuth(
         token: 'token-$sub',
         account: cursorAccountIdFor(sub),
         userId: 'user_01ABC',
@@ -62,7 +62,7 @@ void main() {
   test('an expired discovered account stays visible but cannot sync', () async {
     final expiredSub = 'auth0|expired';
     discovered = [
-      CursorUsageAuth(
+      UsageAccountAuth(
         token: 'expired-token',
         account: cursorAccountIdFor(expiredSub),
         userId: 'user_expired',

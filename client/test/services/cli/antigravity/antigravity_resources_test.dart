@@ -1,22 +1,21 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/mcp.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import '../../../support/test_agent_catalog.dart';
+import '../../../support/config_plan_test_support.dart';
 
 void main() {
   test('writes mcp_config.json with mcpServers', () async {
     final fs = InMemoryFilesystem();
     const cap = AntigravityMcpCapability();
 
-    await cap.write(
+    await applyMcpConfig(
+      cap,
       fs: fs,
       configDir: '/cfg',
       servers: const [
@@ -57,7 +56,8 @@ void main() {
     );
     const cap = AntigravityMcpCapability();
 
-    await cap.write(
+    await applyMcpConfig(
+      cap,
       fs: fs,
       configDir: '/cfg',
       servers: const [StdioMcpServer(name: 'bus', command: 'node')],
@@ -74,13 +74,17 @@ void main() {
   });
 
   test('antigravity registers MCP and the default skills capability', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
 
-    final mcp = registry.capability<McpCapability>(CliTool.antigravity);
+    final mcp = registry.capability<McpCapability>(
+      const AgentId('antigravity'),
+    );
     expect(mcp, isA<AntigravityMcpCapability>());
 
-    final skill = registry.capability<SkillCapability>(CliTool.antigravity);
+    final skill = registry.capability<SkillCapability>(
+      const AgentId('antigravity'),
+    );
     expect(skill?.skillsSubdir, 'skills');
   });
 }

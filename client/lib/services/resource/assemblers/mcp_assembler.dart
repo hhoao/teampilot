@@ -1,11 +1,7 @@
 import 'dart:async';
 
-import '../../../models/mcp_server_spec.dart';
-import '../../../models/team_config.dart';
-import '../contribution/resource_assembly_error.dart';
-import '../contribution/resource_assembly_result.dart';
-import '../contribution/resource_origin.dart';
-import '../providers/mcp_contribution_provider.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Assembles target-neutral MCP servers in deterministic provider order.
 final class McpAssembler {
@@ -140,7 +136,7 @@ final class McpAssembler {
     }
   }
 
-  void _validate(McpContribution contribution, CliTool cli) {
+  void _validate(McpContribution contribution, AgentId cli) {
     if (contribution.sourceId.trim().isNotEmpty &&
         contribution.server.name.trim().isNotEmpty) {
       return;

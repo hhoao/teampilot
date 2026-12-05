@@ -1,12 +1,12 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
-import '../services/cli/registry/capabilities/team_behavior_capability.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
-import 'cli_preset.dart';
-import 'team_config.dart';
+import 'agent_identity.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 const kDefaultMinimumGeneratedTeamMembers = 3;
 
@@ -19,7 +19,7 @@ int normalizeMinimumGeneratedTeamMembers(int value) =>
 final class GenerateModelPoolEntry {
   factory GenerateModelPoolEntry({
     required String id,
-    required CliTool cli,
+    required AgentId cli,
     String provider = '',
     String model = '',
     String effort = '',
@@ -49,7 +49,7 @@ final class GenerateModelPoolEntry {
   });
 
   factory GenerateModelPoolEntry.fromJson(Map<String, Object?> json) {
-    final cli = CliTool.tryParse(json['cli']?.toString());
+    final cli = tryDecodeAgentId(json['cli']);
     final provider = (json['provider'] as String? ?? '').trim();
     final model = (json['model'] as String? ?? '').trim();
     final effort = (json['effort'] as String? ?? '').trim();
@@ -75,7 +75,7 @@ final class GenerateModelPoolEntry {
       id: legacyPresetId.isNotEmpty
           ? legacyPresetId
           : (json['id'] as String? ?? '').trim(),
-      cli: cli ?? CliTool.claude,
+      cli: cli ?? kDefaultAgentId,
       provider: provider,
       model: model,
       effort: effort,
@@ -86,7 +86,7 @@ final class GenerateModelPoolEntry {
   }
 
   final String id;
-  final CliTool cli;
+  final AgentId cli;
   final String provider;
   final String model;
   final String effort;
@@ -205,7 +205,7 @@ final class TeamGenerationSettings {
   factory TeamGenerationSettings({
     int schemaVersion = 1,
     TeamMode teamMode = TeamMode.mixed,
-    CliTool nativeCli = CliTool.claude,
+    AgentId nativeCli = kDefaultAgentId,
     List<GenerateModelPoolEntry> modelPool = const [],
     bool retainBuilderSession = false,
     int minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -225,7 +225,7 @@ final class TeamGenerationSettings {
   const TeamGenerationSettings._internal({
     this.schemaVersion = 1,
     this.teamMode = TeamMode.mixed,
-    this.nativeCli = CliTool.claude,
+    this.nativeCli = kDefaultAgentId,
     this.modelPool = const [],
     this.retainBuilderSession = false,
     this.minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -236,7 +236,10 @@ final class TeamGenerationSettings {
     return TeamGenerationSettings(
       schemaVersion: _schemaVersionFromJson(json['schemaVersion']),
       teamMode: TeamMode.decode(json['teamMode']),
-      nativeCli: CliTool.parse(json['nativeCli']),
+      nativeCli: decodeAgentId(
+        json['nativeCli'],
+        fallback: kDefaultAgentId.value,
+      ),
       retainBuilderSession: json['retainBuilderSession'] == true,
       minimumMemberCount: _minimumMemberCountFromJson(
         json['minimumMemberCount'],
@@ -258,7 +261,7 @@ final class TeamGenerationSettings {
 
   final int schemaVersion;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<GenerateModelPoolEntry> modelPool;
   final bool retainBuilderSession;
   final int minimumMemberCount;
@@ -340,7 +343,7 @@ final class TeamGenerationSettingsSnapshot {
     required String revision,
     required int capturedAt,
     required TeamMode teamMode,
-    required CliTool nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> modelPool,
     bool retainBuilderSession = false,
     int minimumMemberCount = kDefaultMinimumGeneratedTeamMembers,
@@ -371,7 +374,7 @@ final class TeamGenerationSettingsSnapshot {
   final String revision;
   final int capturedAt;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<EffectiveGenerateModelPoolEntry> modelPool;
   final bool retainBuilderSession;
   final int minimumMemberCount;
@@ -385,7 +388,8 @@ final class TeamGenerationSettingsSnapshot {
       );
     }
 
-    CliTool decodeCli() => CliTool.parse(json['nativeCli']);
+    AgentId decodeCli() =>
+        decodeAgentId(json['nativeCli'], fallback: kDefaultAgentId.value);
     final rawPool = json['modelPool'];
     return TeamGenerationSettingsSnapshot(
       revision: json['revision'] as String? ?? '',
@@ -420,7 +424,7 @@ final class TeamGenerationSettingsSnapshot {
       preset: CliPreset(
         id: presetId,
         name: presetMap['name'] as String? ?? '',
-        cli: CliTool.parse(presetMap['cli']),
+        cli: decodeAgentId(presetMap['cli'], fallback: kDefaultAgentId.value),
         provider: presetMap['provider'] as String? ?? '',
         model: presetMap['model'] as String? ?? '',
         effort: presetMap['effort'] as String? ?? '',
@@ -485,7 +489,7 @@ final class TeamGenerationGeneratorSnapshot {
     required String revision,
     required int capturedAt,
     required TeamMode teamMode,
-    required CliTool nativeCli,
+    required AgentId nativeCli,
     required List<EffectiveGenerateModelPoolEntry> modelPool,
   }) {
     return TeamGenerationGeneratorSnapshot._internal(
@@ -520,7 +524,7 @@ final class TeamGenerationGeneratorSnapshot {
   final String revision;
   final int capturedAt;
   final TeamMode teamMode;
-  final CliTool nativeCli;
+  final AgentId nativeCli;
   final List<EffectiveGenerateModelPoolEntry> modelPool;
 }
 
@@ -581,7 +585,7 @@ CliPreset syntheticPoolPreset(GenerateModelPoolEntry entry) {
 TeamGenerationSettingsSnapshot resolveTeamGenerationSettingsSnapshot({
   required TeamGenerationSettings settings,
   required List<CliPreset> presets,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required int capturedAt,
 }) {
   final normalizedSettings = hydrateTeamGenerationSettings(

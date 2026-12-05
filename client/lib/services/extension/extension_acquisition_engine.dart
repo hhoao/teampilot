@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import '../../models/extension_manifest.dart';
-import '../cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'extension_detector.dart';
 
 typedef ExtensionInstallRunner =

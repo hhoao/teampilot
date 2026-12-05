@@ -1,13 +1,15 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_preset_follow_sync.dart';
+
 import '../../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -18,6 +20,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp('follow_sync_');
     addTearDown(() => temp.delete(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: temp.path,
       storage: fakeHomeStorage(),
     );
@@ -30,7 +33,7 @@ void main() {
           : const [TeamMemberConfig(id: 'builder-0', name: 'Builder')],
       memberClis: sessionTeam.isEmpty
           ? const {}
-          : const {'builder-0': CliTool.cursor},
+          : {'builder-0': const AgentId('cursor')},
       provider: 'old-account',
       model: 'old-model',
       effort: 'low',
@@ -42,7 +45,7 @@ void main() {
   const cursorPreset = CliPreset(
     id: 'p-cursor',
     name: 'Cursor',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     provider: 'new-account',
     model: 'composer-2.5',
     effort: 'high',
@@ -54,7 +57,7 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       presetId: 'p-cursor',
       provider: 'old-account',
       model: 'old-model',
@@ -62,6 +65,7 @@ void main() {
       createdAt: 1,
     );
     final patched = staleFollowingSimpleSession(
+      registry: AgentCatalog.instance,
       session: session,
       presets: const [cursorPreset],
     );
@@ -70,14 +74,14 @@ void main() {
     expect(patched.model, 'composer-2.5');
     expect(patched.effort, 'high');
     expect(patched.presetId, 'p-cursor');
-    expect(patched.cli, CliTool.cursor);
+    expect(patched.cli, const AgentId('cursor'));
   });
 
   test('simple matching fields returns null', () {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       presetId: 'p-cursor',
       provider: 'new-account',
       model: 'composer-2.5',
@@ -86,6 +90,7 @@ void main() {
     );
     expect(
       staleFollowingSimpleSession(
+        registry: AgentCatalog.instance,
         session: session,
         presets: const [cursorPreset],
       ),
@@ -97,13 +102,14 @@ void main() {
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'old-account',
       model: 'old-model',
       createdAt: 1,
     );
     expect(
       staleFollowingSimpleSession(
+        registry: AgentCatalog.instance,
         session: session,
         presets: const [cursorPreset],
       ),
@@ -148,7 +154,7 @@ void main() {
       session: session,
       memberId: 'builder-0',
       presets: const [cursorPreset],
-      lockedCli: CliTool.cursor,
+      lockedCli: const AgentId('cursor'),
     );
     expect(patched, isNotNull);
     final override = patched!.continueOverrides.memberOverrides['builder-0']!;
@@ -216,7 +222,7 @@ void main() {
         session: session,
         memberId: 'builder-0',
         presets: const [cursorPreset],
-        lockedCli: CliTool.cursor,
+        lockedCli: const AgentId('cursor'),
       ),
       isNull,
     );

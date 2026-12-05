@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _TestFileResolver implements AiToolFileTargetResolver {
@@ -71,6 +71,33 @@ class _TestEditResolver implements AiEditToolTargetResolver {
   }
 }
 
+/// Returns two hunks for the `multi` tool call, one for any other call.
+class _TwoFileEditResolver implements AiEditToolTargetResolver {
+  const _TwoFileEditResolver();
+
+  static const _a = AiEditHunk(
+    path: '/w/a.dart',
+    addedCount: 1,
+    removedCount: 0,
+    lines: [AiEditLine(kind: AiEditLineKind.add, text: 'alpha')],
+  );
+  static const _b = AiEditHunk(
+    path: '/w/b.dart',
+    addedCount: 2,
+    removedCount: 0,
+    lines: [
+      AiEditLine(kind: AiEditLineKind.add, text: 'beta'),
+      AiEditLine(kind: AiEditLineKind.add, text: 'gamma'),
+    ],
+  );
+
+  @override
+  AiEditToolTarget? resolve(AiToolCallPart part) {
+    if (part.toolCallId != 'multi') return null;
+    return const AiEditToolTarget(hunk: _a, hunks: [_a, _b]);
+  }
+}
+
 class _TestShellResolver implements AiShellToolTargetResolver {
   const _TestShellResolver();
 
@@ -99,7 +126,7 @@ Finder _visibleDiffText(String text) => find
     .hitTestable();
 
 void main() {
-  testWidgets('StrReplace shows basename + badge + mini-diff (not Used tool)', (
+  testWidgets('StrReplace shows header + badge; diff waits for expand', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -131,10 +158,18 @@ void main() {
     );
 
     expect(find.textContaining('Used tool:'), findsNothing);
+    expect(find.textContaining('Edit file'), findsOneWidget);
+    expect(find.byIcon(Icons.code_outlined), findsNothing);
     expect(find.textContaining('tp_sidebar_provider.dart'), findsOneWidget);
     expect(find.textContaining('+'), findsWidgets);
-    expect(find.textContaining('edgeOpenEnabled'), findsAtLeastNWidgets(1));
+    // Collapsed is header-only: the diff does not mount on its own.
+    expect(find.textContaining('edgeOpenEnabled'), findsNothing);
+    expect(find.byType(AiFadeExpandBody), findsNothing);
     expect(find.textContaining('ok'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('edgeOpenEnabled'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('tap diff line does not toggle expand', (tester) async {
@@ -148,6 +183,7 @@ void main() {
           ),
           child: const Scaffold(
             body: AiToolCallPartView(
+              initiallyExpanded: true,
               part: AiToolCallPart(
                 toolCallId: '1',
                 toolName: 'StrReplace',
@@ -163,12 +199,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Collapsed is on-demand preview — late-line not mounted yet.
-    expect(find.textContaining('late-line'), findsNothing);
-    expect(find.byIcon(Icons.expand_less), findsNothing);
-    await tester.tap(_visibleDiffText('l3'));
+    expect(find.textContaining('late-line'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_less), findsWidgets);
+    await tester.tap(_visibleDiffText('l3').first);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.expand_less), findsNothing);
+    expect(find.byIcon(Icons.expand_less), findsWidgets);
   });
 
   testWidgets('tap basename opens file and does not toggle expand', (
@@ -222,6 +257,7 @@ void main() {
           child: Scaffold(
             body: SelectionArea(
               child: AiToolCallPartView(
+                initiallyExpanded: true,
                 part: AiToolCallPart(
                   toolCallId: '1',
                   toolName: 'StrReplace',
@@ -281,6 +317,7 @@ void main() {
           ),
           child: const Scaffold(
             body: AiToolCallPartView(
+              initiallyExpanded: true,
               part: AiToolCallPart(
                 toolCallId: '1',
                 toolName: 'StrReplace',
@@ -297,8 +334,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('late-line'), findsNothing);
-    expect(find.byIcon(Icons.expand_less), findsNothing);
+    expect(find.textContaining('late-line'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_less), findsWidgets);
     await tester.tap(
       find
           .descendant(
@@ -309,7 +346,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(opened, isNull);
-    expect(find.byIcon(Icons.expand_less), findsNothing);
+    expect(find.byIcon(Icons.expand_less), findsWidgets);
   });
 
   testWidgets('expand grows same region; no Result: label or args JSON', (
@@ -343,7 +380,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('late-line'), findsNothing);
     expect(find.byIcon(Icons.expand_less), findsNothing);
-    await tester.tap(_editBodyFadeChevron());
+    await tester.tap(find.byIcon(Icons.expand_more));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.expand_less), findsWidgets);
     expect(find.textContaining('late-line'), findsOneWidget);
@@ -351,7 +388,9 @@ void main() {
     expect(find.textContaining('old_string'), findsNothing);
   });
 
-  testWidgets('body fade chevron tap toggles expand once', (tester) async {
+  testWidgets('body fade chevron collapses; header chevron reopens', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: AiToolFileActionsScope(
@@ -362,6 +401,7 @@ void main() {
           ),
           child: const Scaffold(
             body: AiToolCallPartView(
+              initiallyExpanded: true,
               part: AiToolCallPart(
                 toolCallId: '1',
                 toolName: 'StrReplace',
@@ -378,15 +418,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_editBodyFadeChevron(), findsOneWidget);
-    expect(find.byIcon(Icons.expand_less), findsNothing);
-    await tester.tap(_editBodyFadeChevron());
-    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.expand_less), findsWidgets);
     expect(find.textContaining('late-line'), findsOneWidget);
     await tester.tap(_editBodyFadeChevron());
     await tester.pumpAndSettle();
+    // Collapsed body unmounts; only the header chevron remains.
     expect(find.byIcon(Icons.expand_less), findsNothing);
     expect(find.textContaining('late-line'), findsNothing);
+    expect(_editBodyFadeChevron(), findsNothing);
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.expand_less), findsWidgets);
+    expect(find.textContaining('late-line'), findsOneWidget);
   });
 
   testWidgets('expanded long single-line add shows full text', (tester) async {
@@ -477,6 +520,41 @@ void main() {
     expect(preview.any((l) => l.text == 'ctx1'), isFalse);
   });
 
+  testWidgets('a multi-file edit shows every file section', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolFileActionsScope(
+          actions: AiToolFileActions(
+            fileResolver: const _TestFileResolver(),
+            editResolver: const _TwoFileEditResolver(),
+            shellResolver: const _TestShellResolver(),
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: 'multi',
+                toolName: 'StrReplace',
+                result: 'ok',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Collapsed: header names both files and aggregates the counts.
+    expect(find.textContaining('a.dart, b.dart'), findsOneWidget);
+    expect(find.text('+3'), findsOneWidget);
+    expect(find.textContaining('alpha'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('alpha'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('beta'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('gamma'), findsAtLeastNWidgets(1));
+  });
+
   testWidgets('Read still uses summary chrome', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -499,7 +577,7 @@ void main() {
       ),
     );
     expect(find.textContaining('Used tool:'), findsNothing);
-    expect(find.textContaining('Read'), findsOneWidget);
+    expect(find.textContaining('Read file'), findsOneWidget);
     expect(find.textContaining('foo.dart'), findsOneWidget);
     expect(find.byIcon(Icons.terminal), findsNothing);
   });
@@ -535,9 +613,10 @@ void main() {
 
     expect(find.textContaining('Used tool:'), findsNothing);
     expect(find.textContaining('Check worktree git state'), findsOneWidget);
-    expect(find.textContaining('git status --short'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('git status --short'), findsNothing);
     expect(find.textContaining('Result:'), findsNothing);
-    expect(find.byIcon(Icons.terminal), findsOneWidget);
+    expect(find.textContaining('Terminal command ran'), findsOneWidget);
+    expect(find.byIcon(Icons.terminal), findsNothing);
 
     await tester.tap(find.byIcon(Icons.expand_more));
     await tester.pumpAndSettle();

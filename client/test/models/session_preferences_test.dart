@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   group('SessionPreferences', () {
@@ -14,6 +13,30 @@ void main() {
       expect(prefs.scopeSessionsToSelectedTeam, true);
       expect(prefs.notifyOnSessionIdle, true);
       expect(prefs.openExistingSessionStartsTerminal, false);
+    });
+
+    test('defaultTerminalShellPath defaults empty and round-trips', () {
+      expect(SessionPreferences().defaultTerminalShellPath, '');
+      final prefs = SessionPreferences(defaultTerminalShellPath: '/bin/bash');
+      expect(
+        SessionPreferences.fromJson(prefs.toJson()).defaultTerminalShellPath,
+        '/bin/bash',
+      );
+      expect(
+        SessionPreferences.fromJson(
+          const <String, Object?>{},
+        ).defaultTerminalShellPath,
+        '',
+      );
+    });
+
+    test('copyWith updates defaultTerminalShellPath', () {
+      expect(
+        SessionPreferences()
+            .copyWith(defaultTerminalShellPath: '/bin/zsh')
+            .defaultTerminalShellPath,
+        '/bin/zsh',
+      );
     });
 
     test('toJson/fromJson round-trips', () {
@@ -106,21 +129,25 @@ void main() {
 
     test('personalAcpDefaults defaults true and round-trips', () {
       final defaults = SessionPreferences();
-      expect(defaults.acpDefaultFor(CliTool.claude), isTrue);
-      expect(defaults.acpDefaultFor(CliTool.gemini), isTrue);
+      expect(defaults.acpDefaultFor(const AgentId('claude')), isTrue);
+      expect(defaults.acpDefaultFor(const AgentId('gemini')), isTrue);
       expect(
-        SessionPreferences.fromJson(const {}).acpDefaultFor(CliTool.codex),
+        SessionPreferences.fromJson(
+          const {},
+        ).acpDefaultFor(const AgentId('codex')),
         isTrue,
       );
 
-      final off = defaults.withAcpDefault(CliTool.cursor, false);
-      expect(off.acpDefaultFor(CliTool.cursor), isFalse);
-      expect(off.acpDefaultFor(CliTool.claude), isTrue);
+      final off = defaults.withAcpDefault(const AgentId('cursor'), false);
+      expect(off.acpDefaultFor(const AgentId('cursor')), isFalse);
+      expect(off.acpDefaultFor(const AgentId('claude')), isTrue);
       expect(off.toJson()['personalAcpDefaults'], {
-        CliTool.cursor.value: false,
+        const AgentId('cursor').value: false,
       });
       expect(
-        SessionPreferences.fromJson(off.toJson()).acpDefaultFor(CliTool.cursor),
+        SessionPreferences.fromJson(
+          off.toJson(),
+        ).acpDefaultFor(const AgentId('cursor')),
         isFalse,
       );
     });
@@ -132,10 +159,10 @@ void main() {
         'cursorPersonalAcpDefault': false,
         'opencodePersonalAcpDefault': true,
       });
-      expect(migrated.acpDefaultFor(CliTool.claude), isFalse);
-      expect(migrated.acpDefaultFor(CliTool.codex), isTrue);
-      expect(migrated.acpDefaultFor(CliTool.cursor), isFalse);
-      expect(migrated.acpDefaultFor(CliTool.opencode), isTrue);
+      expect(migrated.acpDefaultFor(const AgentId('claude')), isFalse);
+      expect(migrated.acpDefaultFor(const AgentId('codex')), isTrue);
+      expect(migrated.acpDefaultFor(const AgentId('cursor')), isFalse);
+      expect(migrated.acpDefaultFor(const AgentId('opencode')), isTrue);
       expect(
         migrated.toJson().containsKey('claudePersonalAcpDefault'),
         isFalse,
@@ -183,6 +210,21 @@ void main() {
       final legacy = SessionPreferences.fromJson({'gitAutoFetchEnabled': null});
       expect(legacy.gitAutoFetchEnabled, isTrue);
       expect(legacy.gitAutoFetchIntervalMinutes, 5);
+    });
+
+    test('git changes horizontal scrolling defaults on and round-trips', () {
+      expect(SessionPreferences().gitChangesHorizontalScrollEnabled, isTrue);
+      expect(
+        SessionPreferences.fromJson(const {}).gitChangesHorizontalScrollEnabled,
+        isTrue,
+      );
+
+      final prefs = SessionPreferences(
+        gitChangesHorizontalScrollEnabled: false,
+      );
+      final restored = SessionPreferences.fromJson(prefs.toJson());
+      expect(restored.gitChangesHorizontalScrollEnabled, isFalse);
+      expect(restored.toJson()['gitChangesHorizontalScrollEnabled'], isFalse);
     });
 
     test('fromJson ignores non-string cli executable path entries', () {

@@ -2,14 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AgentAppPaths;
+import 'package:teampilot_common/teampilot_common.dart' as common;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pure path math over a TeamPilot app-data root — no runtime binding.
 @immutable
-class AppPaths {
+class AppPaths implements AgentAppPaths {
   const AppPaths(this.basePath);
 
+  @override
   final String basePath;
 
   p.Context get _ctx => pathContextForDataRoot(basePath);
@@ -32,10 +36,7 @@ class AppPaths {
   static String attentionLogJsonForEpochAtTeampilotRoot(
     String teampilotRoot,
     int epoch,
-  ) => _pathUnderTeampilotRoot(
-    teampilotRoot,
-    'attention/log-$epoch.jsonl',
-  );
+  ) => _pathUnderTeampilotRoot(teampilotRoot, 'attention/log-$epoch.jsonl');
 
   String get attentionCursorsJson =>
       attentionCursorsJsonForTeampilotRoot(basePath);
@@ -54,19 +55,12 @@ class AppPaths {
         home,
       ).join(home, '.local', 'share', teampilotAppDataDirName);
 
-  static p.Context get posixPathContext => p.Context(style: p.Style.posix);
+  static p.Context get posixPathContext => common.posixPathContext;
 
   /// POSIX-style roots (remote SSH paths, in-memory `/tp` tests) must not use
   /// the host [p.context] on Windows — otherwise joins emit `\` separators.
-  static p.Context pathContextForDataRoot(String root) {
-    final trimmed = root.trim();
-    if (trimmed.startsWith('/') ||
-        trimmed.startsWith(r'\\') ||
-        trimmed.startsWith('//')) {
-      return posixPathContext;
-    }
-    return p.context;
-  }
+  static p.Context pathContextForDataRoot(String root) =>
+      common.pathContextForDataRoot(root);
 
   /// Parent of `skills/installed` or `plugins/installed`.
   static String teampilotRootFromInstalledScopeDir(String installedScopeDir) {
@@ -197,6 +191,10 @@ class AppPaths {
   static String mcpDiscoveryCacheDirForTeampilotRoot(String teampilotRoot) =>
       _pathUnderTeampilotRoot(teampilotRoot, 'mcp/discovery-cache');
 
+  /// Cached ACP agent registry (`registry.json` + fetch timestamp).
+  static String acpRegistryCacheDirForTeampilotRoot(String teampilotRoot) =>
+      _pathUnderTeampilotRoot(teampilotRoot, 'acp/registry-cache');
+
   static String teamHubDirForTeampilotRoot(String teampilotRoot) =>
       _pathUnderTeampilotRoot(teampilotRoot, 'team-hub');
 
@@ -288,6 +286,8 @@ class AppPaths {
   String get mcpBackupsDir => mcpBackupsDirForTeampilotRoot(basePath);
   String get mcpDiscoveryCacheDir =>
       mcpDiscoveryCacheDirForTeampilotRoot(basePath);
+  String get acpRegistryCacheDir =>
+      acpRegistryCacheDirForTeampilotRoot(basePath);
   String get pluginMarketplacesConfigPath =>
       pluginMarketplacesConfigPathForTeampilotRoot(basePath);
 
@@ -405,9 +405,6 @@ class AppPaths {
 
   String providerToolDir(String tool, String providerId) =>
       _ctx.join(providerConfigDir, tool.trim(), providerId.trim());
-
-  String codexProviderDir(String providerId) =>
-      providerToolDir('codex', providerId);
 }
 
 /// Resolves the platform Documents directory for default workspace [primaryPath].

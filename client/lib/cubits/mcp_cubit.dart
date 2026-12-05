@@ -1,12 +1,13 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/mcp_probe_snapshot.dart';
 import '../models/mcp_server.dart';
 import '../repositories/mcp_repository.dart';
 import '../services/mcp/mcp_dart_probe_handshake.dart';
 import '../services/mcp/mcp_import_service.dart';
+import '../services/mcp/mcp_oauth_service.dart';
 import '../services/mcp/mcp_server_probe_service.dart';
 import '../services/storage/home_storage.dart';
 import '../utils/logging/logger.dart';
@@ -51,25 +52,36 @@ class McpCubit extends Cubit<McpState> {
   McpCubit(
     this._repository, {
     required HomeStorage storage,
+    required McpOAuthService oauthService,
 
     /// Called after a catalog MCP is deleted or disabled so workspace/team
     /// bindings can be dropped. Re-enabling does not restore those bindings.
     Future<void> Function(String mcpId)? onMcpUnbound,
     McpImportService? importService,
+    List<McpImportSource> importSources = const [],
     McpServerProbeService? probeService,
   }) : _onMcpUnbound = onMcpUnbound,
-       _importService = importService ?? McpImportService(storage: storage),
+       _oauthService = oauthService,
+       _importService =
+           importService ??
+           McpImportService(storage: storage, sources: importSources),
        _probe =
            probeService ??
            McpServerProbeService(
-             handshake: McpDartProbeHandshake(storage: storage),
+             handshake: McpDartProbeHandshake(
+               storage: storage,
+               oauthService: oauthService,
+             ),
            ),
        super(const McpState());
 
   final McpRepository _repository;
+  final McpOAuthService _oauthService;
   final Future<void> Function(String mcpId)? _onMcpUnbound;
   final McpImportService _importService;
   final McpServerProbeService _probe;
+
+  McpOAuthService get oauthService => _oauthService;
 
   Future<void> loadAll() async {
     emit(state.copyWith(status: McpLoadStatus.loading, clearError: true));

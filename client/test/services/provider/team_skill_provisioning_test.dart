@@ -1,10 +1,10 @@
 @Tags(['integration'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
+
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 
@@ -29,6 +29,7 @@ void main() {
       await fs.ensureDir(fs.pathContext.join(skillsRoot, 'demo-skill'));
 
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: root,
         fs: fs,
         layout: layout,
@@ -48,7 +49,7 @@ void main() {
       const team = TeamProfile(
         id: 't1',
         name: 'T1',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         skillIds: ['demo'],
       );
 
@@ -57,7 +58,7 @@ void main() {
         sessionId: 't1-1',
         teamId: 't1',
         cliTeamName: 't1-1',
-        cli: CliTool.flashskyai,
+        cli: const AgentId('flashskyai'),
         team: team,
         runtimeBundle: team.bundle,
       );

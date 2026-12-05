@@ -1,17 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../cubits/cli_presets_cubit.dart';
 import '../../../cubits/launch_profile_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/app_provider_config.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../services/app/onboarding_service.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/app_provider/brand_dropdown_rows.dart';
 import '../../../widgets/app_provider/cli_effort_picker_field.dart';
 import '../../../widgets/app_provider/provider_model_picker_field.dart';
@@ -20,7 +22,6 @@ import '../../home_workspace/workspace/config/cli_preset_provider_navigation.dar
 import '../../home_workspace/workspace/config/workspace_cli_config_helpers.dart';
 import '../../home_workspace/workspace/config/workspace_cli_effort_helpers.dart';
 import 'onboarding_step_scaffold.dart';
-import 'package:shared_ui/shared_ui.dart';
 
 class OnboardingDefaultPresetStep extends StatefulWidget {
   const OnboardingDefaultPresetStep({super.key, this.isActive = true});
@@ -36,7 +37,7 @@ class OnboardingDefaultPresetStepState
     extends State<OnboardingDefaultPresetStep> {
   final _formKey = GlobalKey<TpFormState>();
   String? _presetId;
-  late CliTool _cli;
+  late AgentId _cli;
   late String _providerId;
   late String _modelId;
   late String _effortId;
@@ -45,7 +46,7 @@ class OnboardingDefaultPresetStepState
   @override
   void initState() {
     super.initState();
-    _cli = CliTool.claude;
+    _cli = kDefaultAgentId;
     _providerId = '';
     _modelId = '';
     _effortId = '';
@@ -69,7 +70,7 @@ class OnboardingDefaultPresetStepState
 
   List<CliPreset> get _presets => context.read<CliPresetsCubit>().state.presets;
 
-  List<AppProviderConfig> _providersForCli(CliTool cli) =>
+  List<AppProviderConfig> _providersForCli(AgentId cli) =>
       context.read<AppProviderCubit>().state.providersFor(cli);
 
   AppProviderConfig? _selectedProvider() {
@@ -83,7 +84,7 @@ class OnboardingDefaultPresetStepState
 
   /// Keeps [_providerId]/[_modelId] aligned with an available provider for [cli].
   void _selectProviderForCli(
-    CliTool cli, {
+    AgentId cli, {
     String preferredProviderId = '',
     String preferredModelId = '',
   }) {
@@ -98,7 +99,7 @@ class OnboardingDefaultPresetStepState
     if (preferredModel.isNotEmpty && provider != null) {
       _modelId = preferredModel;
     } else {
-      _modelId = provider?.defaultModel.trim() ?? '';
+      _modelId = '';
     }
   }
 
@@ -123,13 +124,13 @@ class OnboardingDefaultPresetStepState
       _loadFieldsFromPreset(initialPreset);
     } else {
       _presetId = null;
-      _cli = CliTool.claude;
+      _cli = kDefaultAgentId;
       _effortId = '';
       final appProvider = context.read<AppProviderCubit>();
       final preferred =
-          appProvider.state.selectedProviderIdByCli[CliTool.claude]?.trim() ??
+          appProvider.state.selectedProviderIdByCli[kDefaultAgentId]?.trim() ??
           '';
-      _selectProviderForCli(CliTool.claude, preferredProviderId: preferred);
+      _selectProviderForCli(kDefaultAgentId, preferredProviderId: preferred);
     }
     setState(() {});
   }
@@ -194,7 +195,7 @@ class OnboardingDefaultPresetStepState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
     final dropdownDeco = TpSelectDecorations.themed(context);
     final providers = _providersForCli(_cli);
     final selectedProvider = _selectedProvider();
@@ -216,23 +217,27 @@ class OnboardingDefaultPresetStepState
         value: _cli.value,
         entries: [
           for (final def in registry.launchable)
-            (def.id.value, cliDisplayName(def, l10n)),
+            (def.id.value, cliDisplayName(def.id, l10n, registry: registry)),
         ],
         itemBuilder: (context, value) {
-          final cli = CliTool.decode(value);
+          final cli = AgentId(value);
           final def = registry.tryGet(cli);
           return Row(
             children: [
               CliBrandIcon(
                 cli: cli,
-                label: def != null ? cliDisplayName(def, l10n) : cli.value,
+                label: def != null
+                    ? cliDisplayName(def.id, l10n, registry: registry)
+                    : cli.value,
                 size: 20,
                 borderRadius: 5,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  def != null ? cliDisplayName(def, l10n) : cli.value,
+                  def != null
+                      ? cliDisplayName(def.id, l10n, registry: registry)
+                      : cli.value,
                 ),
               ),
             ],
@@ -241,7 +246,7 @@ class OnboardingDefaultPresetStepState
         onChanged: (value) {
           if (value == null) return;
           setState(() {
-            _cli = CliTool.decode(value);
+            _cli = AgentId(value);
             _effortId = '';
             _selectProviderForCli(_cli);
           });
@@ -307,7 +312,7 @@ class OnboardingDefaultPresetStepState
                 ),
                 if (!hideModelPicker)
                   TpPreferenceRow(
-                    title: l10n.defaultModel,
+                    title: l10n.models,
                     trailing: selectedProvider == null
                         ? Text(
                             l10n.selectModel,

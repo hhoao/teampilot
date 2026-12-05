@@ -1,5 +1,4 @@
-import '../../models/discoverable_member.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../team_hub/builtin_team_templates.dart';
 
 /// Built-in expert key for Simple launch when no expert is selected.

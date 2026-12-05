@@ -1,8 +1,4 @@
-import '../../../models/hook_entry.dart';
-import '../../../models/plugin.dart';
-import '../../cli/registry/config_profile/hook_seat_context_completer.dart';
-import '../contribution/resource_origin.dart';
-import 'hook_contribution_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Converts optional plugin hook metadata and supplied commands to neutral
 /// contributions. It never reads or writes a CLI plugin directory.

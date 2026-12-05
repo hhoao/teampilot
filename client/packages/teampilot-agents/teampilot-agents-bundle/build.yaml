@@ -1,0 +1,5 @@
+targets:
+  $default:
+    builders:
+      teampilot_agents_builder|agent_aggregator:
+        enabled: true

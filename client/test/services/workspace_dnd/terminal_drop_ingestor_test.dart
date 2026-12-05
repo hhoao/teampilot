@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/terminal_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' hide RuntimeTarget;
 import 'package:teampilot/services/workspace_dnd/cross_namespace_strategy.dart';
 import 'package:teampilot/services/workspace_dnd/path_namespace.dart';
 import 'package:teampilot/services/workspace_dnd/path_projection.dart';
-import 'package:teampilot/services/workspace_dnd/path_reference_formatter.dart';
 import 'package:teampilot/services/workspace_dnd/runtime_target.dart';
 import 'package:teampilot/services/workspace_dnd/terminal_drop_ingestor.dart';
 import 'package:teampilot/services/workspace_dnd/terminal_text_sink.dart';

@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import '../../models/team_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 
@@ -9,6 +11,7 @@ class LandingPrefs {
   const LandingPrefs({
     this.isPersonal = true,
     this.generateLaunch = false,
+    this.autoCreateWorktree = false,
     this.presetId,
     this.teamId,
     this.projectFolderPath,
@@ -25,12 +28,15 @@ class LandingPrefs {
   /// True when the landing submit enters the AI team-generation flow.
   final bool generateLaunch;
 
+  /// Armed so the next landing submit creates a git worktree.
+  final bool autoCreateWorktree;
+
   final String? presetId;
   final String? teamId;
   final String? projectFolderPath;
   final String? expertKey;
   final String? workingDirectoryPath;
-  final CliTool? cli;
+  final AgentId? cli;
   final String? provider;
   final String? model;
   final String? effort;
@@ -38,6 +44,7 @@ class LandingPrefs {
   Map<String, Object?> toJson() => {
     'isPersonal': isPersonal,
     if (generateLaunch) 'generateLaunch': generateLaunch,
+    if (autoCreateWorktree) 'autoCreateWorktree': true,
     if (presetId != null && presetId!.isNotEmpty) 'presetId': presetId,
     if (teamId != null && teamId!.isNotEmpty) 'teamId': teamId,
     if (projectFolderPath != null && projectFolderPath!.isNotEmpty)
@@ -83,12 +90,15 @@ class LandingPrefsStore {
         out[entry.key] = LandingPrefs(
           isPersonal: m['isPersonal'] as bool? ?? true,
           generateLaunch: m['generateLaunch'] as bool? ?? false,
+          autoCreateWorktree: m['autoCreateWorktree'] as bool? ?? false,
           presetId: m['presetId'] as String?,
           teamId: m['teamId'] as String?,
           projectFolderPath: m['projectFolderPath'] as String?,
           expertKey: m['expertKey'] as String?,
           workingDirectoryPath: m['workingDirectoryPath'] as String?,
-          cli: m['cli'] != null ? CliTool.parse(m['cli']) : null,
+          cli: m['cli'] != null
+              ? decodeAgentId(m['cli'], fallback: kDefaultAgentId.value)
+              : null,
           provider: m['provider'] as String?,
           model: m['model'] as String?,
           effort: m['effort'] as String?,

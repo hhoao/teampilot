@@ -1,5 +1,6 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../widgets/app_toast/app_toast.dart';
@@ -10,9 +11,8 @@ import '../../cubits/termux_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/install_job/install_job_key.dart';
 import '../../models/session_preferences.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
-import '../../services/cli/remote_cli_locator.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';
@@ -128,8 +128,8 @@ class _ToolchainPathSettingsRowState extends State<ToolchainPathSettingsRow> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final result = await FilePicker.pickFile(type: FileType.any);
+    final picked = result?.path;
     if (picked == null) return;
     if (!mounted) return;
     _persistDebouncer.cancel();

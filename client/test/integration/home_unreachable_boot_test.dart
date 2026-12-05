@@ -34,8 +34,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/home_connection_cubit.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
@@ -300,6 +299,14 @@ void main() {
     // succeeds — the background loop must keep going and then recover.
     final harness = _HomeBootHarness(reachable: false, failFirstCreates: 2);
     addTearDown(harness.dispose);
+    // Status transitions are sampled, not polled: the third attempt succeeds
+    // milliseconds after the second, so reading `state` once can miss the
+    // `reconnecting` window entirely on a fast or loaded runner.
+    final progress = <({HomeConnectionStatus status, int attempt})>[];
+    final statusSub = harness.cubit.stream.listen(
+      (state) => progress.add((status: state.status, attempt: state.attempt)),
+    );
+    addTearDown(statusSub.cancel);
 
     harness.seedBoot(await harness.attempt.run(_profile.id));
     expect(harness.cubit.state.status, HomeConnectionStatus.unreachable);
@@ -309,8 +316,13 @@ void main() {
 
     // Failed background attempts surface as `reconnecting` progress.
     await waitUntil(() => harness.backgroundAttempts.length >= 2);
-    expect(harness.cubit.state.status, HomeConnectionStatus.reconnecting);
-    expect(harness.cubit.state.attempt, greaterThanOrEqualTo(1));
+    expect(
+      progress.any(
+        (p) => p.status == HomeConnectionStatus.reconnecting && p.attempt >= 1,
+      ),
+      isTrue,
+      reason: 'failed background attempts must surface as progress',
+    );
     expect(harness.remoteBoot.runs, 0);
 
     // The next attempt succeeds and hot recovery runs once.
@@ -367,6 +379,39 @@ void main() {
       expect(harness.cubit.state.host, _replacementProfile.host);
       expect(harness.cubit.state.port, _replacementProfile.port);
       expect(harness.remoteBoot.runs, 1);
+    },
+  );
+
+  test(
+    'switching to an already-connected home confirms instead of retrying',
+    () async {
+      final harness = _HomeBootHarness(
+        reachable: false,
+        reachableHosts: {_replacementProfile.host},
+      );
+      addTearDown(harness.dispose);
+
+      harness.seedBoot(await harness.attempt.run(_profile.id));
+      expect(harness.cubit.state.status, HomeConnectionStatus.unreachable);
+
+      // Mirrors `setHomeTarget`: `rebindHome` resolves (and dials) the
+      // replacement before the connection cubit is reseeded. The storage lease
+      // is therefore already live when `retryNow` hands off.
+      await harness.factory.ensureStorageConnected(_replacementProfile);
+      harness.activeProfileId = _replacementProfile.id;
+      harness.cubit.rebind(
+        profileId: _replacementProfile.id,
+        host: _replacementProfile.host,
+        port: _replacementProfile.port,
+      );
+      expect(harness.cubit.state.status, HomeConnectionStatus.connecting);
+
+      await harness.cubit.retryNow();
+
+      // The resume must confirm the live transport: no dial, no retry-page
+      // state left behind.
+      expect(harness.cubit.state.status, HomeConnectionStatus.connected);
+      expect(harness.backgroundAttempts, isEmpty);
     },
   );
 

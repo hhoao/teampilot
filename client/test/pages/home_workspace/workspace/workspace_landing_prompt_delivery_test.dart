@@ -6,13 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_prompt_delivery.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late _FakeAcpRuntime runtime;
@@ -24,7 +25,7 @@ void main() {
         AcpChatRuntimeCubit(
           runtime: runtime,
           sessionId: 'sess-acp',
-          tool: CliTool.claude,
+          tool: const AgentId('claude'),
         )..ensureStrings(
           const AcpChatStrings(
             launchFailedVersion: 'v',
@@ -47,8 +48,8 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     var ptyCalls = 0;
@@ -82,8 +83,8 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     expect(
@@ -99,7 +100,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-pty',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     expect(
@@ -122,8 +123,8 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     var ptyCalls = 0;
@@ -147,7 +148,7 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-pty',
       workspaceId: 'ws',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     String? seenMessage;
@@ -249,12 +250,12 @@ AppSession _mixedAcpSession() => AppSession(
   sessionId: 'sess-mixed',
   workspaceId: 'ws',
   sessionTeam: 'team-1',
-  members: const [
+  members: [
     SessionMemberBinding(
       rosterMemberId: 'team-lead',
       taskId: 't1',
-      cli: CliTool.cursor,
-      acp: true,
+      cli: AgentId('cursor'),
+      protocol: AgentProtocol.acp,
     ),
   ],
   createdAt: 1,
@@ -269,7 +270,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -277,6 +278,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }

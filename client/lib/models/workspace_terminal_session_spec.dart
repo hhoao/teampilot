@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../services/storage/work_target_canonicalizer.dart';
-import 'runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'workspace_folder.dart';
 import 'workspace_topology.dart';
 

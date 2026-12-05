@@ -1,18 +1,17 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// The launch identity's provider field carries the picked upstream namespace.
 /// The config writer must use it verbatim instead of re-deriving it from model
@@ -22,32 +21,34 @@ void main() {
   late Directory base;
   late LocalFilesystem fs;
   late ConfigProfileService service;
-  late OpencodeProviderCapability capability;
+  late OpencodeProviderHost capability;
 
   setUp(() async {
+    AgentCatalog.instance.configureForTestWithNoopPorts();
     base = await Directory.systemTemp.createTemp('opencode_launch_namespace_');
     fs = LocalFilesystem();
     final home = fakeHomeStorage();
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
       storage: home,
     );
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base.path,
       fs: fs,
       storage: home,
     );
     // The merged row: one catalog entry, bound to the Go subscription.
-    await repository.saveProviders(CliTool.opencode, const [
+    await repository.saveProviders(const AgentId('opencode'), [
       AppProviderConfig(
         id: 'opencode',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'OpenCode',
         apiKey: 'sk-test',
         baseUrl: 'https://opencode.ai/zen/go/v1',
-        defaultModel: 'deepseek-v4.1-flash',
         config: {
           'credentialKind': 'apiKey',
           'npm': '@ai-sdk/openai-compatible',
@@ -55,7 +56,7 @@ void main() {
         },
       ),
     ]);
-    capability = OpencodeProviderCapability(storage: home);
+    capability = OpencodeProviderHost(storage: home, catalog: repository);
   });
 
   tearDown(() async {
@@ -70,7 +71,7 @@ void main() {
     final member = TeamMemberConfig(
       id: 'solo',
       name: 'solo',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       provider: provider,
       model: model,
     );
@@ -94,7 +95,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.opencode,
+        const AgentId('opencode'),
       ),
     );
     final dir = service.sessionToolDir(
@@ -108,14 +109,14 @@ void main() {
     return decoded['model'];
   }
 
-  test('a Go pick keeps the Go namespace', () async {
+  test('a bare id without a live catalog resolves to Zen', () async {
     expect(
       await launchModel(
         sessionId: 'go-model',
         provider: 'opencode',
         model: 'deepseek-v4.1-flash',
       ),
-      'opencode-go/deepseek-v4.1-flash',
+      'opencode/deepseek-v4.1-flash',
     );
   });
 
@@ -169,7 +170,7 @@ void main() {
         provider: 'opencode',
         model: 'hy4-preview',
       ),
-      'opencode-go/hy4-preview',
+      'opencode/hy4-preview',
     );
   });
 
@@ -180,7 +181,7 @@ void main() {
         provider: 'opencode-go-2',
         model: 'deepseek-v4.1-flash',
       ),
-      'opencode-go/deepseek-v4.1-flash',
+      'opencode/deepseek-v4.1-flash',
     );
   });
 }

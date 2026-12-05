@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/connect/connect_agent.dart';
 import '../services/connect/connect_backend_host.dart';
 import '../services/connect/connect_settings_store.dart';

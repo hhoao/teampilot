@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -6,7 +6,7 @@ import '../../widgets/app_toast/app_toast.dart';
 
 import '../../cubits/team_hub_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/platform_utils.dart';
 import '../../services/team_config/team_clone_service.dart';
 import '../../widgets/settings/workspace_hub_shell.dart';

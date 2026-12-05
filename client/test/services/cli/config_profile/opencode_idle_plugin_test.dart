@@ -1,32 +1,50 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/provider.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/awareness_plugin.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/idle_plugin.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
+
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   Future<SessionHomeContribution> contribute(
-    OpencodeProviderCapability capability,
+    OpencodeProviderHost capability,
     ConfigProfileLaunchContext ctx,
   ) => capability.materializeSessionHome(
-    sessionHomeContextFromLaunch(ctx, CliTool.opencode),
+    sessionHomeContextFromLaunch(ctx, const AgentId('opencode')),
   );
 
   Future<SessionHomeContribution> materializeOpenCode(
     ConfigProfileLaunchContext ctx,
-  ) => contribute(OpencodeProviderCapability(storage: fakeHomeStorage()), ctx);
+  ) {
+    final storage = fakeHomeStorage();
+    return contribute(
+      OpencodeProviderHost(
+        storage: storage,
+        catalog: createAppProviderRepository(
+          linkedCredentialLookup: null,
+          basePath: ctx.paths.basePath,
+          fs: ctx.paths.fs,
+          storage: storage,
+        ),
+        environment: buildAppHostEnvironment(
+          registry: AgentCatalog.instance,
+          linkedCredentialLookup: null,
+          storage: storage,
+          sessionCapability: (_) => const DefaultCliConfigLayout(),
+        ),
+      ),
+      ctx,
+    );
+  }
 
   test('idle plugin source re-prompts on decision:block', () {
     expect(opencodeIdlePluginSource, contains('session.idle'));
@@ -50,17 +68,18 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
-      final capability = OpencodeProviderCapability(storage: fakeHomeStorage());
+      final capability = OpencodeProviderHost(storage: fakeHomeStorage());
       const member = TeamMemberConfig(id: 'm1', name: 'Member', model: 'test');
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.mixed,
       );
 
@@ -223,7 +242,7 @@ void main() {
   test('opencodeStagingProviderKey prefers subscription over catalog id', () {
     const row = AppProviderConfig(
       id: 'opencode-go-2',
-      cli: CliTool.opencode,
+      cli: AgentId('opencode'),
       name: 'Go work',
       config: {OpencodeProviderConfigKeys.subscription: 'opencode-go'},
     );
@@ -235,7 +254,7 @@ void main() {
       const <String, Object?>{},
       const AppProviderConfig(
         id: 'tp-go-home',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'Go home',
         apiKey: 'sk-test',
         baseUrl: 'https://opencode.ai/zen/go/v1',
@@ -268,12 +287,16 @@ void main() {
       },
       const AppProviderConfig(
         id: 'my-openai',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         name: 'My OpenAI',
         apiKey: 'sk-test',
         baseUrl: 'https://api.example.com/v1',
-        defaultModel: 'proxy-model',
-        config: <String, Object?>{'npm': '@ai-sdk/openai-compatible'},
+        config: <String, Object?>{
+          'npm': '@ai-sdk/openai-compatible',
+          'models': <String, Object?>{
+            'proxy-model': <String, Object?>{'name': 'proxy-model'},
+          },
+        },
       ),
     );
     final providers = merged['providers'] as Map;
@@ -298,20 +321,22 @@ void main() {
 
       final fs = LocalFilesystem();
       final service = ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         fs: fs,
         layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
         storage: fakeHomeStorage(),
       );
 
-      await AppProviderRepository(
+      await createAppProviderRepository(
+        linkedCredentialLookup: null,
         basePath: base.path,
         fs: fs,
         storage: fakeHomeStorage(),
-      ).saveProviders(CliTool.opencode, const [
+      ).saveProviders(const AgentId('opencode'), [
         AppProviderConfig(
           id: 'team-openai',
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           name: 'Team OpenAI',
           apiKey: 'sk-team',
           baseUrl: 'https://llm.example.com/v1',
@@ -328,7 +353,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'agent',
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         teamMode: TeamMode.mixed,
         members: [member],
       );
@@ -370,7 +395,13 @@ void main() {
       expect(contribution.environment.containsKey('OPENCODE'), isFalse);
       expect(
         contribution.warnings,
-        isNot(contains('opencode_provider_missing')),
+        isNot(
+          contains(
+            const SessionHomeWarning.providerMissing(
+              diagnosticCode: 'opencode_provider_missing',
+            ),
+          ),
+        ),
       );
 
       final agents = await fs.readString(

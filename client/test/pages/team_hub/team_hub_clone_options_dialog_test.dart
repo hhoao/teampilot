@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_hub/team_hub_clone_options_dialog.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 DiscoverableTeam _undeclared() => const DiscoverableTeam(
   key: 'o/r/s',
@@ -21,7 +22,7 @@ DiscoverableTeam _declared() => const DiscoverableTeam(
   description: '',
   category: 'AI',
   updatedAt: 1,
-  cli: CliTool.codex,
+  cli: AgentId('codex'),
   teamMode: TeamMode.mixed,
 );
 
@@ -33,8 +34,8 @@ Future<void> _pumpHost(WidgetTester tester, {required Widget home}) async {
     tester.view.resetDevicePixelRatio();
   });
   await tester.pumpWidget(
-    CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
@@ -66,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(result, isNotNull);
       expect(result!.teamMode, TeamMode.mixed);
-      expect(result!.cli, CliTool.codex);
+      expect(result!.cli, const AgentId('codex'));
       expect(find.text('Clone options'), findsNothing);
     },
   );
@@ -96,7 +97,7 @@ void main() {
 
     expect(result, isNotNull);
     expect(result!.teamMode, TeamMode.mixed);
-    expect(result!.cli, CliTool.claude);
+    expect(result!.cli, const AgentId('claude'));
   });
 
   testWidgets('dialog cancel returns null', (tester) async {

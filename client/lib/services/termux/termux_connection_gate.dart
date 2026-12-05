@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Whether work-plane operations may proceed for the current Termux home/target.
 bool allowTermuxWorkOps({

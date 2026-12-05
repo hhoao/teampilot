@@ -1,4 +1,4 @@
-import '../cli/registry/capabilities/session_usage_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Persistence seam for per-source scan progress.
 abstract interface class UsageCursorStore {

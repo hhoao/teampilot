@@ -1,18 +1,21 @@
 import 'dart:convert';
 
-import '../../../utils/lock_pool.dart';
-import '../../storage/runtime_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../io/filesystem.dart';
 
 /// Allocates monotonic `{teamId}-{seq}` CLI runtime names per team.
 class SessionTeamCounter {
-  SessionTeamCounter({required Filesystem fs, required RuntimeLayout layout})
-    : _fs = fs,
-      _layout = layout;
+  SessionTeamCounter({
+    required Filesystem fs,
+    required RuntimeLayout layout,
+    LockPool? locks,
+  }) : _fs = fs,
+       _layout = layout,
+       _locks = locks ?? LockPool();
 
   final Filesystem _fs;
   final RuntimeLayout _layout;
-  static final _locks = LockPool();
+  final LockPool _locks;
 
   Future<String> nextCliTeamName(String teamId) async {
     final trimmed = teamId.trim();

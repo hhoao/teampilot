@@ -43,7 +43,7 @@ final class ChatTabStoreSshReconnectSeats implements SshReconnectSeatPort {
 
   @override
   TerminalSession? memberShell(String sessionId, String memberId) =>
-      _tabs.getOpenTabBySessionId(sessionId)?.memberShells[memberId];
+      _tabs.getOpenTabBySessionId(sessionId)?.shells[memberId];
 
   @override
   TerminalSession? personalResumeShell(String sessionId, AppSession session) {
@@ -52,7 +52,7 @@ final class ChatTabStoreSshReconnectSeats implements SshReconnectSeatPort {
     return displayedPersonalResumeShell(
       sessionId: session.sessionId,
       resumeSession: tab.resumeSession,
-      memberShells: tab.memberShells,
+      shells: tab.shells,
     );
   }
 

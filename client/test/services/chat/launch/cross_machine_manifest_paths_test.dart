@@ -1,23 +1,19 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
-import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest_paths.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_launch_environment.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
-import 'package:teampilot/models/config_bundle.dart';
 
 void main() {
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
   tearDown(tearDownTestAppStorage);
 
@@ -41,7 +37,7 @@ void main() {
     final env = CursorLaunchEnvironment.forMixed(
       homeRoot:
           r'/root/.local/share/com.hhoa.teampilot\workspace\workspaces\ws\sessions\s\runtime\builder\cursor\home',
-      useWslPaths: false,
+      dialect: PathDialect.posix,
     );
     expect(env['HOME'], contains('/'));
     expect(env['HOME'], isNot(contains(r'\')));
@@ -56,6 +52,7 @@ void main() {
         pathContext: p.Context(style: p.Style.windows),
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );
@@ -65,7 +62,7 @@ void main() {
       const builder = TeamMemberConfig(
         id: 'builder',
         name: 'builder',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       );
       final staged = await svc.stageTeamLaunch(
         readDelegate: windowsFs,
@@ -74,13 +71,13 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         members: const [builder],
         member: builder,
         team: const TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           members: [builder],
         ),

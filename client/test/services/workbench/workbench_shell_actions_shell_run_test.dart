@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/workbench/workbench_tab.dart';
 import 'package:teampilot/models/workspace_terminal_session_spec.dart';
@@ -8,6 +9,7 @@ import 'package:teampilot/services/workbench/workbench_shell_actions.dart';
 import '../../support/in_memory_filesystem.dart';
 
 TerminalSession _testSession() => TerminalSession(
+  executionCapabilities: AgentCatalog.instance.executionCapabilities,
   executable: '/bin/bash',
   validateLaunch: false,
   parseExecutable: false,

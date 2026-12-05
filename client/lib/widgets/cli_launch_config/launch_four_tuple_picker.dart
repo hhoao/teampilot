@@ -1,22 +1,24 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/config/cli_preset_edit_dialog.dart';
 import '../../pages/home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import '../../utils/ui/format_tokens.dart';
 import '../cli/cli_brand_icon.dart';
 import '../compose/compose_model_preset_chip.dart';
+import '../compose/context_window_edit_dialog.dart';
 import '../compose/simple_custom_launch_dialog.dart';
 
 SimpleLaunchFourTuple? tupleFromCascadeSelection({
@@ -51,7 +53,7 @@ class LaunchFourTuplePicker extends StatefulWidget {
   });
 
   final SimpleLaunchFourTuple? value;
-  final List<CliTool> cliItems;
+  final List<AgentId> cliItems;
   final List<CliPreset> presets;
   final ValueChanged<SimpleLaunchFourTuple> onChanged;
   final bool showManagePresets;
@@ -64,13 +66,12 @@ class LaunchFourTuplePicker extends StatefulWidget {
 
 class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
   CascadeCatalogListenable? _catalog;
-  CliToolRegistry? _registry;
+  AgentCapabilityCatalog? _registry;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     if (!identical(registry, _registry)) {
       _catalog?.dispose();
       _registry = registry;
@@ -95,6 +96,10 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     Object? value,
     List<CliPreset> availablePresets,
   ) async {
+    // The refresh row acts through the menu builder's onAction, not a
+    // selection; ignore its sentinel explicitly instead of relying on it
+    // decoding to null.
+    if (value is CascadeModelRefreshRequest) return;
     final tuple = tupleFromCascadeSelection(
       value: value,
       presets: availablePresets,
@@ -127,6 +132,10 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           effort: widget.value?.effort ?? '',
         ),
       );
+      return;
+    }
+    if (value is CascadeContextWindowEditRequest) {
+      await showComposeContextWindowEditor(context, request: value);
       return;
     }
     if (value == ComposeModelPresetChipAction.manage) {
@@ -170,10 +179,10 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
   Widget _buildPicker(BuildContext context) {
     final l10n = context.l10n;
     final registry = _registry!;
-    final allowedClis = widget.cliItems.toSet();
+    final allowedCliValues = {for (final cli in widget.cliItems) cli.value};
     final availablePresets = presetsByRecentUse(
       widget.presets
-          .where((preset) => allowedClis.contains(preset.cli))
+          .where((preset) => allowedCliValues.contains(preset.cli.value))
           .toList(growable: false),
     );
     final providerState = context.watch<AppProviderCubit>().state;
@@ -184,6 +193,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           cli: providerState.providersFor(cli).toList(growable: false),
       },
       cliItems: widget.cliItems,
+      catalogLoads: _catalog,
     );
     final emptyLabel = widget.emptyLabel ?? l10n.workspace.chatLandingUsePreset;
     final label = simpleLaunchChipLabel(
@@ -201,7 +211,7 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
     );
     final iconCli =
         widget.value?.cli ??
-        (widget.cliItems.isEmpty ? CliTool.claude : widget.cliItems.first);
+        (widget.cliItems.isEmpty ? kDefaultAgentId : widget.cliItems.first);
     final specs = buildComposeModelCascadeMenuSpecs(
       presets: availablePresets,
       selectedPresetId: null,
@@ -211,10 +221,13 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
       defaultEffortLabel: l10n.compose.cascadeDefaultEffort,
       customModelIdLabel: l10n.compose.cascadeCustomModelId,
       noModelsLabel: l10n.compose.cascadeNoModels,
+      modelsLoadingLabel: l10n.compose.cascadeModelsLoading,
+      refreshModelsLabel: l10n.compose.cascadeRefreshModels,
       savePresetLabel: l10n.compose.cascadeSavePreset,
       managePresetsLabel: l10n.workspace.cliAddPresetTitle,
       cliGroups: groups,
       groupByCli: widget.cliItems.length > 1,
+      catalogLoads: _catalog,
       modelLabel: (cli, providerId, modelId) => providerModelLabel(
         registry.capability<ProviderCapability>(cli),
         providerId: providerId,
@@ -225,16 +238,32 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
         providerId: providerId,
         modelId: modelId,
       ),
+      modelCreditLabel: (cli, providerId, modelId) =>
+          providerModelCreditMultiplier(
+            registry.capability<ProviderCapability>(cli),
+            providerId: providerId,
+            modelId: modelId,
+          ),
+      contextWindowLabel: (tokens) =>
+          l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
+      contextWindowEditLabel: l10n.modelContextWindowEdit,
+      contextWindowDefaultLabel: l10n.modelContextWindowDefault,
       showSavePreset: widget.showSavePreset,
       showManagePresets: widget.showManagePresets,
-      onModelsOpened: (cli, providerId, provider) => unawaited(
-        refreshComposeCascadeCatalog(
-          context,
-          cli: cli,
-          providerId: providerId,
-          provider: provider,
-        ),
+      onModelsOpened: (cli, providerId, provider) => refreshComposeCascadeCatalog(
+        context,
+        cli: cli,
+        providerId: providerId,
+        provider: provider,
       ),
+      onRefreshModels: (cli, providerId, provider) =>
+          refreshComposeCascadeCatalog(
+            context,
+            cli: cli,
+            providerId: providerId,
+            provider: provider,
+            forceRefresh: true,
+          ),
     );
     final cs = Theme.of(context).colorScheme;
 

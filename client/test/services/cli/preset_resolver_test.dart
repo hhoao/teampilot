@@ -1,13 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
 
 void main() {
   const claudePreset = CliPreset(
     id: 'preset-claude',
     name: 'Claude Default',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'deepseek',
     model: 'deepseek-v4-pro',
     effort: 'high',
@@ -18,7 +18,7 @@ void main() {
   const cursorPreset = CliPreset(
     id: 'preset-cursor',
     name: 'Cursor',
-    cli: CliTool.cursor,
+    cli: AgentId('cursor'),
     provider: 'cursor-account',
     model: 'composer-2.5',
     createdAt: 0,
@@ -29,7 +29,7 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'deepseek'},
       modelsByTool: {'claude': 'deepseek-v4-pro'},
       cliEffortLevels: {'claude': 'medium'},
@@ -37,7 +37,7 @@ void main() {
 
     final bundle = resolveTeamLaunchBundle(team: team, globalPresets: const []);
 
-    expect(bundle.cli, CliTool.claude);
+    expect(bundle.cli, const AgentId('claude'));
     expect(bundle.provider, 'deepseek');
     expect(bundle.model, 'deepseek-v4-pro');
     expect(bundle.effort, 'medium');
@@ -47,7 +47,7 @@ void main() {
     const team = TeamProfile(
       id: 'team',
       name: 'Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
     );
 
@@ -56,7 +56,7 @@ void main() {
       globalPresets: const [cursorPreset],
     );
 
-    expect(bundle.cli, CliTool.cursor);
+    expect(bundle.cli, const AgentId('cursor'));
     expect(bundle.provider, 'cursor-account');
     expect(bundle.model, 'composer-2.5');
     expect(bundle.sourcePreset, cursorPreset);
@@ -68,7 +68,7 @@ void main() {
       const team = TeamProfile(
         id: 'team',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'missing-preset',
         providerIdsByTool: {'claude': 'deepseek'},
         modelsByTool: {'claude': 'deepseek-v4-pro'},
@@ -80,7 +80,7 @@ void main() {
         globalPresets: const [],
       );
 
-      expect(bundle.cli, CliTool.claude);
+      expect(bundle.cli, const AgentId('claude'));
       expect(bundle.provider, isEmpty);
       expect(bundle.model, isEmpty);
       expect(bundle.effort, isEmpty);
@@ -94,7 +94,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -112,7 +112,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.inheritTeam);
-    expect(resolved.cli, CliTool.cursor);
+    expect(resolved.cli, const AgentId('cursor'));
     expect(resolved.provider, 'cursor-account');
     expect(resolved.model, 'composer-2.5');
   });
@@ -122,14 +122,14 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'deepseek'},
       modelsByTool: {'claude': 'deepseek-v4-pro'},
       members: [
         TeamMemberConfig(
           id: 'alice',
           name: 'Alice',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'codex-p',
           model: 'codex-m',
         ),
@@ -143,7 +143,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.custom);
-    expect(resolved.cli, CliTool.codex);
+    expect(resolved.cli, const AgentId('codex'));
     expect(resolved.provider, 'codex-p');
     expect(resolved.model, 'codex-m');
   });
@@ -152,7 +152,7 @@ void main() {
     const teamPreset = CliPreset(
       id: 'preset-team',
       name: 'Team Default',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'team-provider',
       model: 'team-model',
       createdAt: 0,
@@ -161,7 +161,7 @@ void main() {
     const memberPreset = CliPreset(
       id: 'preset-member',
       name: 'Member Override',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'member-provider',
       model: 'member-model',
       createdAt: 0,
@@ -171,7 +171,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.native,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-team',
       members: [
         TeamMemberConfig(
@@ -209,7 +209,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -227,7 +227,7 @@ void main() {
     );
 
     expect(resolved.mode, MemberLaunchMode.memberPreset);
-    expect(resolved.cli, CliTool.claude);
+    expect(resolved.cli, const AgentId('claude'));
     expect(resolved.provider, 'deepseek');
     expect(resolved.model, 'deepseek-v4-pro');
   });
@@ -237,7 +237,7 @@ void main() {
       id: 'team',
       name: 'Team',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-cursor',
       members: [
         TeamMemberConfig(
@@ -254,7 +254,7 @@ void main() {
       globalPresets: const [cursorPreset],
     );
 
-    expect(staged.cli, CliTool.cursor);
+    expect(staged.cli, const AgentId('cursor'));
     expect(staged.provider, 'cursor-account');
     expect(staged.model, 'composer-2.5');
   });
@@ -263,13 +263,13 @@ void main() {
     final items = presetsForCli(const [
       claudePreset,
       cursorPreset,
-    ], CliTool.codex);
+    ], const AgentId('codex'));
     expect(items, isEmpty);
 
     final claudeItems = presetsForCli(const [
       claudePreset,
       cursorPreset,
-    ], CliTool.claude);
+    ], const AgentId('claude'));
     expect(claudeItems, const [claudePreset]);
   });
 
@@ -279,7 +279,7 @@ void main() {
       const a = CliPreset(
         id: 'a',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -289,7 +289,7 @@ void main() {
       const b = CliPreset(
         id: 'b',
         name: 'B',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -299,7 +299,7 @@ void main() {
       const c = CliPreset(
         id: 'c',
         name: 'C',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -309,7 +309,7 @@ void main() {
       const d = CliPreset(
         id: 'd',
         name: 'D',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'p',
         model: 'm',
         createdAt: 0,
@@ -327,7 +327,7 @@ void main() {
       id: 'team',
       name: 'Mixed',
       teamMode: TeamMode.mixed,
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
 
     final items = teamPresetPickerItems(
@@ -339,7 +339,11 @@ void main() {
   });
 
   test('teamPresetPickerItems filters by team cli for native teams', () {
-    const team = TeamProfile(id: 'team', name: 'Native', cli: CliTool.claude);
+    const team = TeamProfile(
+      id: 'team',
+      name: 'Native',
+      cli: AgentId('claude'),
+    );
 
     final items = teamPresetPickerItems(
       team: team,
@@ -352,11 +356,11 @@ void main() {
   test('cliForPresetId resolves CLI from global preset id', () {
     expect(
       cliForPresetId('preset-cursor', const [claudePreset, cursorPreset]),
-      CliTool.cursor,
+      const AgentId('cursor'),
     );
     expect(
       cliForPresetId('preset-claude', const [claudePreset, cursorPreset]),
-      CliTool.claude,
+      const AgentId('claude'),
     );
     expect(cliForPresetId('missing', const [claudePreset]), isNull);
     expect(cliForPresetId('', const [claudePreset]), isNull);

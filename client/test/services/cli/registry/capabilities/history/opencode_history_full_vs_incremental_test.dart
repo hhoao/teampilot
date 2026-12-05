@@ -2,28 +2,25 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_load_result.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../../../../../support/opencode_v2_sqlite.dart';
 import '../../../../../support/post_frame_test_harness.dart';
@@ -83,7 +80,7 @@ void main() {
     sessionId: 'sess-ui',
     workspaceId: 'ws-1',
     folders: const [WorkspaceFolder(path: '/work/project')],
-    cli: CliTool.opencode,
+    cli: AgentId('opencode'),
     createdAt: 1,
     updatedAt: 1,
     nativeSessionIds: const {'opencode': 'ses_1'},
@@ -284,9 +281,11 @@ void main() {
   AiHistoryLoader buildLoader() {
     locator = _RecordingLocator();
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => fixedRoots(),
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       locator: locator,
       // null → 真实能力 token(opencodeLiveCacheToken)
       resolveCacheToken: null,
@@ -370,16 +369,23 @@ void main() {
         );
 
         // seat 级 _parentBundles memo:直接 locate 两次,指纹未变 → 同一实例。
-        final locateCtx = const SessionHistoryContextBuilder().build(
-          fs: fs,
-          layout: layout,
-          appDataRoot: base.path,
-          session: session,
-          memberId: '',
-          cli: CliTool.opencode,
+        final locateCtx =
+            SessionHistoryContextBuilder(registry: AgentCatalog.instance).build(
+              fs: fs,
+              layout: layout,
+              appDataRoot: base.path,
+              session: session,
+              memberId: '',
+              cli: const AgentId('opencode'),
+            );
+        final b1 = await locator.locate(
+          ctx: locateCtx,
+          cli: const AgentId('opencode'),
         );
-        final b1 = await locator.locate(ctx: locateCtx, cli: CliTool.opencode);
-        final b2 = await locator.locate(ctx: locateCtx, cli: CliTool.opencode);
+        final b2 = await locator.locate(
+          ctx: locateCtx,
+          cli: const AgentId('opencode'),
+        );
         expect(
           identical(b1, b2),
           isTrue,
@@ -781,7 +787,7 @@ void main() {
           sessionId: 'sess-ui',
           workspaceId: 'ws-1',
           folders: const [WorkspaceFolder(path: '/work/project')],
-          cli: CliTool.opencode,
+          cli: AgentId('opencode'),
           createdAt: 1,
           updatedAt: 1,
         );
@@ -969,7 +975,8 @@ void main() {
 }
 
 class _RecordingLocator extends AiHistoryLocator {
-  _RecordingLocator() : super();
+  _RecordingLocator()
+    : super(registry: AgentCatalog.instance.executionCapabilities);
 
   int calls = 0;
   Completer<void>? locateGate;
@@ -980,7 +987,7 @@ class _RecordingLocator extends AiHistoryLocator {
   @override
   Future<AiTranscriptBundle?> locate({
     required SessionHistoryContext ctx,
-    required CliTool cli,
+    required AgentId cli,
   }) async {
     final gate = locateGate;
     if (gate != null) await gate.future;

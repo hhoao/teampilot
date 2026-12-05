@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:mock_model_gateway/scenarios/mixed_collab_3plus.dart';
 import 'package:mock_model_gateway/scenarios/simple_3turn.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import 'cli_test_profile_claude_boot.dart';
 import 'cli_test_profile_codex_boot.dart';
@@ -64,7 +64,7 @@ final class CliTestProfile {
     this.collabWorkerMarkers = const [markWorker1],
   });
 
-  final CliTool tool;
+  final AgentId tool;
   final CliTestWire wire;
 
   /// Optional provider catalog `provider_type` pin (flashskyai → `openai`).
@@ -100,16 +100,13 @@ final class CliTestProfile {
   /// How to point the CLI at the loopback gateway (baseUrl / fake creds).
   final String gatewayRedirectNotes;
 
-  /// Derived from production [CliToolRegistry.supportsNativeTeam] — not a
+  /// Derived from production [AgentCapabilityCatalog.supportsNativeTeam] — not a
   /// hand-maintained duplicate.
-  bool get supportsNativeTeam =>
-      CliToolRegistry.builtIn().supportsNativeTeam(tool);
+  bool get supportsNativeTeam => AgentCatalog.instance.supportsNativeTeam(tool);
 
   /// Derived from [TeamBehaviorCapability.longBlockingWaitForMessage].
   CliTestBusStyle get busStyle {
-    final bus = CliToolRegistry.builtIn().capability<TeamBehaviorCapability>(
-      tool,
-    );
+    final bus = AgentCatalog.instance.capability<TeamBehaviorCapability>(tool);
     if (bus != null && !bus.longBlockingWaitForMessage) {
       return CliTestBusStyle.doorbell;
     }
@@ -149,24 +146,31 @@ final class CliTestProfile {
 abstract final class CliTestProfiles {
   CliTestProfiles._();
 
-  static CliTestProfile forTool(CliTool tool) {
-    return switch (tool) {
-      CliTool.claude => _claude,
-      CliTool.flashskyai => _flashskyai,
-      CliTool.codex => _codex,
-      CliTool.opencode => _opencode,
-      CliTool.cursor => _cursor,
-      CliTool.gemini => _gemini,
-      CliTool.codebuddy => _codebuddy,
-      CliTool.antigravity => _antigravity,
-      CliTool.qoder => _qoder,
-      CliTool.qoderCn => _qoderCn,
-      CliTool.grok => _grok,
+  static CliTestProfile forTool(AgentId tool) {
+    return switch (tool.value) {
+      'claude' => _claude,
+      'flashskyai' => _flashskyai,
+      'codex' => _codex,
+      'opencode' => _opencode,
+      'cursor' => _cursor,
+      'gemini' => _gemini,
+      'codebuddy' => _codebuddy,
+      'copilot' => _copilot,
+      'antigravity' => _antigravity,
+      'qoder' => _qoder,
+      'qoder-cn' => _qoderCn,
+      'grok' => _grok,
+      'doubao' => _doubao,
+      _ => throw ArgumentError.value(
+        tool.value,
+        'tool',
+        'no CliTestProfile for agent identity',
+      ),
     };
   }
 
   static final CliTestProfile _claude = CliTestProfile(
-    tool: CliTool.claude,
+    tool: const AgentId('claude'),
     wire: CliTestWire.anthropic,
     binaryName: 'claude',
     resolveBinary: () => whichOnPath('claude'),
@@ -188,7 +192,7 @@ abstract final class CliTestProfiles {
   );
 
   static final CliTestProfile _flashskyai = CliTestProfile(
-    tool: CliTool.flashskyai,
+    tool: const AgentId('flashskyai'),
     wire: CliTestWire.openaiChat,
     providerType: 'openai',
     binaryName: 'flashskyai',
@@ -213,7 +217,7 @@ abstract final class CliTestProfiles {
   );
 
   static final CliTestProfile _codex = CliTestProfile(
-    tool: CliTool.codex,
+    tool: const AgentId('codex'),
     wire: CliTestWire.openaiResponses,
     binaryName: 'codex',
     resolveBinary: () => whichOnPath('codex'),
@@ -237,7 +241,7 @@ abstract final class CliTestProfiles {
   );
 
   static final CliTestProfile _opencode = CliTestProfile(
-    tool: CliTool.opencode,
+    tool: const AgentId('opencode'),
     wire: CliTestWire.openaiChat,
     binaryName: 'opencode',
     resolveBinary: () => whichOnPath('opencode'),
@@ -261,7 +265,7 @@ abstract final class CliTestProfiles {
   );
 
   static final CliTestProfile _cursor = CliTestProfile(
-    tool: CliTool.cursor,
+    tool: const AgentId('cursor'),
     wire: CliTestWire.cursor,
     binaryName: 'cursor-agent',
     resolveBinary: () => whichOnPath('cursor-agent'),
@@ -279,7 +283,7 @@ abstract final class CliTestProfiles {
   /// Gemini runs through ACP (not a mock-gateway wire), so no L2 matrix cell
   /// exists yet; profile keeps the CLI exhaustive and the L2 skip explicit.
   static final CliTestProfile _gemini = CliTestProfile(
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
     wire: CliTestWire.openaiChat,
     binaryName: 'gemini',
     resolveBinary: () => whichOnPath('gemini'),
@@ -295,7 +299,7 @@ abstract final class CliTestProfiles {
   /// CodeBuddy is ACP-only (no PTY), so like Gemini it is outside
   /// the mock-gateway matrix until an ACP harness lands.
   static final CliTestProfile _codebuddy = CliTestProfile(
-    tool: CliTool.codebuddy,
+    tool: const AgentId('codebuddy'),
     wire: CliTestWire.openaiChat,
     binaryName: 'codebuddy',
     resolveBinary: () => whichOnPath('codebuddy'),
@@ -308,10 +312,26 @@ abstract final class CliTestProfiles {
         'mock-gateway matrix.',
   );
 
+  /// Copilot is ACP-only (`copilot --acp --stdio`), so it stays outside the
+  /// mock-gateway matrix until an ACP harness lands.
+  static final CliTestProfile _copilot = CliTestProfile(
+    tool: const AgentId('copilot'),
+    wire: CliTestWire.openaiChat,
+    binaryName: 'copilot',
+    resolveBinary: () => whichOnPath('copilot'),
+    toolName: mapShortMcpToolRef,
+    assistantVisibleMarkers: const [markA1, markA2, markA3],
+    bootToPrompt: bootToPromptStub,
+    dismissBootGates: dismissBootGatesStub,
+    gatewayRedirectNotes:
+        'N/A: copilot targets ACP (`copilot --acp --stdio`), not the '
+        'mock-gateway matrix.',
+  );
+
   /// Antigravity is ACP-only (`agy_acp_server`), so like CodeBuddy it is
   /// outside the mock-gateway matrix until an ACP harness lands.
   static final CliTestProfile _antigravity = CliTestProfile(
-    tool: CliTool.antigravity,
+    tool: const AgentId('antigravity'),
     wire: CliTestWire.openaiChat,
     binaryName: 'agy',
     resolveBinary: () => whichOnPath('agy'),
@@ -327,7 +347,7 @@ abstract final class CliTestProfiles {
   /// Qoder is ACP-only (`qodercli --acp`), so like CodeBuddy it stays outside
   /// the mock-gateway matrix until an ACP harness lands.
   static final CliTestProfile _qoder = CliTestProfile(
-    tool: CliTool.qoder,
+    tool: const AgentId('qoder'),
     wire: CliTestWire.openaiChat,
     binaryName: 'qodercli',
     resolveBinary: () => whichOnPath('qodercli'),
@@ -343,7 +363,7 @@ abstract final class CliTestProfiles {
   /// Grok is ACP-only (`grok agent stdio`), so it stays outside the
   /// mock-gateway matrix until an ACP harness lands.
   static final CliTestProfile _grok = CliTestProfile(
-    tool: CliTool.grok,
+    tool: const AgentId('grok'),
     wire: CliTestWire.openaiChat,
     binaryName: 'grok',
     resolveBinary: () => whichOnPath('grok'),
@@ -356,8 +376,24 @@ abstract final class CliTestProfiles {
         'mock-gateway matrix.',
   );
 
+  /// Doubao speaks ACP through `doubao-acp`, which wraps headless
+  /// `doubao -p`. It stays outside the mock-gateway matrix.
+  static final CliTestProfile _doubao = CliTestProfile(
+    tool: const AgentId('doubao'),
+    wire: CliTestWire.openaiChat,
+    binaryName: 'doubao',
+    resolveBinary: () => whichOnPath('doubao'),
+    toolName: mapShortMcpToolRef,
+    assistantVisibleMarkers: const [markA1, markA2, markA3],
+    bootToPrompt: bootToPromptStub,
+    dismissBootGates: dismissBootGatesStub,
+    gatewayRedirectNotes:
+        'N/A: doubao targets ACP (`doubao-acp`), not the '
+        'mock-gateway matrix.',
+  );
+
   static final CliTestProfile _qoderCn = CliTestProfile(
-    tool: CliTool.qoderCn,
+    tool: const AgentId('qoder-cn'),
     wire: CliTestWire.openaiChat,
     binaryName: 'qoderclicn',
     resolveBinary: () => whichOnPath('qoderclicn'),

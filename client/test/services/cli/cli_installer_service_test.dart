@@ -2,10 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
-import 'package:teampilot/services/cli/cli_tool_locator.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 bool _isClaudeNpmInstall(String line) =>
     line.contains('npm install -g') &&
@@ -46,6 +45,7 @@ void main() {
   test('preferred node path supplies sibling npm before PATH probe', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       preferredNodePath: () => '/opt/node/bin/node',
       localRunner: (command) async {
@@ -74,7 +74,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -91,6 +91,7 @@ void main() {
   test('falls back to PATH npm when preferred node unset', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       preferredNodePath: null,
       localRunner: (command) async {
@@ -116,7 +117,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -132,6 +133,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -156,7 +158,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         mode: CliInstallMode.local,
       );
 
@@ -172,6 +174,7 @@ void main() {
   test('install returns early when cancelled before installingCli', () async {
     var npmInstallRuns = 0;
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         if (_isClaudeNpmInstall(command.commandLine)) {
@@ -189,7 +192,7 @@ void main() {
 
     var checks = 0;
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
       isCancelled: () => ++checks > 1,
     );
@@ -203,6 +206,7 @@ void main() {
     final phases = <CliInstallPhase>[];
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -227,7 +231,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
       onProgress: (progress) => phases.add(progress.phase),
     );
@@ -247,6 +251,7 @@ void main() {
   test('installs Claude Code locally on Windows using where', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -271,7 +276,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -287,9 +292,42 @@ void main() {
     ]);
   });
 
+  test(
+    'resolves a CLI through its own locator before consulting PATH',
+    () async {
+      const located = '/home/alice/.opencode/bin/opencode';
+      final commands = <String>[];
+      final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
+        isWindowsOverride: false,
+        localRunner: (command) async {
+          final line = command.commandLine.replaceAll('\\', '/');
+          commands.add(line);
+          if (line.contains('.opencode/bin/opencode')) {
+            return const CliInstallerCommandResult(
+              exitCode: 0,
+              stdout: '$located\n',
+            );
+          }
+          return const CliInstallerCommandResult(exitCode: 0);
+        },
+      );
+
+      final result = await installer.install(
+        cli: const AgentId('opencode'),
+        mode: CliInstallMode.local,
+      );
+
+      expect(result.success, isTrue, reason: result.message);
+      expect(result.executablePath, located);
+      expect(commands, isNot(contains('which opencode')));
+    },
+  );
+
   test('falls back to WSL on Windows when where claude misses', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -317,7 +355,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -334,6 +372,7 @@ void main() {
   test('bootstraps local Node when npm is missing on Unix', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -367,7 +406,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -381,6 +420,7 @@ void main() {
   test('uses login-shell npm on Unix when bare which misses', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         commands.add(command.commandLine);
@@ -408,7 +448,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -424,6 +464,7 @@ void main() {
 
   test('reports local npm install failure', () async {
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: false,
       localRunner: (command) async {
         if (command.commandLine == 'which npm') {
@@ -440,7 +481,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.local,
     );
 
@@ -451,6 +492,7 @@ void main() {
   test('installs Claude Code on SSH host when remote npm exists', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -481,7 +523,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -499,6 +541,7 @@ void main() {
   test('bootstraps Node npm on SSH host when npm is missing', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -537,7 +580,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -555,6 +598,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         sshRunner: (profile, command) async {
           commands.add(command.commandLine);
           if (_isTermuxProbe(command.commandLine)) {
@@ -588,7 +632,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         mode: CliInstallMode.ssh,
         sshProfile: _profile,
       );
@@ -607,11 +651,12 @@ void main() {
 
   test('requires an SSH profile for SSH install', () async {
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (_, _) async => const CliInstallerCommandResult(exitCode: 0),
     );
 
     final result = await installer.install(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       mode: CliInstallMode.ssh,
     );
 
@@ -624,6 +669,7 @@ void main() {
     () async {
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -643,7 +689,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         mode: CliInstallMode.local,
       );
 
@@ -661,10 +707,13 @@ void main() {
   test('installs Cursor CLI locally on Windows via PowerShell', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       isWindowsOverride: true,
       localRunner: (command) async {
         commands.add(command.commandLine);
-        if (command.executable == 'powershell' &&
+        // The resolver may hand back an absolute shell path, not a bare name.
+        final shell = command.executable.toLowerCase();
+        if ((shell == 'powershell' || shell.endsWith('powershell.exe')) &&
             command.arguments.any(
               (arg) => arg.contains('cursor.com/install?win32=true'),
             )) {
@@ -681,7 +730,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       mode: CliInstallMode.local,
     );
 
@@ -698,6 +747,7 @@ void main() {
   test('installs Cursor CLI on SSH host via official curl script', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -726,7 +776,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -741,28 +791,45 @@ void main() {
   });
 
   test(
-    'installs OpenCode locally on Unix via official v2 curl script',
+    'streams SSH install output through the streaming runner when asked',
     () async {
-      final commands = <String>[];
+      var sshRunnerCalls = 0;
+      final streamedCommands = <String>[];
+      final streamed = <String>[];
+      void Function(String line)? receivedOnOutput;
+
       final installer = CliInstallerService(
-        isWindowsOverride: false,
-        localRunner: (command) async {
-          commands.add(command.commandLine);
-          if (command.commandLine.contains(
-            'curl -fsSL https://opencode.ai/v2/install | bash',
-          )) {
-            return const CliInstallerCommandResult(exitCode: 0);
+        cliToolRegistry: AgentCatalog.instance,
+        sshRunner: (profile, command) async {
+          sshRunnerCalls++;
+          return const CliInstallerCommandResult(
+            exitCode: 1,
+            stderr: 'unexpected non-streaming call',
+          );
+        },
+        sshStreamingRunner: (profile, command, {onOutput}) async {
+          streamedCommands.add(command.commandLine);
+          receivedOnOutput = onOutput;
+          if (_isTermuxProbe(command.commandLine)) {
+            return _termuxProbeNotTermux();
           }
-          if (command.commandLine.contains('.opencode/bin/opencode')) {
+          if (_isGlibcProbe(command.commandLine)) {
             return const CliInstallerCommandResult(
               exitCode: 0,
-              stdout: '/home/alice/.opencode/bin/opencode\n',
+              stdout: 'GLIBC=2.31\n',
             );
           }
-          if (command.commandLine == 'which opencode') {
+          if (command.commandLine.contains(
+            'curl https://cursor.com/install -fsS | bash',
+          )) {
+            onOutput?.call('downloading cursor-agent');
+            return const CliInstallerCommandResult(exitCode: 0);
+          }
+          if (command.commandLine.startsWith('sh -c') &&
+              command.commandLine.contains('command -v cursor-agent')) {
             return const CliInstallerCommandResult(
               exitCode: 0,
-              stdout: '/home/alice/.local/bin/opencode\n',
+              stdout: '/home/alice/.local/bin/cursor-agent\n',
             );
           }
           return const CliInstallerCommandResult(exitCode: 127);
@@ -770,7 +837,109 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.opencode,
+        cli: const AgentId('cursor'),
+        mode: CliInstallMode.ssh,
+        sshProfile: _profile,
+        onOutputLine: streamed.add,
+      );
+
+      expect(result.success, isTrue, reason: result.message);
+      expect(result.executablePath, '/home/alice/.local/bin/cursor-agent');
+      expect(sshRunnerCalls, 0);
+      expect(streamedCommands.length, 4);
+      expect(
+        streamedCommands.any(
+          (c) => c.contains('curl https://cursor.com/install'),
+        ),
+        isTrue,
+      );
+      expect(receivedOnOutput, isNotNull);
+      expect(streamed, contains('downloading cursor-agent'));
+    },
+  );
+
+  test(
+    'falls back to the one-shot SSH runner without an output sink',
+    () async {
+      var sshRunnerCalls = 0;
+      var streamingCalls = 0;
+
+      CliInstallerCommandResult respond(CliInstallerCommand command) {
+        if (_isTermuxProbe(command.commandLine)) return _termuxProbeNotTermux();
+        if (_isGlibcProbe(command.commandLine)) {
+          return const CliInstallerCommandResult(
+            exitCode: 0,
+            stdout: 'GLIBC=2.31\n',
+          );
+        }
+        if (command.commandLine.contains(
+          'curl https://cursor.com/install -fsS | bash',
+        )) {
+          return const CliInstallerCommandResult(exitCode: 0);
+        }
+        if (command.commandLine.startsWith('sh -c') &&
+            command.commandLine.contains('command -v cursor-agent')) {
+          return const CliInstallerCommandResult(
+            exitCode: 0,
+            stdout: '/home/alice/.local/bin/cursor-agent\n',
+          );
+        }
+        return const CliInstallerCommandResult(exitCode: 127);
+      }
+
+      final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
+        sshRunner: (profile, command) async {
+          sshRunnerCalls++;
+          return respond(command);
+        },
+        sshStreamingRunner: (profile, command, {onOutput}) async {
+          streamingCalls++;
+          return respond(command);
+        },
+      );
+
+      final result = await installer.install(
+        cli: const AgentId('cursor'),
+        mode: CliInstallMode.ssh,
+        sshProfile: _profile,
+      );
+
+      expect(result.success, isTrue, reason: result.message);
+      expect(result.executablePath, '/home/alice/.local/bin/cursor-agent');
+      expect(sshRunnerCalls, 4);
+      expect(streamingCalls, 0);
+    },
+  );
+
+  test(
+    'installs OpenCode locally on Unix via official v2 curl script',
+    () async {
+      final commands = <String>[];
+      final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
+        isWindowsOverride: false,
+        localRunner: (command) async {
+          // The locator probes the official dir with a native path separator.
+          final line = command.commandLine.replaceAll('\\', '/');
+          commands.add(line);
+          if (line.contains(
+            'curl -fsSL https://opencode.ai/v2/install | bash',
+          )) {
+            return const CliInstallerCommandResult(exitCode: 0);
+          }
+          if (line.contains('.opencode/bin/opencode')) {
+            return const CliInstallerCommandResult(
+              exitCode: 0,
+              stdout: '/home/alice/.opencode/bin/opencode\n',
+            );
+          }
+          return const CliInstallerCommandResult(exitCode: 127);
+        },
+      );
+
+      final result = await installer.install(
+        cli: const AgentId('opencode'),
         mode: CliInstallMode.local,
       );
 
@@ -789,6 +958,7 @@ void main() {
   test('installs OpenCode on SSH host via official v2 curl script', () async {
     final commands = <String>[];
     final installer = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
       sshRunner: (profile, command) async {
         commands.add(command.commandLine);
         if (_isTermuxProbe(command.commandLine)) {
@@ -817,7 +987,7 @@ void main() {
     );
 
     final result = await installer.install(
-      cli: CliTool.opencode,
+      cli: const AgentId('opencode'),
       mode: CliInstallMode.ssh,
       sshProfile: _profile,
     );
@@ -856,6 +1026,7 @@ void main() {
 
       final commands = <String>[];
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           commands.add(command.commandLine);
@@ -879,7 +1050,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         mode: CliInstallMode.local,
       );
 
@@ -896,6 +1067,7 @@ void main() {
       if (CliToolLocator.wellKnownLocalBinPath('codex') != null) return;
 
       final installer = CliInstallerService(
+        cliToolRegistry: AgentCatalog.instance,
         isWindowsOverride: false,
         localRunner: (command) async {
           if (command.commandLine == 'which npm') {
@@ -918,7 +1090,7 @@ void main() {
       );
 
       final result = await installer.install(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         mode: CliInstallMode.local,
       );
 

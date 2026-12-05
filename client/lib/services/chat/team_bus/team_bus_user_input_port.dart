@@ -1,5 +1,5 @@
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../session/chat_tab.dart';
 import 'bus_user_line_capture.dart';
 

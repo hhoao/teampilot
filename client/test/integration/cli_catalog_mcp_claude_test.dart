@@ -7,8 +7,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mock_model_gateway/scenarios/catalog_mcp_simple_claude.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
@@ -29,7 +29,7 @@ void main() {
       if (claudePath == null) return;
 
       final harness = CliMessageMatrixHarness.forCli(
-        CliTool.claude,
+        const AgentId('claude'),
         mode: CliMatrixMode.simple,
         cliPath: claudePath,
       );

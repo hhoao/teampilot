@@ -1,8 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
 import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/expert_capability_pack.dart';
 import 'package:teampilot/services/expert_hub/expert_capability_resolver.dart';
@@ -40,7 +39,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         expertKey: 'ex-key',
       ),
     );
@@ -67,7 +66,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         expertKey: '  ',
       ),
     );
@@ -91,7 +90,7 @@ void main() {
       sessionId: 'sess-1',
       memberId: 'seat-1',
       identity: const SimpleLaunchIdentity(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         provider: 'cursor-account',
         model: 'gpt-5.5',
         effort: 'high',
@@ -100,7 +99,7 @@ void main() {
       ),
     );
 
-    expect(plan.member.cli, CliTool.cursor);
+    expect(plan.member.cli, const AgentId('cursor'));
     expect(plan.member.provider, 'cursor-account');
     expect(plan.member.model, 'gpt-5.5');
     expect(plan.member.effort, 'high');
@@ -200,7 +199,7 @@ void main() {
         sessionId: 'sess-1',
         memberId: 'seat-1',
         identity: const SimpleLaunchIdentity(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           expertKey: 'missing/expert',
         ),
       ),

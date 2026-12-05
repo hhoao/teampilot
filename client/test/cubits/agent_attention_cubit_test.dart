@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/ask_user_question.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 AgentAttentionCubit _cubit({DateTime Function()? clock}) {
-  final c = AgentAttentionCubit(clock: clock, pruneInterval: null);
+  final c = AgentAttentionCubit(
+    clock: clock,
+    pruneInterval: null,
+    policies: const [ClaudeAttentionPolicy()],
+  );
   addTearDown(c.close);
   return c;
 }
@@ -18,7 +20,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       expect(
@@ -33,7 +38,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: true,
       );
       expect(c.state.attentionFor(sessionId: 's1', memberId: 'm1'), isNull);
@@ -46,6 +54,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'PermissionRequest',
           toolName: 'Bash',
@@ -64,6 +73,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'AskUserQuestion',
@@ -86,6 +96,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'ExitPlanMode',
@@ -108,6 +119,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'ExitPlanMode',
@@ -120,6 +132,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'ExitPlanMode',
@@ -139,6 +152,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'question.asked',
         ),
@@ -157,6 +171,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'permission.asked',
         ),
@@ -174,13 +189,19 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: true,
       );
       expect(
@@ -195,7 +216,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       c.clearSeat(sessionId: 's1', memberId: 'm1');
@@ -209,6 +233,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PreToolUse',
         ),
@@ -219,6 +244,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PostToolUse',
         ),
@@ -232,6 +258,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.done,
           hookEventName: 'Stop',
         ),
@@ -245,13 +272,19 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.done),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.done,
+        ),
         skipPermissions: false,
       );
       expect(
@@ -266,13 +299,19 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm2',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       expect(c.state.sessionHasWaiting('s1'), isTrue);
@@ -284,19 +323,28 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm2',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's2',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       c.clearSession('s1');
@@ -314,7 +362,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       now = now.add(const Duration(minutes: 31));
@@ -327,7 +378,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       final key = agentSeatKey(sessionId: 's1', memberId: 'm1');
@@ -348,6 +402,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'PermissionRequest',
           toolName: 'Bash',
@@ -360,6 +415,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PreToolUse',
           toolName: 'Read',
@@ -375,12 +431,79 @@ void main() {
       );
     });
 
+    test('sticky policy does not apply to another agent', () {
+      final c = _cubit();
+      c.applyEvent(
+        sessionId: 's1',
+        memberId: 'm1',
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+          hookEventName: 'PermissionRequest',
+          toolName: 'Bash',
+        ),
+        skipPermissions: false,
+      );
+      c.applyEvent(
+        sessionId: 's1',
+        memberId: 'm1',
+        event: const AgentStatusEvent(
+          cli: AgentId('codex'),
+          state: AgentSeatAttention.working,
+          hookEventName: 'PreToolUse',
+          toolName: 'Read',
+          toolAgentId: 'agent-b',
+        ),
+        skipPermissions: false,
+      );
+      expect(
+        c.state.attentionFor(sessionId: 's1', memberId: 'm1'),
+        AgentSeatAttention.working,
+      );
+    });
+
+    test('attention transforms do not cross agent boundaries', () {
+      final c = _cubit();
+      c.applyEvent(
+        sessionId: 's1',
+        memberId: 'm1',
+        event: const AgentStatusEvent(
+          cli: AgentId('codex'),
+          state: AgentSeatAttention.working,
+          hookEventName: 'PreToolUse',
+          toolName: 'Bash',
+          toolUseId: 'codex-tool',
+        ),
+        skipPermissions: false,
+      );
+      c.applyEvent(
+        sessionId: 's1',
+        memberId: 'm1',
+        event: const AgentStatusEvent(
+          cli: AgentId('codex'),
+          state: AgentSeatAttention.waiting,
+          hookEventName: 'PermissionRequest',
+          toolName: 'Bash',
+        ),
+        skipPermissions: false,
+      );
+      expect(
+        c
+            .state
+            .seats[agentSeatKey(sessionId: 's1', memberId: 'm1')]
+            ?.lastEvent
+            ?.toolUseId,
+        isNull,
+      );
+    });
+
     test('sticky: matching agent_id PreToolUse clears waiting', () {
       final c = _cubit();
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'PermissionRequest',
           toolName: 'Bash',
@@ -394,6 +517,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PreToolUse',
           toolName: 'Bash',
@@ -416,6 +540,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PreToolUse',
           toolName: 'Bash',
@@ -428,6 +553,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'PermissionRequest',
           toolName: 'Bash',
@@ -447,6 +573,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.working,
           hookEventName: 'PostToolUse',
           toolName: 'Bash',
@@ -467,6 +594,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         event: const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'PermissionRequest',
           toolName: 'Bash',
@@ -476,7 +604,10 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       expect(
@@ -491,21 +622,30 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.waiting),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.waiting,
+        ),
         skipPermissions: false,
       );
       expect(c.state.sessionIsAgentActive('s1'), isTrue);
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       expect(c.state.sessionIsAgentActive('s1'), isTrue);
       c.applyEvent(
         sessionId: 's1',
         memberId: 'm1',
-        event: const AgentStatusEvent(state: AgentSeatAttention.done),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.done,
+        ),
         skipPermissions: false,
       );
       expect(c.state.sessionIsAgentActive('s1'), isFalse);
@@ -516,13 +656,19 @@ void main() {
       c.applyEvent(
         sessionId: 's1',
         memberId: 'parked',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       c.applyEvent(
         sessionId: 's1',
         memberId: 'busy',
-        event: const AgentStatusEvent(state: AgentSeatAttention.working),
+        event: const AgentStatusEvent(
+          cli: AgentId('claude'),
+          state: AgentSeatAttention.working,
+        ),
         skipPermissions: false,
       );
       expect(
@@ -553,6 +699,7 @@ void main() {
       ];
 
       const askWaiting = AgentStatusEvent(
+        cli: AgentId('claude'),
         state: AgentSeatAttention.waiting,
         hookEventName: 'question.asked',
         askRequestId: 'ask-1',
@@ -590,7 +737,10 @@ void main() {
           c.applyEvent(
             sessionId: 's1',
             memberId: 'm1',
-            event: const AgentStatusEvent(state: AgentSeatAttention.working),
+            event: const AgentStatusEvent(
+              cli: AgentId('claude'),
+              state: AgentSeatAttention.working,
+            ),
             skipPermissions: false,
           );
           final afterWorking = c.state;
@@ -602,6 +752,7 @@ void main() {
             sessionId: 's1',
             memberId: 'm1',
             event: const AgentStatusEvent(
+              cli: AgentId('claude'),
               state: AgentSeatAttention.waiting,
               hookEventName: 'PermissionRequest',
               toolName: 'Bash',
@@ -617,6 +768,7 @@ void main() {
             sessionId: 's1',
             memberId: 'm1',
             event: const AgentStatusEvent(
+              cli: AgentId('claude'),
               state: AgentSeatAttention.waiting,
               hookEventName: 'question.asked',
               askRequestId: '',
@@ -667,6 +819,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'question.reply_failed',
             askRequestId: 'ask-1',
@@ -698,6 +851,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'question.answered',
             askRequestId: 'ask-1',
@@ -726,6 +880,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'question.answered',
             askRequestId: 'ask-2',
@@ -752,6 +907,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'question.answered',
             askRequestId: 'ask-1',
@@ -776,6 +932,7 @@ void main() {
         c.markAskAnswered(sessionId: 's1', memberId: 'm1');
 
         const nextAsk = AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'question.asked',
           askRequestId: 'ask-2',
@@ -802,6 +959,7 @@ void main() {
 
     group('opencode permission card lifecycle', () {
       const permEvent = AgentStatusEvent(
+        cli: AgentId('claude'),
         state: AgentSeatAttention.waiting,
         hookEventName: 'permission.asked',
         askRequestId: 'perm-1',
@@ -878,6 +1036,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'question.reply_failed',
             askRequestId: 'perm-1',
@@ -904,6 +1063,7 @@ void main() {
           sessionId: 's1',
           memberId: 'm1',
           event: const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'permission.answered',
             askRequestId: 'perm-1',
@@ -930,6 +1090,7 @@ void main() {
             sessionId: 's1',
             memberId: 'm1',
             event: const AgentStatusEvent(
+              cli: AgentId('claude'),
               state: AgentSeatAttention.waiting,
               hookEventName: 'permission.asked',
               askRequestId: 'perm-1',
@@ -953,6 +1114,7 @@ void main() {
           skipPermissions: false,
         );
         const nextPerm = AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.waiting,
           hookEventName: 'permission.asked',
           askRequestId: 'perm-2',
@@ -974,6 +1136,7 @@ void main() {
 
     group('subagent child tracking (codex parent activity)', () {
       AgentStatusEvent lifecycle(String name, String id) => AgentStatusEvent(
+        cli: AgentId('claude'),
         state: AgentSeatAttention.working,
         hookEventName: name,
         toolAgentId: id,
@@ -989,6 +1152,7 @@ void main() {
       void applyParentStop(AgentAttentionCubit c) => apply(
         c,
         const AgentStatusEvent(
+          cli: AgentId('claude'),
           state: AgentSeatAttention.done,
           hookEventName: 'Stop',
         ),
@@ -1035,6 +1199,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'PreToolUse',
             toolName: 'Bash',
@@ -1053,6 +1218,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'SubagentStop',
           ),
@@ -1064,6 +1230,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.done,
             hookEventName: 'SubagentStop',
           ),
@@ -1099,6 +1266,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'UserPromptSubmit',
             hasExplicitPrompt: true,
@@ -1115,6 +1283,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'PostToolUse',
             toolName: 'Bash',
@@ -1133,6 +1302,7 @@ void main() {
         apply(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'Bash',
@@ -1203,6 +1373,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'ExitPlanMode',
@@ -1227,6 +1398,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'ExitPlanMode',
@@ -1245,6 +1417,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'ExitPlanMode',
@@ -1257,6 +1430,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'ExitPlanMode',
@@ -1275,6 +1449,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'ExitPlanMode',
@@ -1287,6 +1462,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PreToolUse',
             toolName: 'ExitPlanMode',
@@ -1306,6 +1482,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.waiting,
             hookEventName: 'PermissionRequest',
             toolName: 'ExitPlanMode',
@@ -1321,6 +1498,7 @@ void main() {
         applyPlan(
           c,
           const AgentStatusEvent(
+            cli: AgentId('claude'),
             state: AgentSeatAttention.working,
             hookEventName: 'PreToolUse',
             toolName: 'Edit',

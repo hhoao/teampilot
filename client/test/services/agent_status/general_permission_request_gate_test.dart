@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/agent_status/general_permission_request_gate.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
   test('allow reply renders the official decision object', () {

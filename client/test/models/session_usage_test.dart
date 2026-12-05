@@ -1,12 +1,11 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/session_usage.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   test('round-trips every field', () {
     const event = SessionUsageEvent(
       requestId: 'claude:msg_1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       model: 'claude-sonnet-4',
       inputTokens: 100,
       outputTokens: 40,
@@ -33,7 +32,7 @@ void main() {
   test('total semantics subtracts cache from fresh input', () {
     const event = SessionUsageEvent(
       requestId: 'codex:t:1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       model: 'gpt-5',
       inputTokens: 100,
       outputTokens: 10,
@@ -51,7 +50,7 @@ void main() {
     expect(
       const SessionUsageEvent(
         requestId: 'x',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         model: '',
         inputTokens: 0,
         outputTokens: 0,

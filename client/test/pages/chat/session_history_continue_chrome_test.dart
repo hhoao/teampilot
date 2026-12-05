@@ -1,16 +1,16 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_controller.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_text_controller.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/cli/preset_resolver.dart';
@@ -22,11 +22,12 @@ import 'package:teampilot/widgets/compose/compose_menu_chip.dart';
 import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:teampilot/widgets/compose/compose_permission_chip.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
-import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// Acceptance coverage for session history continue chrome (design §Acceptance).
 void main() {
@@ -44,7 +45,7 @@ void main() {
     return CliPreset(
       id: id,
       name: 'Beta',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: provider,
       model: model,
       effort: effort,
@@ -58,7 +59,7 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       folders: const [WorkspaceFolder(path: '/w')],
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'anthropic',
       model: 'claude-sonnet',
       effort: 'high',
@@ -77,6 +78,7 @@ void main() {
         );
         addTearDown(() => tmp.deleteSync(recursive: true));
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: fakeHomeStorage(),
         );
@@ -85,7 +87,7 @@ void main() {
         ]);
         final created = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -95,7 +97,7 @@ void main() {
         final patched = controller.patchPreset(
           session: created,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         );
         expect(patched, isNotNull);
         await controller.persistPreset(repo: repo, patched: patched!);
@@ -109,7 +111,7 @@ void main() {
         const packMember = TeamMemberConfig(
           id: 's1',
           name: 'Simple',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'pack-provider',
           model: 'pack-model',
         );
@@ -121,7 +123,7 @@ void main() {
           isSimple: true,
         );
 
-        expect(merged.cli, CliTool.claude);
+        expect(merged.cli, const AgentId('claude'));
         expect(merged.provider, 'openai');
         expect(merged.model, 'gpt-4o');
         expect(merged.effort, 'medium');
@@ -132,14 +134,14 @@ void main() {
       const templateMember = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template-provider',
         model: 'template-model',
       );
       final team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: const [templateMember],
       );
       final session = simpleSession().copyWith(
@@ -151,7 +153,7 @@ void main() {
         session: session,
         preset: claudePreset(),
         memberId: 'builder-0',
-        lockedCli: CliTool.claude,
+        lockedCli: const AgentId('claude'),
       );
       expect(patched, isNotNull);
 
@@ -181,6 +183,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -189,7 +192,7 @@ void main() {
       ]);
       final created = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         presetId: 'preset-a',
         provider: 'anthropic',
         model: 'claude-sonnet',
@@ -197,8 +200,8 @@ void main() {
 
       final patched = controller.patchPreset(
         session: created,
-        preset: claudePreset().copyWith(cli: CliTool.codex),
-        lockedCli: CliTool.claude,
+        preset: claudePreset().copyWith(cli: AgentId('codex')),
+        lockedCli: const AgentId('claude'),
       );
       expect(patched, isNull);
 
@@ -212,9 +215,13 @@ void main() {
       final liveTeam = TeamProfile(
         id: 't1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         members: [
-          TeamMemberConfig(id: 'team-lead', name: 'Lead', cli: CliTool.cursor),
+          TeamMemberConfig(
+            id: 'team-lead',
+            name: 'Lead',
+            cli: AgentId('cursor'),
+          ),
         ],
       );
       final session = AppSession(
@@ -225,7 +232,7 @@ void main() {
           SessionMemberBinding(
             rosterMemberId: 'team-lead',
             taskId: 'task',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
           ),
         ],
         createdAt: 1,
@@ -235,11 +242,11 @@ void main() {
         team: liveTeam,
         member: liveTeam.members.first,
       );
-      expect(lockedCli, CliTool.claude);
+      expect(lockedCli, const AgentId('claude'));
 
       final presets = [
         claudePreset(id: 'claude-p'),
-        claudePreset(id: 'cursor-p').copyWith(cli: CliTool.cursor),
+        claudePreset(id: 'cursor-p').copyWith(cli: AgentId('cursor')),
       ];
       expect(presetsForCli(presets, lockedCli).map((p) => p.id), ['claude-p']);
     });
@@ -268,14 +275,14 @@ void main() {
       const builder = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template',
         model: 'template-m',
       );
       const reviewer = TeamMemberConfig(
         id: 'reviewer-0',
         name: 'Reviewer',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'template',
         model: 'template-m',
       );
@@ -321,10 +328,13 @@ void main() {
       );
       addTearDown(() async => deleteTempDirBestEffort(tmp));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: buildTestHomeStorage(),
       );
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         storage: buildTestHomeStorage(),
         automationRepository: testAutomationRepository(),
@@ -337,7 +347,7 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'anthropic',
         model: 'claude-sonnet',
         presetId: 'preset-a',
@@ -348,7 +358,7 @@ void main() {
         await cubit.setSessionContinuePreset(
           sessionId: session.sessionId,
           preset: claudePreset(),
-          lockedCli: CliTool.claude,
+          lockedCli: const AgentId('claude'),
         ),
         isTrue,
       );
@@ -357,7 +367,7 @@ void main() {
       const packMember = TeamMemberConfig(
         id: 'x',
         name: 'Simple',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       final merged = applySessionContinueOverrides(
         baseMember: live.simpleIdentity.applyToMember(packMember),
@@ -377,10 +387,13 @@ void main() {
         );
         addTearDown(() async => deleteTempDirBestEffort(tmp));
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: buildTestHomeStorage(),
         );
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           storage: buildTestHomeStorage(),
           automationRepository: testAutomationRepository(),
@@ -393,7 +406,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -420,7 +433,7 @@ void main() {
         const packMember = TeamMemberConfig(
           id: 'x',
           name: 'Simple',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         );
         final merged = applySessionContinueOverrides(
           baseMember: live.simpleIdentity.applyToMember(packMember),
@@ -448,6 +461,8 @@ void main() {
           RepositoryProvider<HomeStorage>.value(
             value: testHomeStorage,
             child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: appLocalizationsSupportedLocales,
               home: Scaffold(
                 body: WorkspaceComposeCard(
                   controller: textController,

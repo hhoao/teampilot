@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('defaults and normalizes the generated team minimum to three', () {
@@ -69,13 +69,13 @@ void main() {
     final low = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(minimumMemberCount: 3),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     final high = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(minimumMemberCount: 8),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -118,7 +118,7 @@ void main() {
         CliPreset(
           id: 'claude-strong',
           name: 'Strong',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'anthropic',
           model: 'opus',
           effort: 'high',
@@ -130,7 +130,7 @@ void main() {
     final entry = hydrated.modelPool.single;
     expect(entry.isInline, isTrue);
     expect(entry.id, 'claude-strong');
-    expect(entry.cli, CliTool.claude);
+    expect(entry.cli, const AgentId('claude'));
     expect(entry.provider, 'anthropic');
     expect(entry.model, 'opus');
     expect(entry.effort, 'high');
@@ -142,17 +142,17 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(
         teamMode: TeamMode.native,
-        nativeCli: CliTool.claude,
+        nativeCli: AgentId('claude'),
         modelPool: [
           GenerateModelPoolEntry(
             id: 'codex-row',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             provider: 'o',
             model: 'm',
           ),
           GenerateModelPoolEntry(
             id: 'claude-row',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: 'p',
             model: 'm',
             description: 'lead',
@@ -161,12 +161,12 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
     expect(snapshot.modelPool.single.rank, 1);
     expect(snapshot.modelPool.single.preset.id, 'claude-row');
-    expect(snapshot.modelPool.single.preset.cli, CliTool.claude);
+    expect(snapshot.modelPool.single.preset.cli, const AgentId('claude'));
   });
 
   test('hydrate drops unknown legacy preset from effective pool', () {
@@ -177,7 +177,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 1,
     );
     expect(snapshot.modelPool, isEmpty);
@@ -187,11 +187,11 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(
         teamMode: TeamMode.native,
-        nativeCli: CliTool.codex,
+        nativeCli: AgentId('codex'),
         modelPool: [
           GenerateModelPoolEntry(
             id: 'codex-strong',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             provider: 'codex-provider',
             model: 'codex-strong-model',
             description: 'looks launchable',
@@ -200,7 +200,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -211,7 +211,7 @@ void main() {
     final sourceTags = ['reasoning'];
     final entry = GenerateModelPoolEntry(
       id: 'claude-strong',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'claude-provider',
       model: 'claude-strong-model',
       description: 'lead',
@@ -222,7 +222,7 @@ void main() {
     final firstSnapshot = resolveTeamGenerationSettingsSnapshot(
       settings: settings,
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -231,7 +231,7 @@ void main() {
     final secondSnapshot = resolveTeamGenerationSettingsSnapshot(
       settings: settings,
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -248,7 +248,7 @@ void main() {
         modelPool: [
           GenerateModelPoolEntry(
             id: 'claude-strong',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             provider: 'claude-provider',
             model: 'claude-strong-model',
             description: 'lead',
@@ -257,7 +257,7 @@ void main() {
         ],
       ),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -271,7 +271,7 @@ void main() {
     final snapshot = resolveTeamGenerationSettingsSnapshot(
       settings: TeamGenerationSettings(retainBuilderSession: true),
       presets: const [],
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       capturedAt: 42,
     );
 
@@ -287,7 +287,7 @@ void main() {
       return resolveTeamGenerationSettingsSnapshot(
         settings: TeamGenerationSettings(retainBuilderSession: retain),
         presets: const [],
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         capturedAt: 42,
       );
     }

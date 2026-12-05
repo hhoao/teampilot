@@ -1,0 +1,34 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+/// Adapts common headless semantics to the existing interactive providers so
+/// session/workspace/security/user-argument encodings remain single-sourced.
+CliLaunchContext interactiveContextForHeadless(
+  HeadlessLaunchContext context,
+  AgentId cli,
+) {
+  return CliLaunchContext(
+    team: TeamProfile(
+      id: 'headless',
+      name: 'headless',
+      cli: cli,
+      teamMode: TeamMode.mixed,
+      extraArgs: context.teamExtraArgs,
+    ),
+    member: TeamMemberConfig(
+      id: 'headless',
+      name: 'headless',
+      provider: context.providerId,
+      model: context.model,
+      agent: context.agent,
+      extraArgs: context.memberExtraArgs,
+    ),
+    launchSecurityPolicy: context.securityPolicy,
+    workingDirectory: context.workingDirectory,
+    additionalDirectories: context.additionalDirectories,
+    fixedSessionId: context.fixedSessionId,
+    resumeSessionId: context.resumeSessionId,
+    dialect: context.dialect,
+    isSimpleSynthetic: true,
+  );
+}

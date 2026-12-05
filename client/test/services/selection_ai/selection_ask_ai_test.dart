@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,8 +22,8 @@ import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.da
 import 'package:teampilot/pages/home_workspace/workspace/workspace_chat_landing.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
 import 'package:teampilot/pages/home_workspace/workspace/workspace_landing_selectors.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/selection_ai/selection_ask_ai.dart';
 import 'package:teampilot/services/workspace/workspace_worktree_registry.dart';
@@ -33,6 +33,7 @@ import 'package:teampilot/utils/ui/app_keys.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _dismissKey = Key('selection-ask-ai-dismiss');
 
@@ -143,8 +144,8 @@ void main() {
             ),
             BlocProvider<SkillCubit>.value(value: skillCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -230,8 +231,8 @@ void main() {
             ),
             BlocProvider<SkillCubit>.value(value: skillCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -314,8 +315,8 @@ void main() {
             ),
             BlocProvider<SkillCubit>.value(value: skillCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -433,8 +434,8 @@ void main() {
             ),
             BlocProvider<SkillCubit>.value(value: skillCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp.router(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,

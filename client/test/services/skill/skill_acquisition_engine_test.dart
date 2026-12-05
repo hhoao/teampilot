@@ -2,11 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/skill_pack.dart';
-import 'package:teampilot/models/skill_pack_instruction.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
 import 'package:teampilot/services/skill/skill_acquisition_engine.dart';
 import 'package:teampilot/services/skill/skill_pack_registry.dart';
 import 'package:teampilot/services/skill/skill_repo_disk_cache_service.dart';

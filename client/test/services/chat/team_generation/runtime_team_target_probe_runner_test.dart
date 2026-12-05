@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_target_probe.dart';
 import 'package:teampilot/services/chat/team_generation/runtime_team_target_probe_runner.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test(
@@ -14,7 +14,7 @@ void main() {
     () async {
       final commands = <List<String>>[];
       final runner = RuntimeTeamTargetProbeRunner(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         targetResolver: (id) async =>
             id == RuntimeTarget.localId ? RuntimeTarget.local() : null,
         localProcessRunner:
@@ -49,7 +49,7 @@ void main() {
       );
 
       expect(result.status, TeamTargetProbeStatus.available);
-      final probe = result.probeFor(CliTool.claude.value);
+      final probe = result.probeFor(const AgentId('claude').value);
       expect(probe?.available, isTrue);
       expect(probe?.version, 'claude 1.2.3');
       expect(probe?.executableBasename, 'claude');
@@ -59,7 +59,7 @@ void main() {
 
   test('marks stale target unavailable', () async {
     final runner = RuntimeTeamTargetProbeRunner(
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       targetResolver: (_) async => null,
     );
 

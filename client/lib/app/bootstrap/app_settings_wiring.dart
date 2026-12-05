@@ -12,8 +12,9 @@ import '../../services/acp/acp_frame_logger.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
 import '../../services/cli/cli_local_discovery_bootstrap.dart';
-import '../../services/cli/cli_version_probe.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import '../../services/cli/toolchain_executable_discovery.dart';
 import '../../services/storage/app_paths.dart';
 import '../../utils/logging/logger.dart';
@@ -28,7 +29,7 @@ typedef AppSettingsWiring = ({
   SessionPreferencesCubit sessionPreferencesCubit,
   String defaultWorkspaceDirectory,
   CliExecutableDiscovery cliExecutableDiscovery,
-  CliToolRegistry cliToolRegistry,
+  AgentCapabilityCatalog cliToolRegistry,
 });
 
 /// Builds the app-settings cubits and resolves the workspace directory.
@@ -44,7 +45,7 @@ Future<AppSettingsWiring> wireAppSettings({
   final documentsFuture =
       defaultWorkspaceDirectoryFuture ??
       DefaultWorkspaceDirectory.resolve(preferences: preferences);
-  final cliToolRegistry = CliToolRegistry.builtIn();
+  final cliToolRegistry = AgentCatalog.instance;
   final cliExecutableDiscovery = CliExecutableDiscovery(
     registry: cliToolRegistry,
   );
@@ -75,6 +76,17 @@ Future<AppSettingsWiring> wireAppSettings({
             AcpAdapterDiscovery(registry: cliToolRegistry).locateLocal(),
         locateToolchains: () => ToolchainExecutableDiscovery().locateLocal(),
         probeInstalled: CliVersionProbe().installed,
+        resolveAdapterVersion: (cli) async {
+          // Adapter versions come from the installer, which only exists once
+          // the catalog is wired; before that the pre-wiring registry reports
+          // no capability and the `--version` fallback would store the
+          // Antigravity banner as the installed version.
+          await AgentCatalog.instance.whenConfigured;
+          return await cliToolRegistry
+              .capability<AcpSettingsCapability>(cli)
+              ?.adapterInstaller
+              ?.installedVersion();
+        },
       );
       appLogger.i(
         '[boot] CLI/toolchain discovery complete '

@@ -9,18 +9,20 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/session_workbench_view.dart';
 import 'package:teampilot/services/chat/runtime/tab_member_reclaim_watch.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_reclaim_policy.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/fake_terminal_session.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../services/chat/team_bus/support/fake_member_launcher.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 const _lead = TeamMemberConfig(id: 'team-lead', name: 'lead');
 const _worker = TeamMemberConfig(id: 'worker-1', name: 'worker');
@@ -58,7 +60,7 @@ ChatTab _simpleTab({required SessionWorkbenchView view}) {
 }
 
 /// Personal terminal-less ACP session tab: runtime aliased into
-/// [ChatTab.memberAcpRuntimes] under the session id.
+/// [ChatTab.acpRuntimes] under the session id.
 ChatTab _personalAcpTab({String id = 'sess', bool pinned = false}) {
   final tab = ChatTab(
     info: ChatTabInfo(id: id, title: 't', subtitle: 's'),
@@ -69,7 +71,7 @@ ChatTab _personalAcpTab({String id = 'sess', bool pinned = false}) {
     workspaceId: 'ws',
     createdAt: 1,
     sessionTeam: '',
-    acp: true,
+    protocol: AgentProtocol.acp,
     pinned: pinned,
   );
   tab.workbenchView = SessionWorkbenchView.chat;
@@ -137,7 +139,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -145,6 +147,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }
@@ -203,7 +206,7 @@ Future<AcpChatRuntimeCubit> _readyCubit() async {
   final cubit = AcpChatRuntimeCubit(
     runtime: _FakeAcpRuntime(),
     sessionId: 'sess',
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
   );
   await cubit.start(
     executable: 'gemini',
@@ -216,7 +219,7 @@ Future<AcpChatRuntimeCubit> _readyCubit() async {
 AcpChatRuntimeCubit _launchingCubit() => AcpChatRuntimeCubit(
   runtime: _FakeAcpRuntime(),
   sessionId: 'sess',
-  tool: CliTool.gemini,
+  tool: const AgentId('gemini'),
 );
 
 Future<AcpChatRuntimeCubit> _endedCubit() async {
@@ -243,8 +246,8 @@ void main() {
       ),
     );
     tab.teamBus = bus;
-    tab.memberShells['team-lead'] = _runningShell();
-    tab.memberShells['worker-1'] = _runningShell();
+    tab.attachShell('team-lead', _runningShell());
+    tab.attachShell('worker-1', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -273,7 +276,7 @@ void main() {
       MemberActivity.active,
     );
     tab.teamBus = bus;
-    tab.memberShells['worker-1'] = _runningShell();
+    tab.attachShell('worker-1', _runningShell());
     // Seed an unread so hasUnread also guards.
     bus.deliverUserCommand('worker-1', 'hello');
 
@@ -298,7 +301,7 @@ void main() {
       MemberActivity.turnDoneBusWait,
     );
     tab.teamBus = bus;
-    tab.memberShells['worker-1'] = _runningShell();
+    tab.attachShell('worker-1', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -333,7 +336,7 @@ void main() {
       MemberActivity.turnDoneBusWait,
     );
     tab.teamBus = bus;
-    tab.memberShells['worker-1'] = _runningShell();
+    tab.attachShell('worker-1', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -367,8 +370,8 @@ void main() {
       ),
     );
     tab.teamBus = bus;
-    tab.memberShells['team-lead'] = _runningShell();
-    tab.memberShells['worker-1'] = _runningShell();
+    tab.attachShell('team-lead', _runningShell());
+    tab.attachShell('worker-1', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -390,7 +393,7 @@ void main() {
     final store = ChatTabStore(storage: fakeHomeStorage());
     final tab = _simpleTab(view: SessionWorkbenchView.terminal);
     store.registerSession(tab);
-    tab.memberShells['sess'] = _runningShell();
+    tab.attachShell('sess', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -412,7 +415,7 @@ void main() {
     final store = ChatTabStore(storage: fakeHomeStorage());
     final tab = _simpleTab(view: SessionWorkbenchView.chat);
     store.registerSession(tab);
-    tab.memberShells['sess'] = _runningShell();
+    tab.attachShell('sess', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -434,7 +437,7 @@ void main() {
     final store = ChatTabStore(storage: fakeHomeStorage());
     final tab = _simpleTab(view: SessionWorkbenchView.chat);
     store.registerSession(tab);
-    tab.memberShells['sess'] = _runningShell();
+    tab.attachShell('sess', _runningShell());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -478,7 +481,7 @@ void main() {
       MemberActivity.turnDoneBusWait,
     );
     tab.teamBus = bus;
-    tab.memberAcpRuntimes['worker-1'] = await _readyCubit();
+    tab.attachAcp('worker-1', await _readyCubit());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -514,7 +517,7 @@ void main() {
         MemberLifecycle.running,
         MemberActivity.turnDoneBusWait,
       );
-      selected.memberAcpRuntimes['worker-1'] = await _readyCubit();
+      selected.attachAcp('worker-1', await _readyCubit());
 
       // Personal ACP tab: visibility is tab-level (centre-active). Hidden here,
       // so it is reclaimed.
@@ -531,7 +534,7 @@ void main() {
         sessionTeam: 't',
       );
       store.registerSession(launching);
-      launching.memberAcpRuntimes['worker-1'] = _launchingCubit();
+      launching.attachAcp('worker-1', _launchingCubit());
 
       final acpDiscarded = <(String, String)>[];
       final personalDiscarded = <String>[];
@@ -655,7 +658,7 @@ void main() {
       sessionTeam: 't',
     );
     store.registerSession(tab);
-    tab.memberAcpRuntimes['worker-1'] = await _readyCubit();
+    tab.attachAcp('worker-1', await _readyCubit());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);
@@ -686,7 +689,7 @@ void main() {
       sessionTeam: 't',
     );
     store.registerSession(tab);
-    tab.memberAcpRuntimes['worker-1'] = await _endedCubit();
+    tab.attachAcp('worker-1', await _endedCubit());
 
     final discarded = <(String, String)>[];
     var now = DateTime(2026, 8, 9, 12, 0, 0);

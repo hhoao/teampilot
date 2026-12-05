@@ -1,7 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/discoverable_team.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/expert_hub/expert_clone_service.dart';
 import 'package:teampilot/services/team_config/team_clone_service.dart';
 
@@ -11,7 +10,7 @@ DiscoverableTeam team() => const DiscoverableTeam(
   description: 'd',
   category: 'AI',
   updatedAt: 1,
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   roster: [
     TeamRosterSlot(id: 'team-lead', expertKey: 'teampilot/builtin/team-lead'),
@@ -166,7 +165,7 @@ void main() {
         description: 'd',
         category: 'AI',
         updatedAt: 1,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: [TeamRosterSlot(id: 'pm', expertKey: 'catalog/pm')],
       ),
@@ -214,7 +213,7 @@ void main() {
         description: 'd',
         category: 'AI',
         updatedAt: 1,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         roster: [TeamRosterSlot(id: 'pm', expertKey: 'catalog/pm')],
       ),
@@ -233,7 +232,7 @@ void main() {
 
   test('explicit teamMode/cli overrides the manifest values', () async {
     TeamMode? createdMode;
-    CliTool? createdCli;
+    AgentId? createdCli;
     final service = TeamCloneService(
       installSkill: (d) async => 's',
       installPlugin: (d) async => 'p',
@@ -260,8 +259,12 @@ void main() {
     );
 
     // team() 的 manifest 是 claude + mixed；覆盖成 codex + native 应优先。
-    await service.clone(team(), teamMode: TeamMode.native, cli: CliTool.codex);
+    await service.clone(
+      team(),
+      teamMode: TeamMode.native,
+      cli: const AgentId('codex'),
+    );
     expect(createdMode, TeamMode.native);
-    expect(createdCli, CliTool.codex);
+    expect(createdCli, const AgentId('codex'));
   });
 }

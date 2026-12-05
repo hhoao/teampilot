@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
@@ -10,13 +11,14 @@ import 'package:teampilot/services/chat/launch/session/tab_member_materializer.d
 import 'package:teampilot/services/chat/runtime/pty/tab_member_pty_delivery.dart';
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/team_bus.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_automation.dart';
 import 'package:teampilot/services/chat/runtime/pty/member_pty_inject_service.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../integration/support/connected_recording_shell.dart';
 import '../../support/post_frame_test_harness.dart';
@@ -57,7 +59,7 @@ void main() {
   tearDown(tearDownTestAppStorage);
 
   test('Codex splash is not a composer surface after boot frame', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+    final harness = await _ComposerHarness.connect(cli: const AgentId('codex'));
     addTearDown(harness.dispose);
 
     await harness.paintTrustScreen();
@@ -68,7 +70,7 @@ void main() {
   });
 
   test('Codex composer chrome is not ready until dwell elapses', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+    final harness = await _ComposerHarness.connect(cli: const AgentId('codex'));
     addTearDown(harness.dispose);
 
     await harness.paintComposer();
@@ -84,7 +86,7 @@ void main() {
   });
 
   test('Codex resume history streaming keeps composer unready', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+    final harness = await _ComposerHarness.connect(cli: const AgentId('codex'));
     addTearDown(harness.dispose);
 
     await harness.paintComposer();
@@ -103,7 +105,9 @@ void main() {
   });
 
   test('Cursor composer chrome is not ready until dwell elapses', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.cursor);
+    final harness = await _ComposerHarness.connect(
+      cli: const AgentId('cursor'),
+    );
     addTearDown(harness.dispose);
 
     await harness.paintCursorComposer();
@@ -119,7 +123,9 @@ void main() {
   });
 
   test('Cursor full-screen flicker keeps composer unready', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.cursor);
+    final harness = await _ComposerHarness.connect(
+      cli: const AgentId('cursor'),
+    );
     addTearDown(harness.dispose);
 
     await harness.paintCursorComposer();
@@ -138,7 +144,9 @@ void main() {
   });
 
   test('Opencode composer chrome is not ready until dwell elapses', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.opencode);
+    final harness = await _ComposerHarness.connect(
+      cli: const AgentId('opencode'),
+    );
     addTearDown(harness.dispose);
 
     await harness.paintOpencodeComposer();
@@ -154,7 +162,9 @@ void main() {
   });
 
   test('Opencode MCP connect repaint keeps composer unready', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.opencode);
+    final harness = await _ComposerHarness.connect(
+      cli: const AgentId('opencode'),
+    );
     addTearDown(harness.dispose);
 
     await harness.paintOpencodeComposer();
@@ -174,7 +184,9 @@ void main() {
   });
 
   test('Claude boot frame is enough without composer chrome', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.claude);
+    final harness = await _ComposerHarness.connect(
+      cli: const AgentId('claude'),
+    );
     addTearDown(harness.dispose);
 
     await harness.paintTrustScreen();
@@ -185,7 +197,7 @@ void main() {
   });
 
   test('Codex doorbell defers on splash even after boot frame', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+    final harness = await _ComposerHarness.connect(cli: const AgentId('codex'));
     addTearDown(harness.dispose);
 
     await harness.paintTrustScreen();
@@ -210,7 +222,7 @@ void main() {
     'Codex deferred doorbell re-pastes on retry after composer is ready',
     () async {
       final harness = await _ComposerHarness.connect(
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
         automation: FullscreenPtyAutomation(
           timing: PtyAutomationTiming.instant(),
         ),
@@ -262,7 +274,9 @@ void main() {
   test(
     'ensureMemberInputReady waits for Codex composer then proceeds',
     () async {
-      final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+      final harness = await _ComposerHarness.connect(
+        cli: const AgentId('codex'),
+      );
       addTearDown(harness.dispose);
       await harness.paintTrustScreen();
 
@@ -284,7 +298,9 @@ void main() {
   test(
     'ensureMemberInputReady times out on short cap without composer',
     () async {
-      final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+      final harness = await _ComposerHarness.connect(
+        cli: const AgentId('codex'),
+      );
       addTearDown(harness.dispose);
 
       final started = DateTime.now();
@@ -312,7 +328,7 @@ void main() {
   );
 
   test('ensureMemberInputReady aborts when the shell dies', () async {
-    final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+    final harness = await _ComposerHarness.connect(cli: const AgentId('codex'));
     addTearDown(harness.dispose);
 
     final pending = harness.materializer.ensureMemberInputReady(
@@ -339,7 +355,9 @@ void main() {
   test(
     'ensureMemberInputReady exits promptly when the operator stop flips',
     () async {
-      final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+      final harness = await _ComposerHarness.connect(
+        cli: const AgentId('codex'),
+      );
       addTearDown(harness.dispose);
       await harness.paintTrustScreen();
 
@@ -362,7 +380,9 @@ void main() {
   test(
     'ensureMemberInputReady exits promptly when stop interrupts connect wait',
     () async {
-      final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+      final harness = await _ComposerHarness.connect(
+        cli: const AgentId('codex'),
+      );
       addTearDown(harness.dispose);
       harness.shell.session.disconnect();
 
@@ -384,7 +404,9 @@ void main() {
   test(
     'ensureMemberInputReady returns before materialize when already stopped',
     () async {
-      final harness = await _ComposerHarness.connect(cli: CliTool.codex);
+      final harness = await _ComposerHarness.connect(
+        cli: const AgentId('codex'),
+      );
       addTearDown(harness.dispose);
 
       await harness.materializer.ensureMemberInputReady(
@@ -419,7 +441,7 @@ final class _ComposerHarness {
   final TabMemberMaterializer materializer;
 
   static Future<_ComposerHarness> connect({
-    required CliTool cli,
+    required AgentId cli,
     MemberPtyInjectService? ptyInject,
     FullscreenPtyAutomation? automation,
   }) async {
@@ -441,7 +463,7 @@ final class _ComposerHarness {
     store.registerSession(tab);
 
     final shell = await ConnectedRecordingShell.connect();
-    tab.memberShells[_memberId] = shell.session;
+    tab.attachShell(_memberId, shell.session);
     shell.session.activityTracker.latchBootFrameReadyForTest(
       DateTime.now().subtract(const Duration(seconds: 5)),
     );
@@ -450,7 +472,10 @@ final class _ComposerHarness {
     final inject = ptyInject ?? MemberPtyInjectService(automation: auto);
     final delivery = TabMemberPtyDelivery(
       tabStore: store,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,
@@ -462,12 +487,19 @@ final class _ComposerHarness {
       ptyInject: inject,
       promptDeliveries: PromptDeliveryCoordinator(
         store: MemoryPromptDeliveryStore(),
-        commands: TabPromptDeliveryCommands(store, automation: auto),
+        commands: TabPromptDeliveryCommands(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          store,
+          automation: auto,
+        ),
       ),
     );
     final runtime = TabSessionRuntimeCoordinator(
       tabStore: store,
-      shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+      shellFactory: ChatSessionShellFactory(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        executableResolver: () => 'true',
+      ),
       globalPresets: () => const [],
       activeTeam: () => null,
       isClosed: () => false,

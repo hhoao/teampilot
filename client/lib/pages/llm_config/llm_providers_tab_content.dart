@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -6,14 +7,13 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/llm_config_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/layout_preferences.dart';
 import '../../services/app/platform_utils.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
 import '../../widgets/app_provider/app_provider_form_sheet.dart';
-import '../../widgets/split_layout.dart';
+import '../../widgets/split_view/two_pane_split_view.dart';
 import 'llm_config_helpers.dart';
 import 'llm_config_routes.dart';
 import 'llm_app_provider_models_panel.dart';
@@ -77,6 +77,7 @@ class LlmProvidersTabContentState extends State<LlmProvidersTabContent> {
 
   @override
   Widget build(BuildContext context) {
+    final registry = AgentCatalogScope.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: TwoPaneSplitView(
@@ -119,7 +120,7 @@ class LlmProvidersTabContentState extends State<LlmProvidersTabContent> {
               onModelsBack: () => setState(() => _modelsProviderId = null),
               onShowModels: (selected) {
                 final canShowModels =
-                    CliToolRegistry.builtIn()
+                    registry
                         .capability<ProviderCapability>(selected.cli)
                         ?.hasModelPanel ==
                     true;
@@ -163,8 +164,9 @@ class _LlmProvidersRightPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final registry = AgentCatalogScope.of(context);
     if (showAddProvider) {
-      return BlocSelector<AppProviderCubit, AppProviderState, CliTool>(
+      return BlocSelector<AppProviderCubit, AppProviderState, AgentId>(
         selector: (state) => state.selectedCli,
         builder: (context, selectedCli) {
           return Padding(
@@ -172,6 +174,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
             child: AppProviderFormPage(
               key: ValueKey(selectedCli),
               cli: selectedCli,
+              registry: AgentCatalogScope.of(context),
               onCliChanged: (cli) async {
                 await context.read<AppProviderCubit>().setSelectedCli(cli);
               },
@@ -197,6 +200,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: AppProviderFormPage(
               cli: selected.cli,
+              registry: AgentCatalogScope.of(context),
               existing: selected,
               onCancel: onCloseEditor,
               onSaved: (draft) async {
@@ -219,7 +223,7 @@ class _LlmProvidersRightPanel extends StatelessWidget {
         final showModels =
             modelsProviderId != null &&
             modelsProviderId == selected.id &&
-            CliToolRegistry.builtIn()
+            registry
                     .capability<ProviderCapability>(selected.cli)
                     ?.hasModelPanel ==
                 true;

@@ -1,7 +1,6 @@
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
 import '../../../models/session_activity.dart';
-import '../../../models/team_config.dart';
 import '../session/session_working_resolver.dart';
 import '../session/chat_tab_store.dart';
 import '../session/chat_tab.dart';
@@ -84,7 +83,7 @@ final class SessionActivityAggregator {
     return null;
   }
 
-  /// Terminal-less ACP seats have no [ChatTab.memberShells], so neither the
+  /// Terminal-less ACP seats have no [ChatTab.shells], so neither the
   /// shell latch nor the presence snapshot can see their turn. Ask the runtime
   /// itself: `AcpChatRuntimeCubit.state.inTurn` is set when the prompt is
   /// dispatched and only cleared by the turn's stop/cancel event. It is the

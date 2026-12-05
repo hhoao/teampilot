@@ -1,6 +1,7 @@
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
-CliToolRegistry createTestCliRegistry() {
-  final registry = CliToolRegistry.builtIn();
+AgentCapabilityCatalog createTestCliRegistry() {
+  final registry = AgentCatalog.instance;
   return registry;
 }

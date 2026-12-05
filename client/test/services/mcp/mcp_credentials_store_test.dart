@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/mcp/mcp_credentials_store.dart';
-import 'package:teampilot/services/mcp/mcp_oauth_server_key.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 void main() {
@@ -48,36 +47,39 @@ void main() {
     expect(entry['serverName'], serverName);
   });
 
-  test('mergeInto copies mcpOAuth to member config dir', () async {
-    final store = McpCredentialsStore(fs: LocalFilesystem());
-    final appDir = Directory('${root.path}/app')..createSync();
-    final memberDir = Directory('${root.path}/member')..createSync();
+  test(
+    'mergedCredentialsContent merges mcpOAuth for member config dir',
+    () async {
+      final store = McpCredentialsStore(fs: LocalFilesystem());
+      final appDir = Directory('${root.path}/app')..createSync();
+      final memberDir = Directory('${root.path}/member')..createSync();
 
-    await store.saveOAuthTokens(
-      configDir: appDir.path,
-      serverName: 'srv',
-      serverConfig: const {'type': 'http', 'url': 'https://a.test'},
-      accessToken: 'tok',
-      expiresAtMs: 1,
-    );
+      await store.saveOAuthTokens(
+        configDir: appDir.path,
+        serverName: 'srv',
+        serverConfig: const {'type': 'http', 'url': 'https://a.test'},
+        accessToken: 'tok',
+        expiresAtMs: 1,
+      );
 
-    await store.mergeInto(
-      fromConfigDir: appDir.path,
-      toConfigDir: memberDir.path,
-    );
+      final content = await store.mergedCredentialsContent(
+        fromConfigDir: appDir.path,
+        toConfigDir: memberDir.path,
+      );
 
-    final member = await store.read(memberDir.path);
-    expect(
-      store.hasAccessToken(member, 'srv', const {
-        'type': 'http',
-        'url': 'https://a.test',
-      }),
-      isTrue,
-    );
-  });
+      final member = (jsonDecode(content!) as Map).cast<String, Object?>();
+      expect(
+        store.hasAccessToken(member, 'srv', const {
+          'type': 'http',
+          'url': 'https://a.test',
+        }),
+        isTrue,
+      );
+    },
+  );
 
   test(
-    'mergeOAuthEnvInto writes bearer env vars for codex indirection',
+    'mergedOAuthEnvContent yields bearer env vars for codex indirection',
     () async {
       final store = McpCredentialsStore(fs: LocalFilesystem());
       final appDir = Directory('${root.path}/app')..createSync();
@@ -94,15 +96,15 @@ void main() {
         expiresAtMs: 1,
       );
 
-      final serverEnvVars = await store.mergeOAuthEnvInto(
+      final merged = await store.mergedOAuthEnvContent(
         fromConfigDir: appDir.path,
         toConfigDir: sessionDir.path,
       );
 
-      expect(serverEnvVars, {
+      expect(merged!.serverEnvVars, {
         'Context7': McpCredentialsStore.bearerTokenEnvVarName('Context7'),
       });
-      final env = await store.readOAuthEnv(sessionDir.path);
+      final env = (jsonDecode(merged.content) as Map).cast<String, String>();
       expect(
         env[McpCredentialsStore.bearerTokenEnvVarName('Context7')],
         'access-xyz',

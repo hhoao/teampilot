@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../cubits/mcp_cubit.dart';
 import '../../cubits/mcp_discovery_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/catalog/catalog_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/mcp_catalog_listing.dart';
 import '../../services/catalog/catalog_sort_comparator.dart';
 import '../../utils/debounce/debounce.dart';

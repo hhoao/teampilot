@@ -1,17 +1,11 @@
 import 'dart:async';
 
 import '../../cubits/agent_attention_cubit.dart';
-import '../agent_status/agent_attention_state.dart';
-import '../agent_status/ask_user_question.dart';
-import '../agent_status/ask_user_question_hook_gate.dart';
-import '../agent_status/agent_status_event.dart';
-import '../agent_status/exit_plan_mode.dart';
-import '../agent_status/exit_plan_mode_hook_gate.dart';
-import '../agent_status/general_permission_request_gate.dart';
-import '../cli/registry/capabilities/chat_interaction_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import 'runtime_event.dart';
-import 'seat_event_stream.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 /// Applies a seat's durable runtime events to one derived state owner.
 ///
@@ -27,9 +21,8 @@ class RuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    CliToolRegistry? registry,
+    required AgentExecutionCapabilities registry,
   }) {
-    final effectiveRegistry = registry ?? CliToolRegistry.builtIn();
     return RuntimeEventProjection(
       onEvent: (event) {
         if (event.kind == RuntimeEventKind.seatIdle) {
@@ -40,14 +33,17 @@ class RuntimeEventProjection {
           attention.applyEvent(
             sessionId: event.seat.sessionId,
             memberId: event.seat.memberId,
-            event: const AgentStatusEvent(state: AgentSeatAttention.done),
+            event: AgentStatusEvent(
+              state: AgentSeatAttention.done,
+              cli: event.cli,
+            ),
             skipPermissions: false,
           );
           return;
         }
         final raw = event.raw;
         if (raw == null) return;
-        final status = effectiveRegistry
+        final status = registry
             .capability<ChatInteractionCapability>(event.cli)
             ?.normalize(raw);
         if (status == null) return;
@@ -57,7 +53,7 @@ class RuntimeEventProjection {
         attention.applyEvent(
           sessionId: event.seat.sessionId,
           memberId: event.seat.memberId,
-          event: status,
+          event: status.copyWith(cli: event.cli),
           skipPermissions: resolveSkipPermissions(
             event.seat.sessionId,
             event.seat.memberId,
@@ -90,12 +86,12 @@ final class AskUserQuestionRuntimeEventProjection extends RuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   AskUserQuestionRuntimeEventProjection({
     required this.hookGate,
-    CliToolRegistry? registry,
-  }) : _registry = registry ?? CliToolRegistry.builtIn(),
+    required AgentExecutionCapabilities registry,
+  }) : _registry = registry,
        super(onEvent: (_) {});
 
   final AskUserQuestionHookGate hookGate;
-  final CliToolRegistry _registry;
+  final AgentExecutionCapabilities _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -142,13 +138,13 @@ final class ExitPlanModeRuntimeEventProjection extends RuntimeEventProjection
   ExitPlanModeRuntimeEventProjection({
     required this.hookGate,
     required this.permissionGate,
-    CliToolRegistry? registry,
-  }) : _registry = registry ?? CliToolRegistry.builtIn(),
+    required AgentExecutionCapabilities registry,
+  }) : _registry = registry,
        super(onEvent: (_) {});
 
   final ExitPlanModeHookGate hookGate;
   final ExitPlanPermissionRequestGate permissionGate;
-  final CliToolRegistry _registry;
+  final AgentExecutionCapabilities _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -227,12 +223,12 @@ final class GeneralPermissionRuntimeEventProjection
     implements RuntimeEventHookResponderProjection {
   GeneralPermissionRuntimeEventProjection({
     required this.gate,
-    CliToolRegistry? registry,
-  }) : _registry = registry ?? CliToolRegistry.builtIn(),
+    required AgentExecutionCapabilities registry,
+  }) : _registry = registry,
        super(onEvent: (_) {});
 
   final GeneralPermissionRequestGate gate;
-  final CliToolRegistry _registry;
+  final AgentExecutionCapabilities _registry;
   final _responses = <(RuntimeSeatKey, int), Future<Map<String, Object?>?>>{};
 
   @override
@@ -275,7 +271,7 @@ final class AgentAttentionRuntimeEventProjection {
     required AgentAttentionCubit attention,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
-    CliToolRegistry? registry,
+    required AgentExecutionCapabilities registry,
   }) : _projection = RuntimeEventProjection(
          onEvent: RuntimeEventProjection.attention(
            attention: attention,

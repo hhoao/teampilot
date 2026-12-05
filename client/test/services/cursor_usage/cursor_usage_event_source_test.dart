@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/cursor_usage_account.dart';
 import 'package:teampilot/models/cursor_usage_report.dart';
 import 'package:teampilot/services/cursor_usage/cursor_usage_event_source.dart';
@@ -40,6 +41,7 @@ CursorUsageCache cacheWithDays() => CursorUsageCache(
 void main() {
   test('synthesizes one event per account, day, and model', () async {
     final source = CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () async => [_account],
       loadCache: (_) async => cacheWithDays(),
     );
@@ -57,11 +59,12 @@ void main() {
     expect(grok.cacheCreationTokens, 2);
     expect(grok.timestampMs, ms(1));
     expect(grok.costMicroUsd, 35000);
-    expect(events.every((e) => e.cli.name == 'cursor'), isTrue);
+    expect(events.every((e) => e.cli.value == 'cursor'), isTrue);
   });
 
   test('an empty model name becomes cursor-auto', () async {
     final source = CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () async => [_account],
       loadCache: (_) async => cacheWithDays(),
     );
@@ -71,6 +74,7 @@ void main() {
 
   test('disabled accounts are skipped', () async {
     final source = CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () async => [
         const CursorUsageAccount(
           accountId: 'acct1',
@@ -86,6 +90,7 @@ void main() {
 
   test('two accounts with identical days do not collide', () async {
     final source = CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () async => [
         _account,
         const CursorUsageAccount(

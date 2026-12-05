@@ -1,7 +1,6 @@
 import '../../models/session_preferences.dart';
-import 'cli_tool_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'git_installer.dart';
-import 'remote_cli_locator.dart';
 
 typedef GitDetect = Future<GitInstallResult> Function();
 

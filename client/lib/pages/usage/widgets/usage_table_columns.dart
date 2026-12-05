@@ -1,10 +1,11 @@
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/session_usage_dashboard.dart';
-import '../../../models/team_config.dart';
+import '../../../widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/cli/cli_brand_icon.dart';
 import '../usage_format.dart';
 
@@ -33,9 +34,11 @@ List<TpTableColumn<UsageGroup>> buildUsageTableColumns({
       sortValue: (row) => row.label.toLowerCase(),
       tooltip: (row) {
         final cli = groupBy == UsageGroupBy.cli
-            ? CliTool.tryParse(row.label)
+            ? tryDecodeAgentId(row.label)
             : null;
-        return cli == null ? usageGroupName(context, row) : usageCliLabel(cli);
+        return cli == null
+            ? usageGroupName(context, row)
+            : usageCliLabel(cli, l10n, registry: AgentCatalogScope.of(context));
       },
       cellBuilder: (context, row) =>
           _GroupCell(row: row, isCliGroup: groupBy == UsageGroupBy.cli),
@@ -48,7 +51,15 @@ List<TpTableColumn<UsageGroup>> buildUsageTableColumns({
         minWidth: 72,
         maxWidth: 160,
         sortValue: (row) => row.clis.map((cli) => cli.value).join(','),
-        tooltip: (row) => row.clis.map(usageCliLabel).join(' · '),
+        tooltip: (row) => row.clis
+            .map(
+              (cli) => usageCliLabel(
+                cli,
+                l10n,
+                registry: AgentCatalogScope.of(context),
+              ),
+            )
+            .join(' · '),
         cellBuilder: (context, row) => _CliCell(row: row),
       ),
     if (groupBy == UsageGroupBy.session || groupBy == UsageGroupBy.member)
@@ -210,10 +221,14 @@ class _GroupCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final cli = isCliGroup ? CliTool.tryParse(row.label) : null;
+    final cli = isCliGroup ? tryDecodeAgentId(row.label) : null;
     final label = cli == null
         ? usageGroupName(context, row)
-        : usageCliLabel(cli);
+        : usageCliLabel(
+            cli,
+            context.l10n,
+            registry: AgentCatalogScope.of(context),
+          );
 
     return Text(
       label,
@@ -256,7 +271,11 @@ class _CliCell extends StatelessWidget {
         for (final (index, cli) in row.clis.indexed) ...[
           if (index > 0) const SizedBox(width: 6),
           Tooltip(
-            message: usageCliLabel(cli),
+            message: usageCliLabel(
+              cli,
+              context.l10n,
+              registry: AgentCatalogScope.of(context),
+            ),
             child: CliBrandIcon(
               cli: cli,
               size: context.tpIconSizes.md,

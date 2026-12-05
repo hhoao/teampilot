@@ -1,6 +1,5 @@
-import 'agent_permission_request.dart';
-import 'ask_user_question.dart';
-import '../cli/registry/capabilities/chat_interaction_capability.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Whether the chat should render an in-chat permission card (allow once /
 /// always / reject) for the given capability and parsed permission payload

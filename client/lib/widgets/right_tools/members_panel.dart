@@ -1,23 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_ui/shared_ui.dart';
+
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/member_presence_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/member_presence.dart';
-import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace_topology.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_display_name.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/team/members_machine_groups.dart';
-import 'package:shared_ui/shared_ui.dart';
 import '../app_provider/provider_brand_icon.dart';
 import '../cli/cli_brand_icon.dart';
 import '../member_presence_indicator.dart';
@@ -71,7 +70,7 @@ class MembersPanel extends StatelessWidget {
   final TeamProfile team;
   final List<TeamMemberConfig> members;
   final Map<String, MemberPresence> memberPresence;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
   final String selectedMemberId;
   final ValueChanged<String> onSelected;
 
@@ -242,7 +241,7 @@ class _MembersPanelTile extends StatelessWidget {
   final TeamProfile team;
   final TeamMemberConfig member;
   final Map<String, MemberPresence> memberPresence;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
   final String selectedMemberId;
   final ValueChanged<String> onSelected;
   final Future<void> Function(
@@ -258,7 +257,7 @@ class _MembersPanelTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
     final l10n = context.l10n;
-    final registry = CliToolRegistryScope.maybeOf(context);
+    final registry = AgentCatalogScope.of(context);
     final selected = member.id == selectedMemberId;
     final presence = watchMemberPresence(
       context,
@@ -374,12 +373,12 @@ class _MachineSectionHeader extends StatelessWidget {
 
 enum _MemberMenuAction { viewDetail, switchTo, open, openConfigDir, launchAll }
 
-CliTool _catalogCli(CliToolRegistry? registry, CliTool memberCli) {
+AgentId _catalogCli(AgentCapabilityCatalog? registry, AgentId memberCli) {
   if (registry != null &&
       registry.capability<ProviderCapability>(memberCli) != null) {
     return memberCli;
   }
-  return CliTool.claude;
+  return kDefaultAgentId;
 }
 
 AppProviderConfig? _memberProvider(
@@ -395,13 +394,13 @@ AppProviderConfig? _memberProvider(
 }
 
 String _cliDisplayLabel(
-  CliToolRegistry? registry,
-  CliTool cli,
+  AgentCapabilityCatalog registry,
+  AgentId cli,
   AppLocalizations l10n,
 ) {
-  final def = registry?.tryGet(cli);
+  final def = registry.tryGet(cli);
   if (def != null) {
-    return cliDisplayName(def, l10n, registry: registry);
+    return cliDisplayName(def.id, l10n, registry: registry);
   }
   return cli.value;
 }

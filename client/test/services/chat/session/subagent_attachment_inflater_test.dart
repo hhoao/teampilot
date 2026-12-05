@@ -2,17 +2,10 @@ import 'dart:convert';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_side_resolver.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/subagent_side_resolver.dart';
-import 'package:teampilot/services/cli/registry/capabilities/history/tool_result_enricher.dart';
-import 'package:teampilot/services/cli/registry/capabilities/shared_tool_call_resolvers.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/compatible_jsonl.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/io/filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/subagent_attachment_inflater.dart';
-import 'package:teampilot/services/chat/conversation/history/subagent_side_transcript_path.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 

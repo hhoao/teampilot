@@ -1,27 +1,24 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/qoder/capabilities/provider.dart';
-import 'package:teampilot/services/cli/qoder/provider_presets.dart';
-import 'package:teampilot/services/cli/qoder/qoder_flavor.dart';
-import 'package:teampilot/services/cli/registry/capabilities/provider_capability.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/chat/launch/session/provider_session_home.dart';
 
 void main() {
   test('CN capability exposes only the qoder-cn preset', () {
     const cap = QoderProviderCapability(flavor: QoderFlavor.cn);
 
-    expect(cap.catalogCli, CliTool.qoderCn);
+    expect(cap.catalogCli, const AgentId('qoder-cn'));
     expect(cap.defaultOfficialProviderId, 'qoder-cn');
-    expect(cap.loginExecutableName, 'qoderclicn');
     expect(cap.presets, hasLength(1));
 
     final preset = cap.presets.single;
     expect(preset.id, 'qoder-cn');
-    expect(preset.template.cli, CliTool.qoderCn);
+    expect(preset.template.cli, const AgentId('qoder-cn'));
     expect(preset.template.websiteUrl, 'https://qoder.com.cn');
     expect(QoderProviderPresets.byId('qoder-cn')!.id, 'qoder-cn');
   });
@@ -30,14 +27,15 @@ void main() {
     final fs = InMemoryFilesystem();
     final storage = fakeHomeStorage(filesystem: fs);
     final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: '/tp',
       fs: fs,
       layout: RuntimeLayout(teampilotRoot: '/tp', fs: fs),
       storage: storage,
     );
-    // The auth store is read from the capability's injected storage (the
-    // registry does the same); without it nothing is seeded into `.auth`.
-    final capability = QoderProviderCapability(
+    // The auth store is read from the host's injected storage (the registry
+    // does the same); without it nothing is seeded into `.auth`.
+    final capability = QoderProviderHost(
       storage: storage,
       flavor: QoderFlavor.cn,
     );
@@ -74,7 +72,7 @@ void main() {
           paths: service,
           catalog: service,
         ),
-        CliTool.qoderCn,
+        const AgentId('qoder-cn'),
       ),
     );
 

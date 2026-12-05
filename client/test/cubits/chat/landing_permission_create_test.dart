@@ -1,11 +1,13 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_persist_params.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
@@ -17,6 +19,7 @@ void main() {
       );
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -26,7 +29,7 @@ void main() {
 
       final params = SessionPersistParams(
         sessionTeamId: '',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         continueOverrides: const SessionContinueOverrides(),
       );
 

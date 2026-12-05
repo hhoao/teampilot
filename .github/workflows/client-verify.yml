@@ -91,6 +91,30 @@ jobs:
 
       - uses: ./.github/actions/apply-flutter-patches
 
+      # The SSH packet ciphers are an FFI shim with no pure-Dart fallback
+      # (docs/DEVELOPMENT.md#dartssh2-native-crypto-shim). `flutter test` does
+      # not build ffiPlugin lanes, so the tests that speak real SSH need the
+      # shim built for the host first. Linux loads the committed linux/x64
+      # prebuilt; the other desktop lanes have no committed artifact.
+      - name: Build tp_sshd crypto shim (macOS)
+        if: matrix.platform == 'macos'
+        working-directory: client/packages/dartssh2
+        run: |
+          brew install openssl@3
+          prefix="$(brew --prefix openssl@3)"
+          CFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib" ./native/build.sh
+
+      - name: Build tp_sshd crypto shim (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkg = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { 'C:\vcpkg' }
+          & "$vcpkg\vcpkg.exe" install openssl:x64-mingw-static
+          $env:OPENSSL_ROOT_DIR = (Join-Path $vcpkg 'installed\x64-mingw-static') -replace '\\', '/'
+          $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
+          bash packages/dartssh2/native/ci-build-all.sh windows-x64
+
       - name: Accept Android SDK licenses
         if: matrix.platform == 'android'
         run: yes | flutter doctor --android-licenses
@@ -120,11 +144,95 @@ jobs:
       - name: Resolve Flutter packages
         run: flutter pub get
 
+      - name: Generate localizations
+        run: dart run tool/generate_l10n.dart
+
+      - name: Check localizations are up to date
+        run: git diff --exit-code -- lib/l10n
+
       - name: Sync bundled Google Fonts (Noto Sans SC)
         run: dart run tool/sync_bundled_google_fonts.dart
 
       - name: Analyze (errors only)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Agent kernel analyze
+        working-directory: client/packages/teampilot-agent-kernel
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Agent runtime analyze
+        working-directory: client/packages/teampilot-agent-runtime
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Agent contracts analyze
+        working-directory: client/packages/teampilot-agent-contracts
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Agent UI contributions analyze
+        working-directory: client/packages/teampilot-agent-ui
+        run: |
+          flutter pub get
+          flutter analyze
+
+      - name: Agent ACP driver analyze
+        working-directory: client/packages/teampilot-agent-acp
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Agent TUI driver analyze
+        working-directory: client/packages/teampilot-agent-tui
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Agent headless driver analyze
+        working-directory: client/packages/teampilot-agent-headless
+        run: |
+          dart pub get
+          dart analyze
+
+      - name: Generate agent registry
+        working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
+        run: |
+          flutter pub get
+          dart run build_runner build
+
+      - name: Check agent registry is up to date
+        run: git diff --exit-code -- packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart
+
+      - name: Agent package tests
+        # The glob loop is bash; Windows would otherwise run this under pwsh.
+        shell: bash
+        run: |
+          dart run tool/run_tests.dart --package packages/teampilot-common
+          dart run tool/run_tests.dart --package packages/teampilot-agent-kernel
+          dart run tool/run_tests.dart --package packages/teampilot-agent-runtime
+          dart run tool/run_tests.dart --package packages/teampilot-agent-contracts
+          dart run tool/run_tests.dart --package packages/teampilot-agent-ui
+          dart run tool/run_tests.dart --package packages/teampilot-agent-acp
+          dart run tool/run_tests.dart --package packages/teampilot-agent-tui
+          dart run tool/run_tests.dart --package packages/teampilot-agent-headless
+          dart run tool/run_tests.dart --package packages/teampilot-agent-api
+          for package in packages/teampilot-agents/teampilot-agent-*; do
+            dart run tool/run_tests.dart --package "$package"
+          done
+          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-builder
+          dart run tool/run_tests.dart --package packages/teampilot-agents/teampilot-agents-bundle
+
+      # acp_proxy's process-upstream tests spawn a Unix `sleep` helper and its
+      # release artifacts are Linux-only, so gate this step to the Linux leg.
+      # This self-owned package (not a submodule) is not covered by the client
+      # suite above, so it needs its own step to get CI coverage.
+      - name: ACP proxy package tests
+        if: matrix.platform == 'linux'
+        run: dart run tool/run_tests.dart --package packages/acp_proxy
 
       - name: teampilot_search Rust tests
         working-directory: client/packages/teampilot_search
@@ -185,6 +293,12 @@ jobs:
       - name: Resolve Flutter packages
         run: flutter pub get
 
+      - name: Generate localizations
+        run: dart run tool/generate_l10n.dart
+
+      - name: Check localizations are up to date
+        run: git diff --exit-code -- lib/l10n
+
       - name: Sync bundled Google Fonts (Noto Sans SC)
         run: dart run tool/sync_bundled_google_fonts.dart
 
@@ -210,6 +324,9 @@ jobs:
       - name: Mixed team Claude integration tests (L2 + L3)
         env:
           LD_LIBRARY_PATH: build/linux/x64/debug/bundle/lib
+          # `flutter build linux` compiles the SSH ApplyPlan interpreter into the
+          # bundle; the test runner is not the app, so point the locator at it.
+          TEAMPILOT_APPLY_PLAN_HELPER_DIR: build/linux/x64/debug/bundle
         run: flutter test --tags "integration && linux-pty" --concurrency=1
 
       # Real codex boots the session-materialized config.toml (provider +

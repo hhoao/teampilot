@@ -1,5 +1,6 @@
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/storage/home_storage.dart';
 import '../utils/logging/logger.dart';
 
@@ -13,11 +14,13 @@ import '../utils/logging/logger.dart';
 Future<void> prefetchHomeIndexSnapshots(
   String teampilotRoot,
   HomeStorage storage,
+  AgentCapabilityCatalog registry,
 ) async {
   final sw = Stopwatch()..start();
   await SessionRepository(
     rootDir: teampilotRoot,
     storage: storage,
+    registry: registry,
   ).loadWorkspacesIndex();
   await LaunchProfileRepository(storage: storage).loadAll();
   appLogger.i('[boot] prefetchHomeIndexSnapshots +${sw.elapsedMilliseconds}ms');

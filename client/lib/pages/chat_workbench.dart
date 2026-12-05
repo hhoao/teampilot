@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -21,9 +21,9 @@ import '../l10n/l10n_extensions.dart';
 import '../models/app_session.dart';
 import '../models/workspace.dart';
 import '../models/workspace_launch_context.dart';
-import '../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/session_repository.dart';
-import '../repositories/combined_ssh_profile_repository.dart';
+import '../repositories/ssh_profile_repository.dart';
 import '../services/storage/home_target_controller.dart';
 import '../services/io/filesystem.dart';
 import '../services/terminal/terminal_session.dart';
@@ -51,6 +51,7 @@ import 'chat/session_launch_error_banner.dart';
 import 'chat/session_launch_error_visibility.dart';
 import 'chat/session_launch_failure_presenter.dart';
 import 'chat/session_workbench_view_toggle.dart';
+import '../../utils/logging/logger.dart';
 
 class ChatWorkbench extends StatefulWidget {
   const ChatWorkbench({
@@ -168,7 +169,7 @@ class _ChatWorkbenchState extends State<ChatWorkbench> {
 
   TargetLiveness _targetLiveness(BuildContext context) =>
       DefaultTargetLiveness(
-        sshProfiles: context.read<CombinedSshProfileRepository>(),
+        sshProfiles: context.read<SshProfileRepository>(),
       );
 
   Future<void> _remapDeadTargetFromLaunch({
@@ -509,7 +510,7 @@ class _ChatWorkbenchBody extends StatelessWidget {
     final memberId = slice.selectedMemberId.isNotEmpty
         ? slice.selectedMemberId
         : matchedTab.selectedMemberId;
-    final shell = matchedTab.memberShells[memberId] ?? matchedTab.resumeSession;
+    final shell = matchedTab.shells[memberId] ?? matchedTab.resumeSession;
     if (shell != null) return shell;
 
     // Pre-connect placeholder shell for the foreground team tab only.
@@ -883,13 +884,6 @@ class _ChatWorkbenchBody extends StatelessWidget {
       onRetry: () =>
           unawaited(chatCubit.retrySessionLaunch(appSession.sessionId)),
       peekContinueChannel: resolveChannel,
-      isMailboxUnread: (mailId) {
-        final bus = chatCubit.sessionRuntime.busForSession(
-          appSession.sessionId,
-        );
-        if (bus == null) return false;
-        return bus.isUnread(shellMemberId, mailId);
-      },
       onRemapDeadTarget: deadSshTargetIdFromError(launchError) != null
           ? () => unawaited(
               onRemapDeadTargetFromLaunch(
@@ -924,10 +918,31 @@ class _ChatWorkbenchBody extends StatelessWidget {
             session: appSession,
             selectedMemberId: historyMemberId,
           );
+          // The cubit is registered a beat after the launch settles. Report
+          // the first send as accepted once it appears instead of failing a
+          // send the attach already delivered (the retry used to be the only
+          // way through).
+          // A cold ACP launch takes seconds; wait for the cubit instead of
+          // failing a send the attach already owns.
+          for (var i = 0; i < 200 && acpRuntime == null; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            acpRuntime = _acpRuntimeForSelectedSeat(
+              chatCubit: chatCubit,
+              session: appSession,
+              selectedMemberId: historyMemberId,
+            );
+          }
+          if (acpRuntime == null) {
+            appLogger.w(
+              '[send] ACP runtime missing after lazy attach '
+              'session=${appSession.sessionId}',
+            );
+          }
+          // The prompt was handed to the attach: a runtime that later ends
+          // (agent error, quota, crash) is a turn failure already rendered in
+          // the transcript, not an undeliverable send.
           return HistoryContinueSubmitResult(
-            ok:
-                acpRuntime != null &&
-                acpRuntime.state.phase != AcpChatPhase.ended,
+            ok: acpRuntime != null,
             channel: HistoryContinueChannel.pty,
           );
         }

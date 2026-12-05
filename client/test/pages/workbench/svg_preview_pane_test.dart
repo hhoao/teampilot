@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +13,7 @@ import 'package:teampilot/services/editor/editor_messages.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const svgV1 =
     '<svg xmlns="http://www.w3.org/2000/svg" width="108" height="20">'
@@ -22,8 +23,8 @@ const svgV2 =
     '<rect width="50" height="50" fill="#007ec6"/></svg>';
 
 /// Delegating wrapper counting [Filesystem.readBytes] calls (delegation style:
-/// test/services/agent_runtime/runtime_event_journal_test.dart).
-class _CountingFilesystem implements Filesystem {
+/// test/app/agent_runtime/runtime_event_journal_test.dart).
+class _CountingFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingFilesystem(this._inner);

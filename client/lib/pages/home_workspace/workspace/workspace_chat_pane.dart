@@ -1,16 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../../cubits/chat_cubit.dart';
 import '../../../cubits/launch_profile_cubit.dart';
 import '../../../cubits/workbench/workbench_cubit.dart';
 import '../../../cubits/worktree_cubit.dart';
+import '../../../models/git_worktree.dart';
 import '../../../models/landing_launch_context.dart';
 import '../../../models/workspace.dart';
+import '../../../services/git/auto_worktree_plan.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../utils/ui/app_keys.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
@@ -29,6 +32,8 @@ typedef WorkspaceLandingMessageSubmitter =
       String? workingDirectory,
       String? expertKey,
       void Function(String sessionId)? onSessionOpened,
+      AutoWorktreePlan? autoWorktree,
+      bool autoCreateWorktree,
     });
 
 typedef WorkspaceLandingDraftPersister =
@@ -40,6 +45,39 @@ typedef WorkspaceLandingDraftPersister =
 
 typedef WorkspaceLandingDraftCleaner =
     Future<void> Function(String workspaceId, {required HomeStorage storage});
+
+AutoWorktreePlan? _planLandingAutoWorktree(
+  BuildContext context, {
+  required LandingLaunchContext draft,
+  required Workspace workspace,
+  required HomeStorage storage,
+}) {
+  List<GitWorktree> worktrees;
+  try {
+    worktrees = context.read<WorktreeCubit>().state.worktrees;
+  } on ProviderNotFoundException {
+    worktrees = const [];
+  }
+  final folder = draft.projectFolderPath?.trim();
+  final repoPath = folder != null && folder.isNotEmpty
+      ? folder
+      : workspace.firstFolderPath;
+  return planAutoWorktree(
+    worktrees: worktrees,
+    repoName: _landingRepoBasename(repoPath),
+    layout: WorkspaceLayout(
+      teampilotRoot: storage.paths.basePath,
+      fs: storage.fs,
+    ).worktreePathFor,
+  );
+}
+
+/// Last non-empty path segment, matching the sidebar repo basename split.
+String _landingRepoBasename(String path) {
+  final parts = path.replaceAll(r'\', '/').split('/')
+    ..removeWhere((part) => part.isEmpty);
+  return parts.isEmpty ? path : parts.last;
+}
 
 Future<void> clearWorkspaceLandingDraft(
   String workspaceId, {
@@ -126,6 +164,14 @@ class _WorkspaceChatPaneState extends State<WorkspaceChatPane> {
 
       final launchProfiles = context.read<LaunchProfileCubit>();
       final storage = context.read<HomeStorage>();
+      final autoPlan = draft.autoCreateWorktree
+          ? _planLandingAutoWorktree(
+              context,
+              draft: draft,
+              workspace: workspace,
+              storage: storage,
+            )
+          : null;
       if (!draft.isPersonal && !draft.generateLaunch) {
         final teamId = draft.teamId?.trim() ?? '';
         if (teamId.isNotEmpty) {
@@ -135,10 +181,27 @@ class _WorkspaceChatPaneState extends State<WorkspaceChatPane> {
       if (!context.mounted) return;
       await widget.landingDraftPersister(
         workspace.workspaceId,
-        draft,
+        draft.copyWith(autoCreateWorktree: false),
         storage: storage,
       );
       if (!context.mounted) return;
+
+      Future<void> finishDelivered(bool delivered) async {
+        if (!delivered) return;
+        await widget.landingDraftCleaner(
+          workspace.workspaceId,
+          storage: storage,
+        );
+        if (autoPlan == null) return;
+        await widget.landingDraftPersister(
+          workspace.workspaceId,
+          draft.copyWith(
+            autoCreateWorktree: false,
+            workingDirectoryPath: autoPlan.worktreePath,
+          ),
+          storage: storage,
+        );
+      }
 
       // Generation mode: branch before concrete-team submit. The exact
       // composed text becomes the workflow's original prompt.
@@ -150,13 +213,10 @@ class _WorkspaceChatPaneState extends State<WorkspaceChatPane> {
           launch: draft,
           message: message,
           workingDirectory: workingDirectory,
+          autoWorktree: autoPlan,
+          autoCreateWorktree: draft.autoCreateWorktree,
         );
-        if (delivered) {
-          await widget.landingDraftCleaner(
-            workspace.workspaceId,
-            storage: storage,
-          );
-        }
+        await finishDelivered(delivered);
         return;
       }
 
@@ -168,6 +228,8 @@ class _WorkspaceChatPaneState extends State<WorkspaceChatPane> {
         message: message,
         workingDirectory: workingDirectory,
         expertKey: draft.expertKey,
+        autoWorktree: autoPlan,
+        autoCreateWorktree: draft.autoCreateWorktree,
         // The conversation owns the message once its tab is staged — the
         // pending-record / terminal runtime is the retry vehicle, not the
         // landing draft. Clear immediately so the draft cannot resurrect the
@@ -179,12 +241,7 @@ class _WorkspaceChatPaneState extends State<WorkspaceChatPane> {
           );
         },
       );
-      if (delivered) {
-        await widget.landingDraftCleaner(
-          workspace.workspaceId,
-          storage: storage,
-        );
-      }
+      await finishDelivered(delivered);
     } finally {
       _submitInFlight = false;
     }

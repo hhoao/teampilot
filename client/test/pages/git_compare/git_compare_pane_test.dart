@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +14,7 @@ import 'package:teampilot/pages/git_compare/git_compare_pane.dart';
 import 'package:teampilot/services/git/git_history_service.dart';
 import 'package:teampilot/services/git/git_service.dart' show GitException;
 import 'package:teampilot/services/workbench/workbench_editor_opener.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _spec = GitCompareSpec(
   repoRoot: '/repo',
@@ -88,6 +89,7 @@ class _RecordingOpener implements WorkbenchEditorOpener {
     DiffReload? reloadDiff,
     Future<void> Function()? onWorkingTreeWritten,
     bool preview = true,
+    bool asNewTab = false,
   }) {
     calls['workspaceId'] = workspaceId;
     calls['identity'] = identity;

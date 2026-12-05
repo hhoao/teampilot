@@ -1,19 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../models/agent_identity.dart';
 import '../../../cubits/ai_feature_settings_cubit.dart';
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/ai_feature_setting.dart';
-import '../../../models/cli_preset.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/team_generation_settings.dart';
 import '../../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/storage/home_storage.dart';
 import '../../../services/chat/team_generation/team_generation_settings_store.dart';
 import '../../../widgets/cli_launch_config/launch_four_tuple_picker.dart';
@@ -59,7 +60,7 @@ class _GenerateSettingsDialog extends StatefulWidget {
 
 class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   TeamMode _teamMode = TeamMode.mixed;
-  CliTool _nativeCli = CliTool.claude;
+  AgentId _nativeCli = kDefaultAgentId;
   bool _retainBuilderSession = false;
   final List<_PoolRow> _rows = [];
   final _minimumMemberCountController = TextEditingController();
@@ -113,9 +114,10 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     final nativeClis = _nativeCliItems;
     setState(() {
       _teamMode = settings.teamMode;
-      _nativeCli = nativeClis.contains(settings.nativeCli)
-          ? settings.nativeCli
-          : (nativeClis.firstOrNull ?? CliTool.claude);
+      final effectiveNative = settings.nativeCli;
+      _nativeCli = nativeClis.contains(effectiveNative)
+          ? effectiveNative
+          : (nativeClis.firstOrNull ?? kDefaultAgentId);
       _retainBuilderSession = settings.retainBuilderSession;
       _minimumMemberCountController.text = '${settings.minimumMemberCount}';
       _rows
@@ -136,14 +138,13 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
     });
   }
 
-  CliToolRegistry get _registry =>
-      CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
-  List<CliTool> get _launchableCliItems => [
+  List<AgentId> get _launchableCliItems => [
     for (final definition in _registry.launchable) definition.id,
   ];
 
-  List<CliTool> get _nativeCliItems {
+  List<AgentId> get _nativeCliItems {
     final items = [
       for (final definition in _registry.nativeTeamLaunchable) definition.id,
     ]..sort((a, b) => a.value.compareTo(b.value));
@@ -151,7 +152,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
   }
 
   /// Pool pickers only — native mode locks to [\_nativeCli].
-  List<CliTool> get _poolCliItems =>
+  List<AgentId> get _poolCliItems =>
       _teamMode == TeamMode.native ? [_nativeCli] : _launchableCliItems;
 
   bool _isVisibleRow(_PoolRow row) =>
@@ -218,7 +219,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
       if (firstMatching != null) {
         _nativeCli = firstMatching.cli;
       } else if (!nativeClis.contains(_nativeCli)) {
-        _nativeCli = nativeClis.firstOrNull ?? CliTool.claude;
+        _nativeCli = nativeClis.firstOrNull ?? kDefaultAgentId;
       }
     });
   }
@@ -320,7 +321,7 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                     SizedBox(height: spacing.md),
                     _SectionLabel(l10n.team.generateNativeCli),
                     SizedBox(height: spacing.sm),
-                    TpSelect<CliTool>(
+                    TpSelect<AgentId>(
                       key: ValueKey(
                         'native-cli-${_nativeCliItems.map((c) => c.value).join(',')}',
                       ),
@@ -333,7 +334,11 @@ class _GenerateSettingsDialogState extends State<_GenerateSettingsDialog> {
                         final definition = registry.tryGet(tool);
                         return definition == null
                             ? tool.value
-                            : cliDisplayName(definition, l10n);
+                            : cliDisplayName(
+                                definition.id,
+                                l10n,
+                                registry: registry,
+                              );
                       },
                       onChanged: (value) {
                         if (value == null) return;
@@ -619,7 +624,7 @@ class _PoolRow {
   }) : tags = tags ?? [];
 
   String id;
-  CliTool cli;
+  AgentId cli;
   String provider;
   String model;
   String effort;

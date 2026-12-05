@@ -2,17 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/catalog/providers/catalog_prompt_provider.dart';
 import 'package:teampilot/services/catalog/providers/managed_catalog_skill_provider.dart';
 import 'package:teampilot/services/catalog/providers/teampilot_catalog_skill_md.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/resource/contribution/prompt_document.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/providers/prompt_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_scope.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 const _catalogPromptSentence =
@@ -53,7 +49,7 @@ void main() {
       final contributions = [
         ...await provider.provide(
           const SkillProviderContext(
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             scope: SimpleResourceScope(bundle: ConfigBundle()),
           ),
         ),
@@ -91,7 +87,7 @@ void main() {
           storage: fakeHomeStorage(),
         ).provide(
           SkillProviderContext(
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             scope: const SimpleResourceScope(bundle: ConfigBundle()),
             filesystem: fs,
             targetConfigDir: targetConfigDir,
@@ -123,7 +119,7 @@ void main() {
       final contributions = [
         ...await provider.provide(
           const SkillProviderContext(
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             scope: SimpleResourceScope(
               bundle: ConfigBundle(skillIds: ['other', 'also-other']),
             ),
@@ -140,7 +136,7 @@ void main() {
     () async {
       final contributions = [
         ...await const CatalogPromptProvider().provide(
-          PromptProviderContext(cli: CliTool.claude),
+          PromptProviderContext(cli: const AgentId('claude')),
         ),
       ];
 

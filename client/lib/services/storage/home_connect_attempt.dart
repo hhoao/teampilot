@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh/ssh_connection_failure.dart';
 import '../ssh/tcp_reachability_probe.dart';
 import 'runtime_context.dart';

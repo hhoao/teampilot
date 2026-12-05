@@ -1,0 +1,8 @@
+{
+  "displayName": "OpenCode",
+  "subscription": "订阅",
+  "subscriptionOff": "仅免费模型。绑定 OpenCode Go 后可使用订阅模型。",
+  "subscriptionOn": "已绑定 OpenCode Go，订阅模型与免费模型均可用。",
+  "managedProviderGoLabel": "OpenCode Go",
+  "managedProviderGoHint": "Zen Go 订阅用量预设，需填 API 密钥。"
+}

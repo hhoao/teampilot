@@ -1,21 +1,18 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:mock_model_gateway/core/turns.dart';
 import 'package:mock_model_gateway/scenarios/ping_pong_mixed_claude.dart';
 import 'package:mock_model_gateway/scenarios/task_dispatch_mixed_claude.dart';
 import 'package:mock_model_gateway/server.dart';
 import 'package:mock_model_gateway/wire/anthropic_messages_adapter.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/launch_factory.dart';
 import 'package:teampilot/services/chat/launch/staging/session_runtime_plan_builder.dart';
 import 'package:teampilot/services/expert_hub/expert_capability_resolver.dart';
@@ -25,7 +22,6 @@ import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context_registry.dart';
 import 'package:teampilot/services/storage/runtime_context_resolver.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/bus_bridge_locator.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
@@ -42,6 +38,7 @@ import 'bus_task_assertions.dart';
 import 'cli_test_profile.dart';
 import 'docker_ssh_server.dart';
 import 'integration_prerequisites.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 const kItMixedClaudeTeamId = 'it-mixed-claude';
 const kMockLeaderProviderId = 'mock-leader';
@@ -62,7 +59,7 @@ const kWorkerMember = TeamMemberConfig(
 const kItMixedClaudeTeam = TeamProfile(
   id: kItMixedClaudeTeamId,
   name: 'IT Mixed Claude',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
   forceWaitBeforeStop: true,
   members: [kLeadMember, kWorkerMember],
@@ -99,7 +96,7 @@ class MixedTeamIntegrationHarness {
     _forceHttpMcp();
     final server = MockModelGatewayServer.scenarios(
       scenarios ?? pingPongMixedClaudeScenarios(),
-      toolNames: CliTestProfiles.forTool(CliTool.claude).toolName,
+      toolNames: CliTestProfiles.forTool(const AgentId('claude')).toolName,
       adapters: [AnthropicMessagesAdapter()],
     );
     _mockServer = server;
@@ -114,25 +111,24 @@ class MixedTeamIntegrationHarness {
         ? 'http://127.0.0.1:$port'
         : mockBaseUrl;
     final remoteWorkerUrl = workerBaseUrl ?? leaderUrl;
-    await AppProviderRepository(
+    await createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: testHomeStorage.paths.basePath,
       storage: testHomeStorage,
-    ).saveProviders(CliTool.claude, [
+    ).saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: kMockLeaderProviderId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Mock Leader',
         baseUrl: leaderUrl,
         apiKey: leadScriptApiKey,
-        defaultModel: 'mock-model',
       ),
       AppProviderConfig(
         id: kMockWorkerProviderId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Mock Worker',
         baseUrl: remoteWorkerUrl,
         apiKey: workerScriptApiKey,
-        defaultModel: 'mock-model',
       ),
     ]);
   }
@@ -144,6 +140,8 @@ class MixedTeamIntegrationHarness {
     bool autoLaunchAllMembersOnConnect = true,
   }) {
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
@@ -152,8 +150,12 @@ class MixedTeamIntegrationHarness {
       autoLaunchAllMembersOnConnect: () => autoLaunchAllMembersOnConnect,
       reclaimIdleTerminalsEnabled: reclaimIdleTerminalsEnabled,
       reclaimIdleTerminalAfterSeconds: reclaimIdleTerminalAfterSeconds,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         appDataBasePath: testHomeStorage.paths.basePath,
       ),
@@ -183,18 +185,24 @@ class MixedTeamIntegrationHarness {
     final registry = remote.contextRegistry;
     final profileById = remote.sshProfileById;
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       storage: testHomeStorage,
       appDataBasePath: testHomeStorage.paths.basePath,
       workContextResolver: registry.forTarget,
     );
     final created = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => claudePath,
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
       cliExecutableResolver: (_) => claudePath,
       postFrameScheduler: postFrame.scheduler,
       autoLaunchAllMembersOnConnect: () => true,
-      sessionRepository: SessionRepository(storage: testHomeStorage),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      ),
       lifecycleService: lifecycle,
       transportFactory: TerminalTransportFactory(
         sshProfileRepository: remote.sshProfileRepository,
@@ -205,11 +213,15 @@ class MixedTeamIntegrationHarness {
       sshProfileById: profileById,
       defaultTargetResolver: RuntimeTarget.local,
       remoteBusSetup: RemoteMemberBusSetup(
-        resolver: RemoteBusBindingResolver(registry: CliToolRegistry.builtIn()),
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        resolver: RemoteBusBindingResolver(
+          registry: AgentCatalog.instance.executionCapabilities,
+        ),
       ),
       sessionConnect: buildSessionConnectOrchestrator(
         lifecycle: lifecycle,
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         sshClientFactory: remote.sshClientFactory,
         profileById: profileById,
         contextForTarget: registry.forTarget,

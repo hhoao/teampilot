@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
-import '../../../storage/workspace_layout.dart';
-import '../../../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'compose_draft.dart';
 
 /// Persists landing and session compose drafts for one workspace.
@@ -10,13 +9,17 @@ import 'compose_draft.dart';
 /// New values are JSON maps (`{text, tokens}`); legacy plain-string drafts are
 /// still decoded with no tokens.
 class ComposeDraftStore {
-  ComposeDraftStore({required Filesystem fs, required String rootPath})
-    : _fs = fs,
-      _layout = WorkspaceLayout(teampilotRoot: rootPath, fs: fs);
+  ComposeDraftStore({
+    required Filesystem fs,
+    required String rootPath,
+    LockPool? locks,
+  }) : _fs = fs,
+       _layout = WorkspaceLayout(teampilotRoot: rootPath, fs: fs),
+       _workspaceMutationLocks = locks ?? LockPool();
 
   final Filesystem _fs;
   final WorkspaceLayout _layout;
-  static final _workspaceMutationLocks = LockPool();
+  final LockPool _workspaceMutationLocks;
 
   Future<ComposeDraft?> loadLanding(String workspaceId) async {
     final document = await _load(workspaceId);

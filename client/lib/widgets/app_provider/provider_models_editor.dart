@@ -1,11 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
-import 'package:shared_ui/shared_ui.dart';
+import '../../utils/ui/format_tokens.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+
+int? _positiveInt(Object? raw) {
+  final value = switch (raw) {
+    int() => raw,
+    num() => raw.toInt(),
+    String() => int.tryParse(raw.trim()),
+    _ => null,
+  };
+  return value != null && value > 0 ? value : null;
+}
 
 /// One model row stored under `provider.config['models']`.
 @immutable
@@ -16,6 +27,7 @@ class ProviderModelEntry {
     required this.model,
     required this.enabled,
     this.tier = ProviderModelTier.standard,
+    this.contextWindow,
     this.raw = const {},
   });
 
@@ -27,6 +39,9 @@ class ProviderModelEntry {
   /// Tier role for tier-aware CLIs (Claude). Ignored when the CLI is flat.
   final ProviderModelTier tier;
 
+  /// Context window in tokens for this model; null keeps the CLI default.
+  final int? contextWindow;
+
   /// Extra keys (e.g. flashskyai `provider`) preserved on round-trip.
   final Map<String, Object?> raw;
 
@@ -35,12 +50,14 @@ class ProviderModelEntry {
     String? model,
     bool? enabled,
     ProviderModelTier? tier,
+    int? contextWindow,
   }) => ProviderModelEntry(
     id: id,
     name: name ?? this.name,
     model: model ?? this.model,
     enabled: enabled ?? this.enabled,
     tier: tier ?? this.tier,
+    contextWindow: contextWindow ?? this.contextWindow,
     raw: raw,
   );
 
@@ -50,30 +67,24 @@ class ProviderModelEntry {
     'model': model,
     'enabled': enabled,
     if (tier != ProviderModelTier.standard) 'role': tier.value,
+    if (contextWindow != null) 'contextWindow': contextWindow,
   };
 }
 
 /// CLI-agnostic editor for a provider's model list (`config['models']`).
-///
-/// Selecting a row as default writes its [ProviderModelEntry.model] back as the
-/// provider's `defaultModel`; the launch-time materializer consumes that field,
-/// so no per-CLI wiring is needed here.
 class ProviderModelsEditor extends StatelessWidget {
   const ProviderModelsEditor({
     required this.cli,
     required this.draftProvider,
     required this.models,
-    required this.defaultModel,
     required this.onChanged,
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final AppProviderConfig Function() draftProvider;
   final Map<String, Object?>? models;
-  final String defaultModel;
-  final void Function(Map<String, Object?> models, String defaultModel)
-  onChanged;
+  final void Function(Map<String, Object?> models) onChanged;
 
   static List<ProviderModelEntry> parse(Map<String, Object?>? models) {
     if (models == null) return const [];
@@ -89,11 +100,13 @@ class ProviderModelsEditor extends StatelessWidget {
             model: (map['model'] as String?)?.trim() ?? entry.key,
             enabled: map['enabled'] as bool? ?? true,
             tier: ProviderModelTier.fromJson(map['role']),
+            contextWindow: _positiveInt(map['contextWindow']),
             raw: map
               ..remove('name')
               ..remove('model')
               ..remove('enabled')
-              ..remove('role'),
+              ..remove('role')
+              ..remove('contextWindow'),
           ),
         );
       } else {
@@ -115,8 +128,7 @@ class ProviderModelsEditor extends StatelessWidget {
   };
 
   List<String> _suggestions(BuildContext context) {
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     final capability = registry.capability<ProviderCapability>(cli);
     if (capability == null) return const [];
     final draft = draftProvider();
@@ -128,14 +140,13 @@ class ProviderModelsEditor extends StatelessWidget {
   }
 
   bool _supportsTiers(BuildContext context) {
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     return registry.capability<ProviderCapability>(cli)?.supportsModelTiers ??
         false;
   }
 
-  void _commit(List<ProviderModelEntry> entries, {String? nextDefault}) {
-    onChanged(_serialize(entries), nextDefault ?? defaultModel);
+  void _commit(List<ProviderModelEntry> entries) {
+    onChanged(_serialize(entries));
   }
 
   Future<void> _addOrEdit(
@@ -167,8 +178,7 @@ class ProviderModelsEditor extends StatelessWidget {
     } else {
       next.add(result);
     }
-    final defaultEmpty = defaultModel.trim().isEmpty;
-    _commit(next, nextDefault: defaultEmpty ? result.model : defaultModel);
+    _commit(next);
   }
 
   @override
@@ -203,11 +213,7 @@ class ProviderModelsEditor extends StatelessWidget {
           for (final entry in entries)
             _ModelRow(
               entry: entry,
-              isDefault:
-                  entry.model.trim() == defaultModel.trim() &&
-                  defaultModel.trim().isNotEmpty,
               showTierToggle: supportsTiers,
-              onSetDefault: () => _commit(entries, nextDefault: entry.model),
               onToggleEnabled: (value) {
                 final next = entries
                     .map(
@@ -236,8 +242,7 @@ class ProviderModelsEditor extends StatelessWidget {
               onEdit: () => _addOrEdit(context, existing: entry),
               onDelete: () {
                 final next = entries.where((e) => e.id != entry.id).toList();
-                final clearsDefault = entry.model.trim() == defaultModel.trim();
-                _commit(next, nextDefault: clearsDefault ? '' : defaultModel);
+                _commit(next);
               },
             ),
       ],
@@ -248,9 +253,7 @@ class ProviderModelsEditor extends StatelessWidget {
 class _ModelRow extends StatelessWidget {
   const _ModelRow({
     required this.entry,
-    required this.isDefault,
     required this.showTierToggle,
-    required this.onSetDefault,
     required this.onToggleEnabled,
     required this.onToggleBackground,
     required this.onEdit,
@@ -258,9 +261,7 @@ class _ModelRow extends StatelessWidget {
   });
 
   final ProviderModelEntry entry;
-  final bool isDefault;
   final bool showTierToggle;
-  final VoidCallback onSetDefault;
   final ValueChanged<bool> onToggleEnabled;
   final VoidCallback onToggleBackground;
   final VoidCallback onEdit;
@@ -277,17 +278,6 @@ class _ModelRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: l10n.defaultModel,
-            isSelected: isDefault,
-            onPressed: onSetDefault,
-            icon: Icon(
-              isDefault ? Icons.star : Icons.star_border,
-              size: 18,
-              color: isDefault ? theme.colorScheme.primary : muted,
-            ),
-          ),
           if (showTierToggle)
             IconButton(
               visualDensity: VisualDensity.compact,
@@ -313,6 +303,15 @@ class _ModelRow extends StatelessWidget {
                 if (entry.model.isNotEmpty && entry.model != entry.name)
                   Text(
                     entry.model,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: styles.smColored(muted),
+                  ),
+                if (entry.contextWindow != null)
+                  Text(
+                    l10n.modelContextWindowShort(
+                      tokens: compactTokenCount(entry.contextWindow!),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: styles.smColored(muted),
@@ -362,6 +361,7 @@ class _ProviderModelEntryDialog extends StatefulWidget {
 
 class _ProviderModelEntryDialogState extends State<_ProviderModelEntryDialog> {
   late final TextEditingController _nameController;
+  late final TextEditingController _contextWindowController;
   late String _model;
   late bool _enabled;
 
@@ -371,6 +371,9 @@ class _ProviderModelEntryDialogState extends State<_ProviderModelEntryDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _contextWindowController = TextEditingController(
+      text: widget.existing?.contextWindow?.toString() ?? '',
+    );
     _model = widget.existing?.model ?? '';
     _enabled = widget.existing?.enabled ?? true;
   }
@@ -378,6 +381,7 @@ class _ProviderModelEntryDialogState extends State<_ProviderModelEntryDialog> {
   @override
   void dispose() {
     _nameController.dispose();
+    _contextWindowController.dispose();
     super.dispose();
   }
 
@@ -406,6 +410,16 @@ class _ProviderModelEntryDialogState extends State<_ProviderModelEntryDialog> {
           TextField(
             controller: _nameController,
             decoration: InputDecoration(labelText: l10n.modelName),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _contextWindowController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              labelText: l10n.modelContextWindow,
+              hintText: l10n.modelContextWindowHint,
+            ),
           ),
           const SizedBox(height: 8),
           SwitchListTile(
@@ -439,6 +453,7 @@ class _ProviderModelEntryDialogState extends State<_ProviderModelEntryDialog> {
         name: name.isEmpty ? model : name,
         model: model,
         enabled: _enabled,
+        contextWindow: _positiveInt(_contextWindowController.text),
         raw: widget.existing?.raw ?? const {},
       ),
     );

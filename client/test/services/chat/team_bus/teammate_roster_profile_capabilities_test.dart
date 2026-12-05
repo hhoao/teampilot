@@ -1,12 +1,13 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/teammate_roster_profile.dart';
 
 void main() {
   TeamProfile team() => const TeamProfile(
     id: 'team-1',
     name: 'Team One',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
   );
 

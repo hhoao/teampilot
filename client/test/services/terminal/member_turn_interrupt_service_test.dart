@@ -1,11 +1,12 @@
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/runtime/pty/member_turn_interrupt_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/rust_lib_test_init.dart';
 import '../../support/in_memory_filesystem.dart';
 
@@ -18,12 +19,13 @@ class _FakeShell extends TerminalSession {
         launchController: TerminalLaunchController(
           engine: TerminalEngine(config: TerminalConfig.defaults()),
           activityTracker: TerminalActivityTracker(),
-          defaultExecutable: 'unused',
           startupDeadline: const Duration(seconds: 5),
           confirmFallback: const Duration(milliseconds: 50),
           validateLaunch: false,
+          cliName: () => 'CLI',
         ),
         fs: InMemoryFilesystem(),
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
       );
 
   final bool connected;
@@ -38,7 +40,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: CliToolRegistry.builtIn(),
+      cliToolRegistry: AgentCatalog.instance.executionCapabilities,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -46,7 +48,7 @@ void main() {
       sessionId: 's1',
       memberId: 'm1',
       shell: _FakeShell(connected: true),
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(aborted, ['s1:m1']);
     expect(writes, ['\x03']);
@@ -56,7 +58,7 @@ void main() {
     final aborted = <String>[];
     final writes = <String>[];
     final service = MemberTurnInterruptService(
-      cliToolRegistry: CliToolRegistry.builtIn(),
+      cliToolRegistry: AgentCatalog.instance.executionCapabilities,
       abortMemberInject: (s, m) => aborted.add('$s:$m'),
       writePty: (_, text) => writes.add(text),
     );
@@ -64,7 +66,7 @@ void main() {
       sessionId: 's1',
       memberId: 'm1',
       shell: _FakeShell(connected: false),
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(aborted, ['s1:m1']);
     expect(writes, isEmpty);
@@ -76,7 +78,7 @@ void main() {
       final aborted = <String>[];
       final writes = <String>[];
       final service = MemberTurnInterruptService(
-        cliToolRegistry: CliToolRegistry.builtIn(),
+        cliToolRegistry: AgentCatalog.instance.executionCapabilities,
         abortMemberInject: (s, m) => aborted.add('$s:$m'),
         writePty: (_, text) => writes.add(text),
       );
@@ -84,7 +86,7 @@ void main() {
         sessionId: 's1',
         memberId: 'm1',
         shell: null,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       expect(aborted, ['s1:m1']);
       expect(writes, isEmpty);

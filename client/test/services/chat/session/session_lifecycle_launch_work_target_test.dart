@@ -1,16 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('launchWorkTarget rewrites folder local when home is ssh', () {
     final home = RuntimeTarget.ssh('p1', label: 'box');
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       homeTarget: () => home,
       storage: fakeHomeStorage(),
     );

@@ -1,28 +1,30 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/team_config/team_config_helpers.dart';
 
 void main() {
-  bool supports(CliTool cli) =>
-      cli == CliTool.claude || cli == CliTool.flashskyai;
+  bool supports(AgentId cli) =>
+      cli.value == const AgentId('claude').value ||
+      cli.value == const AgentId('flashskyai').value;
 
   test('mixed mode hides agent preset until member CLI is chosen', () {
     const mixedTeam = TeamProfile(
       id: 't',
       name: 'T',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
     );
     const inherit = TeamMemberConfig(id: 'm', name: 'dev');
     const withClaude = TeamMemberConfig(
       id: 'm',
       name: 'dev',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     const withCodex = TeamMemberConfig(
       id: 'm',
       name: 'dev',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
     );
 
     expect(
@@ -52,8 +54,12 @@ void main() {
   });
 
   test('native mode follows team CLI for agent preset visibility', () {
-    const nativeClaude = TeamProfile(id: 't', name: 'T', cli: CliTool.claude);
-    const nativeCodex = TeamProfile(id: 't', name: 'T', cli: CliTool.codex);
+    const nativeClaude = TeamProfile(
+      id: 't',
+      name: 'T',
+      cli: AgentId('claude'),
+    );
+    const nativeCodex = TeamProfile(id: 't', name: 'T', cli: AgentId('codex'));
     const member = TeamMemberConfig(id: 'm', name: 'dev');
 
     expect(

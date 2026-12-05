@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -11,6 +11,8 @@ void main() {
 
   test('ChatCubit journals UserPromptSubmit without AppShell wiring', () async {
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       storage: testHomeStorage,
       automationRepository: testAutomationRepository(),
@@ -34,7 +36,7 @@ void main() {
     cubit.agentStatusSeatLookup!.registerSeat(
       sessionId: 'session',
       memberId: 'lead',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       skipPermissions: false,
     );
 

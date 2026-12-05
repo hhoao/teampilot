@@ -1,8 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../models/discoverable_team.dart';
-import '../../models/team_config.dart';
-import '../../models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../expert_hub/expert_clone_service.dart';
 
 /// Installs one skill dep; returns its local skill id, or null on failure.
@@ -27,7 +26,7 @@ typedef ExpertSlotCloner =
 typedef ClonedTeamCreator =
     Future<String?> Function({
       required String name,
-      required CliTool cli,
+      required AgentId cli,
       required TeamMode teamMode,
       required List<TeamRosterSlot> roster,
       required List<String> skillIds,
@@ -133,7 +132,7 @@ class TeamCloneService {
     DiscoverableTeam team, {
     void Function(CloneProgress)? onProgress,
     TeamMode? teamMode,
-    CliTool? cli,
+    AgentId? cli,
   }) async {
     final failed = <DependencyFailure>[];
     final total =

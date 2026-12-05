@@ -1,10 +1,8 @@
 // Hand-maintained extensions for slang-generated [AppLocalizations].
-// Edit app_en.arb / app_zh.arb, then run `dart run slang` (see slang.yaml).
-
-import 'package:flutter/widgets.dart';
+// Edit shared lib/i18n/*.i18n.json or agent-package i18n JSON,
+// then run `dart run tool/generate_l10n.dart` (see slang.yaml).
 
 import '../models/managed_provider.dart';
-import '../models/team_config.dart';
 import '../services/provider_usage/managed_provider_presets.dart';
 import '../services/editor/editor_messages.dart';
 import 'app_localizations.dart';
@@ -35,58 +33,62 @@ extension AppLocalizationsX on AppLocalizations {
     return '$countPart · $proxyPart';
   }
 
-  String appProviderToolLabel(CliTool cli) {
-    return switch (cli) {
-      CliTool.claude => appProvider.toolClaude,
-      CliTool.codex => appProvider.toolCodex,
-      CliTool.flashskyai => appProvider.toolFlashskyai,
-      CliTool.opencode => appProvider.toolOpencode,
-      CliTool.cursor => appProvider.toolCursor,
-      CliTool.gemini => appProvider.toolGemini,
-      CliTool.codebuddy => appProvider.toolCodebuddy,
-      CliTool.antigravity => appProvider.toolAntigravity,
-      CliTool.qoder => appProvider.toolQoder,
-      CliTool.qoderCn => appProvider.toolQoderCn,
-      CliTool.grok => appProvider.toolGrok,
-    };
+  /// Resolves a flat-map translation key, including parameterized messages.
+  /// Unknown keys are returned verbatim.
+  String translationText(
+    String key, {
+    Map<Symbol, Object?> namedArgs = const {},
+    String? fallback,
+  }) {
+    final value = this[key];
+    if (value is String) return value;
+    if (value is Function) {
+      return Function.apply(value, const [], namedArgs) as String;
+    }
+    return fallback ?? key;
   }
 
-  String appProviderClaudeAuthFieldOption(String value) {
-    return switch (value) {
-      'ANTHROPIC_AUTH_TOKEN' => appProvider.claudeAuthTokenDefault,
-      'ANTHROPIC_API_KEY' => appProvider.claudeAuthApiKey,
-      _ => value,
-    };
+  /// Localized display label for an agent capability's stable `labelKey`.
+  /// Unknown keys are returned verbatim.
+  String appProviderToolLabel(String labelKey) => translationText(labelKey);
+
+  String providerCredentialText(
+    String key, {
+    String? providerName,
+    String? cliName,
+    Map<Symbol, Object?> namedArgs = const {},
+  }) {
+    return translationText(
+      key,
+      namedArgs: {
+        if (providerName != null) #name: providerName,
+        if (cliName != null) #cliName: cliName,
+        ...namedArgs,
+      },
+    );
   }
 
-  String managedProviderPresetLabel(String id) => switch (id) {
-    'codex' => managedProviders.quickPresetCodex,
-    'claude-code' => managedProviders.quickPresetClaudeCode,
-    'cursor' => managedProviders.quickPresetCursor,
-    'grok-x' => managedProviders.quickPresetGrokX,
-    'codebuddy' => managedProviders.quickPresetCodebuddy,
-    'deepseek' => managedProviders.quickPresetDeepSeek,
-    'opencode-go' => managedProviders.quickPresetOpencodeGo,
-    'qoder' => managedProviders.quickPresetQoder,
-    'qoder-cn' => managedProviders.quickPresetQoderCn,
-    kManagedProviderQuickPresetCustomId => managedProviders.quickPresetCustom,
-    _ => id,
-  };
+  String managedProviderPresetLabel(String id) {
+    final preset = managedProviderPresetById(id);
+    if (preset != null) {
+      return translationText(preset.labelKey);
+    }
+    if (id == kManagedProviderQuickPresetCustomId) {
+      return translationText('managedProviders.quickPresetCustom');
+    }
+    return id;
+  }
 
-  String managedProviderPresetHint(String id) => switch (id) {
-    'codex' => managedProviders.quickPresetCodexHint,
-    'claude-code' => managedProviders.quickPresetClaudeCodeHint,
-    'cursor' => managedProviders.quickPresetCursorHint,
-    'grok-x' => managedProviders.quickPresetGrokXHint,
-    'codebuddy' => managedProviders.quickPresetCodebuddyHint,
-    'deepseek' => managedProviders.quickPresetDeepSeekHint,
-    'opencode-go' => managedProviders.quickPresetOpencodeGoHint,
-    'qoder' => managedProviders.quickPresetQoderHint,
-    'qoder-cn' => managedProviders.quickPresetQoderCnHint,
-    kManagedProviderQuickPresetCustomId =>
-      managedProviders.quickPresetCustomHint,
-    _ => '',
-  };
+  String managedProviderPresetHint(String id) {
+    final preset = managedProviderPresetById(id);
+    if (preset != null) {
+      return translationText(preset.hintKey);
+    }
+    if (id == kManagedProviderQuickPresetCustomId) {
+      return translationText('managedProviders.quickPresetCustomHint');
+    }
+    return '';
+  }
 
   String managedProviderKindLabel(ManagedProviderKind kind) => switch (kind) {
     ManagedProviderKind.apiBalance => managedProviders.kindApiBalance,

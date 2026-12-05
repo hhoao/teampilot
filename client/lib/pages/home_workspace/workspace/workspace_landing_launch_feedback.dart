@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../../widgets/app_toast/app_toast.dart';
 
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/chat/launch/pre_send/local_binary_requirements.dart';
 import '../../../services/remote/remote_cli_requirements.dart';
 import '../../../services/chat/launch/pre_send/workspace_landing_launch_gate.dart';
@@ -15,7 +15,7 @@ import '../../config/config_workspace.dart';
 String landingLaunchBlockMessage(
   AppLocalizations l10n,
   WorkspaceLandingLaunchBlock block, {
-  CliToolRegistry? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   return switch (block) {
     TeamNotSelectedLaunchBlock() => l10n.selectTeam,
@@ -32,18 +32,19 @@ String landingLaunchBlockMessage(
     AcpUnsupportedTargetLaunchBlock() => landingLaunchAcpUnsupportedMessage(
       l10n,
       block,
+      registry: registry,
     ),
   };
 }
 
 String landingLaunchAcpUnsupportedMessage(
   AppLocalizations l10n,
-  AcpUnsupportedTargetLaunchBlock block,
-) {
-  final registry = CliToolRegistry.builtIn();
+  AcpUnsupportedTargetLaunchBlock block, {
+  required AgentCapabilityCatalog registry,
+}) {
   final def = registry.tryGet(block.cli);
   final label = def != null
-      ? cliDisplayName(def, l10n, registry: registry)
+      ? cliDisplayName(def.id, l10n, registry: registry)
       : block.cli.value;
   return l10n.landing.launchAcpUnsupported(cli: label, target: block.targetId);
 }
@@ -51,15 +52,15 @@ String landingLaunchAcpUnsupportedMessage(
 String landingLaunchLocalCliMissingMessage(
   AppLocalizations l10n,
   List<LocalBinaryRequirement> missing, {
-  CliToolRegistry? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   if (missing.isEmpty) return l10n.landing.launchLocalCliMissing;
-  final reg = registry ?? CliToolRegistry.builtIn();
+  final reg = registry;
   final details = missing
       .map((req) {
         final def = reg.tryGet(req.cli);
         final cliLabel = def != null
-            ? cliDisplayName(def, l10n, registry: reg)
+            ? cliDisplayName(def.id, l10n, registry: reg)
             : req.cli.value;
         return req.kind == CliBinaryKind.adapter
             ? l10n.landing.launchLocalAdapterMissingDetail(cli: cliLabel)
@@ -72,15 +73,15 @@ String landingLaunchLocalCliMissingMessage(
 String landingLaunchRemoteCliMissingMessage(
   AppLocalizations l10n,
   List<RemoteCliRequirement> missing, {
-  CliToolRegistry? registry,
+  required AgentCapabilityCatalog registry,
 }) {
   if (missing.isEmpty) return l10n.landing.launchRemoteCliMissing;
-  final reg = registry ?? CliToolRegistry.builtIn();
+  final reg = registry;
   final details = missing
       .map((req) {
         final def = reg.tryGet(req.cli);
         final cliLabel = def != null
-            ? cliDisplayName(def, l10n, registry: reg)
+            ? cliDisplayName(def.id, l10n, registry: reg)
             : req.cli.value;
         return l10n.landing.launchRemoteCliMissingDetail(
           cli: cliLabel,
@@ -101,7 +102,7 @@ void showWorkspaceLandingLaunchBlock(
     message: landingLaunchBlockMessage(
       context.l10n,
       block,
-      registry: CliToolRegistryScope.maybeOf(context),
+      registry: AgentCatalogScope.of(context),
     ),
     variant: TpToastVariant.warning,
     action: block is LocalCliMissingLaunchBlock

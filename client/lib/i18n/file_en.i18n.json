@@ -3,6 +3,8 @@
   "codeBlockModeTitle": "Code blocks in file preview",
   "diffToggleDiff": "Diff",
   "diffToggleFile": "File",
+  "indentGuidesDescription": "Show vertical guide lines in file trees and source control changes.",
+  "indentGuidesTitle": "Tree indent guides",
   "previewHostCenter": "Center",
   "previewHostDescription": "Open files in the floating workspace or the center workbench.",
   "previewHostFloating": "Floating",

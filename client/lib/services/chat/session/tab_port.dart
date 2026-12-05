@@ -1,4 +1,4 @@
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../launch/session/team_config_launch_validator.dart';
 import 'chat_tab_store.dart';
 import 'chat_tab.dart';

@@ -8,7 +8,7 @@ import '../../session/session_persist_params.dart';
 import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/member_instance.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_topology.dart';
 import '../../../../repositories/session_repository.dart';
@@ -17,7 +17,6 @@ import '../../../event/session_lifecycle_event.dart';
 import 'session_member_cli_locks.dart';
 import 'team_session_member_plan.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../../utils/team/team_member_naming.dart';
 import '../connect/session_connect_job.dart';
 import '../connect/session_connect_scheduler.dart';
 import '../connect/launch_generation_store.dart';
@@ -90,6 +89,7 @@ class SessionLaunchCoordinator
   final Uuid _uuid;
   final OpenMemberIntent? _openMemberIntent;
   final LaunchGenerationStore _generations;
+  final Map<String, SessionOpenRequest> _deferredCreateConnect = {};
 
   Workspace? _workspaceById(String workspaceId) =>
       _workspaceIndex().byId(workspaceId);
@@ -154,6 +154,8 @@ class SessionLaunchCoordinator
     }
 
     var provisional = buildProvisionalSession(
+      executionCapabilities:
+          _host.lifecycle.cliToolRegistry.executionCapabilities,
       sessionId: sessionId,
       workspace: request.workspace,
       isPersonal: request.isPersonal,
@@ -167,12 +169,17 @@ class SessionLaunchCoordinator
       purpose: request.purpose,
       workflowId: workflowId,
       acp: request.acp,
+      registry: _host.lifecycle.cliToolRegistry,
     );
+    // Only an app-owned title (a generated team's name) may seed the staged
+    // display. [SessionCreateRequest.emptyDisplayTitleFallback] is a UI
+    // placeholder: persisting it would make the session look titled and block
+    // first-prompt auto-naming.
+    final initialTitle = request.initialDisplayTitle.trim();
+    if (initialTitle.isNotEmpty) {
+      provisional = provisional.copyWith(display: initialTitle);
+    }
     if (!request.isPersonal && request.team != null) {
-      final title = request.emptyDisplayTitleFallback.trim();
-      if (title.isNotEmpty) {
-        provisional = provisional.copyWith(display: title);
-      }
       try {
         final memberClis = resolveSessionMemberCliLocks(
           team: request.team!,
@@ -187,12 +194,11 @@ class SessionLaunchCoordinator
         );
         provisional = provisional.copyWith(
           members: stampMemberAcp(
+            executionCapabilities:
+                _host.lifecycle.cliToolRegistry.executionCapabilities,
             members: plan.members,
             memberTargets: plan.memberTargets,
-            seedClaudeMemberAcp: request.seedClaudeMemberAcp,
-            seedCodexMemberAcp: request.seedCodexMemberAcp,
-            seedCursorMemberAcp: request.seedCursorMemberAcp,
-            seedOpencodeMemberAcp: request.seedOpencodeMemberAcp,
+            acpSeed: request.memberAcpSeed,
             acpPermission: request.acpPermission,
           ),
           memberTargets: plan.memberTargets,
@@ -214,31 +220,36 @@ class SessionLaunchCoordinator
         timestamp: DateTime.now(),
       ),
     );
-    final status = await open(
-      SessionOpenRequest(
-        session: provisional,
-        workspace: request.workspace,
-        team: request.team,
-        member: request.member,
-        repo: request.repo,
-        emptyDisplayTitleFallback: request.emptyDisplayTitleFallback,
-        preserveWorkbenchView: request.preserveWorkbenchView,
-        persistParams: SessionPersistParams(
-          sessionTeamId: sessionTeamId,
-          purpose: request.purpose,
-          workflowId: workflowId,
-          rosterMembers: request.isPersonal ? const [] : rosterMembers,
-          cli: request.cli,
-          simpleIdentity: request.simpleIdentity,
-          workingDirectory: request.workingDirectory,
-          expertKey: request.expertKey,
-          continueOverrides: request.continueOverrides,
-          acp: request.acp,
-          acpPermission: request.acpPermission,
-        ),
+    final openRequest = SessionOpenRequest(
+      session: provisional,
+      workspace: request.workspace,
+      team: request.team,
+      member: request.member,
+      repo: request.repo,
+      emptyDisplayTitleFallback: request.emptyDisplayTitleFallback,
+      preserveWorkbenchView: request.preserveWorkbenchView,
+      scheduleConnect: request.scheduleConnect,
+      persistParams: SessionPersistParams(
+        sessionTeamId: sessionTeamId,
+        purpose: request.purpose,
+        workflowId: workflowId,
+        rosterMembers: request.isPersonal ? const [] : rosterMembers,
+        cli: request.cli,
+        simpleIdentity: request.simpleIdentity,
+        workingDirectory: request.workingDirectory,
+        expertKey: request.expertKey,
+        continueOverrides: request.continueOverrides,
+        acp: request.acp,
+        acpPermission: request.acpPermission,
       ),
-      reason: LaunchReason.create,
     );
+    if (!request.scheduleConnect) {
+      _deferredCreateConnect[sessionId] = openRequest;
+    }
+    final status = await open(openRequest, reason: LaunchReason.create);
+    if (!request.scheduleConnect && status != SessionOpenStatus.opened) {
+      _deferredCreateConnect.remove(sessionId);
+    }
     if (status == SessionOpenStatus.opened) {
       EventPublisher.instance.dispatchSessionLifecycle(
         SessionLifecycleEvent.sessionStarted(
@@ -249,6 +260,27 @@ class SessionLaunchCoordinator
       );
     }
     return status;
+  }
+
+  /// Enqueues the create connect skipped by [SessionCreateRequest.scheduleConnect]
+  /// false. No-ops when nothing was deferred for [sessionId].
+  Future<SessionOpenStatus> enqueueDeferredCreateConnect(String sessionId) {
+    final deferred = _deferredCreateConnect.remove(sessionId.trim());
+    if (deferred == null) {
+      appLogger.w(
+        '[session-launch] no deferred create connect session=$sessionId',
+      );
+      return Future.value(SessionOpenStatus.opened);
+    }
+    return open(
+      deferred.withScheduleConnect(true),
+      reason: LaunchReason.create,
+    );
+  }
+
+  /// Drops a deferred create connect without starting the CLI.
+  void discardDeferredCreateConnect(String sessionId) {
+    _deferredCreateConnect.remove(sessionId.trim());
   }
 
   @override

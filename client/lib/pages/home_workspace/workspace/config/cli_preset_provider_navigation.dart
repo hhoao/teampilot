@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../cubits/app_provider_cubit.dart';
-import '../../../../models/app_provider_config.dart';
 import '../../../../services/app/platform_utils.dart';
 import '../../home_workspace_global_section.dart';
 import '../../home_workspace_route.dart';
@@ -12,7 +12,7 @@ import '../../../llm_config/llm_config_routes.dart';
 /// Closes preset dialogs and opens the provider configuration surface.
 void openCliPresetProviderConfig(
   BuildContext context, {
-  required CliTool cli,
+  required AgentId cli,
   int dialogPops = 1,
 }) {
   final router = GoRouter.of(context);
@@ -54,7 +54,7 @@ void openCliPresetProviderConfig(
   finishNavigate(path);
 }
 
-void _selectProviderCli(GoRouter router, CliTool cli) {
+void _selectProviderCli(GoRouter router, AgentId cli) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final ctx = router.routerDelegate.navigatorKey.currentContext;
     if (ctx == null) return;

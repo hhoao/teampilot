@@ -1,10 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../models/plugin.dart';
-import '../../../../models/skill.dart';
-import '../../../../models/config_bundle.dart';
-import '../../../cli/registry/capabilities/native_command_capability.dart';
-import '../../../cli/registry/capabilities/skill_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 enum ComposeSlashCandidateKind { skill, command }
 

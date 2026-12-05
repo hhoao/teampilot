@@ -1,16 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/workspace_base_info.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/launch/cli_launch_context.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('every built-in CLI registers WorkspaceBaseInfoCapability', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
-    for (final cli in CliTool.values) {
+    for (final cli in builtInAgentIds) {
       expect(
         registry.capability<WorkspaceBaseInfoCapability>(cli),
         isNotNull,

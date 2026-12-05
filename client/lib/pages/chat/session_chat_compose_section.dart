@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -15,25 +17,16 @@ import '../../cubits/launch_profile_cubit.dart';
 import '../../cubits/plugin_cubit.dart';
 import '../../cubits/skill_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/app_session.dart';
-import '../../models/cli_preset.dart';
-import '../../models/config_bundle.dart';
 import '../../models/landing_launch_context.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../repositories/session_repository.dart';
 import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_model_ref.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/capabilities/native_command_capability.dart';
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/capabilities/skill_capability.dart';
-import '../../services/cli/registry/capabilities/terminal_behavior_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
@@ -46,22 +39,23 @@ import '../../services/chat/conversation/compose/compose_voice_input.dart';
 import '../../services/expert_hub/builtin_member_templates.dart';
 import '../../services/expert_hub/expert_member_resolver.dart';
 import '../../services/chat/conversation/follow_up/follow_up_queue.dart';
-import '../../services/chat/conversation/history/history_seat_key.dart';
+import '../../services/chat/send/send_transaction.dart';
 import '../../services/chat/conversation/history/session_history_pagination.dart';
-import '../../services/chat/runtime/pty/pending_user_message.dart';
 import '../../services/chat/session/chat_tab.dart';
 import '../../services/chat/session/session_member_cli_resolver.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../utils/team/team_member_naming.dart';
+import '../../utils/ui/format_tokens.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
 import '../../widgets/compose/compose_chrome.dart';
 import '../../widgets/compose/compose_model_preset_chip.dart';
+import '../../widgets/compose/context_window_edit_dialog.dart';
 import '../../widgets/compose/simple_custom_launch_dialog.dart';
 import '../../widgets/compose/workspace_compose_card.dart';
 import '../../widgets/follow_up/follow_up_queue_strip.dart';
 import '../home_workspace/workspace/acp_compose_permission.dart';
 import '../home_workspace/workspace/config/cli_preset_edit_dialog.dart';
+import '../home_workspace/workspace/config/cli_preset_provider_navigation.dart';
 import '../home_workspace/workspace/config/cli_presets_manage_dialog.dart';
 import '../home_workspace/workspace/workspace_landing_team_settings_dialog.dart';
 import 'acp_ask_card.dart';
@@ -100,11 +94,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required this.onRemapDeadTarget,
     required this.onRetry,
     required this.sessionConnectInProgress,
-    required this.isMailboxUnread,
-    required this.mailboxQueued,
-    required this.mailboxQueuedSeats,
-    required this.mailboxQueuedClearToken,
-    required this.onMailboxConsumed,
+    required this.mailboxMails,
     required this.onAttach,
     required this.onPasteImage,
     required this.routeActive,
@@ -137,11 +127,9 @@ class SessionChatComposeSection extends StatelessWidget {
   final VoidCallback? onRemapDeadTarget;
   final VoidCallback? onRetry;
   final bool sessionConnectInProgress;
-  final bool Function(String mailId)? isMailboxUnread;
-  final StreamController<PendingUserMessage> mailboxQueued;
-  final Map<String, String> mailboxQueuedSeats;
-  final int mailboxQueuedClearToken;
-  final void Function(String mailId) onMailboxConsumed;
+
+  /// Accepted mailbox transactions awaiting consumption.
+  final List<SendTransaction> mailboxMails;
   final VoidCallback onAttach;
   final Future<bool> Function() onPasteImage;
   final bool routeActive;
@@ -213,8 +201,7 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpTurnInFlight = acpRuntime != null && (acpUi?.inTurn ?? false);
     final acpModelState = acpRuntime == null ? null : acpUi?.modelState;
 
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
 
     final chat = context.read<ChatCubit>();
     watchSessionSeatWorking(
@@ -263,6 +250,41 @@ class SessionChatComposeSection extends StatelessWidget {
       context,
       (c) => c.state.providersFor(lockedCli),
     );
+    final activeProviderId = session.provider.trim().isNotEmpty
+        ? session.provider
+        : (selectedPreset?.provider ?? '');
+    final activeProvider = providerList
+        .where((p) => p.id == activeProviderId)
+        .firstOrNull;
+
+    /// Muted menu-row label for a per-model context window.
+    String? contextWindowLabel(int tokens) =>
+        l10n.modelContextWindowShort(tokens: compactTokenCount(tokens));
+
+    /// Live ACP ids may be namespace-qualified (`opencode-go/x`) while the
+    /// provider's model rows are keyed by the bare served id.
+    int? agentContextWindow(String modelId) {
+      final trimmed = modelId.trim();
+      final candidates = [
+        trimmed,
+        if (trimmed.contains('/')) trimmed.split('/').last,
+      ];
+      for (final id in candidates) {
+        final window = resolveModelContextWindow(
+          activeProvider,
+          model: id,
+          entryId: id,
+        );
+        if (window != null) return window;
+      }
+      return null;
+    }
+
+    String? agentContextWindowLabel(String modelId) {
+      final window = agentContextWindow(modelId);
+      return window == null ? null : contextWindowLabel(window);
+    }
+
     final modelLabel = session.isSimple
         ? simpleLaunchChipLabel(
             presetName: selectedPreset?.name,
@@ -285,6 +307,82 @@ class SessionChatComposeSection extends StatelessWidget {
                   ? acpModelState.options.first.name
                   : acpModelState.currentId));
     final modelChipLabel = acpModelLabel ?? modelLabel;
+
+    // Standalone effort / context-window selectors next to the model chip.
+    final providerCapability = registry.capability<ProviderCapability>(
+      lockedCli,
+    );
+    var effortModelId = session.model.trim();
+    if (providerCapability != null &&
+        effortModelId.contains('/') &&
+        !providerCapability.isApplicable(model: effortModelId)) {
+      effortModelId = effortModelId.split('/').last;
+    }
+    final availableEfforts =
+        session.isSimple &&
+            providerCapability != null &&
+            effortModelId.isNotEmpty &&
+            providerCapability.isApplicable(model: effortModelId)
+        ? providerCapability.effortCandidates(
+            model: effortModelId,
+            provider: activeProvider,
+          )
+        : const <String>[];
+    final currentWindow = session.isSimple
+        ? resolveModelContextWindow(
+            activeProvider,
+            model: effortModelId,
+            entryId: effortModelId,
+          )
+        : null;
+
+    void handleValue(Object? value) => unawaited(
+      _onCascadeSelected(
+        context: context,
+        session: session,
+        team: team,
+        sameCliPresets: sameCliPresets,
+        lockedCli: lockedCli,
+        selectedMemberId: selectedMemberId,
+        acpRuntime: acpRuntime,
+        value: value,
+      ),
+    );
+
+    final moreOptions = session.isSimple
+        ? ComposeMoreOptions(
+            menus: [
+              if (availableEfforts.isNotEmpty && activeProvider != null)
+                TpActionMenuSpec.submenu(
+                  label: l10n.modelEffortLabel,
+                  icon: Icons.speed_rounded,
+                  children: buildComposeEffortSpecs(
+                    cli: lockedCli,
+                    providerId: activeProvider.id,
+                    modelId: session.model,
+                    efforts: availableEfforts,
+                    selectedEffort: session.effort,
+                    defaultLabel: l10n.compose.cascadeDefaultEffort,
+                  ),
+                ),
+              if (activeProvider != null && effortModelId.isNotEmpty)
+                TpActionMenuSpec.submenu(
+                  label: l10n.modelContextWindowEdit,
+                  icon: Icons.data_usage_rounded,
+                  children: buildComposeContextWindowSpecs(
+                    cli: lockedCli,
+                    providerId: activeProvider.id,
+                    modelId: effortModelId,
+                    currentWindow: currentWindow,
+                    defaultLabel: l10n.modelContextWindowDefault,
+                    customLabel: l10n.modelContextWindowCustom,
+                    formatTokens: compactTokenCount,
+                  ),
+                ),
+            ],
+            onSelected: handleValue,
+          )
+        : null;
     final identityLabel = resolveIdentityLabel(
       session: session,
       team: team,
@@ -303,7 +401,6 @@ class SessionChatComposeSection extends StatelessWidget {
         );
 
     final followUpSeatKey = _followUpSeatKey(session.sessionId, shellMemberId);
-    final mailboxSeatKey = _mailboxSeatKey(session.sessionId, selectedMemberId);
 
     final dropTarget = _buildDropTarget(
       context,
@@ -383,20 +480,11 @@ class SessionChatComposeSection extends StatelessWidget {
                       );
                     },
                   ),
-                  if (isMailboxUnread != null)
-                    HistoryMailboxQueuedStrip(
-                      key: ValueKey('mailbox-queued-$mailboxQueuedClearToken'),
-                      submissions: mailboxQueued.stream,
-                      isUnread: isMailboxUnread!,
-                      clearToken: mailboxQueuedClearToken,
-                      onConsumed: (msg) {
-                        final seatKey = mailboxQueuedSeats[msg.id];
-                        if (seatKey != null && seatKey != mailboxSeatKey) {
-                          return;
-                        }
-                        onMailboxConsumed(msg.id);
-                      },
-                    ),
+                  HistoryMailboxQueuedStrip(
+                    mails: mailboxMails,
+                    onDismiss: (id) =>
+                        chat.dismissSend(session.sessionId, id),
+                  ),
                   // Same slot as the old delivery-recovery strip: above the
                   // compose card, not inside it.
                   ..._composeLaunchErrorStrip(context, spacing: spacing),
@@ -404,7 +492,7 @@ class SessionChatComposeSection extends StatelessWidget {
                     registry: registry,
                     cli: lockedCli,
                     enabled: session.isSimple,
-                    builder: (context) {
+                    builder: (context, catalogLoads) {
                       final cascadeGroups = session.isSimple
                           ? resolveComposeCascadeCliGroups(
                               registry: registry,
@@ -415,6 +503,7 @@ class SessionChatComposeSection extends StatelessWidget {
                               liveModelsByNamespace: acpModelState == null
                                   ? const {}
                                   : acpLiveModelsByNamespace(acpModelState),
+                              catalogLoads: catalogLoads,
                             )
                           : const <ComposeCascadeCliGroup>[];
                       final launchSpecs = session.isSimple
@@ -431,11 +520,18 @@ class SessionChatComposeSection extends StatelessWidget {
                               customModelIdLabel:
                                   l10n.compose.cascadeCustomModelId,
                               noModelsLabel: l10n.compose.cascadeNoModels,
+                              modelsLoadingLabel:
+                                  l10n.compose.cascadeModelsLoading,
+                              refreshModelsLabel:
+                                  l10n.compose.cascadeRefreshModels,
                               savePresetLabel: l10n.compose.cascadeSavePreset,
                               managePresetsLabel:
                                   l10n.workspace.cliAddPresetTitle,
+                              providerConfigLabel:
+                                  l10n.workspace.cliProviderConfig,
                               cliGroups: cascadeGroups,
                               groupByCli: false,
+                              catalogLoads: catalogLoads,
                               modelLabel: (cli, providerId, modelId) =>
                                   providerModelLabel(
                                     registry.capability<ProviderCapability>(
@@ -452,14 +548,31 @@ class SessionChatComposeSection extends StatelessWidget {
                                     providerId: providerId,
                                     modelId: modelId,
                                   ),
-                              onModelsOpened: (cli, pid, config) => unawaited(
-                                refreshComposeCascadeCatalog(
-                                  context,
-                                  cli: cli,
-                                  providerId: pid,
-                                  provider: config,
-                                ),
-                              ),
+                              modelCreditLabel: (cli, providerId, modelId) =>
+                                  providerModelCreditMultiplier(
+                                    registry.capability<ProviderCapability>(
+                                      cli,
+                                    ),
+                                    providerId: providerId,
+                                    modelId: modelId,
+                                  ),
+                              contextWindowLabel: contextWindowLabel,
+                              showEffortLevels: false,
+                              onModelsOpened: (cli, pid, config) =>
+                                  refreshComposeCascadeCatalog(
+                                    context,
+                                    cli: cli,
+                                    providerId: pid,
+                                    provider: config,
+                                  ),
+                              onRefreshModels: (cli, pid, config) =>
+                                  refreshComposeCascadeCatalog(
+                                    context,
+                                    cli: cli,
+                                    providerId: pid,
+                                    provider: config,
+                                    forceRefresh: true,
+                                  ),
                             )
                           : teamPresetMenuSpecs(
                               context: context,
@@ -475,6 +588,7 @@ class SessionChatComposeSection extends StatelessWidget {
                               modelState: acpModelState,
                               agentSectionLabel: l10n.acp.modelSectionAgent,
                               launchSectionLabel: l10n.acp.modelSectionLaunch,
+                              modelContextWindowLabel: agentContextWindowLabel,
                             );
                       return ListenableBuilder(
                         listenable: Listenable.merge([
@@ -554,6 +668,8 @@ class SessionChatComposeSection extends StatelessWidget {
                                 showBorder: false,
                               ),
                               modelCascadeSpecs: cascadeSpecs,
+                              moreOptions: moreOptions,
+                                                    securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
                                 _onCascadeSelected(
                                   context: context,
@@ -758,9 +874,6 @@ class SessionChatComposeSection extends StatelessWidget {
   String _followUpSeatKey(String sessionId, String memberId) =>
       followUpSeatKey(sessionId, memberId);
 
-  String _mailboxSeatKey(String sessionId, String selMemberId) =>
-      historySeatKey(sessionId: sessionId, selectedMemberId: selMemberId);
-
   ComposeFileDropIngestor _buildDropTarget(
     BuildContext context,
     String root,
@@ -800,14 +913,16 @@ class SessionChatComposeSection extends StatelessWidget {
 
   // -- Locked CLI ----------------------------------------------------------
 
-  static CliTool _lockedCli({
+  static AgentId _lockedCli({
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> presets,
     required String selectedMemberId,
   }) {
-    if (session.isSimple) return session.cli ?? CliTool.claude;
-    if (team == null) return CliTool.claude;
+    if (session.isSimple) {
+      return session.cli == null ? kDefaultAgentId : session.cli!;
+    }
+    if (team == null) return kDefaultAgentId;
     final memberId = _effectiveMemberId(session, selectedMemberId, team);
     final member = _selectedMember(team, memberId);
     return SessionMemberCliResolver.resolve(
@@ -885,6 +1000,12 @@ class SessionChatComposeSection extends StatelessWidget {
             label: preset.name,
             selected: preset.id == selectedPresetId,
           ),
+      if (presets.isNotEmpty) const TpActionMenuSpec.divider(),
+      TpActionMenuSpec.item(
+        value: ComposeModelPresetChipAction.configureProviders,
+        icon: Icons.settings_outlined,
+        label: context.l10n.workspace.cliProviderConfig,
+      ),
     ];
   }
 
@@ -961,7 +1082,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required CliTool lockedCli,
+    required AgentId lockedCli,
     required String selectedMemberId,
     AcpChatRuntimeCubit? acpRuntime,
   }) async {
@@ -1004,7 +1125,7 @@ class SessionChatComposeSection extends StatelessWidget {
     required AppSession session,
     required TeamProfile? team,
     required List<CliPreset> sameCliPresets,
-    required CliTool lockedCli,
+    required AgentId lockedCli,
     required String selectedMemberId,
     required AcpChatRuntimeCubit? acpRuntime,
     required Object? value,
@@ -1065,8 +1186,16 @@ class SessionChatComposeSection extends StatelessWidget {
       );
       return;
     }
+    if (value is CascadeContextWindowEditRequest) {
+      await showComposeContextWindowEditor(context, request: value);
+      return;
+    }
+    if (value is CascadeContextWindowPick) {
+      await applyComposeContextWindowPick(context, request: value);
+      return;
+    }
     if (value == ComposeModelPresetChipAction.savePreset) {
-      final cli = session.cli ?? CliTool.claude;
+      final cli = session.cli ?? kDefaultAgentId;
       showDialog<void>(
         context: context,
         builder: (_) => CliPresetEditDialog(
@@ -1089,6 +1218,10 @@ class SessionChatComposeSection extends StatelessWidget {
         context: context,
         builder: (_) => const CliPresetsManageDialog(),
       );
+      return;
+    }
+    if (value == ComposeModelPresetChipAction.configureProviders) {
+      openCliPresetProviderConfig(context, cli: lockedCli);
     }
   }
 
@@ -1109,6 +1242,7 @@ class SessionChatComposeSection extends StatelessWidget {
       );
       return;
     }
+    if (!context.mounted) return;
     // Keep the session's launch identity in sync: the agent persists the model
     // in its own session store, but a fresh `session/new` (no resume) would
     // otherwise start from the old launch config.
@@ -1292,13 +1426,13 @@ class SessionChatComposeSection extends StatelessWidget {
         false;
     if (!restartNow || !context.mounted) return;
     if (session.isSimple) {
-      // Terminal-less ACP seats are not `memberShells`, so the PTY disconnect
+      final repo = context.read<SessionRepository>();
+      // Terminal-less ACP seats are not `shells`, so the PTY disconnect
       // below cannot tear them down. Close the runtime first or attach reuses
       // the old process/config and the switch never lands.
       if (isAcpChatSession(session)) {
-        chatCubit.discardPersonalAcpRuntime(sessionId);
+        await chatCubit.discardPersonalAcpRuntime(sessionId);
       }
-      final repo = context.read<SessionRepository>();
       await chatCubit.restartWorkspaceSession(
         PersonalSessionConnect(workspaceId: session.workspaceId),
         repo: repo,
@@ -1307,7 +1441,7 @@ class SessionChatComposeSection extends StatelessWidget {
     }
     if (memberId == null || memberId.isEmpty) return;
     if (isAcpChatSeat(session, memberId)) {
-      chatCubit.discardAcpSeat(sessionId, memberId);
+      await chatCubit.discardAcpSeat(sessionId, memberId);
     } else {
       chatCubit.discardMemberTerminal(sessionId, memberId);
     }
@@ -1411,10 +1545,14 @@ class _CascadeCatalogLive extends StatefulWidget {
     required this.builder,
   });
 
-  final CliToolRegistry registry;
-  final CliTool cli;
+  final AgentCapabilityCatalog registry;
+  final AgentId cli;
   final bool enabled;
-  final WidgetBuilder builder;
+  final Widget Function(
+    BuildContext context,
+    CascadeCatalogListenable? catalog,
+  )
+  builder;
 
   @override
   State<_CascadeCatalogLive> createState() => _CascadeCatalogLiveState();
@@ -1458,10 +1596,10 @@ class _CascadeCatalogLiveState extends State<_CascadeCatalogLive> {
   @override
   Widget build(BuildContext context) {
     final listenable = _listenable;
-    if (listenable == null) return widget.builder(context);
+    if (listenable == null) return widget.builder(context, null);
     return ListenableBuilder(
       listenable: listenable,
-      builder: (context, _) => widget.builder(context),
+      builder: (context, _) => widget.builder(context, listenable),
     );
   }
 }

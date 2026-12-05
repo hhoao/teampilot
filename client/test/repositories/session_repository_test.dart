@@ -1,20 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/workspace_icon_ref.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
 import 'package:teampilot/services/workspace/target_liveness.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/in_memory_filesystem.dart';
+import '../support/member_acp_seed.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 HomeStorage _repoStorage(Directory root) => HomeStorage.forTesting(
   filesystem: LocalFilesystem(),
@@ -31,6 +32,7 @@ class _AlwaysAliveLiveness implements TargetLiveness {
 class _RecordingLifecycleService extends SessionLifecycleService {
   _RecordingLifecycleService()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         storage: fakeHomeStorage(),
         appDataBasePath: Directory.systemTemp.path,
       );
@@ -59,6 +61,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -73,6 +76,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -110,6 +114,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -133,6 +138,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -158,6 +164,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -189,6 +196,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
       final lifecycle = _RecordingLifecycleService();
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         lifecycleService: lifecycle,
         storage: _repoStorage(tmp),
@@ -203,7 +211,7 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
 
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       await repo.deleteSession(session.sessionId);
@@ -219,6 +227,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
     final lifecycle = _RecordingLifecycleService();
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       lifecycleService: lifecycle,
       storage: _repoStorage(tmp),
@@ -230,14 +239,14 @@ void main() {
       sessionTeam: 'T',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
     final s2 = (await repo.createSession(
       workspace.workspaceId,
       sessionTeam: 'T',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
 
     await repo.deleteWorkspace(workspace.workspaceId);
@@ -254,6 +263,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -268,6 +278,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -286,6 +297,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -305,6 +317,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -324,6 +337,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -349,6 +363,7 @@ void main() {
       await iconFile.writeAsBytes([0x89, 0x50, 0x4E, 0x47]);
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -372,6 +387,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -392,6 +408,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -420,6 +437,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -443,6 +461,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -464,6 +483,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -475,7 +495,7 @@ void main() {
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
       ],
 
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
     expect(session.sessionTeam, 'team-config-id-1');
     expect(session.cliTeamName, 'team-config-id-1-1');
@@ -490,6 +510,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -503,7 +524,7 @@ void main() {
       sessionTeam: 'team-a',
       rosterMembers: roster,
 
-      memberClis: {for (final m in roster) m.id: CliTool.claude},
+      memberClis: {for (final m in roster) m.id: const AgentId('claude')},
     )).session;
     expect(s.cliTeamName, 'team-a-1');
     expect(s.members.length, 2);
@@ -515,6 +536,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -525,12 +547,12 @@ void main() {
       rosterMembers: const [
         TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
       ],
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
     final binding = await repo.ensureMemberBinding(
       session.sessionId,
       'new-member',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     );
     expect(binding.rosterMemberId, 'new-member');
     expect(binding.taskId, isNotEmpty);
@@ -546,6 +568,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -558,7 +581,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       final fs = await repo.fs();
@@ -567,7 +590,7 @@ void main() {
       final binding = await repo.ensureMemberBinding(
         session.sessionId,
         'developer',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
       );
       expect(binding.rosterMemberId, 'developer');
     },
@@ -580,6 +603,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -602,6 +626,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -618,6 +643,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -634,6 +660,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -642,7 +669,7 @@ void main() {
       workspace.workspaceId,
       sessionTeam: 'team-a',
       rosterMembers: [const TeamMemberConfig(id: 'team-lead', name: 'Lead')],
-      memberClis: const {'team-lead': CliTool.claude},
+      memberClis: {'team-lead': const AgentId('claude')},
     )).session;
 
     expect(session.profileId, '');
@@ -656,6 +683,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -685,6 +713,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -709,6 +738,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -722,9 +752,9 @@ void main() {
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],
-        memberClis: const {
-          'team-lead': CliTool.claude,
-          'builder': CliTool.opencode,
+        memberClis: {
+          'team-lead': const AgentId('claude'),
+          'builder': const AgentId('opencode'),
         },
       )).session;
 
@@ -733,11 +763,11 @@ void main() {
         'builder-0',
         'builder-1',
       ]);
-      expect(session.bindingFor('team-lead')?.cli, CliTool.claude);
-      expect(session.bindingFor('builder-0')?.cli, CliTool.opencode);
-      expect(session.bindingFor('builder-1')?.cli, CliTool.opencode);
+      expect(session.bindingFor('team-lead')?.cli, const AgentId('claude'));
+      expect(session.bindingFor('builder-0')?.cli, const AgentId('opencode'));
+      expect(session.bindingFor('builder-1')?.cli, const AgentId('opencode'));
       final disk = (await repo.loadSessions()).single;
-      expect(disk.bindingFor('builder-0')?.cli, CliTool.opencode);
+      expect(disk.bindingFor('builder-0')?.cli, const AgentId('opencode'));
     },
   );
 
@@ -748,6 +778,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -763,7 +794,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          memberClis: const {'team-lead': CliTool.claude},
+          memberClis: {'team-lead': const AgentId('claude')},
         ),
         throwsA(
           isA<ArgumentError>().having(
@@ -783,6 +814,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -800,7 +832,7 @@ void main() {
             TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'builder', name: 'Builder'),
           ],
-          memberClis: const {'team-lead': CliTool.claude},
+          memberClis: {'team-lead': const AgentId('claude')},
         ),
         throwsA(isA<ArgumentError>()),
       );
@@ -815,7 +847,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
       // Failed attempt must not have consumed the team counter.
       expect(ok.cliTeamName, 'team-a-1');
@@ -827,13 +859,14 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
 
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
     final workspace = await repo.createWorkspace([WorkspaceFolder(path: '/w')]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      memberClis: const {'team-lead': CliTool.cursor},
+      memberClis: {'team-lead': const AgentId('cursor')},
     )).session;
 
     expect(session.sessionTeam, '');
@@ -848,6 +881,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -860,29 +894,29 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'team-lead', name: 'team-lead'),
         ],
-        memberClis: const {'team-lead': CliTool.claude},
+        memberClis: {'team-lead': const AgentId('claude')},
       )).session;
 
       final first = await repo.ensureMemberBinding(
         session.sessionId,
         'new-member',
-        cli: CliTool.codex,
+        cli: const AgentId('codex'),
       );
-      expect(first.cli, CliTool.codex);
+      expect(first.cli, const AgentId('codex'));
       expect(
         (await repo.loadSessions()).single.bindingFor('new-member')?.cli,
-        CliTool.codex,
+        const AgentId('codex'),
       );
 
       final second = await repo.ensureMemberBinding(
         session.sessionId,
         'new-member',
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
       );
-      expect(second.cli, CliTool.codex);
+      expect(second.cli, const AgentId('codex'));
       expect(
         (await repo.loadSessions()).single.bindingFor('new-member')?.cli,
-        CliTool.codex,
+        const AgentId('codex'),
       );
     },
   );
@@ -894,6 +928,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -908,9 +943,9 @@ void main() {
         workspace.workspaceId,
         sessionTeam: 'team-a',
         rosterMembers: roster,
-        memberClis: const {
-          'team-lead': CliTool.cursor,
-          'worker': CliTool.opencode,
+        memberClis: {
+          'team-lead': const AgentId('cursor'),
+          'worker': const AgentId('opencode'),
         },
       )).session;
 
@@ -941,7 +976,10 @@ void main() {
         contains(clonedSession.sessionId),
       );
 
-      expect(clonedSession.bindingFor('team-lead')?.cli, CliTool.cursor);
+      expect(
+        clonedSession.bindingFor('team-lead')?.cli,
+        const AgentId('cursor'),
+      );
       expect(clonedSession.bindingFor('worker')?.cli, isNull);
     },
   );
@@ -953,6 +991,7 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
 
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1002,6 +1041,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('repo_index_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1022,6 +1062,7 @@ void main() {
 
       // 全新实例走快路径也能读到(内存缓存属于实例,不从旧实例继承):
       final fresh = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1039,6 +1080,7 @@ void main() {
 
       await repo.deleteWorkspace(ws.workspaceId);
       final fresh2 = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1050,6 +1092,7 @@ void main() {
   test('createWorkspace appends to an already-populated index cache', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_index_miss_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1066,6 +1109,7 @@ void main() {
   test('remapWorkspaceTarget keeps index snapshot fresh', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_remap_index_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1091,6 +1135,7 @@ void main() {
   test('touchSession returns the touched session', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_touch_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1106,6 +1151,7 @@ void main() {
   test('toggleSessionPin flips pinned and returns the session', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_pin_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1121,6 +1167,7 @@ void main() {
   test('setSessionArchived persists archived flag', () async {
     final tmp = await Directory.systemTemp.createTemp('repo_archive_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1156,6 +1203,7 @@ void main() {
       final tmp = await Directory.systemTemp.createTemp('repo_acp_perm_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _repoStorage(tmp),
       );
@@ -1164,10 +1212,10 @@ void main() {
       ]);
       final session = (await repo.createSession(
         workspace.workspaceId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         acp: true,
       )).session;
-      expect(session.acp, isTrue);
+      expect(session.isAcp, isTrue);
       expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
 
       final updated = await repo.updateAcpPermission(
@@ -1188,6 +1236,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_pty_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1196,9 +1245,9 @@ void main() {
     ]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
 
     final updated = await repo.updateAcpPermission(
@@ -1219,6 +1268,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_mixed_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );
@@ -1228,17 +1278,20 @@ void main() {
     final session = (await repo.createSession(
       workspace.workspaceId,
       sessionTeam: 'team-mixed',
-      rosterMembers: const [
-        TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude),
-        TeamMemberConfig(id: 'op', name: 'Op', cli: CliTool.opencode),
+      rosterMembers: [
+        TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
+        TeamMemberConfig(id: 'op', name: 'Op', cli: AgentId('opencode')),
       ],
-      memberClis: const {'lead': CliTool.claude, 'op': CliTool.opencode},
-      seedOpencodeMemberAcp: false,
+      memberClis: {
+        'lead': const AgentId('claude'),
+        'op': const AgentId('opencode'),
+      },
+      memberAcpSeed: memberAcpSeedOf({'opencode': false}),
     )).session;
-    expect(session.acp, isFalse);
+    expect(session.isAcp, isFalse);
     expect(session.acpPermission, LaunchSecurityPolicy.fullAccess);
-    expect(session.bindingFor('lead')!.acp, isTrue);
-    expect(session.bindingFor('op')!.acp, isFalse);
+    expect(session.bindingFor('lead')!.isAcp, isTrue);
+    expect(session.bindingFor('op')!.isAcp, isFalse);
 
     final updated = await repo.updateAcpPermission(
       session.sessionId,
@@ -1269,6 +1322,7 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('repo_acp_missing_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _repoStorage(tmp),
     );

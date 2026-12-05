@@ -1,6 +1,7 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/session/session_member_cli_locks.dart';
 
 void main() {
@@ -10,13 +11,13 @@ void main() {
         id: 't1',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'lead', name: 'Lead'),
           TeamMemberConfig(
             id: 'builder',
             name: 'Builder',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             replicas: 2,
           ),
           TeamMemberConfig(id: 'ghost', name: '   '),
@@ -29,8 +30,8 @@ void main() {
       );
 
       expect(locks.keys.toSet(), {'lead', 'builder'});
-      expect(locks['lead'], CliTool.claude);
-      expect(locks['builder'], CliTool.codex);
+      expect(locks['lead'], const AgentId('claude'));
+      expect(locks['builder'], const AgentId('codex'));
       expect(locks.containsKey('builder-0'), isFalse);
       expect(locks.containsKey('builder-1'), isFalse);
     });
@@ -42,9 +43,13 @@ void main() {
           id: 't1',
           name: 'Team',
           teamMode: TeamMode.mixed,
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           members: [
-            TeamMemberConfig(id: 'worker', name: 'Worker', cli: CliTool.cursor),
+            TeamMemberConfig(
+              id: 'worker',
+              name: 'Worker',
+              cli: AgentId('cursor'),
+            ),
           ],
         );
 
@@ -53,7 +58,7 @@ void main() {
           rosterMembers: team.members,
         );
 
-        expect(locks, {'worker': CliTool.cursor});
+        expect(locks, {'worker': const AgentId('cursor')});
       },
     );
 
@@ -62,7 +67,7 @@ void main() {
         id: 't1',
         name: 'Team',
         teamMode: TeamMode.mixed,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [
           TeamMemberConfig(id: 'builder', name: 'Builder', replicas: 2),
         ],
@@ -80,24 +85,24 @@ void main() {
 
   group('copyCliFromSourceBinding', () {
     test('prefers same rosterMemberId, else any same typeId, else null', () {
-      const source = [
+      final source = [
         SessionMemberBinding(
           rosterMemberId: 'builder-0',
           taskId: 't0',
           typeId: 'builder',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'builder-1',
           taskId: 't1',
           typeId: 'builder',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
         ),
         SessionMemberBinding(
           rosterMemberId: 'reviewer',
           taskId: 't2',
           typeId: 'reviewer',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ];
 
@@ -107,7 +112,7 @@ void main() {
           rosterMemberId: 'builder-1',
           typeId: 'builder',
         ),
-        CliTool.codex,
+        const AgentId('codex'),
       );
 
       expect(
@@ -116,7 +121,7 @@ void main() {
           rosterMemberId: 'builder-9',
           typeId: 'builder',
         ),
-        CliTool.cursor,
+        const AgentId('cursor'),
       );
 
       expect(

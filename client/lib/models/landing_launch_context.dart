@@ -1,6 +1,5 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
-
-import 'team_config.dart';
 
 /// Snapshot of compose-landing choices used to create a new session.
 @immutable
@@ -20,6 +19,7 @@ class LandingLaunchContext {
     this.model,
     this.effort,
     this.acp = false,
+    this.autoCreateWorktree = false,
   }) : generateLaunch = !isPersonal && generateLaunch;
 
   /// True when launching Simple (unteamed) mode — empty [sessionTeam].
@@ -44,7 +44,7 @@ class LandingLaunchContext {
   final String? workingDirectoryPath;
 
   /// Custom Simple launch CLI when [isPersonal] is true and no [presetId].
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Custom Simple launch provider id.
   final String? provider;
@@ -59,11 +59,14 @@ class LandingLaunchContext {
   /// at submit time; not persisted with the landing draft.
   final bool acp;
 
+  /// Armed so the next landing submit creates a git worktree.
+  final bool autoCreateWorktree;
+
   LandingLaunchContext copyWith({
     bool? isPersonal,
     bool? generateLaunch,
     Object? presetId = _unset,
-    String? teamId,
+    Object? teamId = _unset,
     Object? projectFolderPath = _unset,
     Object? expertKey = _unset,
     Object? workingDirectoryPath = _unset,
@@ -72,13 +75,14 @@ class LandingLaunchContext {
     Object? model = _unset,
     Object? effort = _unset,
     bool? acp,
+    bool? autoCreateWorktree,
   }) {
     final nextPersonal = isPersonal ?? this.isPersonal;
     return LandingLaunchContext(
       isPersonal: nextPersonal,
       generateLaunch: !nextPersonal && (generateLaunch ?? this.generateLaunch),
       presetId: presetId == _unset ? this.presetId : presetId as String?,
-      teamId: teamId ?? this.teamId,
+      teamId: teamId == _unset ? this.teamId : teamId as String?,
       projectFolderPath: projectFolderPath == _unset
           ? this.projectFolderPath
           : projectFolderPath as String?,
@@ -86,11 +90,12 @@ class LandingLaunchContext {
       workingDirectoryPath: workingDirectoryPath == _unset
           ? this.workingDirectoryPath
           : workingDirectoryPath as String?,
-      cli: cli == _unset ? this.cli : cli as CliTool?,
+      cli: cli == _unset ? this.cli : cli as AgentId?,
       provider: provider == _unset ? this.provider : provider as String?,
       model: model == _unset ? this.model : model as String?,
       effort: effort == _unset ? this.effort : effort as String?,
       acp: acp ?? this.acp,
+      autoCreateWorktree: autoCreateWorktree ?? this.autoCreateWorktree,
     );
   }
 
@@ -109,7 +114,8 @@ class LandingLaunchContext {
           provider == other.provider &&
           model == other.model &&
           effort == other.effort &&
-          acp == other.acp;
+          acp == other.acp &&
+          autoCreateWorktree == other.autoCreateWorktree;
 
   @override
   int get hashCode => Object.hash(
@@ -125,5 +131,6 @@ class LandingLaunchContext {
     model,
     effort,
     acp,
+    autoCreateWorktree,
   );
 }

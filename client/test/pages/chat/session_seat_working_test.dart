@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -14,7 +15,11 @@ const _sessionId = 'mine';
 const _memberId = 'lead';
 
 class _PresenceCubit extends MemberPresenceCubit {
-  _PresenceCubit() : super(storage: buildTestHomeStorage());
+  _PresenceCubit()
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: buildTestHomeStorage(),
+      );
 
   void replace(Map<String, MemberPresence> presence) {
     emit(MemberPresenceState(presence: presence));

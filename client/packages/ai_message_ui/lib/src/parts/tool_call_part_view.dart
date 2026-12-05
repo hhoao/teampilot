@@ -2,9 +2,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../edit/edit_tool_card.dart';
+import '../search/grep_tool_card.dart';
 import '../shell/shell_tool_card.dart';
 import '../special_tool_actions.dart';
 import '../tool_chrome/ask_user_question_bubble.dart';
@@ -18,6 +19,8 @@ import '../strings.dart';
 import '../theme.dart';
 import '../tool_file_actions.dart';
 import '../tool_subagent_actions.dart';
+import 'collapsible_body.dart';
+import 'tool_status_icon.dart';
 
 /// Collapsible tool row aligned with assistant-ui ToolFallback.
 class AiToolCallPartView extends StatefulWidget {
@@ -79,11 +82,15 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
     final fileActions = AiToolFileActions.of(context);
     final subagentActions = AiToolSubagentActions.of(context);
     final onOpenSubagent = subagentActions.onOpenSubagent;
+    final hasSubagentSession =
+        part.subagentSessionId?.trim().isNotEmpty ?? false;
+    final namedSubagent =
+        subagentActions.isSubagentTool?.call(part.toolName) ??
+        AiToolSubagentActions.defaultSubagentToolNames.contains(
+          part.toolName.trim().toLowerCase(),
+        );
     final isSub =
-        (subagentActions.isSubagentTool?.call(part.toolName) ??
-            AiToolSubagentActions.defaultSubagentToolNames
-                .contains(part.toolName.trim().toLowerCase())) &&
-        onOpenSubagent != null;
+        (hasSubagentSession || namedSubagent) && onOpenSubagent != null;
     final useSubagentChrome = isSub;
     final shellTarget = useSubagentChrome
         ? null
@@ -91,12 +98,19 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
     final editTarget = useSubagentChrome || shellTarget != null
         ? null
         : fileActions.editResolver.resolve(part);
-    final target =
+    final grepTarget =
         useSubagentChrome || shellTarget != null || editTarget != null
+        ? null
+        : resolveGrepToolTarget(part);
+    final target =
+        useSubagentChrome ||
+            shellTarget != null ||
+            editTarget != null ||
+            grepTarget != null
         ? null
         : fileActions.fileResolver.resolve(part);
 
-    return Padding(
+    final card = Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,8 +141,18 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
           else if (editTarget != null)
             EditToolCard(
               part: part,
-              hunk: editTarget.hunk,
+              hunks: editTarget.effectiveHunks,
               actions: fileActions,
+              triggerColor: triggerColor,
+              markdown: markdown,
+              dense: widget.dense,
+              open: _open,
+              onToggle: _toggleExpanded,
+            )
+          else if (grepTarget != null)
+            GrepToolCardHost(
+              part: part,
+              grep: grepTarget,
               triggerColor: triggerColor,
               markdown: markdown,
               dense: widget.dense,
@@ -160,46 +184,50 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
                       onToggle: _toggleExpanded,
                     ),
             ),
-          if (_open && shellTarget == null && editTarget == null)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_hasArgs(part))
-                      _MutedPre(
-                        text: capToolPanelText(_argsText(part)),
-                        color: aiTheme.resolveToolPanel(scheme),
-                        radius: aiTheme.panelRadius,
-                        foreground: scheme.onSurface.withValues(alpha: 0.9),
-                      ),
-                    if (part.result != null) ...[
-                      if (_hasArgs(part)) const SizedBox(height: 8),
-                      Text(
-                        '${strings.result}:',
-                        style: markdown.toolTrigger(triggerColor),
-                      ),
-                      const SizedBox(height: 4),
-                      _MutedPre(
-                        text: capToolPanelText(_stringify(part.result)),
-                        color: aiTheme.resolveToolPanel(scheme),
-                        radius: aiTheme.panelRadius,
-                        foreground: part.isError
-                            ? scheme.error
-                            : scheme.onSurface.withValues(alpha: 0.9),
-                      ),
-                    ],
+          AiCollapsibleBody(
+            open:
+                _open &&
+                shellTarget == null &&
+                editTarget == null &&
+                grepTarget == null,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_hasArgs(part))
+                    _MutedPre(
+                      text: capToolPanelText(_argsText(part)),
+                      color: aiTheme.resolveToolPanel(scheme),
+                      radius: aiTheme.panelRadius,
+                      foreground: scheme.onSurface.withValues(alpha: 0.9),
+                    ),
+                  if (part.result != null) ...[
+                    if (_hasArgs(part)) const SizedBox(height: 8),
+                    Text(
+                      '${strings.result}:',
+                      style: markdown.toolTrigger(triggerColor),
+                    ),
+                    const SizedBox(height: 4),
+                    _MutedPre(
+                      text: capToolPanelText(_stringify(part.result)),
+                      color: aiTheme.resolveToolPanel(scheme),
+                      radius: aiTheme.panelRadius,
+                      foreground: part.isError
+                          ? scheme.error
+                          : scheme.onSurface.withValues(alpha: 0.9),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );
+    // Isolate each tool card's paint so a growing streaming turn (or a sibling
+    // card) does not repaint every other card in the message.
+    return RepaintBoundary(child: card);
   }
 }
 
@@ -226,10 +254,19 @@ class _LegacyToolTrigger extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activityLabel = strings.toolActivityLabel(
+      part.category,
+      running: aiToolCallIsRunning(context, part),
+    );
+    final showToolName =
+        part.category == AiToolCallCategory.other ||
+        part.category == AiToolCallCategory.mcp;
     return Semantics(
       button: true,
       expanded: open,
-      label: cancelled ? strings.cancelledTool : strings.usedTool,
+      label: cancelled
+          ? strings.cancelledTool
+          : '$activityLabel${showToolName ? ' ${part.toolName}' : ''}',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -240,7 +277,7 @@ class _LegacyToolTrigger extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _StatusIcon(part: part, color: triggerColor),
+                AiToolStatusIcon(part: part, color: triggerColor),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text.rich(
@@ -251,21 +288,23 @@ class _LegacyToolTrigger extends StatelessWidget {
                       ),
                       children: [
                         TextSpan(
-                          text:
-                              '${cancelled ? strings.cancelledTool : strings.usedTool}: ',
+                          text: cancelled
+                              ? strings.cancelledTool
+                              : activityLabel,
                         ),
-                        TextSpan(
-                          text: part.toolName,
-                          style: markdown.toolNameEmphasis(
-                            markdown.toolTrigger(
-                              triggerColor,
-                              cancelled: cancelled,
+                        if (!cancelled && showToolName)
+                          TextSpan(
+                            text: ': ${part.toolName}',
+                            style: markdown.toolNameEmphasis(
+                              markdown.toolTrigger(
+                                triggerColor,
+                                cancelled: cancelled,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -311,6 +350,10 @@ class _SubagentToolTrigger extends StatelessWidget {
       triggerColor,
       cancelled: cancelled,
     );
+    final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
+      AiToolCallCategory.subagent,
+      running: aiToolCallIsRunning(context, part),
+    );
     final title = subagentTitleFromPart(part);
     final strut = StrutStyle(
       fontSize: triggerStyle.fontSize,
@@ -320,15 +363,15 @@ class _SubagentToolTrigger extends StatelessWidget {
       leadingDistribution: TextLeadingDistribution.even,
     );
     final label = title == null || title.isEmpty
-        ? part.toolName
-        : '${part.toolName} $title';
+        ? activityLabel
+        : '$activityLabel $title';
     final labelSpan = title == null || title.isEmpty
-        ? TextSpan(text: part.toolName, style: triggerStyle)
+        ? TextSpan(text: activityLabel, style: triggerStyle)
         : TextSpan(
             style: triggerStyle,
             children: [
               TextSpan(
-                text: part.toolName,
+                text: activityLabel,
                 style: markdown.toolNameEmphasis(triggerStyle),
               ),
               TextSpan(text: ' $title'),
@@ -343,7 +386,7 @@ class _SubagentToolTrigger extends StatelessWidget {
           GestureDetector(
             onTap: onToggle,
             behavior: HitTestBehavior.opaque,
-            child: _StatusIcon(part: part, color: triggerColor),
+            child: AiToolStatusIcon(part: part, color: triggerColor),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -365,7 +408,7 @@ class _SubagentToolTrigger extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           child: Text.rich(
                             labelSpan,
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             strutStyle: strut,
                             textHeightBehavior: const TextHeightBehavior(
@@ -422,6 +465,12 @@ class _SummaryToolTrigger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
+      part.category == AiToolCallCategory.write
+          ? AiToolCallCategory.write
+          : AiToolCallCategory.read,
+      running: aiToolCallIsRunning(context, part),
+    );
     final triggerStyle = markdown.toolTrigger(
       triggerColor,
       cancelled: cancelled,
@@ -456,7 +505,7 @@ class _SummaryToolTrigger extends StatelessWidget {
 
     Widget fileLabelWidget = Text.rich(
       TextSpan(style: triggerStyle, children: fileLabelSpans),
-      maxLines: 2,
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
       strutStyle: strut,
       textHeightBehavior: const TextHeightBehavior(
@@ -488,7 +537,7 @@ class _SummaryToolTrigger extends StatelessWidget {
           GestureDetector(
             onTap: onToggle,
             behavior: HitTestBehavior.opaque,
-            child: _StatusIcon(part: part, color: triggerColor),
+            child: AiToolStatusIcon(part: part, color: triggerColor),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -500,8 +549,8 @@ class _SummaryToolTrigger extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    '${part.toolName} ',
-                    style: triggerStyle,
+                    '$activityLabel ',
+                    style: markdown.toolNameEmphasis(triggerStyle),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     strutStyle: strut,
@@ -554,43 +603,6 @@ class _ExpandChevron extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _StatusIcon extends StatelessWidget {
-  const _StatusIcon({required this.part, required this.color});
-
-  final AiToolCallPart part;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (part.isError) {
-      return Icon(Icons.error_outline, size: 16, color: scheme.error);
-    }
-    return switch (part.status) {
-      AiToolCallStatus.running => SizedBox(
-        width: 16,
-        height: 16,
-        child: CircularProgressIndicator(strokeWidth: 2, color: color),
-      ),
-      AiToolCallStatus.complete => Icon(
-        Icons.check_circle_outline,
-        size: 16,
-        color: color,
-      ),
-      AiToolCallStatus.incomplete => Icon(
-        Icons.highlight_off,
-        size: 16,
-        color: color,
-      ),
-      AiToolCallStatus.cancelled => Icon(
-        Icons.cancel_outlined,
-        size: 16,
-        color: color,
-      ),
-    };
   }
 }
 

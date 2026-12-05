@@ -1,24 +1,14 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../utils/logging/logger.dart';
 
-import '../models/app_provider_config.dart';
-import '../services/cli/claude/provider/claude_provider_credentials_service.dart';
-import '../services/cli/codex/provider/codex_provider_credentials_service.dart';
-import '../services/cli/cursor/provider/cursor_provider_credentials_service.dart';
 import '../services/io/filesystem.dart';
-import '../services/provider/tool_config_generator.dart';
-import '../services/cli/claude/provider_persistence.dart';
-import '../services/cli/codex/provider_persistence.dart';
-import '../services/cli/cursor/provider_persistence.dart';
-import '../services/cli/flashskyai/provider_persistence.dart';
-import '../services/cli/opencode/provider_persistence.dart';
 import '../services/storage/home_storage.dart';
-import 'provider_persistence/provider_persistence_strategy.dart';
 
-export 'provider_persistence/provider_persistence_strategy.dart'
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
     show AppProviderRepositoryException;
 
 /// Returns the linked managed entry's secret value, or null when the entry
@@ -26,66 +16,39 @@ export 'provider_persistence/provider_persistence_strategy.dart'
 typedef LinkedCredentialLookup =
     Future<String?> Function(String managedProviderId);
 
-class AppProviderRepository {
-  /// Process-wide lookup used by repositories created outside the app shell
-  /// (CLI launch resolvers, cross-machine bridges).
-  ///
-  /// Installed once by the composition root (`AppShell`) before any launch
-  /// path can read providers. Prefer the explicit constructor argument when a
-  /// caller has the lookup in hand; this default exists because several
-  /// launch-time helpers construct repositories deep in CLI capability code.
-  static LinkedCredentialLookup? get defaultLinkedCredentialLookup =>
-      _defaultLinkedCredentialLookup;
-  static LinkedCredentialLookup? _defaultLinkedCredentialLookup;
-
-  static bool get hasDefaultLinkedCredentialLookup =>
-      _defaultLinkedCredentialLookup != null;
-
-  static void installDefaultLinkedCredentialLookup(
-    LinkedCredentialLookup lookup,
-  ) {
-    _defaultLinkedCredentialLookup = lookup;
-  }
-
-  @visibleForTesting
-  static void resetDefaultLinkedCredentialLookup() {
-    _defaultLinkedCredentialLookup = null;
-  }
-
+class AppProviderRepository implements AppProviderCatalog {
   AppProviderRepository({
     String? basePath,
     ToolConfigGenerator? generator,
     Filesystem? fs,
     required HomeStorage storage,
-    ClaudeProviderCredentialsService? claudeCredentialsService,
-    CursorProviderCredentialsService? cursorCredentialsService,
-    CodexProviderCredentialsService? codexCredentialsService,
-    LinkedCredentialLookup? linkedCredentialLookup,
+    required ProviderPersistenceStrategyResolver persistenceResolver,
+    required LinkedCredentialLookup? linkedCredentialLookup,
   }) : _basePathOverride = basePath,
        _generator = generator ?? const ToolConfigGenerator(),
        _fsOverride = fs,
        _storage = storage,
-       _claudeCredentialsServiceOverride = claudeCredentialsService,
-       _cursorCredentialsServiceOverride = cursorCredentialsService,
-       _codexCredentialsServiceOverride = codexCredentialsService,
+       _persistenceResolver = persistenceResolver,
        _linkedCredentialLookup = linkedCredentialLookup;
 
   final String? _basePathOverride;
   final Filesystem? _fsOverride;
   final HomeStorage _storage;
   final ToolConfigGenerator _generator;
-  final ClaudeProviderCredentialsService? _claudeCredentialsServiceOverride;
-  final CursorProviderCredentialsService? _cursorCredentialsServiceOverride;
-  final CodexProviderCredentialsService? _codexCredentialsServiceOverride;
+  final ProviderPersistenceStrategyResolver _persistenceResolver;
   final LinkedCredentialLookup? _linkedCredentialLookup;
 
   static bool _warnedMissingResolver = false;
 
+  /// Atomic-write temp naming: `<catalog>.tmp.<micros>[.<counter>]`.
+  static const _tempInfix = '.tmp.';
+  static const _staleTempAge = Duration(seconds: 60);
+
   final Map<String, List<AppProviderConfig>> _diskCache = {};
 
-  String _diskCacheKey(CliTool cli) => '$_basePath:${cli.value}';
+  String _diskCacheKey(AgentId cli) => '$_basePath:${cli.value}';
 
-  void _invalidateDiskCache([CliTool? cli]) {
+  void _invalidateDiskCache([AgentId? cli]) {
     if (cli != null) {
       _diskCache.remove(_diskCacheKey(cli));
     } else {
@@ -97,52 +60,21 @@ class AppProviderRepository {
 
   Filesystem get _fs => _fsOverride ?? _storage.fs;
 
-  ClaudeProviderCredentialsService get _claudeCredentials =>
-      _claudeCredentialsServiceOverride ??
-      ClaudeProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
-  CursorProviderCredentialsService get _cursorCredentials =>
-      _cursorCredentialsServiceOverride ??
-      CursorProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
-  CodexProviderCredentialsService get _codexCredentials =>
-      _codexCredentialsServiceOverride ??
-      CodexProviderCredentialsService(
-        storage: _storage,
-        fs: _fs,
-        basePath: _basePath,
-      );
-
-  String providersPath(CliTool cli) =>
+  String providersPath(AgentId cli) =>
       _fs.pathContext.join(_basePath, 'providers', cli.value, 'providers.json');
-
-  /// Per-CLI persistence strategies (credential probing + native config),
-  /// wired with this repository's collaborators. Replaces the former per-CLI
-  /// `switch` blocks; each CLI's logic lives in its own strategy file.
-  late final Map<CliTool, ProviderPersistenceStrategy> _strategies = {
-    CliTool.claude: ClaudeProviderPersistence(credentials: _claudeCredentials),
-    CliTool.cursor: CursorProviderPersistence(credentials: _cursorCredentials),
-    CliTool.codex: CodexProviderPersistence(credentials: _codexCredentials),
-    CliTool.opencode: const OpencodeProviderPersistence(),
-    CliTool.flashskyai: const FlashskyaiProviderPersistence(),
-  };
 
   ProviderPersistenceContext get _persistenceContext =>
       ProviderPersistenceContext(
+        storage: _storage,
         fs: _fs,
         basePath: _basePath,
         generator: _generator,
         resolveHome: _resolveHomeForPersistence,
         save: saveProviders,
       );
+
+  ProviderPersistenceStrategy? _strategyFor(AgentId cli) =>
+      _persistenceResolver.resolve(cli, _persistenceContext);
 
   String _resolveHomeForPersistence() {
     try {
@@ -153,7 +85,7 @@ class AppProviderRepository {
   }
 
   Future<List<AppProviderConfig>> loadProviders(
-    CliTool cli, {
+    AgentId cli, {
     bool importCredentialsFromGlobal = false,
     bool reconcileCredentials = true,
   }) async {
@@ -172,11 +104,11 @@ class AppProviderRepository {
 
   /// Re-runs credential reconciliation for providers already loaded from disk.
   Future<List<AppProviderConfig>> reconcileProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers, {
     bool importCredentialsFromGlobal = false,
   }) async {
-    final strategy = _strategies[cli];
+    final strategy = _strategyFor(cli);
     if (strategy == null) return _resolveLinkedCredentials(providers);
     if (importCredentialsFromGlobal && strategy is CredentialProbeSupport) {
       providers = await strategy.importOfficialCredentialsFromGlobal(
@@ -189,40 +121,138 @@ class AppProviderRepository {
     );
   }
 
-  Future<List<AppProviderConfig>> _loadProvidersFromDisk(CliTool cli) async {
+  Future<List<AppProviderConfig>> _loadProvidersFromDisk(AgentId cli) async {
     final cached = _diskCache[_diskCacheKey(cli)];
     if (cached != null) return cached;
 
     final path = providersPath(cli);
-    if (!(await _fs.stat(path)).isFile) {
-      _diskCache[_diskCacheKey(cli)] = const [];
+    final snapshot = await _readCatalogSnapshot(cli, path);
+    if (snapshot != null) {
+      _diskCache[_diskCacheKey(cli)] = snapshot.providers;
+      return snapshot.providers;
+    }
+    final recovered = await _recoverInterruptedSave(cli, path);
+    _diskCache[_diskCacheKey(cli)] = recovered;
+    return recovered;
+  }
+
+  Future<({List<AppProviderConfig> providers, String raw})?>
+  _readCatalogSnapshot(AgentId cli, String path) async {
+    if (!(await _fs.stat(path)).isFile) return null;
+    final raw = await _fs.readString(path);
+    if (raw == null) return null;
+    return _decodeSnapshot(cli, raw);
+  }
+
+  ({List<AppProviderConfig> providers, String raw})? _decodeSnapshot(
+    AgentId cli,
+    String raw,
+  ) {
+    if (raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      return (
+        providers: _decodeCatalog(cli, Map<String, Object?>.from(decoded)),
+        raw: raw,
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  /// Adopts the newest catalog left behind as `<catalog>.tmp.*` by an atomic
+  /// write whose rename never landed (process killed mid-save). Without this,
+  /// such a save reads as an empty catalog and the rows vanish from the UI.
+  Future<List<AppProviderConfig>> _recoverInterruptedSave(
+    AgentId cli,
+    String path,
+  ) async {
+    final List<({String path, int stamp})> candidates;
+    try {
+      candidates = await _tempSiblings(path);
+    } on Object {
       return const [];
     }
+    candidates.sort((a, b) => b.stamp.compareTo(a.stamp));
+    for (final candidate in candidates) {
+      final ({List<AppProviderConfig> providers, String raw})? snapshot;
+      try {
+        final raw = await _fs.readString(candidate.path);
+        snapshot = raw == null ? null : _decodeSnapshot(cli, raw);
+      } on Object {
+        continue;
+      }
+      // A partial temp (killed before flush) fails to decode: keep looking.
+      if (snapshot == null) continue;
+      try {
+        await _fs.atomicWrite(path, snapshot.raw);
+        await _deleteStaleTemps(path);
+      } on Object catch (error, stackTrace) {
+        // Still serve the recovered rows; the primary stays missing until a
+        // later save (or the next boot) can write it.
+        AppLogger.instance.w(
+          '[provider-catalog] recovered ${cli.value} catalog in memory '
+          'but could not write it back: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        return snapshot.providers;
+      }
+      AppLogger.instance.w(
+        '[provider-catalog] recovered ${cli.value} catalog from '
+        '${_fs.pathContext.basename(candidate.path)}',
+      );
+      return snapshot.providers;
+    }
+    return const [];
+  }
+
+  Future<List<({String path, int stamp})>> _tempSiblings(String path) async {
+    final ctx = _fs.pathContext;
+    final dir = ctx.dirname(path);
+    final prefix = '${ctx.basename(path)}$_tempInfix';
+    final siblings = <({String path, int stamp})>[];
+    for (final entry in await _fs.listDir(dir)) {
+      if (entry.isDirectory || !entry.name.startsWith(prefix)) continue;
+      final stamp = _tempStamp(entry.name);
+      if (stamp == null) continue;
+      siblings.add((path: ctx.join(dir, entry.name), stamp: stamp));
+    }
+    return siblings;
+  }
+
+  /// Microsecond stamp of a temp name (`<catalog>.tmp.<micros>[.<counter>]`).
+  static int? _tempStamp(String name) {
+    final marker = name.lastIndexOf(_tempInfix);
+    if (marker < 0) return null;
+    return int.tryParse(
+      name.substring(marker + _tempInfix.length).split('.').first,
+    );
+  }
+
+  /// Drops temp siblings old enough that no live writer can still own them.
+  Future<void> _deleteStaleTemps(String path) async {
+    final cutoff =
+        DateTime.now().microsecondsSinceEpoch - _staleTempAge.inMicroseconds;
     try {
-      final raw = await _fs.readString(path);
-      if (raw == null || raw.isEmpty) {
-        _diskCache[_diskCacheKey(cli)] = const [];
-        return const [];
+      for (final candidate in await _tempSiblings(path)) {
+        if (candidate.stamp >= cutoff) continue;
+        try {
+          await _fs.removeRecursive(candidate.path);
+        } on Object {
+          // Best-effort: a stray temp never blocks a completed save.
+        }
       }
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        _diskCache[_diskCacheKey(cli)] = const [];
-        return const [];
-      }
-      final providers = _decodeCatalog(cli, Map<String, Object?>.from(decoded));
-      _diskCache[_diskCacheKey(cli)] = providers;
-      return providers;
-    } on FormatException {
-      _diskCache[_diskCacheKey(cli)] = const [];
-      return const [];
-    } on TypeError {
-      _diskCache[_diskCacheKey(cli)] = const [];
-      return const [];
+    } on Object {
+      // Best-effort cleanup only.
     }
   }
 
   Future<void> saveProviders(
-    CliTool cli,
+    AgentId cli,
     List<AppProviderConfig> providers,
   ) async {
     final path = providersPath(cli);
@@ -258,11 +288,12 @@ class AppProviderRepository {
     );
 
     _invalidateDiskCache(cli);
+    await _deleteStaleTemps(path);
     final resolved = await _resolveLinkedCredentials(persisted);
-    await _strategies[cli]?.reconcileSaved(_persistenceContext, resolved);
+    await _strategyFor(cli)?.reconcileSaved(_persistenceContext, resolved);
   }
 
-  Future<AppProviderConfig?> findById(CliTool cli, String id) async {
+  Future<AppProviderConfig?> findById(AgentId cli, String id) async {
     final trimmed = id.trim();
     if (trimmed.isEmpty) return null;
     final all = await loadProviders(cli);
@@ -276,6 +307,13 @@ class AppProviderRepository {
     AppProviderConfig provider,
     AppProviderConfig? previous,
   ) {
+    if (provider.replaceApiKey && provider.apiKey.isEmpty) {
+      // The form chose a method that does not use a key. An empty value
+      // here replaces the stored key instead of leaving it in place.
+      return provider.credentialLink.isEmpty
+          ? provider
+          : provider.copyWith(credentialLink: '');
+    }
     if (provider.credentialLink.trim().isNotEmpty) {
       // A link replaces the stored key — never preserve the old one.
       return provider;
@@ -292,9 +330,7 @@ class AppProviderRepository {
   Future<List<AppProviderConfig>> _resolveLinkedCredentials(
     List<AppProviderConfig> providers,
   ) async {
-    // Resolve the default at read time: the app installs it after some
-    // repositories (vault cubit, managed resolver) have already been built.
-    final lookup = _linkedCredentialLookup ?? defaultLinkedCredentialLookup;
+    final lookup = _linkedCredentialLookup;
     if (lookup == null) {
       if (!_warnedMissingResolver &&
           providers.any((p) => p.credentialLink.trim().isNotEmpty)) {
@@ -339,7 +375,7 @@ class AppProviderRepository {
   }
 
   List<AppProviderConfig> _decodeCatalog(
-    CliTool cli,
+    AgentId cli,
     Map<String, Object?> json,
   ) {
     final raw = json['providers'];

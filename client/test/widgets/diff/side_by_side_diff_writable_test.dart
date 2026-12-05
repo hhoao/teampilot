@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/diff/diff_engine.dart';
@@ -7,6 +7,7 @@ import 'package:teampilot/widgets/diff/diff_viewer.dart';
 import 'package:teampilot/widgets/diff/side_by_side_diff_view.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUpAll(setUpTestAppStorage);

@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_pricing_store.dart';
 import 'package:teampilot/services/usage/usage_store.dart';
@@ -25,7 +25,7 @@ SessionUsageEvent _event({
 }) {
   return SessionUsageEvent(
     requestId: id,
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     model: model,
     inputTokens: input,
     outputTokens: output,
@@ -61,6 +61,42 @@ void main() {
     expect(cubit.state.dashboard.summary.requests, 1);
     expect(cubit.state.dashboard.summary.totalTokens, 12);
     expect(cubit.state.dashboard.rows.single.label, 'Alpha');
+  });
+
+  test('loads and refreshes account usage through its capability', () async {
+    final accountUsage = _FakeAccountUsage();
+    final cubit = SessionUsageCubit(
+      loadUsageSource: () async => UsageSource.fromEvents([_event()]),
+      accountUsage: accountUsage,
+      syncAll: () async => const UsageSyncResult(),
+      loadSessions: () async => const <AppSession>[],
+      loadTeams: () async => const <TeamProfile>[],
+      now: () => _now,
+    );
+    addTearDown(cubit.close);
+
+    await cubit.ensureLoaded();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.accounts.single.id, 'account-1');
+    expect(cubit.showsAccountFilter, isTrue);
+    expect(accountUsage.refreshCount, 1);
+
+    cubit.setAccount('account-1');
+    expect(cubit.state.accountId, 'account-1');
+
+    cubit.setCli(const AgentId('claude'));
+    expect(cubit.showsAccountFilter, isFalse);
+    expect(cubit.state.accountId, isNull);
+
+    cubit.setCli(const AgentId('cursor'));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.showsAccountFilter, isTrue);
+    expect(accountUsage.refreshCount, 2);
+
+    cubit.setAccount('account-1');
+    cubit.resetFilters();
+    expect(cubit.state.accountId, isNull);
   });
 
   test('ensureLoaded and reload are single-flight', () async {
@@ -129,7 +165,7 @@ void main() {
     expect(cubit.state.query, 'claude');
     expect(cubit.state.dashboard.rows, hasLength(1));
 
-    cubit.setCli(CliTool.codex);
+    cubit.setCli(const AgentId('codex'));
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.dashboard.summary.requests, 0);
 
@@ -310,7 +346,8 @@ void main() {
     final syncCompleter = Completer<UsageSyncResult>();
     var syncCount = 0;
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents(const <SessionUsageEvent>[]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents(const <SessionUsageEvent>[]),
       syncAll: () {
         syncCount++;
         return syncCompleter.future;
@@ -360,7 +397,8 @@ void main() {
     final syncCompleter = Completer<UsageSyncResult>();
     var syncCount = 0;
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents(const <SessionUsageEvent>[]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents(const <SessionUsageEvent>[]),
       syncAll: () {
         syncCount++;
         return syncCompleter.future;
@@ -493,7 +531,9 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async {
         loadCount++;
-        return UsageSource.fromEvents([_event(model: 'custom', input: 1000000, output: 0)]);
+        return UsageSource.fromEvents([
+          _event(model: 'custom', input: 1000000, output: 0),
+        ]);
       },
       syncAll: () async => const UsageSyncResult(),
       loadPricing: () async => const UsagePricingLoad(rules: []),
@@ -519,7 +559,8 @@ void main() {
 
   test('pricing save failure keeps the old catalog', () async {
     final cubit = SessionUsageCubit(
-      loadUsageSource: () async => UsageSource.fromEvents([_event(model: 'custom')]),
+      loadUsageSource: () async =>
+          UsageSource.fromEvents([_event(model: 'custom')]),
       syncAll: () async => const UsageSyncResult(),
       loadPricing: () async => const UsagePricingLoad(rules: []),
       savePricing: (_) async => throw StateError('read-only'),
@@ -714,4 +755,24 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.dashboard.summary.requests, 1);
   });
+}
+
+final class _FakeAccountUsage implements SessionUsageAccountCapability {
+  int refreshCount = 0;
+
+  @override
+  AgentId get agentId => const AgentId('cursor');
+
+  @override
+  Future<List<SessionUsageAccount>> listAccounts() async => const [
+    SessionUsageAccount(id: 'account-1', displayName: 'Account One'),
+  ];
+
+  @override
+  Future<void> refresh(
+    SessionUsageRangeWindow window, {
+    required bool full,
+  }) async {
+    refreshCount++;
+  }
 }

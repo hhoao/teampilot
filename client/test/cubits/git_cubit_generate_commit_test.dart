@@ -1,10 +1,11 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/git_cubit.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
 import 'package:teampilot/models/git_status.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import 'package:teampilot/services/git/git_service.dart';
 import '../support/in_memory_filesystem.dart';
@@ -35,7 +36,7 @@ class _StubGitService extends GitService {
 }
 
 const _setting = AiFeatureSetting(
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   providerId: 'p',
   model: 'm',
 );
@@ -59,15 +60,19 @@ HeadlessAiService _headless({
   bool failResolve = false,
 }) {
   return HeadlessAiService(
+    registry: AgentCatalog.instance,
     resolveProvider: (_, __) async => null,
     resolveExecutable: (name) async => failResolve ? null : name,
     tempDirFactory: () async => Directory.systemTemp.createTempSync('gc_'),
     resolveProvisionCapability: (_) => null,
-    run:
-        (exe, args, {environment, workingDirectory, timeout, stdinData}) async {
-          onRun();
-          return ProcessResult(0, 0, '```\nfeat: generated\n```', '');
-        },
+    runRuntime: (execution, {required onLine}) async {
+      onRun();
+      return (
+        text: '```\nfeat: generated\n```',
+        rawStdout: '```\nfeat: generated\n```',
+        exitCode: 0,
+      );
+    },
     storage: fakeHomeStorage(),
   );
 }
@@ -79,6 +84,7 @@ void main() {
       var aiRuns = 0;
       final service = _StubGitService('diff');
       final cubit = GitCubit(
+        registry: AgentCatalog.instance,
         service: service,
         headless: _headless(onRun: () => aiRuns++),
       );
@@ -100,6 +106,7 @@ void main() {
     var aiRuns = 0;
     final service = _StubGitService('diff');
     final cubit = GitCubit(
+      registry: AgentCatalog.instance,
       service: service,
       headless: _headless(onRun: () => aiRuns++, failResolve: true),
     );
@@ -119,6 +126,7 @@ void main() {
     var aiRuns = 0;
     final service = _StubGitService('diff');
     final cubit = GitCubit(
+      registry: AgentCatalog.instance,
       service: service,
       headless: _headless(onRun: () => aiRuns++),
     );
@@ -137,6 +145,7 @@ void main() {
       var aiRuns = 0;
       final service = _StubGitService('diff');
       final cubit = GitCubit(
+        registry: AgentCatalog.instance,
         service: service,
         headless: _headless(onRun: () => aiRuns++),
       );
@@ -178,6 +187,7 @@ void main() {
       var aiRuns = 0;
       final service = _StubGitService('diff');
       final cubit = GitCubit(
+        registry: AgentCatalog.instance,
         service: service,
         headless: _headless(onRun: () => aiRuns++),
       );

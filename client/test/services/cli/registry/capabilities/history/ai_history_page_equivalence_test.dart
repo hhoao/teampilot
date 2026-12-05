@@ -4,22 +4,14 @@ import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/codex/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_transcript.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/sqlite_worker_pool.dart';
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/jsonl_transcript_page_reader.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
-import '../../../../../support/test_runtime_context.dart';
+import 'package:teampilot_common/agent_id.dart';
 
+import '../../../../../support/test_runtime_context.dart';
 import '../../../../../support/in_memory_filesystem.dart';
 import '../../../../../support/opencode_v2_sqlite.dart';
 
@@ -39,14 +31,14 @@ void main() {
   test(
     'launch CLIs expose a paged transcript reader with full-parse fallback',
     () {
-      final registry = CliToolRegistry.builtIn();
+      final registry = AgentCatalog.instance;
 
       for (final cli in [
-        CliTool.claude,
-        CliTool.codex,
-        CliTool.cursor,
-        CliTool.flashskyai,
-        CliTool.opencode,
+        const AgentId('claude'),
+        const AgentId('codex'),
+        const AgentId('cursor'),
+        const AgentId('flashskyai'),
+        const AgentId('opencode'),
       ]) {
         final history = registry.capability<AiHistoryCapability>(cli);
         expect(history, isNotNull, reason: '$cli must expose history');
@@ -86,7 +78,7 @@ void main() {
       ).readAsBytes(),
     );
 
-    const capability = ClaudeAiHistoryCapability();
+    final capability = ClaudeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -174,7 +166,7 @@ void main() {
     final db = sqlite3.open(p.join(dataDir, 'opencode.db'));
     db.execute('CREATE TABLE unrelated (id TEXT)');
     db.close();
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -190,7 +182,7 @@ void main() {
   test('OpenCode readOlder returns null for a mutated sourceToken', () async {
     final dataDir = p.join(base.path, 'oc-mutated-token');
     await _writeOpencodeDb(p.join(dataDir, 'opencode.db'), extraTurns: 2);
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -220,7 +212,7 @@ void main() {
   test('OpenCode readOlder returns null for a mismatched lineHash', () async {
     final dataDir = p.join(base.path, 'oc-bad-hash');
     await _writeOpencodeDb(p.join(dataDir, 'opencode.db'), extraTurns: 2);
-    const capability = OpencodeAiHistoryCapability();
+    final capability = OpencodeAiHistoryCapability();
     final ctx = SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',
@@ -474,7 +466,7 @@ Future<_Fixture> _opencodeStorageFamily(
   );
   return (
     label: label,
-    capability: const OpencodeAiHistoryCapability(),
+    capability: OpencodeAiHistoryCapability(),
     context: SessionHistoryContext(
       fs: fs,
       taskId: 'task-1',

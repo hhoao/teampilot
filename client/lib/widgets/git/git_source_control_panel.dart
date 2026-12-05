@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -14,7 +14,7 @@ import '../../models/ai_feature_setting.dart';
 import '../../models/diff_identity.dart';
 import '../../pages/git_graph/open_git_graph.dart';
 import '../../services/ai_generation/ai_feature_setting_resolver.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/git_operation.dart';
 import '../../models/git_status.dart';
@@ -41,6 +41,8 @@ class GitSourceControlPanel extends StatefulWidget {
     required this.roots,
     required this.workContext,
     required this.workspaceId,
+    this.treeIndentGuidesVisible = true,
+    this.horizontalScrollEnabled = true,
     super.key,
   });
 
@@ -51,6 +53,8 @@ class GitSourceControlPanel extends StatefulWidget {
   final RuntimeContext workContext;
 
   final String workspaceId;
+  final bool treeIndentGuidesVisible;
+  final bool horizontalScrollEnabled;
 
   @override
   State<GitSourceControlPanel> createState() => _GitSourceControlPanelState();
@@ -58,6 +62,10 @@ class GitSourceControlPanel extends StatefulWidget {
 
 class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
   String? _selectedRoot;
+
+  /// Relative path of the submodule shown inside [_activeRoot], or null for the
+  /// workspace root itself.
+  String? _selectedSubmodule;
 
   /// Lifecycle host 的选择上报通道；宿主缺席（如单测直挂面板）时为 null。
   RightToolsLifecycleData? _lifecycle;
@@ -74,20 +82,65 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
     return roots.first;
   }
 
-  /// 把当前展示的 root 报给 lifecycle host：磁盘事件驱动的 git 刷新以它
-  /// 为全速 root（其余 root 降频保缓存，见 GitRepoStore.refreshAll）。
-  void _reportActiveRoot() {
-    final active = _activeRoot;
-    if (active.isEmpty) return;
-    _lifecycle?.selectedGitRoot.value = active;
-  }
-
   GitRepoStore get _store => context.read<GitRepoStore>();
 
   RuntimeContext get _workContext => widget.workContext;
 
   GitCubit _cubitFor(String root) =>
       _store.cubitFor(root, workContext: _workContext);
+
+  String _submoduleRoot(String parentRoot, String relativePath) {
+    final pathContext = AppPaths.pathContextForDataRoot(parentRoot);
+    return pathContext.normalize(pathContext.join(parentRoot, relativePath));
+  }
+
+  static List<String> _submodulePaths(GitRepoStatus status) {
+    final seen = <String>{};
+    final paths = <String>[];
+    for (final change in [...status.staged, ...status.unstaged]) {
+      if (change.isSubmodule && seen.add(change.path)) paths.add(change.path);
+    }
+    return paths;
+  }
+
+  static bool _parentPointerChanged(
+    GitRepoStatus status,
+    String submodulePath,
+  ) {
+    for (final change in [...status.staged, ...status.unstaged]) {
+      if (change.isSubmodule && change.path == submodulePath) {
+        return change.submoduleCommitChanged;
+      }
+    }
+    return false;
+  }
+
+  void _reportRoot(String? submodule) {
+    final active = _activeRoot;
+    if (active.isEmpty) return;
+    _lifecycle?.selectedGitRoot.value = submodule == null
+        ? active
+        : _submoduleRoot(active, submodule);
+  }
+
+  void _selectRoot(String root) {
+    setState(() {
+      _selectedRoot = root;
+      _selectedSubmodule = null;
+    });
+    unawaited(_cubitFor(root).refresh(manual: true));
+    _reportRoot(null);
+  }
+
+  void _selectSubmodule(String relativePath) {
+    setState(() => _selectedSubmodule = relativePath);
+    unawaited(
+      _cubitFor(
+        _submoduleRoot(_activeRoot, relativePath),
+      ).refresh(manual: true),
+    );
+    _reportRoot(relativePath);
+  }
 
   @override
   void didChangeDependencies() {
@@ -98,10 +151,9 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
   @override
   void didUpdateWidget(covariant GitSourceControlPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // roots 变化（工作区文件夹增删）可能移动展示项（选中项被移除时回退
-    // 首个 root）——重新上报。
     if (widget.roots != oldWidget.roots) {
-      _reportActiveRoot();
+      _selectedSubmodule = null;
+      _reportRoot(null);
     }
   }
 
@@ -112,7 +164,7 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
       if (!mounted) return;
       final active = _activeRoot;
       if (active.isNotEmpty) _cubitFor(active).refresh();
-      _reportActiveRoot();
+      _reportRoot(null);
     });
   }
 
@@ -125,36 +177,82 @@ class _GitSourceControlPanelState extends State<GitSourceControlPanel> {
         text: context.l10n.git.notARepository,
       );
     }
-    if (roots.length == 1) {
-      return _GitRepoBody(
-        cubit: _cubitFor(roots.first),
-        workContext: _workContext,
-        workspaceId: widget.workspaceId,
-      );
-    }
-    final active = _activeRoot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _RepoSelector(
-          cubitFor: _cubitFor,
-          roots: roots,
-          selected: active,
-          onSelect: (root) {
-            setState(() => _selectedRoot = root);
-            unawaited(_cubitFor(root).refresh(manual: true));
-            _reportActiveRoot();
+    final activeRoot = _activeRoot;
+    final parentCubit = _cubitFor(activeRoot);
+    return _CubitPin(
+      cubit: parentCubit,
+      child: BlocProvider.value(
+        value: parentCubit,
+        child: BlocListener<GitCubit, GitState>(
+          listenWhen: (prev, next) => prev.status != next.status,
+          listener: (context, state) {
+            final selected = _selectedSubmodule;
+            if (selected == null) return;
+            if (_submodulePaths(state.status).contains(selected)) return;
+            setState(() => _selectedSubmodule = null);
+            _reportRoot(null);
           },
-        ),
-        Expanded(
-          child: _GitRepoBody(
-            key: ValueKey('git-repo:$active'),
-            cubit: _cubitFor(active),
-            workContext: _workContext,
-            workspaceId: widget.workspaceId,
+          child: BlocSelector<GitCubit, GitState, List<String>>(
+            selector: (state) => _submodulePaths(state.status),
+            builder: (context, submodules) {
+              final submodule =
+                  _selectedSubmodule != null &&
+                      submodules.contains(_selectedSubmodule)
+                  ? _selectedSubmodule
+                  : null;
+              final bodyCubit = submodule == null
+                  ? parentCubit
+                  : _cubitFor(_submoduleRoot(activeRoot, submodule));
+              final body = _GitRepoBody(
+                key: ValueKey('git-repo:$activeRoot:${submodule ?? ''}'),
+                cubit: bodyCubit,
+                workContext: _workContext,
+                workspaceId: widget.workspaceId,
+                treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
+                horizontalScrollEnabled: widget.horizontalScrollEnabled,
+                isSubmodule: submodule != null,
+                parentRoot: activeRoot,
+                submoduleRelativePath: submodule,
+                parentPointerChanged:
+                    submodule != null &&
+                    _parentPointerChanged(parentCubit.state.status, submodule),
+                onOpenSubmodule: _selectSubmodule,
+                onInitializeSubmodule: submodule == null
+                    ? null
+                    : () async {
+                        final ok = await parentCubit.initSubmodule(submodule);
+                        if (!ok) return;
+                        await _cubitFor(
+                          _submoduleRoot(activeRoot, submodule),
+                        ).refresh(manual: true);
+                      },
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (roots.length > 1)
+                    _RepoSelector(
+                      cubitFor: _cubitFor,
+                      roots: roots,
+                      selected: activeRoot,
+                      onSelect: _selectRoot,
+                    ),
+                  if (submodules.isNotEmpty)
+                    _SubmoduleSelector(
+                      parentRoot: activeRoot,
+                      paths: submodules,
+                      selected: submodule,
+                      cubitFor: (relativePath) =>
+                          _cubitFor(_submoduleRoot(activeRoot, relativePath)),
+                      onSelect: _selectSubmodule,
+                    ),
+                  Expanded(child: body),
+                ],
+              );
+            },
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -213,46 +311,49 @@ class _RepoChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final pathCtx = AppPaths.pathContextForDataRoot(root);
     final name = pathCtx.basename(root).isEmpty ? root : pathCtx.basename(root);
-    return BlocProvider.value(
-      value: cubit,
-      child: BlocSelector<GitCubit, GitState, int>(
-        selector: (state) => state.status.isRepository
-            ? state.status.staged.length + state.status.unstaged.length
-            : 0,
-        builder: (context, count) => Tooltip(
-          message: root,
-          child: TpHover(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: selected
-                ? cs.surfaceContainerHigh
-                : Colors.transparent,
-            hoverColor: selected
-                ? cs.surfaceContainerHigh
-                : cs.onSurface.withValues(alpha: 0.05),
-            border: Border.all(
-              color: selected
-                  ? cs.outlineVariant.withValues(alpha: 0.7)
-                  : cs.outlineVariant.withValues(alpha: 0.5),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    name,
-                    overflow: TextOverflow.ellipsis,
-                    style: TpTextStyles.of(
-                      context,
-                    ).smColored(selected ? cs.onSurface : cs.onSurfaceVariant),
+    return _CubitPin(
+      cubit: cubit,
+      child: BlocProvider.value(
+        value: cubit,
+        child: BlocSelector<GitCubit, GitState, int>(
+          selector: (state) => state.status.isRepository
+              ? state.status.staged.length + state.status.unstaged.length
+              : 0,
+          builder: (context, count) => Tooltip(
+            message: root,
+            child: TpHover(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: selected
+                  ? cs.surfaceContainerHigh
+                  : Colors.transparent,
+              hoverColor: selected
+                  ? cs.surfaceContainerHigh
+                  : cs.onSurface.withValues(alpha: 0.05),
+              border: Border.all(
+                color: selected
+                    ? cs.outlineVariant.withValues(alpha: 0.7)
+                    : cs.outlineVariant.withValues(alpha: 0.5),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TpTextStyles.of(context).smColored(
+                        selected ? cs.onSurface : cs.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                ),
-                if (count > 0) ...[
-                  const SizedBox(width: 6),
-                  _DirtyBadge(count: count, selected: selected),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    _DirtyBadge(count: count, selected: selected),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -288,17 +389,285 @@ class _DirtyBadge extends StatelessWidget {
   }
 }
 
+class _SubmoduleSelector extends StatefulWidget {
+  const _SubmoduleSelector({
+    required this.parentRoot,
+    required this.paths,
+    required this.selected,
+    required this.cubitFor,
+    required this.onSelect,
+  });
+
+  final String parentRoot;
+  final List<String> paths;
+  final String? selected;
+  final GitCubit Function(String relativePath) cubitFor;
+  final ValueChanged<String> onSelect;
+
+  @override
+  State<_SubmoduleSelector> createState() => _SubmoduleSelectorState();
+}
+
+class _SubmoduleSelectorState extends State<_SubmoduleSelector> {
+  /// 已创建的 cubit，按相对路径索引。
+  final Map<String, GitCubit> _cubits = <String, GitCubit>{};
+
+  /// 每个 cubit 的 pin token（空回调），用于 add/removeListener。
+  final Map<String, void Function()> _pins = <String, void Function()>{};
+
+  /// 当前 pin 对应的父 root；变化时全部重绑（子模块绝对路径随之改变）。
+  String? _parentRoot;
+
+  @override
+  void initState() {
+    super.initState();
+    _parentRoot = widget.parentRoot;
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SubmoduleSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    for (final path in _pins.keys.toList()) {
+      _unpin(path);
+    }
+    super.dispose();
+  }
+
+  /// 让 [_cubits]/[_pins] 与 [widget.paths] 对齐：移除消失的路径、为新路径
+  /// 创建并 pin cubit；父 root 变化时先全部解绑再重建。
+  ///
+  /// 在 initState/didUpdateWidget（build 之前）调用，保证每个 chip 的 cubit 在
+  /// 下一个 cubit 创建前就已 pin，避免 LRU 在构建期间关闭正在展示的 cubit。
+  void _sync() {
+    if (widget.parentRoot != _parentRoot) {
+      _parentRoot = widget.parentRoot;
+      for (final path in _pins.keys.toList()) {
+        _unpin(path);
+      }
+    }
+    final paths = widget.paths.toSet();
+    for (final path in _pins.keys.toList()) {
+      if (!paths.contains(path)) _unpin(path);
+    }
+    for (final path in widget.paths) {
+      if (_pins.containsKey(path)) continue;
+      final cubit = widget.cubitFor(path);
+      void listener() {}
+      cubit.addListener(listener);
+      _cubits[path] = cubit;
+      _pins[path] = listener;
+    }
+  }
+
+  void _unpin(String path) {
+    final listener = _pins.remove(path);
+    final cubit = _cubits.remove(path);
+    if (listener != null) cubit?.removeListener(listener);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pathContext = AppPaths.pathContextForDataRoot(widget.parentRoot);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.l10n.git.submodules,
+            style: TpTextStyles.of(
+              context,
+            ).xsColored(Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 6,
+              children: [
+                for (final path in widget.paths)
+                  _SubmoduleChip(
+                    path: path,
+                    name: pathContext.basename(path),
+                    cubit: _cubits[path]!,
+                    selected: path == widget.selected,
+                    onTap: () => widget.onSelect(path),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubmoduleChip extends StatelessWidget {
+  const _SubmoduleChip({
+    required this.path,
+    required this.name,
+    required this.cubit,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String path;
+  final String name;
+  final GitCubit cubit;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return BlocProvider.value(
+      value: cubit,
+      child: BlocSelector<GitCubit, GitState, int>(
+        selector: (state) {
+          // -1 = 尚未加载，显示脏点；加载后按实际变更数渲染。
+          if (state.isLoading) return -1;
+          final status = state.status;
+          return status.isRepository
+              ? status.staged.length + status.unstaged.length
+              : 0;
+        },
+        builder: (context, count) {
+          return Tooltip(
+            key: ValueKey('git-submodule-chip:$path'),
+            message: name,
+            child: TpHover(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: selected
+                  ? cs.surfaceContainerHigh
+                  : Colors.transparent,
+              hoverColor: selected
+                  ? cs.surfaceContainerHigh
+                  : cs.onSurface.withValues(alpha: 0.05),
+              border: Border.all(
+                color: selected
+                    ? cs.outlineVariant.withValues(alpha: 0.7)
+                    : cs.outlineVariant.withValues(alpha: 0.5),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 5,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.account_tree_outlined,
+                    size: 14,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TpTextStyles.of(context).smColored(
+                        selected ? cs.onSurface : cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    _DirtyBadge(count: count, selected: selected),
+                  ] else if (count < 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: ValueKey('git-submodule-dot:$path'),
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: cs.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Pins [cubit] while [child] is mounted so [GitRepoStore] cannot evict it.
+class _CubitPin extends StatefulWidget {
+  const _CubitPin({required this.cubit, required this.child});
+
+  final GitCubit cubit;
+  final Widget child;
+
+  @override
+  State<_CubitPin> createState() => _CubitPinState();
+}
+
+class _CubitPinState extends State<_CubitPin> {
+  void _listener() {}
+
+  @override
+  void initState() {
+    super.initState();
+    widget.cubit.addListener(_listener);
+  }
+
+  @override
+  void didUpdateWidget(covariant _CubitPin oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cubit != widget.cubit) {
+      oldWidget.cubit.removeListener(_listener);
+      widget.cubit.addListener(_listener);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.cubit.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _GitRepoBody extends StatefulWidget {
   const _GitRepoBody({
     required this.cubit,
     required this.workContext,
     required this.workspaceId,
+    required this.treeIndentGuidesVisible,
+    this.horizontalScrollEnabled = true,
+    this.isSubmodule = false,
+    this.parentRoot,
+    this.submoduleRelativePath,
+    this.parentPointerChanged = false,
+    this.onOpenSubmodule,
+    this.onInitializeSubmodule,
     super.key,
   });
 
   final GitCubit cubit;
   final RuntimeContext workContext;
   final String workspaceId;
+  final bool treeIndentGuidesVisible;
+  final bool horizontalScrollEnabled;
+  final bool isSubmodule;
+  final String? parentRoot;
+  final String? submoduleRelativePath;
+  final bool parentPointerChanged;
+  final ValueChanged<String>? onOpenSubmodule;
+  final Future<void> Function()? onInitializeSubmodule;
 
   @override
   State<_GitRepoBody> createState() => _GitRepoBodyState();
@@ -309,16 +678,19 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
 
   final _commitController = TextEditingController();
   final _changesScrollController = ScrollController();
-  final _horizontalScrollController = ScrollController();
   var _changesListReady = false;
+  var _initializingSubmodule = false;
 
   /// Currently selected change path (IDEA-style row selection), or null when
   /// nothing is selected. Enables "Discard Selected Change" in the toolbar.
   String? _selectedPath;
 
+  void _pinListener() {}
+
   @override
   void initState() {
     super.initState();
+    _cubit.addListener(_pinListener);
     _commitController.text = _cubit.state.commitMessage;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _changesListReady = true);
@@ -326,18 +698,31 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   @override
+  void didUpdateWidget(covariant _GitRepoBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cubit != widget.cubit) {
+      oldWidget.cubit.removeListener(_pinListener);
+      widget.cubit.addListener(_pinListener);
+    }
+  }
+
+  @override
   void dispose() {
+    _cubit.removeListener(_pinListener);
     _commitController.dispose();
     _changesScrollController.dispose();
-    _horizontalScrollController.dispose();
     super.dispose();
   }
 
   Future<void> _openDiff(GitFileChange change) async {
-    // Match DiffViewer.initialFullContext so the first paint is full-file,
-    // without a second git diff + parse after mount. Show working tree vs HEAD
-    // (selection model has no index split anymore).
-    final diff = await _cubit.diffAgainstHead(change.path, fullContext: true);
+    if (change.isSubmodule) {
+      widget.onOpenSubmodule?.call(change.path);
+      return;
+    }
+    // Match DiffViewer's default (limited context) so the first paint needs no
+    // reload after mount; "show all lines" fetches the full file on demand.
+    // Show working tree vs HEAD (selection model has no index split anymore).
+    final diff = await _cubit.diffAgainstHead(change.path);
     if (!mounted || diff == null) return;
     final absolutePath = _absoluteChangePath(change);
     context.read<WorkbenchEditorOpener>().openDiff(
@@ -362,6 +747,10 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   void _openFile(GitFileChange change) {
+    if (change.isSubmodule) {
+      widget.onOpenSubmodule?.call(change.path);
+      return;
+    }
     final absolutePath = _absoluteChangePath(change);
     unawaited(
       context.read<WorkbenchEditorOpener>().openFile(
@@ -373,6 +762,14 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   }
 
   Future<void> _confirmDiscard(GitFileChange change) async {
+    if (change.isSubmodule) {
+      AppToast.show(
+        context,
+        message: context.l10n.git.discardSubmoduleHint,
+        variant: TpToastVariant.error,
+      );
+      return;
+    }
     final l10n = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
@@ -574,6 +971,36 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
       if (state.isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
+      if (widget.isSubmodule) {
+        return _GitCenteredHint(
+          icon: Icons.account_tree_outlined,
+          text: l10n.git.submoduleUninitialized,
+          action: widget.onInitializeSubmodule == null
+              ? null
+              : TextButton.icon(
+                  onPressed: _initializingSubmodule
+                      ? null
+                      : () async {
+                          setState(() => _initializingSubmodule = true);
+                          try {
+                            await widget.onInitializeSubmodule!();
+                          } finally {
+                            if (mounted) {
+                              setState(() => _initializingSubmodule = false);
+                            }
+                          }
+                        },
+                  icon: _initializingSubmodule
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_outlined),
+                  label: Text(l10n.git.initializeSubmodule),
+                ),
+        );
+      }
       return _GitCenteredHint(
         icon: Icons.source_outlined,
         text: l10n.git.notARepository,
@@ -658,7 +1085,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       .state
                       .settingFor(AiFeatureId.commitMessage);
                   final appProviders = context.read<AppProviderCubit>().state;
-                  final registry = CliToolRegistryScope.of(context);
+                  final registry = AgentCatalogScope.of(context);
                   final presets = context.read<CliPresetsCubit>().state.presets;
                   if (!aiFeatureIsConfigured(
                     stored: stored,
@@ -804,6 +1231,19 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
             },
           ),
           const SizedBox(height: 12),
+          if (widget.isSubmodule && widget.parentPointerChanged)
+            BlocSelector<GitCubit, GitState, bool>(
+              selector: (state) => !state.status.hasChanges,
+              builder: (context, noChanges) => noChanges
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _GitBanner(
+                        icon: Icons.info_outline,
+                        text: l10n.git.submodulePointerChanged,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           Expanded(
             child:
                 BlocSelector<
@@ -838,7 +1278,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       unversionedTreeView: unversionedTreeView,
                       cubit: _cubit,
                       listScrollController: _changesScrollController,
-                      horizontalScrollController: _horizontalScrollController,
+                      horizontalScrollEnabled: widget.horizontalScrollEnabled,
                       selectedPath: _selectedPath,
                       onSelect: (path) {
                         setState(() => _selectedPath = path);
@@ -849,6 +1289,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       onConfirmDiscard: (change) =>
                           unawaited(_confirmDiscard(change)),
                       onOpenFile: _openFile,
+                      treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
                     );
                   },
                 ),
@@ -885,6 +1326,39 @@ class _GitCenteredHint extends StatelessWidget {
             if (action != null) ...[const SizedBox(height: 12), action!],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _GitBanner extends StatelessWidget {
+  const _GitBanner({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: cs.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TpTextStyles.of(
+                context,
+              ).xsColored(cs.onSurfaceVariant),
+            ),
+          ),
+        ],
       ),
     );
   }

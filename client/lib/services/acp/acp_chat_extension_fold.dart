@@ -14,7 +14,7 @@ List<AiMessage> foldAcpExtensionNotification({
   return switch (update) {
     AcpTodoListUpdate() => _foldTodos(messages, update.notification, newId),
     AcpPlan() => _foldPlan(messages, update.entries, newId),
-    AcpTaskUpdate() => _appendPart(
+    AcpTaskUpdate() => _upsertPart(
       messages,
       AiToolCallPart(
         toolCallId: update.notification.toolCallId,
@@ -131,6 +131,37 @@ AiToolCallPart _todoWritePart(
   status: AiToolCallStatus.complete,
   args: {'todos': todos, 'merge': merge},
 );
+
+List<AiMessage> _upsertPart(
+  List<AiMessage> messages,
+  AiToolCallPart part,
+  String Function() newId,
+) {
+  for (var i = messages.length - 1; i >= 0; i--) {
+    final message = messages[i];
+    if (message.role != AiRole.assistant) break;
+    final parts = [...message.parts];
+    for (var j = parts.length - 1; j >= 0; j--) {
+      final existing = parts[j];
+      if (existing is! AiToolCallPart ||
+          existing.toolCallId != part.toolCallId) {
+        continue;
+      }
+      parts[j] = existing.copyWith(
+        toolName: part.toolName,
+        category: part.category,
+        status: part.status,
+        args: {...?existing.args, ...?part.args},
+      );
+      return [
+        ...messages.sublist(0, i),
+        message.copyWith(parts: parts),
+        ...messages.sublist(i + 1),
+      ];
+    }
+  }
+  return _appendPart(messages, part, newId);
+}
 
 List<AiMessage> _appendPart(
   List<AiMessage> messages,

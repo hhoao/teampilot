@@ -1,0 +1,14 @@
+{
+  "displayName": "Claude Code",
+  "authField": "Authentication field",
+  "authFieldHint": "Select the authentication environment variable written to settings.",
+  "authFieldOptions": {
+    "ANTHROPIC_API_KEY": "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN": "ANTHROPIC_AUTH_TOKEN (default)"
+  },
+  "officialCredentialsTitle": "Claude Official login",
+  "memberPresetSubtitle": "Written to the Claude team roster as agentType; leave empty to use the member id.",
+  "memberPresetAgentTypeHint": "e.g. Explore, Plan, or a custom type",
+  "rootSandboxEnvSubtitle": "Keep skip-permissions when Claude runs as root.",
+  "rootSandboxEnvConfirmBody": "TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host: String}, keeping --dangerously-skip-permissions. Only enable on machines you trust."
+}

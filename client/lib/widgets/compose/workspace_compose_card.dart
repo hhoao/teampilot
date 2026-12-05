@@ -1,17 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/config_bundle.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../pages/home_workspace/workspace/workspace_chat_landing_palette.dart';
 import '../../pages/home_workspace/workspace/workspace_chat_landing_voice_bar.dart';
 import '../../services/workspace_dnd/workspace_drop_target.dart';
-import '../../services/cli/registry/capabilities/native_command_capability.dart';
-import '../../services/cli/registry/capabilities/skill_capability.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../services/chat/conversation/compose/compose_clip.dart';
 import '../../services/chat/conversation/compose/compose_text_controller.dart';
@@ -25,6 +21,7 @@ import 'compose_menu_chip.dart';
 import 'compose_paste_clip_bar.dart';
 import 'compose_paste_editor_dialog.dart';
 import 'compose_permission_chip.dart';
+import 'compose_selection_tag.dart';
 import 'compose_trigger_field.dart';
 
 /// Frames to wait before mounting the [ComposeTriggerField].
@@ -35,6 +32,9 @@ import 'compose_trigger_field.dart';
 /// forever (clicks cannot focus). Tests mount immediately via
 /// [TpDeferredMountShell].
 const kWorkspaceComposeFieldDelayFrames = 2;
+
+/// Menu value for the "attach files" row of the compose add menu.
+const _attachMenuValue = Object();
 
 /// Unified compose card for both landing (unbound) and session-continue
 /// (bound) chrome. See [ComposeChrome] for the toolbar sealed variants.
@@ -322,30 +322,84 @@ class WorkspaceComposeCard extends StatelessWidget {
     );
   }
 
+  /// The single "add" menu: attach files plus effort / context window /
+  /// security mode and the landing selectors, grouped by dividers.
+  Widget _addMenuChip(
+    ComposeMoreOptions? more,
+    ComposePermissionControl? control,
+    WorkspaceChatLandingPalette palette, {
+    required String attachLabel,
+    required String menuTooltip,
+    required String securityLabel,
+  }) {
+    final menus = <TpActionMenuSpec>[
+      TpActionMenuSpec.item(
+        value: _attachMenuValue,
+        icon: Icons.attach_file_rounded,
+        label: attachLabel,
+      ),
+      if (more?.menus.isNotEmpty ?? false) ...[
+        const TpActionMenuSpec.divider(),
+        ...more!.menus,
+      ],
+      if (control != null) ...[
+        const TpActionMenuSpec.divider(),
+        TpActionMenuSpec.submenu(
+          label: securityLabel,
+          icon: Icons.shield_outlined,
+          children: buildComposePermissionSpecs(
+            supportedPolicies: control.supportedPolicies,
+            launchSecurityPolicy: control.launchSecurityPolicy,
+            defaultLabel: control.defaultLabel,
+            fullAccessLabel: control.fullAccessLabel,
+            askLabel: control.askLabel,
+            askReadOnlyLabel: control.askReadOnlyLabel,
+            autoApproveWorkspaceWriteLabel:
+                control.autoApproveWorkspaceWriteLabel,
+          ),
+        ),
+      ],
+    ];
+    return ComposeMenuIconChip(
+      palette: palette,
+      icon: Icons.add,
+      tooltip: menuTooltip,
+      enabled: _composeActionsEnabled,
+      specs: menus,
+      onSelected: (value) {
+        if (identical(value, _attachMenuValue)) {
+          onAttach();
+          return;
+        }
+        if (value is LaunchSecurityPolicy) {
+          control?.onSelected(value);
+          return;
+        }
+        more?.onSelected(value);
+      },
+    );
+  }
+
   List<Widget> _unboundLeadingChips(
     UnboundComposeChrome chrome,
     WorkspaceChatLandingPalette palette,
     TpSpacing spacing,
   ) {
+    final autoLabel = chrome.autoChipLabel;
+    final tag = chrome.selectionTag;
     return [
-      ComposeMenuChip(
-        palette: palette,
-        icon: Icons.groups_outlined,
-        label: chrome.conversationModeLabel,
-        specs: chrome.conversationModeSpecs,
-        onSelected: chrome.onConversationModeSelected,
-      ),
-      SizedBox(width: spacing.sm),
-      ComposeMenuChip(
-        palette: palette,
-        icon: Icons.autorenew,
-        leading: chrome.autoChipLeading,
-        label: chrome.autoChipLabel,
-        specs: chrome.autoChipSpecs,
-        onSelected: chrome.onAutoChipSelected,
-      ),
+      if (autoLabel != null) ...[
+        ComposeMenuChip(
+          palette: palette,
+          icon: Icons.autorenew,
+          leading: chrome.autoChipLeading,
+          label: autoLabel,
+          specs: chrome.autoChipSpecs,
+          onSelected: chrome.onAutoChipSelected,
+        ),
+        SizedBox(width: spacing.sm),
+      ],
       if (chrome.onTeamSettings != null) ...[
-        SizedBox(width: spacing.xs),
         _TeamSettingsButton(
           palette: palette,
           tooltip: chrome.teamSettingsTooltip ?? '',
@@ -353,35 +407,16 @@ class WorkspaceComposeCard extends StatelessWidget {
           enabled: _composeActionsEnabled,
           onTap: chrome.onTeamSettings!,
         ),
-      ],
-      if (chrome.expertChipLabel != null &&
-          chrome.onExpertChipSelected != null) ...[
         SizedBox(width: spacing.sm),
-        ComposeMenuChip(
+      ],
+      if (tag != null)
+        ComposeSelectionTag(
           palette: palette,
-          icon: Icons.psychology_outlined,
-          label: chrome.expertChipLabel!,
-          specs: chrome.expertChipSpecs,
-          onSelected: chrome.onExpertChipSelected!,
+          icon: tag.icon,
+          label: tag.label,
+          clearTooltip: tag.clearTooltip,
+          onClear: tag.onClear,
         ),
-      ],
-      if (chrome.permissionControl case final control?) ...[
-        SizedBox(width: spacing.sm),
-        ComposePermissionChip(
-          palette: palette,
-          supportedPolicies: control.supportedPolicies,
-          launchSecurityPolicy: control.launchSecurityPolicy,
-          defaultLabel: control.defaultLabel,
-          fullAccessLabel: control.fullAccessLabel,
-          askLabel: control.askLabel,
-          askReadOnlyLabel: control.askReadOnlyLabel,
-          autoApproveWorkspaceWriteLabel:
-              control.autoApproveWorkspaceWriteLabel,
-          customLabel: control.customLabel,
-          onSelected: control.onSelected,
-        ),
-        SizedBox(width: spacing.sm),
-      ],
     ];
   }
 
@@ -410,22 +445,6 @@ class WorkspaceComposeCard extends StatelessWidget {
           minWidth: 200,
           specs: chrome.modelCascadeSpecs!,
           onSelected: chrome.onModelCascadeSelected!,
-        ),
-        SizedBox(width: spacing.sm),
-      ],
-      if (chrome.permissionControl case final control?) ...[
-        ComposePermissionChip(
-          palette: palette,
-          supportedPolicies: control.supportedPolicies,
-          launchSecurityPolicy: control.launchSecurityPolicy,
-          defaultLabel: control.defaultLabel,
-          fullAccessLabel: control.fullAccessLabel,
-          askLabel: control.askLabel,
-          askReadOnlyLabel: control.askReadOnlyLabel,
-          autoApproveWorkspaceWriteLabel:
-              control.autoApproveWorkspaceWriteLabel,
-          customLabel: control.customLabel,
-          onSelected: control.onSelected,
         ),
         SizedBox(width: spacing.sm),
       ],
@@ -461,6 +480,15 @@ class WorkspaceComposeCard extends StatelessWidget {
     final hasLeading = leading.isNotEmpty;
 
     return [
+      _addMenuChip(
+        _moreOptionsOf(chrome),
+        _permissionControlOf(chrome),
+        palette,
+        attachLabel: attachTooltip,
+        menuTooltip: context.l10n.moreOptions,
+        securityLabel: _securityModeLabelOf(chrome),
+      ),
+      if (hasLeading) SizedBox(width: spacing.sm),
       if (hasLeading)
         Expanded(
           child: SingleChildScrollView(
@@ -470,14 +498,6 @@ class WorkspaceComposeCard extends StatelessWidget {
         )
       else
         const Spacer(),
-      if (hasLeading) SizedBox(width: spacing.sm),
-      _ComposeActionIcon(
-        palette: palette,
-        tooltip: attachTooltip,
-        icon: Icons.add,
-        enabled: _composeActionsEnabled,
-        onTap: onAttach,
-      ),
       SizedBox(width: spacing.xs),
       _trailingComposeAction(
         context: context,
@@ -490,8 +510,23 @@ class WorkspaceComposeCard extends StatelessWidget {
   bool _hasBoundToolbar(BoundComposeChrome chrome) =>
       chrome.identityLabel != null ||
       chrome.onModelCascadeSelected != null ||
-      chrome.permissionControl != null ||
       chrome.onTeamSettings != null;
+
+  ComposeMoreOptions? _moreOptionsOf(ComposeChrome chrome) => switch (chrome) {
+    UnboundComposeChrome(:final moreOptions) => moreOptions,
+    BoundComposeChrome(:final moreOptions) => moreOptions,
+  };
+
+  ComposePermissionControl? _permissionControlOf(ComposeChrome chrome) =>
+      switch (chrome) {
+        UnboundComposeChrome(:final permissionControl) => permissionControl,
+        BoundComposeChrome(:final permissionControl) => permissionControl,
+      };
+
+  String _securityModeLabelOf(ComposeChrome chrome) => switch (chrome) {
+    UnboundComposeChrome(:final securityModeLabel) => securityModeLabel,
+    BoundComposeChrome(:final securityModeLabel) => securityModeLabel,
+  };
 
   List<Widget> _voiceRecordingActions({
     required BuildContext context,
@@ -500,12 +535,13 @@ class WorkspaceComposeCard extends StatelessWidget {
     required bool hasText,
   }) {
     return [
-      _ComposeActionIcon(
-        palette: palette,
-        tooltip: attachTooltip,
-        icon: Icons.add,
-        enabled: _composeActionsEnabled,
-        onTap: onAttach,
+      _addMenuChip(
+        _moreOptionsOf(chrome),
+        _permissionControlOf(chrome),
+        palette,
+        attachLabel: attachTooltip,
+        menuTooltip: context.l10n.moreOptions,
+        securityLabel: _securityModeLabelOf(chrome),
       ),
       Expanded(
         child: Align(
@@ -550,8 +586,12 @@ class _ComposeFieldMountPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final styles = TpTextStyles.of(context);
-    final textStyle = styles.mdColored(mutedColor);
-    final lineHeight = (textStyle.fontSize ?? 14) * (textStyle.height ?? 1.35);
+    final textStyle = styles
+        .mdColored(mutedColor)
+        .copyWith(height: kComposeInputLineHeight);
+    final lineHeight =
+        (textStyle.fontSize ?? 14) *
+        (textStyle.height ?? kComposeInputLineHeight);
     final minH = lineHeight * 3;
 
     return SizedBox(
@@ -563,7 +603,9 @@ class _ComposeFieldMountPlaceholder extends StatelessWidget {
           hint,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: styles.mdColored(hintColor),
+          style: styles
+              .mdColored(hintColor)
+              .copyWith(height: kComposeInputLineHeight),
         ),
       ),
     );
@@ -824,44 +866,5 @@ class _SendButton extends StatelessWidget {
     if (tooltip == null || tooltip.isEmpty || active) return button;
 
     return Tooltip(message: tooltip, child: button);
-  }
-}
-
-class _ComposeActionIcon extends StatelessWidget {
-  const _ComposeActionIcon({
-    required this.palette,
-    required this.tooltip,
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final WorkspaceChatLandingPalette palette;
-  final String tooltip;
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  static const double _size = 36;
-
-  @override
-  Widget build(BuildContext context) {
-    final icons = context.tpIconSizes;
-    final color = !enabled ? palette.disabled : palette.muted;
-
-    return Tooltip(
-      message: tooltip,
-      child: TpHover(
-        shape: TpPressableShape.circle,
-        width: _size,
-        height: _size,
-        backgroundColor: Colors.transparent,
-        enabled: enabled,
-        onTap: enabled ? onTap : null,
-        child: Center(
-          child: Icon(icon, size: icons.md, color: color),
-        ),
-      ),
-    );
   }
 }

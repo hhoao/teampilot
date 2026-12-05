@@ -1,9 +1,10 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/session_open_status.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/automation.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/repositories/automation_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -13,10 +14,12 @@ import 'package:teampilot/services/automation/automation_dispatcher.dart';
 import 'package:teampilot/services/automation/automation_prompt_delivery.dart';
 import 'package:teampilot/services/automation/automation_schedule_calculator.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _FakeSessionRepository implements SessionRepository {
   _FakeSessionRepository(this.sessions);
@@ -145,6 +148,7 @@ void main() {
     var openCalls = 0;
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -182,14 +186,15 @@ void main() {
     final session = AppSession(
       sessionId: 'sess-acp',
       workspaceId: 'ws1',
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
       createdAt: 1,
     );
     final workspace = Workspace(workspaceId: 'ws1', createdAt: 1);
     final bus = _RecordingBusGateway();
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -225,13 +230,13 @@ void main() {
       workspaceId: 'ws1',
       sessionTeam: 'team-1',
       createdAt: 1,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'builder-1',
           typeId: 'builder',
           taskId: 'task-builder-1',
-          cli: CliTool.cursor,
-          acp: true,
+          cli: AgentId('cursor'),
+          protocol: AgentProtocol.acp,
         ),
       ],
     );
@@ -247,6 +252,7 @@ void main() {
     final bus = _RecordingBusGateway();
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -321,6 +327,7 @@ void main() {
     final bus = _RecordingBusGateway();
     TeamMemberConfig? openedMember;
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -387,6 +394,7 @@ void main() {
       final bus = _RecordingBusGateway(events: events);
 
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: AutomationScheduleCalculator(),
         sessionRepository: _FakeSessionRepository([session]),
@@ -428,6 +436,7 @@ void main() {
     final bus = _RecordingBusGateway();
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -463,6 +472,7 @@ void main() {
     final workspace = Workspace(workspaceId: 'ws1', createdAt: 1);
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -504,6 +514,7 @@ void main() {
     final bus = _RecordingBusGateway();
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -537,6 +548,7 @@ void main() {
     String? createdSessionId;
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -607,6 +619,7 @@ void main() {
       String? capturedWorkingDirectory;
 
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: AutomationScheduleCalculator(),
         sessionRepository: _FakeSessionRepository(const []),
@@ -669,6 +682,7 @@ void main() {
     var openCalls = 0;
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -730,6 +744,7 @@ void main() {
       Future<void> run(bool acpEnabled) async {
         captured = null;
         final dispatcher = AutomationDispatcher(
+          registry: AgentCatalog.instance,
           repository: repo,
           scheduleCalculator: AutomationScheduleCalculator(),
           sessionRepository: _FakeSessionRepository(const []),
@@ -792,6 +807,7 @@ void main() {
       var enabled = true;
 
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: AutomationScheduleCalculator(),
         sessionRepository: _FakeSessionRepository(const []),
@@ -854,6 +870,7 @@ void main() {
     SessionCreateRequest? captured;
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -870,7 +887,7 @@ void main() {
         workspaceId: workspaceId,
         createdAt: 1,
       ),
-      acpDefaultFor: (cli) => cli == CliTool.codex,
+      acpDefaultFor: (cli) => cli.value == 'codex',
       nowMs: () => 100,
     );
 
@@ -896,10 +913,10 @@ void main() {
     );
 
     expect(captured!.acp, isFalse);
-    expect(captured!.seedClaudeMemberAcp, isFalse);
-    expect(captured!.seedCodexMemberAcp, isTrue);
-    expect(captured!.seedCursorMemberAcp, isFalse);
-    expect(captured!.seedOpencodeMemberAcp, isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('claude')), isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('codex')), isTrue);
+    expect(captured!.memberAcpSeed(const AgentId('cursor')), isFalse);
+    expect(captured!.memberAcpSeed(const AgentId('opencode')), isFalse);
   });
 
   test(
@@ -929,6 +946,7 @@ void main() {
       );
 
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: AutomationScheduleCalculator(),
         sessionRepository: _FakeSessionRepository([session]),
@@ -973,6 +991,7 @@ void main() {
     String? createdSessionId;
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -1034,6 +1053,7 @@ void main() {
     );
     final repo = AutomationRepository(fs: testHomeStorage.fs, layout: layout);
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -1075,6 +1095,7 @@ void main() {
     final renames = <(String, String)>[];
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -1114,6 +1135,7 @@ void main() {
     final renames = <(String, String)>[];
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),
@@ -1161,6 +1183,7 @@ void main() {
       SessionCreateRequest? captured;
 
       final dispatcher = AutomationDispatcher(
+        registry: AgentCatalog.instance,
         repository: repo,
         scheduleCalculator: AutomationScheduleCalculator(),
         sessionRepository: _FakeSessionRepository(const []),
@@ -1215,6 +1238,7 @@ void main() {
     final renames = <(String, String)>[];
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository([session]),
@@ -1243,6 +1267,7 @@ void main() {
     final workspace = Workspace(workspaceId: 'ws1', createdAt: 1);
 
     final dispatcher = AutomationDispatcher(
+      registry: AgentCatalog.instance,
       repository: repo,
       scheduleCalculator: AutomationScheduleCalculator(),
       sessionRepository: _FakeSessionRepository(const []),

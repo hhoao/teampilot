@@ -7,3 +7,5 @@ tags:
     description: Integration tests needing native PTY + Claude CLI (Linux CI).
   docker:
     description: Integration tests needing Docker daemon (Linux CI).
+  performance:
+    description: Local diagnostic benchmarks; not a CI gate.

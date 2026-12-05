@@ -1,20 +1,17 @@
 import 'package:path/path.dart' as p;
+import 'package:teampilot_common/teampilot_common.dart';
 
-import '../../../models/runtime_target.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../cli/cli_executable_discovery.dart';
-import '../../cli/cli_tool_locator.dart';
-import '../../cli/registry/capabilities/cli_executable_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
-import '../../host/host_one_shot_runner.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../remote/remote_cli_readiness.dart';
 import 'models/team_target_probe.dart';
 
 /// Read-only CLI and target probe used by team generation validation.
 final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
   RuntimeTeamTargetProbeRunner({
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     required Future<RuntimeTarget?> Function(String targetId) targetResolver,
     CliExecutableDiscovery? localDiscovery,
     RemoteCliReadinessService? remoteReadiness,
@@ -30,7 +27,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
            wslRunnerFactory ??
            ((target) => WslHostOneShotRunner(distro: target.wslDistro));
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final Future<RuntimeTarget?> Function(String targetId) _targetResolver;
   final CliExecutableDiscovery _localDiscovery;
   final RemoteCliReadinessService? _remoteReadiness;
@@ -48,13 +45,10 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
       return _unavailable(targetId, 'target_not_found');
     }
 
-    final cliTools = <CliTool>{};
+    final cliTools = <AgentId>{};
     for (final value in cliValues) {
-      final cli = CliTool.values.firstWhere(
-        (candidate) => candidate.value == value,
-        orElse: () => CliTool.claude,
-      );
-      if (_registry.tryGet(cli) != null && cli.value == value) {
+      final cli = tryDecodeAgentId(value);
+      if (cli != null && cli.value == value && _registry.tryGet(cli) != null) {
         cliTools.add(cli);
       }
     }
@@ -82,7 +76,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeLocal(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final probes = <TeamTargetCliProbe>[];
     for (final cli in cliTools) {
@@ -133,7 +127,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeWsl(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final host = _wslRunnerFactory(target);
     final probes = <TeamTargetCliProbe>[];
@@ -167,7 +161,7 @@ final class RuntimeTeamTargetProbeRunner implements TeamTargetProbeRunner {
 
   Future<TeamTargetProbe> _probeRemote(
     RuntimeTarget target,
-    Set<CliTool> cliTools,
+    Set<AgentId> cliTools,
   ) async {
     final readiness = _remoteReadiness;
     if (readiness == null) {

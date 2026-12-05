@@ -1,8 +1,7 @@
-import '../../../../models/team_config.dart';
-import '../../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'bus_bridge_locator.dart';
-import '../remote/member_bus_mcp_config.dart';
 
 /// 选择 teammate-bus MCP 的传输方式（P3b：按成员 target + 能力位分流）。
 ///
@@ -17,11 +16,11 @@ import '../remote/member_bus_mcp_config.dart';
 /// [isLocalNative] reports whether the home plane is a native local backend
 /// (the host loopback bridge exe is only reachable from a local native PTY).
 Map<String, Object?> resolveMemberBusMcpTransportConfig({
-  required CliToolRegistry cliRegistry,
+  required AgentCapabilityCatalog cliRegistry,
   required Uri endpoint,
   required String sessionId,
   required String memberId,
-  required CliTool cli,
+  required AgentId cli,
   required bool isLocalNative,
   RemoteBusBinding? remoteBinding,
 }) {

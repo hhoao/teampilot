@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_instance.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import 'roster_shape.dart';
 
 void main() {
   test('singleton team: developer replicas 1 → pods team-lead, developer', () {
     final team = buildMatrixTeam(
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       mode: TeamMode.native,
       shape: RosterShape.singleton,
     );
@@ -21,7 +22,7 @@ void main() {
 
   test('replicated team: developer replicas 2 → pods developer-0/1', () {
     final team = buildMatrixTeam(
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       mode: TeamMode.native,
       shape: RosterShape.replicated,
     );
@@ -35,7 +36,7 @@ void main() {
 
   test('placementFiltered omits developer-1 from bindings helper', () {
     final team = buildMatrixTeam(
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       mode: TeamMode.native,
       shape: RosterShape.placementFiltered,
     );

@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/remote/remember_remote_cli_path.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('persists newly resolved path', () async {
     final writes = <(String, String, String)>[];
     await rememberRemoteCliPathIfNeeded(
       targetId: 'ssh:work',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       resolvedPath: '/home/dev/.local/bin/claude',
       readCliPathOverride: (_, __) async => null,
       writeCliPathOverride: (targetId, cliValue, path) async {
@@ -21,7 +21,7 @@ void main() {
     var writeCount = 0;
     await rememberRemoteCliPathIfNeeded(
       targetId: 'ssh:work',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       resolvedPath: '/custom/claude',
       readCliPathOverride: (_, __) async => '/custom/claude',
       writeCliPathOverride: (_, __, ___) async => writeCount++,
@@ -33,7 +33,7 @@ void main() {
     var writeCount = 0;
     await rememberRemoteCliPathIfNeeded(
       targetId: 'ssh:work',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       resolvedPath: '  ',
       readCliPathOverride: (_, __) async => null,
       writeCliPathOverride: (_, __, ___) async => writeCount++,
@@ -45,7 +45,7 @@ void main() {
     final writes = <(String, String, String)>[];
     await rememberRemoteAcpAdapterPathIfNeeded(
       targetId: 'ssh:work',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       resolvedPath: '/home/dev/.local/bin/claude-agent-acp',
       readAcpAdapterPathOverride: (_, __) async => null,
       writeAcpAdapterPathOverride: (targetId, cliValue, path) async {
@@ -61,7 +61,7 @@ void main() {
     var writeCount = 0;
     await rememberRemoteAcpAdapterPathIfNeeded(
       targetId: 'ssh:work',
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       resolvedPath: '  ',
       readAcpAdapterPathOverride: (_, __) async => null,
       writeAcpAdapterPathOverride: (_, __, ___) async => writeCount++,

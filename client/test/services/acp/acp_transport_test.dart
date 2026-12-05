@@ -5,64 +5,19 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/acp/acp_process_transport.dart';
-import 'package:teampilot/services/acp/acp_transport.dart';
+
+/// Splits a raw byte stream into non-empty NDJSON lines.
+///
+/// The production framing lives in `AcpByteChannelTransport` and is covered by
+/// `acp_frame_corpus_test.dart`; these tests only need to read a process's
+/// stdout back.
+Stream<String> _lines(Stream<Uint8List> bytes) => bytes
+    .cast<List<int>>()
+    .transform(const Utf8Decoder(allowMalformed: true))
+    .transform(const LineSplitter())
+    .where((line) => line.trim().isNotEmpty);
 
 void main() {
-  group('NdjsonDecoder', () {
-    test('NDJSON decoder splits frames and buffers partial chunks', () async {
-      final decoder = NdjsonDecoder();
-      final controller = StreamController<Uint8List>();
-      final frames = decoder.decode(controller.stream).toList();
-      controller.add(utf8.encode('{"a":1}\n{"b"'));
-      await Future<void>.delayed(Duration.zero);
-      controller.add(utf8.encode(':2}\n{"c":3}'));
-      await Future<void>.delayed(Duration.zero);
-      controller.add(utf8.encode('\n'));
-      await controller.close();
-      expect(await frames, ['{"a":1}', '{"b":2}', '{"c":3}']);
-    });
-
-    test('emits trailing frame without newline when stream ends', () async {
-      final decoder = NdjsonDecoder();
-      final controller = StreamController<Uint8List>();
-      final frames = decoder.decode(controller.stream).toList();
-      controller.add(utf8.encode('{"a":1}\n{"b":2}'));
-      await controller.close();
-      expect(await frames, ['{"a":1}', '{"b":2}']);
-    });
-
-    test(
-      'decodes multi-byte UTF-8 split inside a character across chunks',
-      () async {
-        final decoder = NdjsonDecoder();
-        final controller = StreamController<Uint8List>();
-        final frames = decoder.decode(controller.stream).toList();
-        final bytes = utf8.encode('{"msg":"你好"}\n');
-        // '你' encodes to E4 BD A0 and '好' to E5 A5 BD. Split after the
-        // first byte of '你' (offset 9) and after the second byte of '好'
-        // (offset 13) so both chunk boundaries fall mid-character.
-        controller.add(Uint8List.fromList(bytes.sublist(0, 9)));
-        await Future<void>.delayed(Duration.zero);
-        controller.add(Uint8List.fromList(bytes.sublist(9, 13)));
-        await Future<void>.delayed(Duration.zero);
-        controller.add(Uint8List.fromList(bytes.sublist(13)));
-        await controller.close();
-        final result = await frames;
-        expect(result, ['{"msg":"你好"}']);
-        expect(result.single.contains('\u{FFFD}'), isFalse);
-      },
-    );
-
-    test('skips empty lines between frames', () async {
-      final decoder = NdjsonDecoder();
-      final controller = StreamController<Uint8List>();
-      final frames = decoder.decode(controller.stream).toList();
-      controller.add(utf8.encode('{"a":1}\n\n{"b":2}\n\n'));
-      await controller.close();
-      expect(await frames, ['{"a":1}', '{"b":2}']);
-    });
-  });
-
   group('AcpProcessTransport.stderr', () {
     test('invokes onStderr and fans out to the stderr stream', () async {
       final callbackChunks = <List<int>>[];
@@ -114,7 +69,9 @@ void main() {
       await transport.close();
       expect(process.killSignals, [
         ProcessSignal.sigterm,
-        ProcessSignal.sigkill,
+        // Windows Process.kill() takes no POSIX signal, so the escalation
+        // step is recorded as the default SIGTERM too.
+        Platform.isWindows ? ProcessSignal.sigterm : ProcessSignal.sigkill,
       ]);
       expect(transport.isClosed, isTrue);
     });
@@ -179,9 +136,9 @@ void main() {
         final lines = <String>[];
         final done = Completer<void>();
         late final StreamSubscription<String> subscription;
-        subscription = NdjsonDecoder()
-            .decode(transport.input)
-            .listen(lines.add, onDone: done.complete);
+        subscription = _lines(
+          transport.input,
+        ).listen(lines.add, onDone: done.complete);
         await done.future.timeout(const Duration(seconds: 5));
         await subscription.cancel();
         await transport.close();
@@ -204,7 +161,7 @@ void main() {
         final received = <String>[];
         final firstFrame = Completer<String>();
         late final StreamSubscription<String> subscription;
-        subscription = NdjsonDecoder().decode(transport.input).listen((line) {
+        subscription = _lines(transport.input).listen((line) {
           received.add(line);
           if (!firstFrame.isCompleted) firstFrame.complete(line);
         });

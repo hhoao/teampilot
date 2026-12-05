@@ -1,21 +1,19 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/mcp_server.dart';
-import '../models/plugin.dart';
-import '../models/team_config.dart';
-import '../models/team_roster_slot.dart';
 import '../services/expert_hub/expert_hub_catalog.dart';
 import '../services/expert_hub/expert_member_materializer.dart';
-import '../models/launch_profile.dart';
 import '../repositories/mcp_repository.dart';
 import '../repositories/plugin_repository.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import '../repositories/workspace_project_config_repository.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/chat/launch/config_profile_service.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
 import '../services/team_config/team_settings_commit_service.dart';
@@ -23,7 +21,6 @@ import '../services/mcp/profile_mcp_linker_service.dart';
 import '../services/storage/home_storage.dart';
 import '../services/storage/launch_profile_provisioner.dart';
 import '../utils/logging/logger.dart';
-import '../utils/team/team_member_naming.dart';
 import '../services/launch_profile/team/launch_profile_cubit_host.dart';
 import 'launch_profile_state.dart';
 import '../services/launch_profile/team/team_profile_provisioner.dart';
@@ -45,6 +42,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     required SessionRepository sessionRepository,
     required String Function() executableResolver,
     required HomeStorage storage,
+    required AgentCapabilityCatalog cliToolRegistry,
     String? Function()? llmConfigPathOverride,
     String appDataBasePath = '',
     ConfigProfileService? configProfileService,
@@ -68,6 +66,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
        _configProfileService = configProfileService,
        _storageRootsResolver = storageRootsResolver,
        _storage = storage,
+       _cliToolRegistry = cliToolRegistry,
        _pluginRepository =
            pluginRepository ?? PluginRepository(storage: storage),
        _installedPluginsLoader = installedPluginsLoader,
@@ -88,6 +87,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   final ConfigProfileService? _configProfileService;
   final StorageRootsResolver? _storageRootsResolver;
   final HomeStorage _storage;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final PluginRepository _pluginRepository;
   final InstalledPluginsLoader? _installedPluginsLoader;
   final ProfileMcpLinkerService _mcpLinker;
@@ -108,6 +108,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   late final TeamProfileProvisioner _provisioner = TeamProfileProvisioner(
     storage: _storage,
+    registry: _cliToolRegistry,
     configProfileService: _configProfileService,
     storageRootsResolver: _storageRootsResolver,
     appDataBasePathOverride: _appDataBasePath,
@@ -300,7 +301,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
 
   Future<bool> addTeam(
     String name, {
-    CliTool cli = CliTool.claude,
+    AgentId cli = kDefaultAgentId,
     TeamMode teamMode = TeamMode.native,
     Map<String, String> providerIdsByTool = const {},
     List<TeamRosterSlot>? roster,
@@ -367,7 +368,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// clash) and skill/plugin/MCP ids are carried over.
   Future<String?> addClonedTeam({
     required String name,
-    required CliTool cli,
+    required AgentId cli,
     TeamMode teamMode = TeamMode.native,
     required List<TeamRosterSlot> roster,
     List<String> skillIds = const [],
@@ -639,7 +640,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> setTeamActivePreset(
     String? presetId, {
-    CliTool? syncCli,
+    AgentId? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -660,8 +661,8 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   /// Completes after the selected profile is persisted (no hub rematerialize).
   /// Returns the persisted team, or `null` when no team is selected.
   Future<TeamProfile?> updateTeamCustomLaunch({
-    required CliTool catalogCli,
-    CliTool? defaultCli,
+    required AgentId catalogCli,
+    AgentId? defaultCli,
     required String providerId,
     required String model,
     required String effort,
@@ -693,7 +694,7 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
   Future<TeamProfile?> setMemberActivePreset(
     String memberId,
     String? presetId, {
-    CliTool? syncCli,
+    AgentId? syncCli,
   }) async {
     final team = state.selectedTeam;
     if (team == null) return null;
@@ -792,11 +793,11 @@ class LaunchProfileCubit extends Cubit<LaunchProfileState>
     await saveTeamProfiles(teams);
   }
 
-  bool _teamCliAllowed({required CliTool cli, required TeamMode teamMode}) {
-    final registry = CliToolRegistry.builtIn();
-    final def = registry.tryGet(cli);
+  bool _teamCliAllowed({required AgentId cli, required TeamMode teamMode}) {
+    final def = _cliToolRegistry.tryGet(cli);
     if (def == null || !def.isLaunchSupported) return false;
-    if (teamMode == TeamMode.native && !registry.supportsNativeTeam(cli)) {
+    if (teamMode == TeamMode.native &&
+        !_cliToolRegistry.supportsNativeTeam(cli)) {
       return false;
     }
     return true;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'workspace_surface_layers.dart';
 import 'package:shared_ui/shared_ui.dart';

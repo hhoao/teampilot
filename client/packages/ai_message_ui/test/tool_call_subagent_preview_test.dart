@@ -1,6 +1,6 @@
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _TestFileResolver implements AiToolFileTargetResolver {
@@ -75,7 +75,7 @@ void main() {
     );
 
     expect(find.textContaining('Used tool:'), findsNothing);
-    expect(find.textContaining('Agent'), findsOneWidget);
+    expect(find.textContaining('Subagent'), findsOneWidget);
     expect(find.textContaining('Explore auth'), findsOneWidget);
     expect(find.textContaining('subagent done'), findsNothing);
 
@@ -114,7 +114,7 @@ void main() {
     );
 
     expect(find.textContaining('Used tool:'), findsNothing);
-    expect(find.textContaining('spawn_agent'), findsOneWidget);
+    expect(find.textContaining('Subagent'), findsOneWidget);
 
     await tester.tap(find.textContaining('Do work'));
     await tester.pumpAndSettle();
@@ -248,6 +248,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(openedFile?.path, 'lib/ai_history_seat.dart');
     expect(openedSubagent, isNull);
+  });
+
+  testWidgets('bound child session enables subagent chrome for any tool name', (
+    tester,
+  ) async {
+    String? openedId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolSubagentActionsScope(
+          actions: AiToolSubagentActions(
+            isSubagentTool: (_) => false,
+            onOpenSubagent: (id) async => openedId = id,
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: 'task-1',
+                toolName: 'custom_child_tool',
+                args: {'description': 'Inspect the repo'},
+                subagentSessionId: 'child-1',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Used tool:'), findsNothing);
+    expect(find.textContaining('Subagent'), findsOneWidget);
+    await tester.tap(find.textContaining('Inspect the repo'));
+    await tester.pumpAndSettle();
+    expect(openedId, 'task-1');
   });
 
   testWidgets('Agent without onOpenSubagent falls back to legacy', (

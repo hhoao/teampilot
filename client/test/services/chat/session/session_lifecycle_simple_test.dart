@@ -1,12 +1,10 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
@@ -14,9 +12,7 @@ import 'package:teampilot/services/chat/launch/staging/session_runtime_plan.dart
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
@@ -26,7 +22,7 @@ RuntimeContext _roots(String basePath) => testRuntimeContext(basePath);
 
 Future<CliPresetsRepository> _seededPresetsRepo({
   required String presetId,
-  required CliTool cli,
+  required AgentId cli,
   required String provider,
   required String model,
 }) async {
@@ -52,9 +48,7 @@ void main() {
 
   setUp(() async {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
     base = await Directory.systemTemp.createTemp('session_lifecycle_simple_');
     layout = RuntimeLayout(teampilotRoot: base.path, fs: testHomeStorage.fs);
   });
@@ -69,6 +63,7 @@ void main() {
   SessionLifecycleService service({
     CliPresetsRepository? cliPresetsRepository,
   }) => SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     appDataBasePath: base.path,
     storageRootsResolver: () async => _roots(base.path),
     cliPresetsRepository: cliPresetsRepository,
@@ -108,7 +103,7 @@ void main() {
       const sessionId = 'sess-simple';
       final presetsRepo = await _seededPresetsRepo(
         presetId: 'preset-claude',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'anthropic',
         model: 'sonnet',
       );
@@ -138,7 +133,7 @@ void main() {
           agent: 'architect',
           provider: 'anthropic',
           model: 'sonnet',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       );
 
@@ -161,8 +156,8 @@ void main() {
       );
       expect(shellLaunch.launchContext.member.playbook, contains('approved'));
       expect(shellLaunch.launchContext.team.skillIds, ['ex-skill', 'ws-skill']);
-      expect(shellLaunch.launchContext.team.cli, CliTool.claude);
-      expect(shellLaunch.plan.env['CLAUDE_CONFIG_DIR'], isNotEmpty);
+      expect(shellLaunch.launchContext.team.cli, const AgentId('claude'));
+      expect(shellLaunch.config.env['CLAUDE_CONFIG_DIR'], isNotEmpty);
     },
   );
 
@@ -294,7 +289,7 @@ void main() {
         workspaceId: workspaceId,
         folders: const [WorkspaceFolder(path: '/work/cursor')],
         sessionTeam: '',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         launchState: AppSessionLaunchState.created,
         createdAt: 1,
         updatedAt: 1,
@@ -305,7 +300,7 @@ void main() {
         member: TeamMemberConfig(
           id: sessionId,
           name: sessionId,
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
       );
 
@@ -362,11 +357,12 @@ void main() {
         id: 'architect',
         name: 'Architect',
         agent: 'architect',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
     );
 
     await SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       appDataBasePath: base.path,
       storageRootsResolver: () async => _roots(base.path),
       loadInstalledSkills: () async => [

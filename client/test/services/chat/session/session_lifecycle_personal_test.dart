@@ -6,10 +6,12 @@ import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 class _Svc extends SessionLifecycleService {
   _Svc()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: Directory.systemTemp.path,
         storage: fakeHomeStorage(),
       );

@@ -1,16 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/services/cli/claude/capabilities/mcp.dart';
-import 'package:teampilot/services/cli/codex/capabilities/mcp.dart';
-import 'package:teampilot/services/cli/codex/capabilities/toml_merge.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/mcp.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/mcp.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:toml/toml.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
+import '../../../../support/config_plan_test_support.dart';
 
 void main() {
   group('ClaudeMcpCapability', () {
@@ -24,7 +20,8 @@ void main() {
           jsonEncode({'hasCompletedOnboarding': true}),
         );
 
-        await const ClaudeMcpCapability().write(
+        await applyMcpConfig(
+          const ClaudeMcpCapability(),
           fs: fs,
           configDir: configDir,
           servers: const [
@@ -56,7 +53,8 @@ void main() {
       final fs = InMemoryFilesystem();
       const configDir = '/cfg';
 
-      await const CursorMcpCapability().write(
+      await applyMcpConfig(
+        const CursorMcpCapability(),
         fs: fs,
         configDir: configDir,
         servers: const [
@@ -298,7 +296,8 @@ http_headers = { Authorization = "Bearer inline" }
       const configDir = '/codex';
       await fs.writeString('$configDir/config.toml', 'model = "gpt"\n');
 
-      await const CodexMcpCapability().write(
+      await applyMcpConfig(
+        const CodexMcpCapability(),
         fs: fs,
         configDir: configDir,
         servers: const [StdioMcpServer(name: 'fetch', command: 'npx')],
@@ -311,7 +310,7 @@ http_headers = { Authorization = "Bearer inline" }
     });
 
     test(
-      'mergeAppCredentials writes env file and bearer_token_env_var',
+      'planAppCredentials writes env file and bearer_token_env_var',
       () async {
         final fs = InMemoryFilesystem();
         const appDir = '/app';
@@ -333,7 +332,8 @@ http_headers = { Authorization = "Bearer inline" }
 url = "https://example.com/mcp"
 ''');
 
-        await const CodexMcpCapability().mergeAppCredentials(
+        await applyMcpCredentials(
+          const CodexMcpCapability(),
           fs: fs,
           appConfigDir: appDir,
           sessionConfigDir: sessionDir,
@@ -360,7 +360,8 @@ url = "https://example.com/mcp"
         const configDir = '/oc';
         await fs.writeString('$configDir/opencode.json', '{"plugins":[]}');
 
-        await const OpencodeMcpCapability().write(
+        await applyMcpConfig(
+          const OpencodeMcpCapability(),
           fs: fs,
           configDir: configDir,
           servers: const [
@@ -380,7 +381,7 @@ url = "https://example.com/mcp"
     );
 
     test(
-      'mergeAppCredentials injects Authorization header for remote OAuth',
+      'planAppCredentials injects Authorization header for remote OAuth',
       () async {
         final fs = InMemoryFilesystem();
         const appDir = '/app';
@@ -412,7 +413,8 @@ url = "https://example.com/mcp"
           }),
         );
 
-        await const OpencodeMcpCapability().mergeAppCredentials(
+        await applyMcpCredentials(
+          const OpencodeMcpCapability(),
           fs: fs,
           appConfigDir: appDir,
           sessionConfigDir: sessionDir,

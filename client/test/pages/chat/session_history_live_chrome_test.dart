@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_remote_provision_progress.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
   group('historyTurnInFlight', () {

@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -63,12 +63,12 @@ class SessionLlmConfigPathSettingsRowState
 
     final l10n = context.l10n;
     final cubit = context.read<LlmConfigCubit>();
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       dialogTitle: l10n.llm.configPathPickerTitle,
       type: FileType.custom,
       allowedExtensions: const ['json'],
     );
-    final picked = result?.files.single.path;
+    final picked = result?.path;
     if (picked == null) return;
     if (!mounted) return;
     _llmPathPersistDebouncer.cancel();

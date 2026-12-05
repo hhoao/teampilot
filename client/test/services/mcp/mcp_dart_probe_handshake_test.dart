@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mcp_dart/mcp_dart.dart' hide McpServer;
 import 'package:teampilot/models/mcp_probe_snapshot.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/services/mcp/mcp_credentials_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/mcp/mcp_dart_probe_handshake.dart';
 
 import '../../support/post_frame_test_harness.dart';
@@ -10,8 +10,11 @@ import '../../support/post_frame_test_harness.dart';
 class _ThrowingCredentialsStore extends McpCredentialsStore {
   _ThrowingCredentialsStore({required super.fs});
 
+  String? readDirectory;
+
   @override
   Future<Map<String, Object?>> read(String configDir) async {
+    readDirectory = configDir;
     throw const FormatException('Unexpected token in {"accessToken":"sekrit"}');
   }
 }
@@ -56,9 +59,11 @@ void main() {
   });
 
   test('corrupt credentials become offline instead of throwing', () async {
+    final credentials = _ThrowingCredentialsStore(fs: testHomeStorage.fs);
     final handshake = McpDartProbeHandshake(
       storage: testHomeStorage,
-      credentials: _ThrowingCredentialsStore(fs: testHomeStorage.fs),
+      oauthService: testMcpOAuthService(),
+      credentials: credentials,
     );
     final result = await handshake.listTools(
       const McpServer(
@@ -69,5 +74,9 @@ void main() {
       probeKey: 'stdio-a#1',
     );
     expect(result.status, McpProbeStatus.offline);
+    expect(
+      credentials.readDirectory,
+      '${testHomeStorage.rootPath}/test-mcp-oauth',
+    );
   });
 }

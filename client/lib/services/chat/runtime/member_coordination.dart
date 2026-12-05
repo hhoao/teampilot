@@ -1,10 +1,8 @@
 import '../../../models/app_session.dart';
-import '../../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/member_presence.dart';
-import '../../../models/team_config.dart';
 import '../../cli/preset_resolver.dart';
-import '../../cli/registry/capabilities/team_behavior_capability.dart';
-import '../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../team_bus/team_bus.dart';
 import '../../terminal/terminal_session.dart';
 import 'member_coordination_scope.dart';
@@ -14,7 +12,7 @@ export 'member_coordination_scope.dart' show MemberCoordinationScope;
 enum MemberCoordinationKind {
   personal,
   mixed,
-  nativeClaudeRoster,
+  nativeRosterActivity,
   nativeShellActivity,
 }
 
@@ -44,17 +42,19 @@ sealed class MemberCoordination {
     TeamBus? bus,
     AppSession? session,
     bool? isPersonalSession,
-    bool claudeRosterWorking = false,
-    bool usesClaudeRoster = false,
+    bool rosterWorking = false,
+    bool usesRosterActivity = false,
     bool usesShellActivity = false,
-    CliToolRegistry? cliToolRegistry,
+    AgentExecutionCapabilities? executionCapabilities,
   }) {
+    final effectiveExecutionCapabilities =
+        executionCapabilities ?? shell.executionCapabilities;
     final personal =
         isPersonalSession ??
         (MemberCoordinationScope.inferPersonalFromLegacyFlags(
               teamMode: teamMode,
               bus: bus,
-              usesClaudeRoster: usesClaudeRoster,
+              usesRosterActivity: usesRosterActivity,
               usesShellActivity: usesShellActivity,
             ) &&
             team.id.trim().isEmpty);
@@ -66,15 +66,16 @@ sealed class MemberCoordination {
       globalPresets: globalPresets,
       bus: bus,
       session: session,
-      claudeRosterWorking: claudeRosterWorking,
+      rosterWorking: rosterWorking,
+      executionCapabilities: effectiveExecutionCapabilities,
     );
-    final registry = cliToolRegistry ?? CliToolRegistry.builtIn();
-    final presenceCap = registry.capability<TeamBehaviorCapability>(team.cli);
+    final presenceCap = effectiveExecutionCapabilities
+        .capability<TeamBehaviorCapability>(team.cli);
     final kind = _kindFor(
       isPersonalSession: personal,
       teamMode: teamMode,
       bus: bus,
-      usesClaudeRoster: presenceCap?.usesClaudeRoster ?? usesClaudeRoster,
+      usesRosterActivity: presenceCap?.usesRosterActivity ?? usesRosterActivity,
       usesShellActivity: presenceCap?.usesShellActivity ?? usesShellActivity,
     );
     return switch (kind) {
@@ -84,8 +85,8 @@ sealed class MemberCoordination {
       MemberCoordinationKind.mixed => MixedMemberCoordination(
         coordinationScope,
       ),
-      MemberCoordinationKind.nativeClaudeRoster =>
-        NativeClaudeRosterCoordination(coordinationScope),
+      MemberCoordinationKind.nativeRosterActivity =>
+        NativeRosterActivityCoordination(coordinationScope),
       MemberCoordinationKind.nativeShellActivity =>
         NativeShellActivityCoordination(coordinationScope),
     };
@@ -95,14 +96,14 @@ sealed class MemberCoordination {
     required bool isPersonalSession,
     required TeamMode teamMode,
     required TeamBus? bus,
-    required bool usesClaudeRoster,
+    required bool usesRosterActivity,
     required bool usesShellActivity,
   }) {
     if (teamMode == TeamMode.mixed && bus != null) {
       return MemberCoordinationKind.mixed;
     }
     if (isPersonalSession) return MemberCoordinationKind.personal;
-    if (usesClaudeRoster) return MemberCoordinationKind.nativeClaudeRoster;
+    if (usesRosterActivity) return MemberCoordinationKind.nativeRosterActivity;
     if (usesShellActivity) return MemberCoordinationKind.nativeShellActivity;
     return MemberCoordinationKind.personal;
   }
@@ -152,14 +153,12 @@ final class PersonalMemberCoordination extends ShellLatchCoordination {
   }
 }
 
-final class NativeClaudeRosterCoordination extends ShellLatchCoordination {
-  const NativeClaudeRosterCoordination(super.scope);
+final class NativeRosterActivityCoordination extends ShellLatchCoordination {
+  const NativeRosterActivityCoordination(super.scope);
 
   @override
   MemberAvailability availability() => _bootingOr(
-    scope.claudeRosterWorking
-        ? MemberAvailability.working
-        : MemberAvailability.idle,
+    scope.rosterWorking ? MemberAvailability.working : MemberAvailability.idle,
   );
 
   @override
@@ -234,8 +233,8 @@ final class MixedMemberCoordination extends MemberCoordination {
       member: member,
       globalPresets: scope.globalPresets,
     );
-    final canWait = CliToolRegistry.builtIn()
-        .capability<TeamBehaviorCapability>(launchCli)
+    final canWait = scope.executionCapabilities
+        ?.capability<TeamBehaviorCapability>(launchCli)
         ?.longBlockingWaitForMessage;
     if (member.effectiveForceWaitBeforeStop(scope.team, cliDefault: canWait) &&
         !b.isWaitingForMessage(member.id)) {

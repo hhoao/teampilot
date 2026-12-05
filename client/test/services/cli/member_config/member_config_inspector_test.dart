@@ -1,13 +1,11 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
 import 'package:teampilot/services/cli/member_config/member_config_inspector.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 
@@ -25,7 +23,7 @@ void main() {
   const team = TeamProfile(
     id: 'team-a',
     name: 'Team A',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     teamMode: TeamMode.mixed,
     members: [member],
   );
@@ -36,7 +34,7 @@ void main() {
     inspector = MemberConfigInspector(
       layout: layout,
       fs: fs,
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       storage: fakeHomeStorage(filesystem: fs),
     );
   });
@@ -65,6 +63,57 @@ void main() {
       expect(detail.skills.single.name, 'A');
     },
   );
+
+  test('native layout shares the session tool dir across members', () async {
+    const nativeTeam = TeamProfile(
+      id: 'team-a',
+      name: 'Team A',
+      cli: AgentId('claude'),
+      members: [member],
+    );
+    final dir = layout.sessionRuntimeToolDir(
+      'workspace-1',
+      'team-a-1',
+      'claude',
+    );
+    await fs.ensureDir(dir);
+
+    final detail = await inspector.inspect(
+      workspaceId: 'workspace-1',
+      sessionId: 'team-a-1',
+      team: nativeTeam,
+      member: member,
+    );
+
+    expect(detail.resolvedDir, dir);
+  });
+
+  test('mixed layout encodes member ids through the session locator', () async {
+    const specialMember = TeamMemberConfig(id: 'Dev One', name: 'Developer');
+    final specialTeam = TeamProfile(
+      id: 'team-a',
+      name: 'Team A',
+      cli: AgentId('claude'),
+      teamMode: TeamMode.mixed,
+      members: [specialMember],
+    );
+    final dir = layout.sessionRuntimeToolDir(
+      'workspace-1',
+      'team-a-1',
+      'claude',
+      memberId: 'dev-one',
+    );
+    await fs.ensureDir(dir);
+
+    final detail = await inspector.inspect(
+      workspaceId: 'workspace-1',
+      sessionId: 'team-a-1',
+      team: specialTeam,
+      member: specialMember,
+    );
+
+    expect(detail.resolvedDir, dir);
+  });
 
   test('falls back to the team dir when runtime dir is absent', () async {
     final teamDir = layout.identityToolDir('team-a', 'claude');
@@ -100,11 +149,11 @@ void main() {
         name: 'Reviewer',
         activePresetId: 'cursor-preset',
       );
-      const presets = [
+      final presets = [
         CliPreset(
           id: 'cursor-preset',
           name: 'Cursor',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
           provider: 'work',
           model: 'gpt-4',
           createdAt: 1,
@@ -131,7 +180,7 @@ void main() {
         'home',
         '.cursor',
       );
-      expect(detail.cli, CliTool.cursor);
+      expect(detail.cli, const AgentId('cursor'));
       expect(detail.resolvedDir, expected);
       expect(detail.sourceLayer, MemberConfigSourceLayer.runtime);
     },

@@ -2,8 +2,8 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'hook_entry.dart';
-import 'hook_event.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 /// 全局库中一个 hook 的持久化定义（`<root>/hooks/{id}/hook.json`）。
 ///

@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flex_color_scheme/flex_color_scheme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart' hide buildTpDialogTheme;
 
 import 'app_button_theme.dart';

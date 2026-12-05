@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -13,18 +14,15 @@ import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_preferences.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
@@ -36,6 +34,7 @@ import 'package:teampilot/theme/app_theme.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 
@@ -59,7 +58,7 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
   when(() => cubit.stream).thenAnswer((_) => Stream<TState>.empty());
 }
 
-CliPreset _preset(String id, CliTool cli) => CliPreset(
+CliPreset _preset(String id, AgentId cli) => CliPreset(
   id: id,
   name: id,
   cli: cli,
@@ -73,7 +72,7 @@ CliPreset _preset(String id, CliTool cli) => CliPreset(
 class _AdapterMissingReadiness extends RemoteCliReadinessService {
   _AdapterMissingReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -83,7 +82,7 @@ class _AdapterMissingReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) async {
     if (kind == CliBinaryKind.adapter) {
@@ -161,7 +160,9 @@ void main() {
       _stubCubit(appProviderCubit, const AppProviderState());
       _stubCubit(
         cliPresetsCubit,
-        CliPresetsState(presets: [_preset('preset-1', CliTool.claude)]),
+        CliPresetsState(
+          presets: [_preset('preset-1', const AgentId('claude'))],
+        ),
       );
       _stubCubit(launchProfileCubit, const LaunchProfileState());
       _stubCubit(pluginCubit, const PluginState());
@@ -169,7 +170,7 @@ void main() {
         sessionPreferencesCubit,
         SessionPreferencesState(
           preferences: SessionPreferences(
-            personalAcpDefaults: {CliTool.claude.value: true},
+            personalAcpDefaults: {const AgentId('claude').value: true},
           ),
         ),
       );
@@ -207,8 +208,8 @@ void main() {
               BlocProvider<SkillCubit>.value(value: skillCubit),
               BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
             ],
-            child: CliToolRegistryScope(
-              registry: CliToolRegistry.builtIn(),
+            child: AgentCatalogScope(
+              registry: AgentCatalog.instance,
               child: MaterialApp(
                 theme: theme,
                 localizationsDelegates: appLocalizationsDelegates,

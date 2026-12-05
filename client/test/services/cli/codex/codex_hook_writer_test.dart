@@ -1,126 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_hook_writer.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_toml_parser.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/runtime_event_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/config_profile/hook_seat_context_completer.dart';
-import 'package:teampilot/services/resource/assemblers/hook_assembler.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/hook/hook_event_capability.dart';
 import 'package:teampilot/services/resource/providers/runtime_event_hook_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
-import 'package:teampilot/services/hook/glue_script_builder.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/host/host_script_dialect.dart';
-import 'package:teampilot/services/host/host_script_runner.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   const writer = CodexHookWriter();
   const ctx = HookRenderContext(
     hooksDir: '/s/hooks',
     runner: null,
     glueBuilder: GlueScriptBuilder(),
   );
-
-  test('shellCommandRequest is supported by codex writer', () {
-    expect(writer.supportsEvent(HookEvent.shellCommandRequest), isTrue);
-    expect(
-      writer.nativeEvent(HookEvent.shellCommandRequest),
-      'ShellCommandRequest',
-    );
-    expect(writer.supportsEvent(HookEvent.preToolUse), isTrue);
-  });
-
-  test('renders TOML fragment with [[hooks.Event]] and glue script', () {
-    final entry = HookEntry(
-      id: 'h1',
-      source: HookSource.userLibrary,
-      event: HookEvent.stop,
-      matcher: null,
-      action: CommandHookAction.raw('echo done'),
-    );
-    final result = writer.render(entries: [entry], ctx: ctx);
-    expect(result.warnings, isEmpty);
-    final toml = result.configFragments['config.toml']! as String;
-    expect(toml, contains('[[hooks.Stop]]'));
-    expect(toml, contains('type = "command"'));
-    expect(toml, contains('/s/hooks/teampilot-hook-h1.sh'));
-    expect(
-      result.scripts.singleWhere((s) => s.fileName == 'teampilot-hook-h1.sh'),
-      isNotNull,
-    );
-  });
-
-  test('policy deny injects decision JSON into glue', () {
-    final entry = HookEntry(
-      id: 'h1',
-      source: HookSource.userLibrary,
-      event: HookEvent.preToolUse,
-      policy: HookPolicy.deny,
-      action: CommandHookAction.raw('echo hi'),
-    );
-    final result = writer.render(entries: [entry], ctx: ctx);
-    final glue = result.scripts.single;
-    expect(glue.content, contains('"permissionDecision":"deny"'));
-  });
-
-  test('managed script missing data yields warning and no fragment', () {
-    final entry = HookEntry(
-      id: 'h1',
-      source: HookSource.userLibrary,
-      event: HookEvent.stop,
-      action: CommandHookAction.script(
-        fileName: 'hook.sh',
-        scriptContent: null,
-      ),
-    );
-    final result = writer.render(entries: [entry], ctx: ctx);
-    expect(result.warnings, contains('hook_script_missing_h1'));
-    expect(result.configFragments['config.toml'], isNull);
-    expect(result.scripts, isEmpty);
-  });
-
-  test('empty entries render nothing', () {
-    final result = writer.render(entries: const [], ctx: ctx);
-    expect(result.configFragments, isEmpty);
-    expect(result.scripts, isEmpty);
-    expect(result.warnings, isEmpty);
-  });
-
-  test('matcher is rendered into the TOML fragment', () {
-    final entry = HookEntry(
-      id: 'h1',
-      source: HookSource.userLibrary,
-      event: HookEvent.preToolUse,
-      matcher: 'Bash|Read',
-      action: CommandHookAction.raw('echo hi'),
-    );
-    final result = writer.render(entries: [entry], ctx: ctx);
-    final toml = result.configFragments['config.toml']! as String;
-    expect(toml, contains('matcher = "Bash|Read"'));
-    expect(toml, contains('[[hooks.PreToolUse]]'));
-  });
-
-  test('all-failed render keeps warnings without fragment', () {
-    final entry = HookEntry(
-      id: 'h1',
-      source: HookSource.userLibrary,
-      event: HookEvent.stop,
-      action: CommandHookAction.script(
-        fileName: 'hook.sh',
-        scriptContent: null,
-      ),
-    );
-    final result = writer.render(entries: [entry], ctx: ctx);
-    expect(result.warnings, contains('hook_script_missing_h1'));
-    expect(result.configFragments, isEmpty);
-    expect(result.scripts, isEmpty);
-  });
 
   test('agent-status managed entries render command-hook forward scripts', () {
     const endpoint = MemberAgentStatusEndpoint(
@@ -189,9 +82,10 @@ void main() {
     // Full assembly chain so the capability-matrix gate cannot silently drop
     // the lifecycle entries before the writer sees them.
     final assembled = await const HookAssembler().assemble(
-      context: HookProviderContext(cli: CliTool.codex),
+      context: HookProviderContext(cli: const AgentId('codex')),
       providers: [
         RuntimeEventHookContributionProvider(
+          registry: AgentCatalog.instance,
           endpoint: endpoint,
           memberId: 'm1',
         ),
@@ -209,11 +103,10 @@ void main() {
   });
 
   test('bus-idle managed entries render response-to-stdout stop script', () {
-    const completer = HookSeatContextCompleter();
-    const idle = MemberBusIdleEndpoint(
+    final completer = HookSeatContextCompleter();
+    final idle = MemberBusIdleEndpoint(
       url: 'http://127.0.0.1:1/idle',
       token: 't',
-      sessionId: 's',
     );
     final entries = completer.busIdleHooks(idle: idle, memberId: 'm1');
     final result = writer.render(entries: entries, ctx: ctx);
@@ -262,8 +155,15 @@ void main() {
 }
 
 List<HookEntry> _runtimeHooks(MemberAgentStatusEndpoint endpoint) =>
-    CliToolRegistry.builtIn()
-        .capability<RuntimeEventCapability>(CliTool.codex)!
+    AgentCatalog.instance
+        .capability<RuntimeEventCapability>(const AgentId('codex'))!
         .managedHookEntries(
-          RuntimeEventHookContext(endpoint: endpoint, memberId: 'm1'),
+          RuntimeEventHookContext(
+            endpoint: endpoint,
+            memberId: 'm1',
+            hookSupport: HookEventCapability.supportFor(
+              const AgentId('codex'),
+              registry: AgentCatalog.instance,
+            ),
+          ),
         );

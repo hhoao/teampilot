@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/cubits/chat_state.dart';
@@ -11,12 +12,13 @@ import 'package:teampilot/services/chat/session/tab_port.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_persistence_writer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late _FakeRepoPort repository;
@@ -57,16 +59,17 @@ void main() {
     ],
   );
 
-  LaunchPlan makePlan({String? nativeId, String? tool}) => LaunchPlan(
-    env: const {},
-    resume: false,
-    taskId: 'task',
-    cliTeamName: 'team-cli',
-    memberConfigDir: '',
-    resolvedRoots: const [],
-    nativeSessionIdToPersist: nativeId,
-    toolValue: tool,
-  );
+  SeatLaunchConfig makePlan({String? nativeId, String? tool}) =>
+      SeatLaunchConfig(
+        env: const {},
+        resume: false,
+        taskId: 'task',
+        cliTeamName: 'team-cli',
+        memberConfigDir: '',
+        resolvedRoots: const [],
+        nativeSessionIdToPersist: nativeId,
+        toolValue: tool,
+      );
 
   setUp(() {
     repository = _FakeRepoPort();
@@ -153,7 +156,7 @@ void main() {
         binding: const SessionMemberBinding(
           rosterMemberId: 'm1',
           taskId: 'task-1',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
         plan: makePlan(nativeId: 'native-1', tool: 'claude'),
       );
@@ -265,6 +268,7 @@ class _FakeTabs implements TabPort {
 class _FakeEnvironment implements LaunchEnvironmentPort {
   @override
   final SessionLifecycleService lifecycle = SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     storage: fakeHomeStorage(),
     loadPresets: () => const [],
   );

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../io/filesystem.dart';
@@ -160,26 +159,21 @@ Future<bool> pasteComposeImageAttachment({
   return false;
 }
 
-/// Opens a multi-file picker and returns `@` references for the picked files.
+/// Resolves absolute [paths] to `@` references (images are imported first).
 ///
-/// Returns an empty list when the picker is cancelled or nothing resolves.
-Future<List<String>> pickComposeFileReferences({
+/// Unresolvable paths are dropped.
+Future<List<String>> composeFileReferencesFromPaths({
+  required Iterable<String> paths,
   required String workspaceRoot,
   required bool usesPosixPaths,
   required Filesystem filesystem,
 }) async {
-  final result = await FilePicker.platform.pickFiles(
-    allowMultiple: true,
-    type: FileType.any,
-  );
-  if (result == null || result.files.isEmpty) return const [];
-
   final refs = <String>[];
-  for (final file in result.files) {
-    final path = file.path?.trim() ?? '';
-    if (path.isEmpty) continue;
+  for (final path in paths) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) continue;
     final ref = await resolveComposeFileReference(
-      absolutePath: path,
+      absolutePath: trimmed,
       workspaceRoot: workspaceRoot,
       usesPosixPaths: usesPosixPaths,
       filesystem: filesystem,
@@ -190,13 +184,20 @@ Future<List<String>> pickComposeFileReferences({
 }
 
 /// Opens a multi-file picker and inserts `@` references at the compose cursor.
+///
+/// [pickPaths] supplies the picked paths (the pages pass the app-wide file
+/// selection so Linux bundles fall back to the in-app browser).
 Future<void> pickAndInsertComposeFileReferences({
   required ComposeTextController controller,
   required String workspaceRoot,
   required bool usesPosixPaths,
   required Filesystem filesystem,
+  required Future<List<String>?> Function() pickPaths,
 }) async {
-  final refs = await pickComposeFileReferences(
+  final paths = await pickPaths();
+  if (paths == null || paths.isEmpty) return;
+  final refs = await composeFileReferencesFromPaths(
+    paths: paths,
     workspaceRoot: workspaceRoot,
     usesPosixPaths: usesPosixPaths,
     filesystem: filesystem,

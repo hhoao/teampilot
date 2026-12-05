@@ -8,16 +8,17 @@
 ///
 /// Cancellation is cooperative: the worker checks for a cancel message at each
 /// event-loop turn (the search stream yields to the event queue per chunk), so
-/// it unwinds, frees its native handle in `finally`, and exits on its own. The
-/// worker is never killed from the outside — killing it would leak the native
-/// handle and its walker thread.
+/// it unwinds, frees its native handle in `finally`, and exits on its own.
+/// The worker is never killed from the outside; [WorkerHandle.release] tears
+/// down the host-side ports without waiting for or killing the isolate.
 library;
 
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:teampilot_isolate/teampilot_isolate.dart';
+
 import '../teampilot_search.dart';
-import 'file_index.dart';
 
 // ---------------------------------------------------------------------------
 // Content search
@@ -29,21 +30,10 @@ const int _kSearchBatchSize = 64;
 const String _kCancelMessage = 'cancel';
 
 class _SearchWorkerStart {
-  const _SearchWorkerStart({
-    required this.reply,
-    required this.root,
-    required this.options,
-  });
+  const _SearchWorkerStart({required this.root, required this.options});
 
-  final SendPort reply;
   final String root;
   final TpSearchOptions options;
-}
-
-class _SearchWorkerReady {
-  const _SearchWorkerReady(this.control);
-
-  final SendPort control;
 }
 
 class _SearchWorkerBatch {
@@ -62,11 +52,12 @@ class _SearchWorkerDone {
   const _SearchWorkerDone();
 }
 
-Future<void> _searchWorkerMain(_SearchWorkerStart start) async {
-  final control = ReceivePort();
-  start.reply.send(_SearchWorkerReady(control.sendPort));
+Future<void> _searchWorkerMain(
+  WorkerBootstrap<_SearchWorkerStart> bootstrap,
+) async {
+  final host = WorkerHost.start(bootstrap.hostPort);
   var cancelled = false;
-  final controlSubscription = control.listen((message) {
+  final controlSubscription = host.control.listen((message) {
     if (message == _kCancelMessage) cancelled = true;
   });
 
@@ -74,43 +65,50 @@ Future<void> _searchWorkerMain(_SearchWorkerStart start) async {
   final batch = <TpSearchMatch>[];
   void flush() {
     if (batch.isEmpty) return;
-    start.reply.send(_SearchWorkerBatch(List<TpSearchMatch>.of(batch)));
+    host.send(_SearchWorkerBatch(List<TpSearchMatch>.of(batch)));
     batch.clear();
   }
 
   try {
-    await for (final match in engine.search(start.root, start.options)) {
+    await for (final match in engine.search(
+      bootstrap.start.root,
+      bootstrap.start.options,
+    )) {
       if (cancelled) break;
       batch.add(match);
       if (batch.length >= _kSearchBatchSize) flush();
     }
     if (!cancelled) {
       flush();
-      start.reply.send(const _SearchWorkerDone());
+      host.send(const _SearchWorkerDone());
     }
   } on Object catch (error) {
-    if (!cancelled) start.reply.send(_SearchWorkerFailed('$error'));
+    if (!cancelled) host.send(_SearchWorkerFailed('$error'));
   } finally {
     // Belt and braces: makes the Rust walker stop even if the generator is not
     // resumed again, and frees the handle through its own `finally`.
     engine.cancel();
     await controlSubscription.cancel();
-    control.close();
+    host.dispose();
   }
 }
 
 /// Runs [TpSearchEngine.search] on a worker isolate.
 ///
 /// One instance per search: the Rust engine owns a single FFI handle slot and
-/// the worker exits when the walk ends. Each [run] gets its own [ReceivePort]
-/// and cancel state, so a cancelled stream never affects a later one.
+/// the worker exits when the walk ends. Each [run] gets its own handle and
+/// cancel state, so a cancelled stream never affects a later one.
 class IsolatedContentSearch {
+  IsolatedContentSearch({WorkerLauncher? launcher})
+    : _launcher = launcher ?? const IsolateWorkerLauncher();
+
+  final WorkerLauncher _launcher;
   _ContentSearchRun? _run;
 
   /// Starts [root] search and streams its matches. Call [cancel] or cancel the
   /// subscription to stop early.
   Stream<TpSearchMatch> run(String root, TpSearchOptions options) {
-    final run = _ContentSearchRun();
+    final run = _ContentSearchRun(_launcher);
     _run = run;
     return run.start(root, options);
   }
@@ -121,10 +119,12 @@ class IsolatedContentSearch {
 }
 
 class _ContentSearchRun {
+  _ContentSearchRun(this._launcher);
+
+  final WorkerLauncher _launcher;
   final StreamController<TpSearchMatch> events = StreamController();
-  Isolate? _isolate;
-  ReceivePort? _reply;
-  SendPort? _control;
+  WorkerHandle? _handle;
+  StreamSubscription<Object?>? _subscription;
   bool _cancelled = false;
 
   Stream<TpSearchMatch> start(String root, TpSearchOptions options) {
@@ -136,34 +136,16 @@ class _ContentSearchRun {
   void cancel() => _cancel(closeEvents: true);
 
   Future<void> _spawn(String root, TpSearchOptions options) async {
-    final reply = ReceivePort();
-    _reply = reply;
-    reply.listen((Object? message) {
-      switch (message) {
-        case _SearchWorkerReady(:final control):
-          _control = control;
-          // Cancelled while the isolate was still starting up.
-          if (_cancelled) control.send(_kCancelMessage);
-        case _SearchWorkerBatch(:final matches):
-          if (_cancelled) return;
-          for (final match in matches) {
-            events.add(match);
-          }
-        case _SearchWorkerFailed(:final message):
-          if (_cancelled) return;
-          events.addError(StateError(message));
-          _finish();
-        case _SearchWorkerDone():
-          if (_cancelled) return;
-          _finish();
-      }
-    });
     try {
-      _isolate = await Isolate.spawn(
-        _searchWorkerMain,
-        _SearchWorkerStart(reply: reply.sendPort, root: root, options: options),
+      final handle = await _launcher.spawn<_SearchWorkerStart>(
+        debugName: 'search-worker',
+        main: _searchWorkerMain,
+        start: _SearchWorkerStart(root: root, options: options),
       );
-      if (_cancelled) _control?.send(_kCancelMessage);
+      _handle = handle;
+      _subscription = handle.events.listen(_onMessage);
+      // Cancelled while the isolate was still starting up.
+      if (_cancelled) handle.commands.send(_kCancelMessage);
     } on Object catch (error, stack) {
       if (_cancelled) return;
       events.addError(error, stack);
@@ -171,10 +153,27 @@ class _ContentSearchRun {
     }
   }
 
+  void _onMessage(Object? message) {
+    switch (message) {
+      case _SearchWorkerBatch(:final matches):
+        if (_cancelled) return;
+        for (final match in matches) {
+          events.add(match);
+        }
+      case _SearchWorkerFailed(:final message):
+        if (_cancelled) return;
+        events.addError(StateError(message));
+        _finish();
+      case _SearchWorkerDone():
+        if (_cancelled) return;
+        _finish();
+    }
+  }
+
   void _cancel({required bool closeEvents}) {
     if (_cancelled) return;
     _cancelled = true;
-    _control?.send(_kCancelMessage);
+    _handle?.commands.send(_kCancelMessage);
     _releaseWorker();
     if (closeEvents && !events.isClosed) unawaited(events.close());
   }
@@ -185,10 +184,11 @@ class _ContentSearchRun {
   }
 
   void _releaseWorker() {
-    _reply?.close();
-    _reply = null;
-    _control = null;
-    _isolate = null;
+    final handle = _handle;
+    _handle = null;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    if (handle != null) unawaited(handle.release());
   }
 }
 
@@ -196,16 +196,8 @@ class _ContentSearchRun {
 // File index
 // ---------------------------------------------------------------------------
 
-class _FileIndexWorkerStart {
-  const _FileIndexWorkerStart(this.reply);
-
-  final SendPort reply;
-}
-
-class _FileIndexWorkerReady {
-  const _FileIndexWorkerReady(this.control);
-
-  final SendPort control;
+class _FileIndexStart {
+  const _FileIndexStart();
 }
 
 class _FileIndexBuildRequest {
@@ -279,23 +271,22 @@ class _FileIndexDirsReply {
   final String? error;
 }
 
-Future<void> _fileIndexWorkerMain(_FileIndexWorkerStart start) async {
-  final control = ReceivePort();
-  start.reply.send(_FileIndexWorkerReady(control.sendPort));
+Future<void> _fileIndexWorkerMain(
+  WorkerBootstrap<_FileIndexStart> bootstrap,
+) async {
+  final host = WorkerHost.start(bootstrap.hostPort);
   final index = TpFileIndex();
   Future<void>? building;
   try {
-    await for (final message in control) {
+    await for (final message in host.control) {
       switch (message) {
         case _FileIndexBuildRequest(:final id, :final root, :final options):
           if (building != null) {
-            start.reply.send(
-              _FileIndexBuildReply(id, 'a build is already running'),
-            );
+            host.send(_FileIndexBuildReply(id, 'a build is already running'));
             continue;
           }
-          final reply = start.reply;
-          final future = _runFileIndexBuild(index, reply, id, root, options);
+          final send = host.send;
+          final future = _runFileIndexBuild(index, send, id, root, options);
           building = future;
           unawaited(future.whenComplete(() => building = null));
         case _FileIndexQueryRequest(
@@ -305,31 +296,27 @@ Future<void> _fileIndexWorkerMain(_FileIndexWorkerStart start) async {
           :final limit,
         ):
           if (building != null) {
-            start.reply.send(
+            host.send(
               _FileIndexQueryReply(id, null, false, 'the index is building'),
             );
             continue;
           }
           try {
             final hits = index.query(query, mode: mode, limit: limit);
-            start.reply.send(
-              _FileIndexQueryReply(id, hits, index.truncated, null),
-            );
+            host.send(_FileIndexQueryReply(id, hits, index.truncated, null));
           } on Object catch (error) {
-            start.reply.send(_FileIndexQueryReply(id, null, false, '$error'));
+            host.send(_FileIndexQueryReply(id, null, false, '$error'));
           }
         case _FileIndexDirsRequest(:final id, :final query, :final limit):
           if (building != null) {
-            start.reply.send(
-              _FileIndexDirsReply(id, null, 'the index is building'),
-            );
+            host.send(_FileIndexDirsReply(id, null, 'the index is building'));
             continue;
           }
           try {
             final paths = index.queryDirectories(query, limit: limit);
-            start.reply.send(_FileIndexDirsReply(id, paths, null));
+            host.send(_FileIndexDirsReply(id, paths, null));
           } on Object catch (error) {
-            start.reply.send(_FileIndexDirsReply(id, null, '$error'));
+            host.send(_FileIndexDirsReply(id, null, '$error'));
           }
         case _FileIndexCloseRequest():
           // Abort any in-flight walk before freeing the handle.
@@ -337,27 +324,27 @@ Future<void> _fileIndexWorkerMain(_FileIndexWorkerStart start) async {
           final inFlight = building;
           if (inFlight != null) await inFlight;
           index.dispose();
-          control.close();
+          host.dispose();
           return;
       }
     }
   } finally {
-    control.close();
+    host.dispose();
   }
 }
 
 Future<void> _runFileIndexBuild(
   TpFileIndex index,
-  SendPort reply,
+  void Function(Object? message) send,
   int id,
   String root,
   TpFileIndexOptions options,
 ) async {
   try {
     await index.build(root, options);
-    reply.send(_FileIndexBuildReply(id, null, size: index.length));
+    send(_FileIndexBuildReply(id, null, size: index.length));
   } on Object catch (error) {
-    reply.send(_FileIndexBuildReply(id, '$error'));
+    send(_FileIndexBuildReply(id, '$error'));
   }
 }
 
@@ -367,11 +354,14 @@ Future<void> _runFileIndexBuild(
 /// worker reuses the native handle and keeps the fuzzy scoring/sorting of every
 /// indexed file off the UI isolate.
 class IsolatedFileIndex {
-  Isolate? _isolate;
-  ReceivePort? _reply;
-  SendPort? _control;
+  IsolatedFileIndex({WorkerLauncher? launcher})
+    : _launcher = launcher ?? const IsolateWorkerLauncher();
+
+  final WorkerLauncher _launcher;
+  WorkerHandle? _handle;
+  StreamSubscription<Object?>? _subscription;
   Future<void>? _starting;
-  Completer<void>? _ready;
+  int _generation = 0;
   final Map<int, Completer<_FileIndexBuildReply>> _builds = {};
   final Map<int, Completer<List<TpFileHit>>> _queries = {};
   final Map<int, Completer<List<String>>> _dirQueries = {};
@@ -395,7 +385,7 @@ class IsolatedFileIndex {
     final id = ++_nextId;
     final completer = Completer<_FileIndexBuildReply>();
     _builds[id] = completer;
-    _control!.send(
+    _requireCommands().send(
       _FileIndexBuildRequest(id: id, root: root, options: options),
     );
     final reply = await completer.future;
@@ -416,7 +406,7 @@ class IsolatedFileIndex {
     final id = ++_nextId;
     final completer = Completer<List<TpFileHit>>();
     _queries[id] = completer;
-    _control!.send(
+    _requireCommands().send(
       _FileIndexQueryRequest(id: id, query: query, mode: mode, limit: limit),
     );
     return completer.future;
@@ -429,19 +419,30 @@ class IsolatedFileIndex {
     final id = ++_nextId;
     final completer = Completer<List<String>>();
     _dirQueries[id] = completer;
-    _control!.send(_FileIndexDirsRequest(id: id, query: query, limit: limit));
+    _requireCommands().send(
+      _FileIndexDirsRequest(id: id, query: query, limit: limit),
+    );
     return completer.future;
   }
 
   /// Tears the worker down and frees the native index.
   void dispose() {
+    _generation++;
     _built = false;
     _truncated = false;
     _size = 0;
-    _control?.send(const _FileIndexCloseRequest());
-    _control = null;
+    final handle = _handle;
+    if (handle != null) {
+      handle.commands.send(const _FileIndexCloseRequest());
+    }
     _releaseWorker();
     _failPending('file index disposed');
+  }
+
+  SendPort _requireCommands() {
+    final handle = _handle;
+    if (handle == null) throw StateError('file index worker is not running');
+    return handle.commands;
   }
 
   Future<void> _ensureStarted() {
@@ -453,24 +454,22 @@ class IsolatedFileIndex {
   }
 
   Future<void> _startWorker() async {
-    final reply = ReceivePort();
-    final ready = Completer<void>();
-    _reply = reply;
-    _ready = ready;
-    reply.listen(_onMessage);
+    final generation = _generation;
     try {
-      _isolate = await Isolate.spawn(
-        _fileIndexWorkerMain,
-        _FileIndexWorkerStart(reply.sendPort),
+      final handle = await _launcher.spawn<_FileIndexStart>(
+        debugName: 'file-index-worker',
+        main: _fileIndexWorkerMain,
+        start: const _FileIndexStart(),
       );
-      await ready.future;
-      if (_control == null) {
+      if (generation != _generation) {
         // Disposed while the isolate was still starting up: nothing will ever
-        // talk to it, so stop it instead of leaking an idle worker.
-        _isolate?.kill(priority: Isolate.immediate);
-        _isolate = null;
+        // talk to it, so ask it to release its handle and detach.
+        handle.commands.send(const _FileIndexCloseRequest());
+        unawaited(handle.release());
         throw StateError('file index worker was released');
       }
+      _handle = handle;
+      _subscription = handle.events.listen(_onMessage);
     } on Object {
       _releaseWorker();
       _starting = null;
@@ -480,10 +479,6 @@ class IsolatedFileIndex {
 
   void _onMessage(Object? message) {
     switch (message) {
-      case _FileIndexWorkerReady(:final control):
-        _control = control;
-        final ready = _ready;
-        if (ready != null && !ready.isCompleted) ready.complete();
       case _FileIndexBuildReply(:final id, :final error, :final size):
         final completer = _builds.remove(id);
         if (completer == null || completer.isCompleted) return;
@@ -514,13 +509,12 @@ class IsolatedFileIndex {
   }
 
   void _releaseWorker() {
-    _reply?.close();
-    _reply = null;
-    _isolate = null;
+    final handle = _handle;
+    _handle = null;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
     _starting = null;
-    final ready = _ready;
-    _ready = null;
-    if (ready != null && !ready.isCompleted) ready.complete();
+    if (handle != null) unawaited(handle.release());
   }
 
   void _failPending(String message) {

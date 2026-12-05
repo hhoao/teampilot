@@ -1,17 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executor.dart';
 import 'package:teampilot/services/chat/launch/connect/session_shell_connector.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/chat/team_generation/mcp/team_composer_mcp_constants.dart';
 import 'package:teampilot/services/chat/team_generation/providers/managed_team_builder_skill_provider.dart';
@@ -48,9 +43,7 @@ ResourceProviderSet _graphResourceProvidersForSession(
 void main() {
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
   tearDown(tearDownTestAppStorage);
 
@@ -71,6 +64,7 @@ void main() {
       );
 
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         resourceProviderResolver: _graphResourceProvidersForSession,
       );
@@ -116,6 +110,7 @@ void main() {
         createdAt: 1,
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         resourceProviderResolver: _graphResourceProvidersForSession,
       );
@@ -126,7 +121,7 @@ void main() {
       final fs = InMemoryFilesystem();
       final contribution = (await providers.skills.single.provide(
         SkillProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           filesystem: fs,
           targetConfigDir: '/builder/config',
         ),
@@ -139,9 +134,9 @@ void main() {
             extra: const {},
             session: session,
             memberId: session.sessionId,
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
             launchKind: RuntimeKind.local,
-            cliRegistry: CliToolRegistry.builtIn(),
+            cliRegistry: AgentCatalog.instance,
             catalogEndpoint: Uri.parse('http://127.0.0.1:4312/catalog/mcp'),
             composerEndpoint: Uri.parse(
               'http://127.0.0.1:4312/team-composer/mcp',
@@ -199,10 +194,11 @@ void main() {
         workspaceId: 'ws',
         purpose: SessionPurpose.teamGeneration,
         workflowId: 'wf',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         createdAt: 1,
       );
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         appDataBasePath: testHomeStorage.paths.basePath,
         resourceProviderResolver: _graphResourceProvidersForSession,
@@ -224,7 +220,7 @@ void main() {
         member: TeamMemberConfig(
           id: builder.sessionId,
           name: 'Team Builder',
-          cli: CliTool.cursor,
+          cli: AgentId('cursor'),
         ),
         injectedResourceProviders: injected,
       );

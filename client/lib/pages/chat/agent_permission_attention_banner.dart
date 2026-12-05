@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -10,18 +10,15 @@ import '../../cubits/agent_attention_cubit.dart';
 import '../../cubits/chat_cubit.dart';
 import '../../cubits/cli_presets_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
-import '../../l10n/l10n_extensions.dart';
+import '../../l10n/agent_localization.dart';
+import '../../services/cli/cli_display_name.dart';
 import '../../models/app_session.dart';
-import '../../models/cli_preset.dart';
-import '../../models/team_config.dart';
-import '../../services/agent_status/agent_attention_state.dart';
-import '../../services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../services/agent_status/ask_user_question_policy.dart';
-import '../../services/agent_status/exit_plan_mode.dart';
 import '../../services/cli/preset_resolver.dart';
-import '../../services/cli/registry/capabilities/chat_interaction_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../services/chat/conversation/approvals/ask_user_question_answer_service.dart';
@@ -79,8 +76,8 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     required AgentAttentionCubit attention,
     required AppSession session,
     required String selectedMemberId,
-    required CliTool seatCli,
-    CliToolRegistry? registry,
+    required AgentId seatCli,
+    required AgentCapabilityCatalog registry,
   }) {
     final seatId = attentionMemberId(
       session: session,
@@ -93,10 +90,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     if (entry == null || entry.attention != AgentSeatAttention.waiting) {
       return false;
     }
-    final toolRegistry = registry ?? CliToolRegistry.builtIn();
-    final capability = toolRegistry.capability<ChatInteractionCapability>(
-      seatCli,
-    );
+    final capability = registry.capability<ChatInteractionCapability>(seatCli);
     if (shouldShowAskUserQuestionCard(
       capability: capability,
       questions: entry.lastEvent?.askUserQuestions,
@@ -139,8 +133,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     final questions = entry.lastEvent?.askUserQuestions;
     final askRequestId = entry.lastEvent?.askRequestId;
     final lockedCli = _resolveSeatCli(context, seatId: seatId);
-    final registry =
-        CliToolRegistryScope.maybeOf(context) ?? CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
     final capability = registry.capability<ChatInteractionCapability>(
       lockedCli,
     );
@@ -201,7 +194,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
       final alwaysOptions = [
         for (final option in permissionRequest.always)
           option.payload == null
-              ? context.l10n.opencode.permissionAllowAlways
+              ? context.l10n.agent.permissionAllowAlways
               : context.l10n.agent.permissionAlwaysAllowRule(
                   rule: option.label,
                 ),
@@ -384,9 +377,9 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   }
 
   /// Seat CLI — same lock resolution as compose / turn interrupt.
-  CliTool _resolveSeatCli(BuildContext context, {required String seatId}) {
+  AgentId _resolveSeatCli(BuildContext context, {required String seatId}) {
     if (session.isSimple || session.sessionTeam.trim().isEmpty) {
-      return session.cli ?? CliTool.claude;
+      return session.cli == null ? kDefaultAgentId : session.cli!;
     }
 
     TeamProfile? team;
@@ -399,7 +392,7 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
     } catch (_) {
       // Tests / partial trees may omit profile cubits — fall back below.
     }
-    if (team == null) return CliTool.claude;
+    if (team == null) return kDefaultAgentId;
 
     final memberId = selectedMemberId.trim().isNotEmpty
         ? selectedMemberId.trim()
@@ -447,12 +440,16 @@ class AgentPermissionAttentionBanner extends StatelessWidget {
   Widget _withStrings(
     BuildContext context,
     Widget child, {
-    required CliTool seatCli,
+    required AgentId seatCli,
   }) {
     return AiMessageStringsScope(
       strings: aiMessageStringsFromL10n(
         context.l10n,
-        permissionCliName: context.l10n.appProviderToolLabel(seatCli),
+        permissionCliName: cliDisplayName(
+          seatCli,
+          context.l10n,
+          registry: AgentCatalogScope.of(context),
+        ),
       ),
       child: child,
     );

@@ -1,6 +1,7 @@
 @Tags(['integration', 'cross-platform'])
 library;
 
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -12,8 +13,7 @@ import 'package:teampilot/cubits/member_presence_cubit.dart';
 import 'package:teampilot/models/member_presence.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/team_bus/team_message.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
@@ -24,7 +24,10 @@ import '../support/in_memory_filesystem.dart';
 
 class _SimpleRunningShell extends TerminalSession {
   _SimpleRunningShell({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   @override
   bool get isRunning => true;
@@ -49,10 +52,16 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_mixed_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -113,7 +122,7 @@ void main() {
       final tab = cubit.activeTab!;
 
       // All members idle-at-prompt on the bus; PTY would look "busy".
-      for (final shell in tab.memberShells.values) {
+      for (final shell in tab.shells.values) {
         shell.activityTracker.markActive();
       }
 
@@ -238,7 +247,7 @@ void main() {
           postFrame: postFrame,
         );
         final bus = cubit.activeTab!.teamBus!;
-        final shell = cubit.activeTab!.memberShells['team-lead']!;
+        final shell = cubit.activeTab!.shells['team-lead']!;
 
         bus.markTurnStarted('team-lead');
         cubit.debugTickIdleWatch();
@@ -333,7 +342,7 @@ void main() {
           postFrame: postFrame,
         );
         final bus = cubit.activeTab!.teamBus!;
-        final shell = cubit.activeTab!.memberShells['team-lead']!;
+        final shell = cubit.activeTab!.shells['team-lead']!;
 
         bus.markTurnStarted('team-lead');
         final waiting = bus.receive('team-lead');
@@ -377,10 +386,16 @@ void main() {
 
       setUp(() async {
         tmp = await Directory.systemTemp.createTemp('it_idle_busy_attn_');
-        repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+        repo = SessionRepository(
+          registry: AgentCatalog.instance,
+          rootDir: tmp.path,
+          storage: fakeHomeStorage(),
+        );
         postFrame = PostFrameTestHarness();
         attention = AgentAttentionCubit(pruneInterval: null);
         cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           sessionRepository: repo,
@@ -476,10 +491,19 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_presence_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
-      presenceCubit = MemberPresenceCubit(storage: fakeHomeStorage());
+      presenceCubit = MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
       chatCubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -511,7 +535,7 @@ void main() {
         postFrame: postFrame,
       );
       final bus = chatCubit.activeTab!.teamBus!;
-      final shell = chatCubit.activeTab!.memberShells['team-lead']!;
+      final shell = chatCubit.activeTab!.shells['team-lead']!;
       bus.markTurnStarted('team-lead');
       bus.onMemberIdle('team-lead');
       armActivityTracker(shell);
@@ -615,11 +639,17 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('it_idle_busy_simple_');
-      repo = SessionRepository(rootDir: tmp.path, storage: fakeHomeStorage());
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: fakeHomeStorage(),
+      );
       postFrame = PostFrameTestHarness();
       created.clear();
       attention = AgentAttentionCubit(pruneInterval: null);
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -665,8 +695,8 @@ void main() {
         );
         await drainPendingAsyncWork();
         final tab = cubit.activeTab!;
-        final memberId = tab.memberShells.keys.single;
-        final shell = tab.memberShells[memberId]!;
+        final memberId = tab.shells.keys.single;
+        final shell = tab.shells[memberId]!;
 
         cubit.debugTickIdleWatch();
         expect(cubit.state.busySessionIds, isEmpty);

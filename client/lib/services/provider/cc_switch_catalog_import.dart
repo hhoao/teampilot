@@ -1,19 +1,17 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 
 import 'package:sqlite3/sqlite3.dart';
-
-import '../../models/app_provider_config.dart';
-import '../io/filesystem.dart';
-import '../cli/codex/provider/codex_cc_switch_import.dart';
 
 /// Reads provider rows from `~/.cc-switch/cc-switch.db`.
 final class CcSwitchCatalogImport {
   const CcSwitchCatalogImport();
 
   Future<List<CcSwitchCatalogRow>> loadRows({
-    required CliTool cli,
-    required Filesystem fs,
+    required AgentId cli,
+    required AgentFileSystem fs,
     required String homeDirectory,
   }) async {
     final home = homeDirectory.trim();

@@ -1,25 +1,23 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/cli/cli_session_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_loader.dart';
 import 'package:teampilot/services/chat/conversation/history/ai_history_locator.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 import 'package:teampilot/services/chat/conversation/history/session_history_context_builder.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 
@@ -49,18 +47,19 @@ void main() {
   Future<AppSession> installCursorFixture() async {
     final sessionId = 'sess-cursor-warm';
     final toolRoot = sessionConfigDirForTool(
-      CliTool.cursor,
+      const AgentId('cursor'),
       layout,
       workspaceId: 'ws-1',
       sessionId: sessionId,
+      registry: AgentCatalog.instance,
     );
     await _copyTree('test/fixtures/session_history/cursor', toolRoot);
     return AppSession(
       sessionId: sessionId,
       workspaceId: 'ws-1',
       folders: const [WorkspaceFolder(path: '/work/project')],
-      cli: CliTool.cursor,
-      nativeSessionIds: {CliTool.cursor.value: chatId},
+      cli: AgentId('cursor'),
+      nativeSessionIds: {const AgentId('cursor').value: chatId},
       createdAt: 1,
       updatedAt: 1,
     );
@@ -78,9 +77,11 @@ void main() {
       );
 
   AiHistoryLoader buildLoader() {
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalog.instance;
     return AiHistoryLoader(
-      contextBuilder: const SessionHistoryContextBuilder(),
+      contextBuilder: SessionHistoryContextBuilder(
+        registry: AgentCatalog.instance,
+      ),
       resolveWorkContext: (_, {String? memberId}) async => RuntimeContext(
         target: RuntimeTarget.local(),
         filesystem: fs,
@@ -90,7 +91,7 @@ void main() {
         paths: AppPaths(base.path),
       ),
       registry: registry,
-      locator: AiHistoryLocator(registry: registry),
+      locator: AiHistoryLocator(registry: registry.executionCapabilities),
       // Use capability / default path token — do not inject a frozen stub.
       resolveCacheToken: null,
     );
@@ -101,10 +102,11 @@ void main() {
     () async {
       final session = await installCursorFixture();
       final toolRoot = sessionConfigDirForTool(
-        CliTool.cursor,
+        const AgentId('cursor'),
         layout,
         workspaceId: 'ws-1',
         sessionId: session.sessionId,
+        registry: AgentCatalog.instance,
       );
       final ctx = SessionHistoryContext(
         fs: fs,
@@ -114,7 +116,7 @@ void main() {
         bucket: '',
         persistedNativeId: chatId,
       );
-      const cap = CursorAiHistoryCapability();
+      final cap = CursorAiHistoryCapability();
       final path = await cap.resolveParentTranscriptPath(ctx);
       expect(path, isNotNull);
       expect(path, contains('agent-transcripts'));
@@ -168,10 +170,11 @@ void main() {
     await loader.debugAwaitTailWarm(sessionId: session.sessionId, memberId: '');
 
     final toolRoot = sessionConfigDirForTool(
-      CliTool.cursor,
+      const AgentId('cursor'),
       layout,
       workspaceId: 'ws-1',
       sessionId: session.sessionId,
+      registry: AgentCatalog.instance,
     );
     final transcript = File(
       p.join(

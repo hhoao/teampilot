@@ -1,13 +1,13 @@
-import '../../services/cli/registry/capabilities/provider_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/llm_config_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/app_provider_config.dart';
 import '../../services/app/platform_utils.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
@@ -32,7 +32,7 @@ class LlmConfigWorkspace extends StatelessWidget {
     super.key,
   });
 
-  final CliTool? initialCli;
+  final AgentId? initialCli;
   final bool showAddProviderOnOpen;
   final bool showHeading;
 
@@ -82,7 +82,7 @@ class LlmProviderConfigPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override
@@ -121,7 +121,7 @@ class LlmProviderConfigPage extends StatelessWidget {
                 }
               },
               onShowModels: () {
-                if (CliToolRegistry.builtIn()
+                if (AgentCatalogScope.of(context)
                         .capability<ProviderCapability>(provider.cli)
                         ?.hasModelPanel ==
                     true) {
@@ -136,7 +136,7 @@ class LlmProviderConfigPage extends StatelessWidget {
 class LlmProviderAddPage extends StatelessWidget {
   const LlmProviderAddPage({required this.cli, super.key});
 
-  final CliTool cli;
+  final AgentId cli;
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +155,7 @@ class LlmProviderAddPage extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: AppProviderFormPage(
           cli: cli,
+          registry: AgentCatalogScope.of(context),
           onCliChanged: (nextCli) => context.go(llmProviderAddRoute(nextCli)),
           onCancel: () => context.go(llmCliRoute(cli)),
           onSaved: (draft) async {
@@ -176,7 +177,7 @@ class LlmProviderEditPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override
@@ -197,6 +198,7 @@ class LlmProviderEditPage extends StatelessWidget {
               )
             : AppProviderFormPage(
                 cli: cli,
+                registry: AgentCatalogScope.of(context),
                 existing: provider,
                 onCancel: () =>
                     context.go(llmProviderConfigRoute(cli, provider.id)),
@@ -223,7 +225,7 @@ class LlmProviderModelsPage extends StatelessWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final String providerName;
 
   @override

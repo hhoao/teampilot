@@ -7,11 +7,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show SeatBinding, ToolDiffSnapshot;
 import '../../../services/acp/acp_agent_session_store.dart';
-import '../../../services/acp/acp_agent_translator.dart';
-import '../../../services/acp/acp_background_liveness.dart';
-import '../../../services/acp/acp_background_transcript.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
 import '../../../services/acp/acp_chat_strings.dart';
 import '../../../services/acp/acp_chat_transcript.dart';
@@ -19,18 +19,15 @@ import '../../../services/acp/acp_chat_transcript_replay.dart';
 import '../../../services/session_sync/session_content_invalidation_bus.dart';
 import '../../../services/session_sync/session_content_stream_bus.dart';
 import '../../../services/acp/acp_client_extensions.dart';
+import '../../../services/acp/acp_edit_hunk.dart';
 import '../../../services/acp/acp_model_ref.dart';
 import '../../../services/acp/acp_rpc_error.dart';
 import '../../../services/acp/acp_session.dart';
+import '../../../services/acp/acp_tool_bubble.dart';
 import '../../../services/acp/acp_session_runtime.dart';
+import '../../../services/acp/package_acp_session_runtime.dart';
 import '../../../services/acp/acp_stream_channel_parts.dart';
-import '../../../services/agent_status/agent_attention_state.dart';
-import '../../../services/agent_status/agent_permission_request.dart';
-import '../../../services/agent_status/agent_status_event.dart';
 import '../../../utils/logging/logger.dart';
-import '../../../services/agent_status/agent_attention_port.dart';
-import '../../../services/agent_status/seat_lease_port.dart';
-import '../../../services/cli/registry/capabilities/native_command_capability.dart';
 
 /// Lifecycle phase of the terminal-less ACP chat session.
 enum AcpChatPhase {
@@ -55,12 +52,15 @@ enum AcpChatActivity { none, thinking, generating, toolRunning }
 
 /// Why the session ended / errored.
 enum AcpChatErrorKind {
-  /// Every ACP flag candidate failed (old CLI version) —
-  /// [AcpLaunchException] with [acpLaunchFailedVersion].
+  /// Every ACP flag candidate failed (old CLI version).
   launchFailedVersion,
 
-  /// The separate ACP adapter binary is not installed —
-  /// [AcpLaunchException] with [acpLaunchFailedAdapter].
+  /// The agent answered `initialize` with an ACP version this client cannot
+  /// speak (e.g. a v2 agent). Distinct from [launchFailedVersion]: the CLI is
+  /// current, the *agent* is newer than TeamPilot.
+  unsupportedProtocolVersion,
+
+  /// The separate ACP adapter binary is not installed.
   launchFailedAdapter,
 
   /// The agent process could not be spawned or never completed the handshake
@@ -171,6 +171,17 @@ class AcpChatRuntimeState {
   static const _unset = Object();
 }
 
+/// Snapshots the local seat after a real turn's transcript flush.
+///
+/// The agent session id rides along because it is what lets a later rewind
+/// load this turn's session on the live process instead of relaunching.
+typedef AcpTurnCheckpoint =
+    Future<void> Function(
+      String messageId,
+      String userMessageId,
+      String? nativeSessionId,
+    );
+
 /// Drives one terminal-less ACP chat session inside the workbench.
 ///
 /// Maps [AcpSessionUpdate]s onto the shared [AiMessage] model (chunks → text
@@ -197,12 +208,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     SeatBackgroundLeasePort? seatLeases,
     AcpBackgroundTranscriptSourceFactory? backgroundTranscriptFactory,
     AcpBackgroundLivenessProbeFactory? backgroundLivenessFactory,
-    Duration? backgroundSyncInterval,
     this.backgroundSyncWindow = defaultBackgroundSyncWindow,
     this.holdsLeaseForOutOfTurnRun = false,
+    this.toolBubbles,
     this.chunkCoalesceWindow = defaultChunkCoalesceWindow,
     this.onTurnCheckpoint,
     this.authRecovery,
+    this.localDirectoryExists,
   }) : _runtime = runtime,
        _attention = attention,
        _transcript = transcript,
@@ -210,7 +222,6 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
        _seatLeases = seatLeases,
        _backgroundTranscriptFactory = backgroundTranscriptFactory,
        _backgroundLivenessFactory = backgroundLivenessFactory,
-       _backgroundSyncInterval = backgroundSyncInterval,
        super(const AcpChatRuntimeState());
 
   /// Synthetic seat member id — an ACP session has exactly one member, the
@@ -221,29 +232,32 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// signal, so the whole watch shares one coarse hold).
   static const backgroundLeaseId = 'acp-background-task';
 
-  /// Upper bound on out-of-turn history polling after a background tool call.
+  /// Upper bound on how long a background watch holds the seat lease.
+  ///
+  /// The watch itself is event-driven: out-of-turn `session/update` frames and
+  /// the agent's `session_end` end it. This window only bounds a watch whose
+  /// agent never reports anything, so the lease cannot be held forever.
   static const defaultBackgroundSyncWindow = Duration(minutes: 45);
-
-  /// Poll cadence: responsive right after a launch (the first completion is
-  /// usually minutes out), calmer for long suites so the agent is not asked to
-  /// replay its history every few seconds for an hour.
-  static const _backgroundSyncFastInterval = Duration(seconds: 10);
-  static const _backgroundSyncSlowInterval = Duration(seconds: 60);
-  static const _backgroundSyncFastWindow = Duration(minutes: 3);
-
-  /// Poll cadence while the agent's own transcript is readable: each tick is a
-  /// stat plus (when it grew) the appended bytes, so it can stay responsive
-  /// without replaying the session over the protocol. Long waits back off to
-  /// the slow cadence — a background shell can run for the whole window.
-  static const _backgroundTranscriptInterval = Duration(seconds: 2);
-  static const _backgroundTranscriptSlowInterval = Duration(seconds: 10);
 
   static const _uuid = Uuid();
 
   final AcpSessionRuntimeApi _runtime;
+
+  /// Runtime-issued binding for this seat, or null for test fakes / before
+  /// the package runtime opened the seat.
+  SeatBinding? get seatBinding => switch (_runtime) {
+    final PackageAcpSessionRuntime runtime => runtime.binding,
+    _ => null,
+  };
   final String sessionId;
-  final CliTool tool;
+  final AgentId tool;
   final String seatMemberId;
+
+  /// Maps ACP tool identity onto this agent's shell, file, and edit cards.
+  ///
+  /// Null keeps the previous behavior: the human title is stored as the tool
+  /// name. Production attach always supplies the agent's history resolvers.
+  final AcpToolBubbleAdapter? toolBubbles;
 
   /// Launch identity persisted on the session (provider row + model ref).
   ///
@@ -263,10 +277,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// the CLI has no credential capability (the failure is then terminal).
   final Future<bool> Function(String sessionId)? authRecovery;
 
+  /// Local launch preflight: resolves whether the effective working directory
+  /// exists. Null for remote (SSH / Termux) launches and tests without a real
+  /// filesystem — the check is then skipped.
+  ///
+  /// Catches the case where a session's recorded folder was moved/deleted:
+  /// `Process.start` would otherwise fail with the same ENOENT as a missing
+  /// executable and surface the generic launch copy.
+  final Future<bool> Function(String path)? localDirectoryExists;
+
   /// Snapshots the local seat after a real turn's transcript flush. Null when
   /// the runtime is remote, git is missing, or tests do not inject a hook.
-  Future<void> Function(String messageId, String userMessageId)?
-  onTurnCheckpoint;
+  AcpTurnCheckpoint? onTurnCheckpoint;
 
   final AgentAttentionPort? _attention;
   final AcpChatTranscriptWriter? _transcript;
@@ -275,7 +297,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final AcpBackgroundTranscriptSourceFactory? _backgroundTranscriptFactory;
   final AcpBackgroundLivenessProbeFactory? _backgroundLivenessFactory;
 
-  /// Polls the agent's own metadata for out-of-turn work, built once the agent
+  /// Reads the agent's own metadata for out-of-turn work, built once the agent
   /// session id is known. Null when this CLI keeps no readable evidence.
   AcpBackgroundLivenessProbe? _backgroundLiveness;
 
@@ -283,13 +305,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// session id is known. Null when this CLI keeps no readable transcript.
   AcpBackgroundTranscriptSource? _backgroundTranscript;
 
-  /// Whether the last transcript read located the file. Only then may the
-  /// watch tick at the transcript cadence — a bound source whose file is
-  /// missing must keep the slow `session/load` cadence.
-  bool _backgroundTranscriptActive = false;
-
-  /// Test/embedding override for the history-sync poll cadence.
-  final Duration? _backgroundSyncInterval;
+  /// Upper bound on how long a background watch holds the seat lease. The
+  /// watch is event-driven; this only releases a lease whose agent never
+  /// reported anything.
   final Duration backgroundSyncWindow;
 
   /// Whether this agent reports the end of a run it started on its own (see
@@ -319,7 +337,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   StreamSubscription<AcpSessionUpdate>? _updatesSub;
   StreamSubscription<AgentPermissionRequest>? _permissionSub;
   StreamSubscription<AcpPendingClientRequest>? _clientRequestsSub;
-  ({String text, int serial})? _queuedPrompt;
+  ({String text, int serial, String? clientTurnId})? _queuedPrompt;
   int _turnSerial = 0;
   bool _closing = false;
   Future<void>? _hydrateInFlight;
@@ -352,17 +370,28 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// live turn trackers or emitting intermediate states.
   List<AiMessage>? _replayMessages;
 
-  /// In-flight [syncHistory] so overlapping background ticks coalesce.
+  /// In-flight [syncHistory] so overlapping background reconciles coalesce.
   Future<void>? _historySyncInFlight;
+
+  /// Set after a version switch: the restored branch snapshot is authoritative
+  /// and the agent's session is append-only, so a history replay would inject
+  /// turns from other branches. Cleared by the next real prompt.
+  var _restoredBranchTranscript = false;
+
+  /// Launch inputs [reloadSession] needs to rebind the seat after an in-place
+  /// session switch: the tool dir the background probes are scoped to, and the
+  /// cwd persisted with the agent session record.
+  String _sessionToolDir = '';
+  String _sessionWorkingDirectory = '';
 
   /// The launch-time reconcile was skipped because the first prompt arrived
   /// before the handshake finished. Run it once that turn ends (or the queued
   /// prompt is cancelled) instead of blocking the turn behind `session/load`.
   bool _reconcileAfterTurn = false;
 
-  /// Out-of-turn history polling: armed by a background tool call, disarmed
-  /// when the session closes, the completion is observed, or
-  /// [backgroundSyncWindow] elapses.
+  /// Out-of-turn watch: armed by a background tool call, disarmed when the
+  /// session closes, the completion is observed, or [backgroundSyncWindow]
+  /// elapses. Holds the single expiry timer; nothing is requested while live.
   Timer? _backgroundSyncTimer;
   DateTime? _backgroundSyncStartedAt;
 
@@ -374,6 +403,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// Keyed by `subagentSessionId`. Empty values mean "alive, no label yet".
   final Map<String, String> _liveSubagents = {};
 
+  /// In-memory child session ↔ parent tool call indexes for out-of-order frames.
+  final Map<String, String> _subagentToolCallBySession = {};
+  final Map<String, String> _subagentSessionByToolCall = {};
+
+  /// Signature of the diffs already turned into an edit hunk, per tool call.
+  ///
+  /// A tool call re-sends the same diffs on every status patch, and re-running
+  /// the whole-file diff for each would jank the UI. The signature is cheap
+  /// (lengths plus cached string hashes), so identical frames reuse the hunk
+  /// the part already carries.
+  final Map<String, String> _editHunkDiffSignature = {};
+
   /// Every Cursor child spawned this watch has already reported a terminal
   /// state. Stops [endTurn] from arming a lease for work that already finished.
   bool _cursorSubagentsSettled = false;
@@ -382,7 +423,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// surfaced on the seat lease so the sidebar can say what is still running.
   String? _turnBackgroundLabel;
 
-  /// A background watch is live (lease held, polling scheduled).
+  /// A background watch is live (lease held, expiry scheduled).
   bool _backgroundWorkActive = false;
 
   /// The watch has seen the agent resume on its own (live output, or replayed
@@ -435,6 +476,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   void _resetTurnTrackers() {
     _seenChunkThisTurn = false;
     _runningToolCalls.clear();
+    _editHunkDiffSignature.clear();
     _turnHadBackgroundToolCall = false;
     _turnBackgroundLabel = null;
   }
@@ -544,7 +586,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   ///
   /// On success: subscribes to updates + permissions (before any prompt),
   /// stamps the attention seat idle, and moves to [AcpChatPhase.ready].
-  /// On [AcpLaunchException]: inline system message + ended phase.
+  /// A local missing working directory ends the session before spawning, with
+  /// [AcpChatStrings.workingDirectoryMissing] copy (the CLI is installed; the
+  /// project folder is gone). On [AcpLaunchException]: inline system message +
+  /// ended phase.
   /// [AcpAuthenticateException] and authenticate [TimeoutException] use
   /// not-logged-in copy. [acpd.RpcError] from `session/new` uses
   /// session-open-failed copy plus the agent's nested reason when present,
@@ -561,6 +606,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     Map<String, String> baseEnv = const {},
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
+    List<String> additionalDirectories = const [],
   }) async {
     if (state.phase != AcpChatPhase.launching) return;
     _hydrateInFlight ??= _hydrateTranscript();
@@ -577,7 +623,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final effectiveWorkingDirectory = storedCwd.isNotEmpty
         ? storedCwd
         : workingDirectory;
+    if (!await _ensureLocalWorkingDirectory(effectiveWorkingDirectory)) {
+      return;
+    }
+    if (_closing || isClosed) return;
     try {
+      _sessionToolDir = sessionToolDir;
+      _sessionWorkingDirectory = effectiveWorkingDirectory;
       await _runtime.start(
         tool: tool,
         executable: executable,
@@ -587,37 +639,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeId,
+        additionalDirectories: additionalDirectories,
       );
-    } on AcpLaunchException catch (error) {
-      if (error.reason == acpLaunchFailedAdapter) {
-        _endWith(
-          AcpChatErrorKind.launchFailedAdapter,
-          _strings?.launchFailedAdapter ??
-              defaultAcpChatStrings.launchFailedAdapter,
-        );
-        return;
-      }
-      _endWith(
-        AcpChatErrorKind.launchFailedVersion,
-        error.reason == acpLaunchFailedVersion
-            ? _strings?.launchFailedVersion ?? error.reason
-            : error.reason,
-      );
-      return;
-    } on AcpAuthenticateException {
-      _endWith(
-        AcpChatErrorKind.launchFailed,
-        _strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn,
-      );
-      return;
     } on TimeoutException catch (error, stackTrace) {
-      if ((error.message ?? error.toString()).contains('authenticate')) {
-        _endWith(
-          AcpChatErrorKind.launchFailed,
-          _strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn,
-        );
-        return;
-      }
       appLogger.e(
         '[acp-chat] session $sessionId launch failed: $error',
         error: error,
@@ -661,6 +685,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeId,
+        additionalDirectories: additionalDirectories,
       );
       if (outcome != _AuthRecoveryOutcome.recovered) {
         final launchFailure = outcome == _AuthRecoveryOutcome.launchFailure;
@@ -674,6 +699,30 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         );
         return;
       }
+    } on AcpAdapterMissingException catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _endWith(
+        AcpChatErrorKind.launchFailedAdapter,
+        _strings?.launchFailedAdapter ??
+            defaultAcpChatStrings.launchFailedAdapter,
+      );
+      return;
+    } on AcpUnsupportedProtocolVersion catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _endWith(
+        AcpChatErrorKind.unsupportedProtocolVersion,
+        _strings?.unsupportedProtocolVersion ??
+            defaultAcpChatStrings.unsupportedProtocolVersion,
+      );
+      return;
     } on Object catch (error, stackTrace) {
       appLogger.e(
         '[acp-chat] session $sessionId launch failed: $error',
@@ -735,7 +784,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       // update stream (`session/load` buffers instead of emitting) and park
       // the turn behind the replay. Defer it to the end of this turn.
       _reconcileAfterTurn = true;
-      _dispatchPrompt(queued.text, queued.serial);
+      _dispatchPrompt(
+        queued.text,
+        queued.serial,
+        clientTurnId: queued.clientTurnId,
+      );
     } else {
       // A resumed session may have finished out-of-turn work after the last
       // live update; reconcile once so the reopening UI is not stale.
@@ -745,10 +798,44 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     if (handshakeAuth != null) unawaited(_onUpdate(handshakeAuth));
   }
 
+  /// Preflight gate for local launches: returns false (and ends the session
+  /// with dedicated copy) when [workingDirectory] is missing.
+  ///
+  /// Remote launches and hosts without a filesystem probe skip the check. A
+  /// stat error (permission denied, transient I/O) is treated as "exists" —
+  /// it is not evidence the folder was deleted, and the spawn error path
+  /// remains the source of truth there.
+  Future<bool> _ensureLocalWorkingDirectory(String workingDirectory) async {
+    final exists = localDirectoryExists;
+    final cwd = workingDirectory.trim();
+    if (exists == null || cwd.isEmpty) return true;
+    var isDirectory = true;
+    try {
+      isDirectory = await exists(cwd);
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId working-directory check failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    if (_closing || isClosed) return false;
+    if (isDirectory) return true;
+    appLogger.e(
+      '[acp-chat] session $sessionId launch failed: '
+      'working directory does not exist: $cwd',
+    );
+    final missingCopy =
+        _strings?.workingDirectoryMissing ??
+        defaultAcpChatStrings.workingDirectoryMissing;
+    _endWith(AcpChatErrorKind.launchFailed, missingCopy(cwd));
+    return false;
+  }
+
   /// Sends one prompt turn. Returns false (and does nothing) when a turn is
   /// already in flight, the session has ended, or the text is blank — the
   /// runtime is strictly sequential.
-  bool sendPrompt(String text) {
+  bool sendPrompt(String text, {String? clientTurnId}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
     if (state.inTurn || _queuedPrompt != null) return false;
@@ -764,13 +851,17 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         // A history reconcile owns the connection's update stream; queue the
         // prompt so its live chunks are not swallowed by the replay buffer.
         _historySyncInFlight != null) {
-      _queuedPrompt = (text: trimmed, serial: serial);
-      _showUserMessage(trimmed);
+      _queuedPrompt = (
+        text: trimmed,
+        serial: serial,
+        clientTurnId: clientTurnId,
+      );
+      _showUserMessage(trimmed, clientTurnId: clientTurnId);
       _resetTurnTrackers();
       emit(state.copyWith(inTurn: true, activity: AcpChatActivity.thinking));
       return true;
     }
-    _dispatchPrompt(trimmed, serial);
+    _dispatchPrompt(trimmed, serial, clientTurnId: clientTurnId);
     return true;
   }
 
@@ -786,7 +877,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     _queuedPrompt = null;
     if (!_runtime.isStarted) return;
-    _dispatchPrompt(queued.text, queued.serial);
+    _dispatchPrompt(
+      queued.text,
+      queued.serial,
+      clientTurnId: queued.clientTurnId,
+    );
   }
 
   Future<void> _hydrateTranscript() async {
@@ -808,6 +903,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       emit(state.copyWith(historyHydrated: true));
       return;
     }
+    final history = toolBubbles?.refineMessages(loaded) ?? loaded;
     // Existing history is already on disk; the stream only carries changes
     // after this point, so a subscriber never receives the whole transcript.
     _lastStreamedMessages = loaded;
@@ -815,16 +911,45 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       state.copyWith(
         historyHydrated: true,
         messages: mergeHydratedAcpMessages(
-          loaded: loaded,
+          loaded: history,
           live: state.messages,
         ),
       ),
     );
+    if (!identical(history, loaded) && !_closing) await _persist();
   }
 
-  void _showUserMessage(String trimmed) {
-    if (_hasMatchingTipUser(trimmed)) return;
-    emit(state.copyWith(messages: [...state.messages, _userMessage(trimmed)]));
+  /// Durable transaction id → the optimistic user message it produced.
+  ///
+  /// The bubble keeps its normal `acp-u-…` id: rewind checkpoints key turns by
+  /// the transcript id, and a transaction id would never map back after a
+  /// replay/version switch.
+  final Map<String, String> _clientTurnMessageIds = {};
+
+  String? userMessageIdForClientTurn(String clientTurnId) =>
+      _clientTurnMessageIds[clientTurnId];
+
+  void _showUserMessage(String trimmed, {String? clientTurnId}) {
+    // An explicit turn id is the transaction's durable dedupe key: skip only
+    // when that exact bubble is already present. The text-based dedupe would
+    // drop it behind a stale optimistic bubble with the same text (for
+    // example after cancelTurn), so the transaction id would never reach the
+    // transcript and the probe would wait forever.
+    if (clientTurnId != null) {
+      final existingId = _clientTurnMessageIds[clientTurnId];
+      if (existingId != null &&
+          state.messages.any((message) => message.id == existingId)) {
+        return;
+      }
+    } else if (_hasMatchingTipUser(trimmed)) {
+      return;
+    }
+    _restoredBranchTranscript = false;
+    final message = _userMessage(trimmed);
+    if (clientTurnId != null) {
+      _clientTurnMessageIds[clientTurnId] = message.id;
+    }
+    emit(state.copyWith(messages: [...state.messages, message]));
   }
 
   bool _hasMatchingTipUser(String trimmed) {
@@ -835,8 +960,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         trimmed;
   }
 
-  void _dispatchPrompt(String trimmed, int serial) {
-    _showUserMessage(trimmed);
+  void _dispatchPrompt(String trimmed, int serial, {String? clientTurnId}) {
+    _showUserMessage(trimmed, clientTurnId: clientTurnId);
     _ignoreLiveTurnUpdates = false;
     _disarmCancelSettle();
     _resetTurnTrackers();
@@ -1085,7 +1210,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         !state.inTurn &&
         (update is AcpMessageChunk && update.role == AcpRole.assistant ||
             update is AcpToolCallUpdate)) {
-      _beginResumedTurn();
+      if (holdsLeaseForOutOfTurnRun) {
+        // The agent reports the end of this run, so hold the lease until it
+        // arrives and model the run as an in-flight turn.
+        _beginResumedTurn();
+      } else {
+        // No end-of-run report: this output is the last evidence the watch
+        // gets, so release the lease and let it render as normal output.
+        _stopBackgroundSync();
+      }
     }
     switch (update) {
       case AcpMessageChunk():
@@ -1108,6 +1241,11 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
           _seenChunkThisTurn = true;
         }
         _queueStreamChunk(update);
+      case AcpCompactionUpdate():
+        if (isClosed) return;
+        _flushPendingStreamRuns();
+        _applyCompaction(update);
+        if (!replaying) unawaited(_persist());
       case AcpToolCallUpdate():
         if (isClosed) return;
         _flushPendingStreamRuns();
@@ -1146,7 +1284,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         // so only live updates are persisted.
         if (!replaying) unawaited(_appendUsage(update));
       case AcpSubagentUpdate():
-        if (isClosed || replaying) return;
+        if (isClosed) return;
         _applySubagent(update);
       case AcpPlan() ||
           AcpTodoListUpdate() ||
@@ -1253,7 +1391,71 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
+  /// Builds the edit hunks from a tool update's session-layer diffs.
+  ///
+  /// The cubit carries [AcpToolDiff] values; [acpEditHunksFromDiffs] works on
+  /// the agent-contract [ToolDiffSnapshot] shape, so bridge them here. Empty
+  /// diffs yield an empty list, letting [AiToolCallPart.copyWith] keep any
+  /// prior hunks.
+  List<AiEditHunk> _editHunksFromUpdate(AcpToolCallUpdate update) {
+    if (update.diffs.isEmpty) return const [];
+    return acpEditHunksFromDiffs([
+      for (final diff in update.diffs)
+        ToolDiffSnapshot(
+          path: diff.path,
+          newText: diff.newText,
+          oldText: diff.oldText,
+        ),
+    ]);
+  }
+
+  /// Returns the hunks for [update], reusing [existing] when the diffs have not
+  /// changed since the last frame for this tool call.
+  ///
+  /// Every status patch carries the diffs forward, so without this guard a
+  /// single edit would re-run the whole-file diff on each pending → inProgress
+  /// → completed frame. [existing] is only reused when non-empty, so a part
+  /// that lost its hunks still recomputes.
+  List<AiEditHunk> _editHunksFor(
+    AcpToolCallUpdate update,
+    List<AiEditHunk> existing,
+  ) {
+    final signature = _diffSignature(update.diffs);
+    if (existing.isNotEmpty &&
+        _editHunkDiffSignature[update.toolCallId] == signature) {
+      return existing;
+    }
+    _editHunkDiffSignature[update.toolCallId] = signature;
+    return _editHunksFromUpdate(update);
+  }
+
+  /// Cheap fingerprint of [diffs]: path plus each text's length and cached
+  /// `String.hashCode`. Comparing text directly would be O(file size) per frame.
+  static String _diffSignature(List<AcpToolDiff> diffs) {
+    if (diffs.isEmpty) return '';
+    final buf = StringBuffer();
+    for (final diff in diffs) {
+      buf
+        ..write(diff.path)
+        ..write('|')
+        ..write(diff.oldText?.length ?? -1)
+        ..write(':')
+        ..write(diff.oldText?.hashCode ?? 0)
+        ..write('|')
+        ..write(diff.newText.length)
+        ..write(':')
+        ..write(diff.newText.hashCode)
+        ..write(';');
+    }
+    return buf.toString();
+  }
+
   void _applyToolCall(AcpToolCallUpdate update) {
+    final childSessionId = update.subagentSessionId?.trim() ?? '';
+    if (childSessionId.isNotEmpty) {
+      _subagentToolCallBySession[childSessionId] = update.toolCallId;
+      _subagentSessionByToolCall[update.toolCallId] = childSessionId;
+    }
     final replaying = _replayMessages != null;
     // Cursor's Task tool reports the background launch as a *completed*
     // update whose result is `{isBackground: true}` — the child is still
@@ -1283,6 +1485,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       _replayedBackgroundToolCalls.add(update.toolCallId);
     }
     final activity = replaying ? AcpChatActivity.none : _turnActivity();
+    List<AiMessage> bindPendingSubagent(List<AiMessage> messages) {
+      final childId = _subagentSessionByToolCall[update.toolCallId];
+      if (childId == null) return messages;
+      return _bindSubagentToMessages(messages, update.toolCallId, childId) ??
+          messages;
+    }
+
     // Upsert onto the last assistant message's matching tool part; a new
     // toolCallId appends a fresh part (tool card).
     final messages = [...(_replayMessages ?? state.messages)];
@@ -1294,12 +1503,17 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       for (var j = parts.length - 1; j >= 0; j--) {
         final part = parts[j];
         if (part is AiToolCallPart && part.toolCallId == update.toolCallId) {
+          final bubble = _bubbleFor(update, existing: part);
+          final hunks = _editHunksFor(update, part.effectiveEditHunks);
           parts[j] = part.copyWith(
-            toolName: update.title ?? part.toolName,
+            toolName: bubble?.toolName ?? update.title ?? part.toolName,
             status: _mapToolStatus(update.status) ?? part.status,
             isError: update.status == AcpToolCallStatus.failed || part.isError,
-            args: update.args ?? part.args,
+            args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
+            category: bubble?.category,
+            editHunk: hunks.isEmpty ? null : hunks.first,
+            editHunks: hunks,
           );
           matched = true;
           break;
@@ -1307,38 +1521,143 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       }
       if (matched) {
         messages[i] = message.copyWith(parts: parts);
-        _emitToolCallMessages(messages, activity, replaying);
+        _emitToolCallMessages(
+          bindPendingSubagent(messages),
+          activity,
+          replaying,
+        );
         return;
       }
       // No match in this message yet — append if it is the tip.
       if (i == messages.length - 1) {
+        final bubble = _bubbleFor(update);
+        final hunks = _editHunksFor(update, const []);
         messages[i] = message.copyWith(
           parts: [
             ...parts,
             AiToolCallPart(
               toolCallId: update.toolCallId,
-              toolName: update.title ?? update.toolCallId,
+              toolName: bubble?.toolName ?? update.title ?? update.toolCallId,
               status:
                   _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
-              args: update.args,
+              args: bubble != null ? bubble.args : update.args,
               result: update.result,
+              category: bubble?.category ?? AiToolCallCategory.other,
+              editHunk: hunks.isEmpty ? null : hunks.first,
+              editHunks: hunks,
             ),
           ],
         );
-        _emitToolCallMessages(messages, activity, replaying);
+        _emitToolCallMessages(
+          bindPendingSubagent(messages),
+          activity,
+          replaying,
+        );
         return;
       }
     }
     // No assistant message to attach to — start one.
+    final childId = _subagentSessionByToolCall[update.toolCallId];
+    final bubble = _bubbleFor(update);
+    final hunks = _editHunksFor(update, const []);
     _appendMessageParts([
       AiToolCallPart(
         toolCallId: update.toolCallId,
-        toolName: update.title ?? update.toolCallId,
+        toolName: bubble?.toolName ?? update.title ?? update.toolCallId,
         status: _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
-        args: update.args,
+        args: bubble != null ? bubble.args : update.args,
         result: update.result,
+        category: childId == null
+            ? (bubble?.category ?? AiToolCallCategory.other)
+            : AiToolCallCategory.subagent,
+        subagentSessionId: childId,
+        editHunk: hunks.isEmpty ? null : hunks.first,
+        editHunks: hunks,
       ),
     ]);
+  }
+
+  /// Upserts a compaction boundary by id onto the tip assistant message.
+  ///
+  /// The started frame creates the divider; the completed frame patches the
+  /// same part, so a compaction never appends twice or leaks its summary into
+  /// the reply prose.
+  void _applyCompaction(AcpCompactionUpdate update) {
+    final replaying = _replayMessages != null;
+    final messages = [...(_replayMessages ?? state.messages)];
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      if (message.role != AiRole.assistant) break;
+      final parts = [...message.parts];
+      for (var j = parts.length - 1; j >= 0; j--) {
+        final part = parts[j];
+        if (part is! AiCompactionPart ||
+            part.compactionId != update.compactionId) {
+          continue;
+        }
+        parts[j] = _mergeCompaction(part, update);
+        messages[i] = message.copyWith(parts: parts);
+        _emitCompaction(messages, replaying);
+        return;
+      }
+    }
+    _appendMessageParts([_mergeCompaction(null, update)]);
+  }
+
+  void _emitCompaction(List<AiMessage> messages, bool replaying) {
+    if (replaying) {
+      _replayMessages = messages;
+      return;
+    }
+    emit(state.copyWith(messages: messages));
+  }
+
+  static AiCompactionPart _mergeCompaction(
+    AiCompactionPart? existing,
+    AcpCompactionUpdate update,
+  ) {
+    final summary = update.summaryAppend != null
+        ? '${existing?.summary ?? ''}${update.summaryAppend}'
+        : (update.summary ?? existing?.summary ?? '');
+    return AiCompactionPart(
+      compactionId: update.compactionId,
+      status: update.status == null
+          ? (existing?.status ?? AiCompactionStatus.inProgress)
+          : _mapCompactionStatus(update.status!),
+      summary: summary,
+      error: update.error ?? existing?.error,
+    );
+  }
+
+  static AiCompactionStatus _mapCompactionStatus(AcpCompactionStatus status) =>
+      switch (status) {
+        AcpCompactionStatus.inProgress => AiCompactionStatus.inProgress,
+        AcpCompactionStatus.completed => AiCompactionStatus.completed,
+        AcpCompactionStatus.failed => AiCompactionStatus.failed,
+        AcpCompactionStatus.cancelled => AiCompactionStatus.cancelled,
+        AcpCompactionStatus.other => AiCompactionStatus.other,
+      };
+
+  /// Adapts a tool update onto this agent's bubble resolvers.
+  ///
+  /// Status-only patches return null so a later completion cannot replace a
+  /// shell card with the human title.
+  AcpToolBubble? _bubbleFor(
+    AcpToolCallUpdate update, {
+    AiToolCallPart? existing,
+  }) {
+    final adapter = toolBubbles;
+    if (adapter == null) return null;
+    if (update.toolName == null &&
+        update.title == null &&
+        update.args == null) {
+      return null;
+    }
+    return adapter.adapt(
+      name: update.toolName ?? existing?.toolName ?? update.title ?? '',
+      title: update.title,
+      args: update.args ?? existing?.args,
+    );
   }
 
   void _emitToolCallMessages(
@@ -1374,7 +1693,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         await _persist();
         await _endTurn();
       case AcpStopKind.error:
-        final text = stop.message == acpStopAuthRequired
+      case AcpStopKind.authRequired:
+        final text = stop.kind == AcpStopKind.authRequired
             ? (_strings?.notLoggedIn ?? defaultAcpChatStrings.notLoggedIn)
             : (stop.message == null || stop.message!.isEmpty
                   ? (_strings?.turnFailed ?? 'Turn failed')
@@ -1419,6 +1739,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         await callback(
           messageId,
           userMessageId,
+          _runtime.sessionId,
         ).timeout(const Duration(seconds: 60));
       } on Object catch (error, stackTrace) {
         appLogger.e(
@@ -1481,10 +1802,34 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Tracks a Cursor child agent so the session stays visibly running after
-  /// the parent turn ends, and drops that signal once the child finishes.
+  /// Binds a child session to its parent tool card and tracks liveness.
   void _applySubagent(AcpSubagentUpdate update) {
-    final id = update.subagentSessionId;
+    final id = update.subagentSessionId.trim();
+    if (id.isEmpty) return;
+    final explicitToolCallId = update.toolCallId?.trim() ?? '';
+    if (explicitToolCallId.isNotEmpty) {
+      _subagentToolCallBySession[id] = explicitToolCallId;
+      _subagentSessionByToolCall[explicitToolCallId] = id;
+    }
+    final toolCallId = explicitToolCallId.isNotEmpty
+        ? explicitToolCallId
+        : _subagentToolCallBySession[id];
+    final replaying = _replayMessages != null;
+    final bound = toolCallId == null
+        ? null
+        : _bindSubagentToMessages(
+            _replayMessages ?? state.messages,
+            toolCallId,
+            id,
+          );
+    if (replaying) {
+      if (bound != null) _replayMessages = bound;
+      return;
+    }
+    if (bound != null) {
+      emit(state.copyWith(messages: bound));
+      unawaited(_persist());
+    }
     if (update.terminal) {
       if (!_liveSubagents.containsKey(id)) return;
       _liveSubagents.remove(id);
@@ -1500,13 +1845,45 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final label = _subagentLabel(update);
     _liveSubagents[id] = label ?? _liveSubagents[id] ?? '';
     _cursorSubagentsSettled = false;
-    if (_replayMessages != null) return;
     if (state.inTurn) {
       _turnHadBackgroundToolCall = true;
       if (label != null && label.isNotEmpty) _turnBackgroundLabel = label;
       return;
     }
     _armBackgroundWatch(label: label ?? _liveSubagentLabel());
+  }
+
+  List<AiMessage>? _bindSubagentToMessages(
+    List<AiMessage> messages,
+    String toolCallId,
+    String childId,
+  ) {
+    if (toolCallId.isEmpty || childId.isEmpty) return null;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      if (message.role != AiRole.assistant) break;
+      final parts = [...message.parts];
+      for (var j = parts.length - 1; j >= 0; j--) {
+        final part = parts[j];
+        if (part is! AiToolCallPart || part.toolCallId != toolCallId) continue;
+        final existing = part.subagentSessionId?.trim() ?? '';
+        if (existing.isNotEmpty && existing != childId) return null;
+        if (existing == childId &&
+            part.category == AiToolCallCategory.subagent) {
+          return null;
+        }
+        parts[j] = part.copyWith(
+          category: AiToolCallCategory.subagent,
+          subagentSessionId: childId,
+        );
+        return [
+          ...messages.sublist(0, i),
+          message.copyWith(parts: parts),
+          ...messages.sublist(i + 1),
+        ];
+      }
+    }
+    return null;
   }
 
   String? _subagentLabel(AcpSubagentUpdate update) {
@@ -1549,6 +1926,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// No-ops while a turn is in flight, after the session ended, or when
   /// neither a transcript nor [AcpHistorySyncApi] is available.
   Future<void> syncHistory() async {
+    if (_restoredBranchTranscript) return;
     final runtime = _runtime;
     if (runtime is! AcpHistorySyncApi && _backgroundTranscript == null) return;
     if (_closing || isClosed) return;
@@ -1620,6 +1998,143 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     unawaited(_persist());
   }
 
+  /// Whether [reloadSession] can take the in-place path right now.
+  ///
+  /// Checked before a rewind decides to restore the work tree under a live
+  /// agent: when this is false the caller keeps the stop-first order.
+  bool get canReloadSession => reloadSessionBlocker == null;
+
+  /// Why [reloadSession] cannot take the in-place path, or null when it can.
+  ///
+  /// Diagnostic only — the token lands in the `[rewind]` log, where a silent
+  /// refusal would otherwise be indistinguishable from a missing session id.
+  String? get reloadSessionBlocker {
+    final reload = _runtime is AcpSessionReloadApi
+        ? _runtime as AcpSessionReloadApi
+        : null;
+    if (reload == null) return 'runtime-cannot-reload';
+    if (!reload.supportsSessionReload) return 'agent-cannot-reload';
+    if (_closing) return 'closing';
+    if (isClosed) return 'closed';
+    // `idle` is the state an edit always finds: the previous turn just ended.
+    // `ready` only holds before a fresh runtime's first prompt.
+    final phase = state.phase;
+    if (phase != AcpChatPhase.ready && phase != AcpChatPhase.idle) {
+      return 'phase-${phase.name}';
+    }
+    if (state.inTurn) return 'in-turn';
+    if (_queuedPrompt != null) return 'prompt-queued';
+    return null;
+  }
+
+  /// Switches this seat to [nativeSessionId] on the live agent process.
+  ///
+  /// Rewind version switching restores the seat work tree to another branch and
+  /// needs the agent on that branch's own session. Loading it in place keeps
+  /// the process — and the ~3s `initialize` a relaunch pays for — alive.
+  ///
+  /// The transcript is replaced by the target session's own replay: the
+  /// previous branch's rows must not survive a switch. Returns false when the
+  /// runtime cannot switch in place or the switch failed, so the caller falls
+  /// back to stop + relaunch.
+  Future<bool> reloadSession(String nativeSessionId) async {
+    if (!canReloadSession) return false;
+    final reload = _runtime as AcpSessionReloadApi;
+    final target = nativeSessionId.trim();
+    if (target.isEmpty) return false;
+    final inFlight = _historySyncInFlight;
+    if (inFlight != null) {
+      // A reconcile owns the update stream; let it settle before rebinding.
+      try {
+        await inFlight;
+      } on Object {
+        // A failed reconcile must not block the switch.
+      }
+    }
+    if (_closing || isClosed || state.inTurn) return false;
+    final serial = ++_turnSerial;
+    final List<AcpSessionUpdate> updates;
+    try {
+      updates = await reload.reloadSession(target);
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId switch to $target failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+    if (_closing || isClosed || serial != _turnSerial) return false;
+    _flushPendingStreamRuns();
+    _ignoreLiveTurnUpdates = false;
+    _runningToolCalls.clear();
+    _replayedBackgroundToolCalls.clear();
+    _replayMessages = <AiMessage>[];
+    List<AiMessage> rebuilt;
+    try {
+      for (final update in updates) {
+        await _onUpdate(update);
+      }
+    } finally {
+      _flushPendingStreamRuns();
+      rebuilt = _replayMessages ?? const <AiMessage>[];
+      _replayMessages = null;
+    }
+    if (_closing || isClosed) return false;
+    _rebindAfterSessionSwitch();
+    // The rewind restored this branch's own transcript before asking for the
+    // switch. The agent's session is append-only and may replay turns that
+    // belong to another branch, so the restored snapshot is authoritative:
+    // it keeps the branch's exact rows and the user message ids that rewind
+    // checkpoints are keyed by.
+    final rekeyed = await _preferRestoredTranscript(rebuilt);
+    if (_closing || isClosed) return false;
+    emit(
+      state.copyWith(
+        messages: rekeyed,
+        modelState: _readModelState(),
+        availableCommands: _readAvailableCommands(),
+      ),
+    );
+    await _applyLaunchModel();
+    _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
+    _restoredBranchTranscript = true;
+    unawaited(_persist());
+    return true;
+  }
+
+  /// Uses the restored branch transcript after a version switch.
+  ///
+  /// Falls back to [rebuilt] when no snapshot is on disk (first bind) so the
+  /// replay still paints the conversation.
+  Future<List<AiMessage>> _preferRestoredTranscript(
+    List<AiMessage> rebuilt,
+  ) async {
+    final transcript = _transcript;
+    if (transcript == null) return rebuilt;
+    List<AiMessage> persisted;
+    try {
+      persisted = await transcript.loadMessages();
+    } on Object {
+      return rebuilt;
+    }
+    return persisted.isEmpty ? rebuilt : persisted;
+  }
+
+  /// Re-points the out-of-turn evidence sources at the session the seat now
+  /// owns; they are keyed by the agent session id and would otherwise keep
+  /// reading the branch that was just switched away from.
+  void _rebindAfterSessionSwitch() {
+    _stopBackgroundSync();
+    _backgroundTranscript = null;
+    _backgroundLiveness = null;
+    final liveId = _runtime.sessionId;
+    if (liveId.isEmpty) return;
+    unawaited(_agentSession?.write(liveId, cwd: _sessionWorkingDirectory));
+    if (_sessionToolDir.isEmpty) return;
+    _bindBackgroundProbes(sessionToolDir: _sessionToolDir, agentId: liveId);
+  }
+
   /// Binds the optional out-of-turn evidence sources once the agent session id
   /// is known: the transcript tail reader (Claude) and the liveness probe
   /// (Cursor), both scoped to the CLI's isolated config dir.
@@ -1670,7 +2185,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   ///
   /// Returns false when this session has no readable transcript (the caller
   /// then reconciles through `session/load`), true when the reconcile is done
-  /// — including the common "nothing changed" tick.
+  /// — including the common "nothing changed" reconcile.
   Future<bool> _tryTranscriptSync(
     AcpBackgroundTranscriptSource source,
     int serial,
@@ -1687,12 +2202,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       return false;
     }
     if (result == null) {
-      // The source could not locate the file: keep the slow protocol cadence
-      // so a capability mismatch never turns into a 2 s replay loop.
-      _backgroundTranscriptActive = false;
+      // The source could not locate the file: the caller falls back to
+      // `session/load` for this reconcile.
       return false;
     }
-    _backgroundTranscriptActive = true;
     if (_closing || isClosed) return true;
     if (serial != _turnSerial || state.inTurn) return true;
     if (!result.changed || result.messages.isEmpty) return true;
@@ -1751,7 +2264,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// Arms the out-of-turn watch and the seat keep-alive after a turn that
   /// launched a background tool call. Idempotent while a watch is live.
-  /// Ticks read the agent transcript when one is bound, else replay history.
+  ///
+  /// The watch is event-driven: out-of-turn `session/update` frames and the
+  /// agent's `session_end` end it. No history is requested while it runs.
   void _armBackgroundWatch({String? label}) {
     if (_closing || isClosed) return;
     if (!_backgroundWorkActive) {
@@ -1771,7 +2286,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       label: label ?? _liveSubagentLabel(),
     );
     _backgroundSyncStartedAt ??= DateTime.now();
-    _scheduleBackgroundSyncTick();
+    _scheduleBackgroundExpiry();
   }
 
   /// Drains [AcpChatRuntimeState]'s background watch from a replay: a new
@@ -1789,7 +2304,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       _backgroundFirstReplay = false;
       _backgroundKnownBgIds.addAll(replayBgIds);
       // One bg id is the task armed by this watch; more than one means the
-      // agent already finished it and launched another before the first poll.
+      // agent already finished it and launched another before the first reconcile.
       if (replayBgIds.length > 1) {
         _backgroundBaselineTextLen = textLen;
         return;
@@ -1865,63 +2380,36 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return total;
   }
 
-  void _scheduleBackgroundSyncTick() {
+  /// Schedules the single expiry check for the watch window.
+  ///
+  /// This is not a poll: nothing is requested while the watch is live. The
+  /// timer only bounds a watch whose agent never reports out-of-turn progress,
+  /// so the seat lease cannot be held forever.
+  void _scheduleBackgroundExpiry() {
     if (_closing || isClosed || _backgroundSyncTimer != null) return;
     final started = _backgroundSyncStartedAt;
     if (started == null) return;
-    if (DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _expireBackgroundWatch();
+    final remaining = backgroundSyncWindow - DateTime.now().difference(started);
+    if (remaining <= Duration.zero) {
+      unawaited(_onBackgroundWatchExpired(started));
       return;
     }
-    _backgroundSyncTimer = Timer(_nextBackgroundSyncDelay(started), () {
+    _backgroundSyncTimer = Timer(remaining, () {
       _backgroundSyncTimer = null;
-      _onBackgroundSyncTick();
+      unawaited(_onBackgroundWatchExpired(started));
     });
   }
 
-  Duration _nextBackgroundSyncDelay(DateTime started) {
-    final override = _backgroundSyncInterval;
-    if (override != null) return override;
-    if (_backgroundTranscriptActive) {
-      return DateTime.now().difference(started) < _backgroundSyncFastWindow
-          ? _backgroundTranscriptInterval
-          : _backgroundTranscriptSlowInterval;
-    }
-    if (DateTime.now().difference(started) < _backgroundSyncFastWindow) {
-      return _backgroundSyncFastInterval;
-    }
-    return _backgroundSyncSlowInterval;
-  }
-
-  void _onBackgroundSyncTick() {
+  Future<void> _onBackgroundWatchExpired(DateTime started) async {
     if (_closing || isClosed) {
       _stopBackgroundSync();
       return;
     }
-    final started = _backgroundSyncStartedAt;
-    if (started == null ||
-        DateTime.now().difference(started) >= backgroundSyncWindow) {
-      _expireBackgroundWatch();
-      return;
-    }
-    unawaited(_runBackgroundSyncTick(started));
-  }
-
-  Future<void> _runBackgroundSyncTick(DateTime started) async {
-    // The agent's own on-disk evidence is authoritative: Cursor never reports a
-    // background child's completion over ACP, so waiting for replayed text
-    // would hold the lease for the whole window after the work is already gone.
+    // One liveness check at the window edge: the agent's own on-disk evidence
+    // can settle a watch whose end frame never arrived.
     if (await _backgroundWorkSettled(started)) return;
-    if (_closing || isClosed) {
-      _stopBackgroundSync();
-      return;
-    }
-    // A turn or an in-flight reconciliation owns the connection; retry later.
-    try {
-      await syncHistory();
-    } finally {
-      _scheduleBackgroundSyncTick();
-    }
+    if (_closing || isClosed) return;
+    _expireBackgroundWatch();
   }
 
   /// Releases the lease when the liveness probe proves the out-of-turn work is
@@ -1943,8 +2431,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// ([_beginResumedTurn]), so this ends it.
   ///
   /// The same frame also ends a run the client cancelled, so it only settles a
-  /// watch whose resumed run the watch has actually seen. A run shorter than
-  /// the poll cadence gets one reconcile first.
+  /// watch whose resumed run the watch has actually seen. A run that produced
+  /// no live output gets one reconcile first.
   Future<void> _onOutOfTurnStop() async {
     if (!_backgroundWorkActive) return;
     if (!_resumedRunActive) {
@@ -2057,8 +2545,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final aText = _textOf(a);
     final bText = _textOf(b);
     if (a.role != AiRole.assistant) return aText == bText;
+    // A compacted replay is a *truncated view* of the local turn: it carries
+    // the post-compaction continuation, which the live message already holds
+    // as a suffix (the local message spans the whole turn, the replay restarts
+    // at the compaction boundary). Prefix-only matching misses that, so the
+    // continuation is appended a second time. Containment also catches the
+    // ordinary "replay extends the local message" case.
     if (aText.isNotEmpty && bText.isNotEmpty) {
-      return aText.startsWith(bText) || bText.startsWith(aText);
+      return aText.contains(bText) || bText.contains(aText);
     }
     final aTools = _toolIdsOf(a);
     final bTools = _toolIdsOf(b);
@@ -2067,8 +2561,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     final aReasoning = _reasoningOf(a);
     final bReasoning = _reasoningOf(b);
-    return aReasoning.startsWith(bReasoning) ||
-        bReasoning.startsWith(aReasoning);
+    return aReasoning.contains(bReasoning) ||
+        bReasoning.contains(aReasoning);
   }
 
   bool _messagesMatch(AiMessage current, AiMessage replayed) {
@@ -2149,6 +2643,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   String _partShape(AiMessagePart part) => switch (part) {
     AiTextPart(:final text) => 'text:${text.hashCode}',
     AiReasoningPart(:final text) => 'reason:${text.hashCode}',
+    AiCompactionPart(
+      :final compactionId,
+      :final status,
+      :final summary,
+      :final error,
+    ) =>
+      'compaction:$compactionId:${status.name}:${summary.hashCode}:'
+          '${error?.hashCode}',
     AiToolCallPart(
       :final toolCallId,
       :final toolName,
@@ -2170,8 +2672,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   // ----- helpers -----
 
-  AiMessage _userMessage(String text) => AiMessage(
-    id: 'acp-u-${_uuid.v4()}',
+  AiMessage _userMessage(String text, {String? id}) => AiMessage(
+    id: id ?? 'acp-u-${_uuid.v4()}',
     role: AiRole.user,
     parts: [AiTextPart(text: text)],
     createdAt: DateTime.now(),
@@ -2336,7 +2838,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     _attention?.applyEvent(
       sessionId: sessionId,
       memberId: seatMemberId,
-      event: event,
+      event: event.copyWith(cli: tool),
       skipPermissions: false,
     );
   }
@@ -2508,14 +3010,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     required List<acpd.McpServer> mcpServers,
     required LaunchSecurityPolicy permissionPolicy,
     required String? resumeSessionId,
+    required List<String> additionalDirectories,
   }) async {
     final recovery = authRecovery;
     if (recovery == null) return _AuthRecoveryOutcome.needsLogin;
     final bool ok;
     try {
-      ok = await recovery(
-        sessionId,
-      ).timeout(const Duration(seconds: 20));
+      ok = await recovery(sessionId).timeout(const Duration(seconds: 20));
     } on TimeoutException catch (error, stackTrace) {
       // A hung IdP / recovery must not leave the seat stuck in launching
       // forever; classify as a sign-in problem so the session ends cleanly.
@@ -2547,25 +3048,32 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         mcpServers: mcpServers,
         permissionPolicy: permissionPolicy,
         resumeSessionId: resumeSessionId,
+        additionalDirectories: additionalDirectories,
       );
       return _AuthRecoveryOutcome.recovered;
-    } on AcpLaunchException catch (error, stackTrace) {
-      // The credential is fine but the retried process could not launch (e.g.
-      // the adapter binary went missing): report a launch failure, not a login
-      // problem.
+    } on acpd.RpcError catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId auth recovery launch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return error.code == acpd.ErrorCode.authRequired.code
+          ? _AuthRecoveryOutcome.needsLogin
+          : _AuthRecoveryOutcome.launchFailure;
+    } on TimeoutException catch (error, stackTrace) {
+      appLogger.e(
+        '[acp-chat] session $sessionId auth recovery launch timed out: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return _AuthRecoveryOutcome.needsLogin;
+    } on Object catch (error, stackTrace) {
       appLogger.e(
         '[acp-chat] session $sessionId auth recovery launch failed: $error',
         error: error,
         stackTrace: stackTrace,
       );
       return _AuthRecoveryOutcome.launchFailure;
-    } on Object catch (error, stackTrace) {
-      appLogger.e(
-        '[acp-chat] session $sessionId auth recovery failed: $error',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return _AuthRecoveryOutcome.needsLogin;
     }
   }
 

@@ -1,6 +1,7 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/ai_feature_setting.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/ai_generation/headless_ai_service.dart';
 import '../../support/in_memory_filesystem.dart';
 
@@ -10,30 +11,25 @@ void main() {
     () async {
       final lines = <String>[];
       final svc = HeadlessAiService(
+        registry: AgentCatalog.instance,
         resolveProvider: (_, __) async => null,
         resolveExecutable: (name) async => '/usr/bin/$name',
         resolveProvisionCapability: (_) => null,
-        streamRun:
-            (
-              executable,
-              arguments, {
-              environment,
-              workingDirectory,
-              timeout,
-              stdinData,
-              required onStdoutLine,
-            }) async {
-              onStdoutLine('{"type":"assistant","text":"thinking"}');
-              onStdoutLine('');
-              onStdoutLine('{"type":"result","result":"{\\"members\\":[]}"}');
-              return 0;
-            },
+        runRuntime: (execution, {required onLine}) async {
+          onLine('{"type":"assistant","text":"thinking"}');
+          onLine('{"type":"result","result":"{\\"members\\":[]}"}');
+          return (
+            text: '{"members":[]}',
+            rawStdout: '{"type":"result","result":"{\\"members\\":[]}"}',
+            exitCode: 0,
+          );
+        },
         storage: fakeHomeStorage(),
       );
 
       final result = await svc.runStreaming(
         setting: const AiFeatureSetting(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerId: 'p',
           model: 'sonnet',
         ),
@@ -49,26 +45,19 @@ void main() {
 
   test('runStreaming throws on non-zero exit', () async {
     final svc = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,
-      streamRun:
-          (
-            executable,
-            arguments, {
-            environment,
-            workingDirectory,
-            timeout,
-            stdinData,
-            required onStdoutLine,
-          }) async => 2,
+      runRuntime: (execution, {required onLine}) async =>
+          throw StateError('exit 2'),
       storage: fakeHomeStorage(),
     );
 
     expect(
       () => svc.runStreaming(
         setting: const AiFeatureSetting(
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           providerId: 'p',
           model: 'sonnet',
         ),
@@ -81,33 +70,23 @@ void main() {
 
   test('runStreaming routes a long prompt via stdin', () async {
     final longPrompt = 'x' * 2500;
-    String? ranStdin;
-    List<String>? ranArgs;
+    late bool promptViaStdin;
     final svc = HeadlessAiService(
+      registry: AgentCatalog.instance,
       resolveProvider: (_, __) async => null,
       resolveExecutable: (name) async => '/usr/bin/$name',
       resolveProvisionCapability: (_) => null,
-      streamRun:
-          (
-            executable,
-            arguments, {
-            environment,
-            workingDirectory,
-            timeout,
-            stdinData,
-            required onStdoutLine,
-          }) async {
-            ranStdin = stdinData;
-            ranArgs = arguments;
-            onStdoutLine('{"type":"result","result":"ok"}');
-            return 0;
-          },
+      runRuntime: (execution, {required onLine}) async {
+        promptViaStdin = execution.context.promptViaStdin;
+        onLine('{"type":"result","result":"ok"}');
+        return (text: 'ok', rawStdout: '', exitCode: 0);
+      },
       storage: fakeHomeStorage(),
     );
 
     final result = await svc.runStreaming(
       setting: const AiFeatureSetting(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         providerId: 'p',
         model: 'sonnet',
       ),
@@ -115,8 +94,7 @@ void main() {
       onEvent: (_) {},
     );
 
-    expect(ranStdin, longPrompt);
-    expect(ranArgs!.contains(longPrompt), isFalse);
+    expect(promptViaStdin, isTrue);
     expect(result.text, 'ok');
   });
 }

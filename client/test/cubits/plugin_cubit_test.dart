@@ -1,16 +1,14 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:teampilot/cubits/discovery_settings_cubit.dart';
 import 'package:teampilot/cubits/plugin_cubit.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/catalog/catalog_types.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/plugin/plugin_repo_disk_cache_service.dart';
 import 'package:teampilot/services/plugin/plugin_repo_git_service.dart';
@@ -381,7 +379,7 @@ class _FakePluginGit extends PluginRepoGitService {
   Future<({Map<String, Uint8List> entries, String branch, String commitSha})>
   syncCheckout(
     PluginMarketplace marketplace,
-    Filesystem fs,
+    AgentWritableFileSystem fs,
     String workDirPath,
   ) async {
     syncCheckouts++;

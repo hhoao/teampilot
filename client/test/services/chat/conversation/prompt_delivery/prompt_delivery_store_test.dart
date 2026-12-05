@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/agent_runtime/runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery.dart';
 import 'package:teampilot/services/chat/conversation/prompt_delivery/prompt_delivery_store.dart';
 import '../../../../support/in_memory_filesystem.dart';
@@ -16,7 +15,7 @@ void main() {
     final delivery = PromptDelivery(
       id: 'd1',
       seat: seat,
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       text: '  hello\nworld ',
       normalizedText: 'hello world',
       promptEpoch: 3,
@@ -83,7 +82,7 @@ PromptDelivery _delivery(
 ) => PromptDelivery(
   id: id,
   seat: seat,
-  cli: CliTool.codex,
+  cli: AgentId('codex'),
   text: 'msg $id',
   normalizedText: 'msg $id',
   promptEpoch: 1,

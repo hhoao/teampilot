@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/headless.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
-import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/host/app_host_environment.dart';
 
 import '../../../../support/post_frame_test_harness.dart';
 
@@ -20,15 +21,25 @@ void main() {
   late String configDir;
 
   setUp(() {
-    cap = CursorHeadlessCapability(storage: testHomeStorage);
+    cap = CursorHeadlessCapability(
+      storage: testHomeStorage,
+      environment: buildAppHostEnvironment(
+        registry: AgentCatalog.instance,
+        linkedCredentialLookup: null,
+        storage: testHomeStorage,
+        sessionCapability: (id) =>
+            AgentCatalog.instance.capability<CliSessionCapability>(id) ??
+            const DefaultCliConfigLayout(),
+      ),
+    );
     layout = CursorHomeLayout(pathContext: testHomeStorage.fs.pathContext);
     configDir = p.join(testHomeStorage.home, 'headless-home');
   });
 
-  HeadlessProvisionContext ctx({
+  HeadlessLaunchContext ctx({
     String providerId = 'work',
     AppProviderConfig? provider,
-  }) => HeadlessProvisionContext(
+  }) => HeadlessLaunchContext(
     provider: provider,
     providerId: providerId,
     model: '',
@@ -60,14 +71,14 @@ void main() {
       await seedProviderStore('work');
       const provider = AppProviderConfig(
         id: 'work',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Work',
         isOfficial: true,
       );
 
       final result = await cap.provision(ctx(provider: provider));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       expect(result.warnings, isEmpty);
       // Auth landed at the platform anchor inside the temp home, and the
       // cli-config came along for the ride (cursor-agent needs both).
@@ -83,19 +94,19 @@ void main() {
   );
 
   test(
-    'provision reports not-ready when official provider has no credentials',
+    'provision reports credentialsMissing when official provider has no login',
     () async {
       const provider = AppProviderConfig(
         id: 'work',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Work',
         isOfficial: true,
       );
 
       final result = await cap.provision(ctx(provider: provider));
 
-      expect(result.credentialsReady, isFalse);
-      expect(result.warnings, contains('cursor_credentials_missing'));
+      expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+      expect(result.warnings, isEmpty);
     },
   );
 
@@ -104,7 +115,7 @@ void main() {
     () async {
       const provider = AppProviderConfig(
         id: 'custom',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         name: 'Custom',
       );
 
@@ -112,7 +123,7 @@ void main() {
         ctx(provider: provider, providerId: 'custom'),
       );
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
     },
   );
 
@@ -128,17 +139,17 @@ void main() {
 
       final result = await cap.provision(ctx(providerId: ''));
 
-      expect(result.credentialsReady, isTrue);
+      expect(result.status, HeadlessProvisionStatus.ready);
       final auth = await fs.readString(layout.authJson(configDir));
       expect(jsonDecode(auth!)['accessToken'], 'at1');
     },
   );
 
-  test('provision is not ready without provider or global login', () async {
+  test('provision reports credentialsMissing without a login', () async {
     final result = await cap.provision(ctx(providerId: ''));
 
-    expect(result.credentialsReady, isFalse);
-    expect(result.warnings, contains('cursor_credentials_missing'));
+    expect(result.status, HeadlessProvisionStatus.credentialsMissing);
+    expect(result.warnings, isEmpty);
   });
 
   test('buildEnvironment pins every anchor inside the temp home', () {

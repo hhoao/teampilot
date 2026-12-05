@@ -1,7 +1,6 @@
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../models/cursor_usage_account.dart';
 import '../../models/cursor_usage_report.dart';
-import '../../models/session_usage.dart';
-import '../../models/team_config.dart';
 
 /// Synthetic session id for account-level Cursor rows.
 const cursorAccountUsageSessionId = 'cursor-account-usage';
@@ -14,11 +13,13 @@ const cursorAccountUsageSessionId = 'cursor-account-usage';
 /// never double count.
 final class CursorUsageEventSource {
   CursorUsageEventSource({
+    required this.cli,
     required Future<List<CursorUsageAccount>> Function() listAccounts,
     required Future<CursorUsageCache> Function(String accountId) loadCache,
   }) : _listAccounts = listAccounts,
        _loadCache = loadCache;
 
+  final AgentId cli;
   final Future<List<CursorUsageAccount>> Function() _listAccounts;
   final Future<CursorUsageCache> Function(String accountId) _loadCache;
 
@@ -36,7 +37,7 @@ final class CursorUsageEventSource {
             SessionUsageEvent(
               requestId:
                   'cursor-account:${account.accountId}:${day.dayMs}:${entry.key}',
-              cli: CliTool.cursor,
+              cli: cli,
               model: entry.key.trim().isEmpty ? 'cursor-auto' : entry.key,
               inputTokens: totals.inputTokens,
               outputTokens: totals.outputTokens,

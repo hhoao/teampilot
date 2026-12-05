@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/automation.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/automation/automation_session_binding_resolver.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 Automation _launch({bool isPersonal = true, String? teamId}) => Automation(
   id: 'a1',
@@ -24,7 +24,7 @@ Automation _launch({bool isPersonal = true, String? teamId}) => Automation(
 AppSession _session({
   required String id,
   String workspaceId = 'ws1',
-  CliTool? cli = CliTool.claude,
+  AgentId? cli = const AgentId('claude'),
   String sessionTeam = '',
   bool archived = false,
   SessionPurpose purpose = SessionPurpose.normal,
@@ -52,10 +52,13 @@ void main() {
 
   test('bindingCliFilter returns simple session cli with claude fallback', () {
     expect(
-      bindingCliFilter(_session(id: 's1', cli: CliTool.codex)),
-      CliTool.codex,
+      bindingCliFilter(_session(id: 's1', cli: const AgentId('codex'))),
+      const AgentId('codex'),
     );
-    expect(bindingCliFilter(_session(id: 's1', cli: null)), CliTool.claude);
+    expect(
+      bindingCliFilter(_session(id: 's1', cli: null)),
+      const AgentId('claude'),
+    );
   });
 
   test('bindingCliFilter returns null for team sessions and null input', () {

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -22,9 +22,7 @@ import 'package:teampilot/models/automation.dart';
 import 'package:teampilot/models/session_activity.dart';
 import 'package:teampilot/models/session_group.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/seat_lease.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/widgets/light_hover_row.dart';
@@ -32,6 +30,8 @@ import 'package:teampilot/widgets/session_working_spinner.dart';
 import 'package:teampilot/widgets/sidebar_session_tile.dart';
 
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _session = AppSession(
   sessionId: 'sess-1',
@@ -61,6 +61,8 @@ Automation _sessionAutomation() {
 class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({super.seatLeaseCubit})
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -217,7 +219,8 @@ Future<SessionGroupsCubit> _groupsCubit(
 /// Records renames without touching disk, so the tile's rename round-trip can
 /// complete inside [testWidgets] (real file IO only finishes in runAsync).
 class _RenameRecordingRepo extends SessionRepository {
-  _RenameRecordingRepo() : super(storage: testHomeStorage);
+  _RenameRecordingRepo()
+    : super(registry: AgentCatalog.instance, storage: testHomeStorage);
 
   final renamed = <String, String>{};
 
@@ -287,7 +290,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         locale: const Locale('zh'),
       ),
     );
@@ -335,7 +341,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: SidebarSessionTile(
           session: _session,
           workbenchGroupLocked: locked,
@@ -374,7 +383,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         theme: ThemeData(platform: TargetPlatform.android),
         child: SidebarSessionTile(
           session: _session,
@@ -415,7 +427,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: SidebarSessionTile(
           session: _session.copyWith(archived: true),
           archiveMode: true,
@@ -455,7 +470,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         locale: const Locale('zh'),
       ),
     );
@@ -501,7 +519,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: SidebarSessionTile(
           session: archived,
           archiveMode: true,
@@ -539,7 +560,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         locale: const Locale('zh'),
       ),
     );
@@ -575,7 +599,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -623,7 +650,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -646,7 +676,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -682,7 +715,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: SidebarSessionTile(
           session: archived,
           archiveMode: true,
@@ -751,7 +787,10 @@ void main() {
           chatCubit: chatCubit,
           automationCubit: automationCubit,
           attentionCubit: attention,
-          sessionRepository: SessionRepository(storage: testHomeStorage),
+          sessionRepository: SessionRepository(
+            registry: AgentCatalog.instance,
+            storage: testHomeStorage,
+          ),
           child: SidebarSessionTile(session: stale, onTap: () {}),
         ),
       );
@@ -790,7 +829,10 @@ void main() {
           chatCubit: chatCubit,
           automationCubit: automationCubit,
           attentionCubit: attention,
-          sessionRepository: SessionRepository(storage: testHomeStorage),
+          sessionRepository: SessionRepository(
+            registry: AgentCatalog.instance,
+            storage: testHomeStorage,
+          ),
           child: SidebarSessionTile(session: _session, onTap: () {}),
         ),
       );
@@ -826,7 +868,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -846,7 +891,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -873,7 +921,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -901,7 +952,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         locale: const Locale('zh'),
       ),
     );
@@ -950,7 +1004,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         locale: const Locale('zh'),
       ),
     );
@@ -997,7 +1054,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         child: SidebarSessionTile(
           session: _session,
           archiveMode: true,
@@ -1040,7 +1100,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -1076,7 +1139,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         groupsCubit: groupsCubit,
       ),
     );
@@ -1106,7 +1172,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         groupsCubit: groupsCubit,
       ),
     );
@@ -1141,7 +1210,10 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         attentionCubit: attention,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
       ),
     );
     await tester.pump();
@@ -1171,7 +1243,10 @@ void main() {
       _host(
         chatCubit: chatCubit,
         automationCubit: automationCubit,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         attentionCubit: attention,
       ),
     );
@@ -1196,7 +1271,10 @@ void main() {
       _host(
         chatCubit: chatCubit,
         automationCubit: automationCubit,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         attentionCubit: attention,
       ),
     );
@@ -1225,7 +1303,10 @@ void main() {
       _host(
         chatCubit: chatCubit,
         automationCubit: automationCubit,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         attentionCubit: attention,
       ),
     );
@@ -1233,6 +1314,100 @@ void main() {
 
     expect(find.byType(SessionWorkingSpinner), findsOneWidget);
     expect(find.byKey(AppKeys.sidebarSessionWaitingMarker), findsNothing);
+  });
+
+  testWidgets('mounting the row seeds the runtime pod it shows', (
+    tester,
+  ) async {
+    final chatCubit = testChatCubit(executableResolver: () => 'claude');
+    final (attention, automationCubit) = _tileCubits();
+    addTearDown(chatCubit.close);
+    addTearDown(automationCubit.close);
+    addTearDown(attention.close);
+
+    await tester.pumpWidget(
+      _host(
+        chatCubit: chatCubit,
+        automationCubit: automationCubit,
+        attentionCubit: attention,
+        sessionRepository: SessionRepository(registry: AgentCatalog.instance, storage: testHomeStorage),
+      ),
+    );
+    await tester.pump();
+
+    expect(chatCubit.podRuntime(_session.sessionId), isNotNull);
+  });
+
+  testWidgets('pod phase arriving after mount flips the row indicator', (
+    tester,
+  ) async {
+    final chatCubit = testChatCubit(executableResolver: () => 'claude');
+    final (attention, automationCubit) = _tileCubits();
+    addTearDown(chatCubit.close);
+    addTearDown(automationCubit.close);
+    addTearDown(attention.close);
+
+    await tester.pumpWidget(
+      _host(
+        chatCubit: chatCubit,
+        automationCubit: automationCubit,
+        attentionCubit: attention,
+        sessionRepository: SessionRepository(registry: AgentCatalog.instance, storage: testHomeStorage),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SessionWorkingSpinner), findsNothing);
+
+    // Launched straight from the shell while the row sits mounted: the pod's
+    // own notification must repaint the leading slot — no ChatCubit emit.
+    chatCubit
+        .ensurePodRuntime(_session.sessionId)
+        .setPhase(SessionPhase.connecting);
+    await tester.pump();
+
+    expect(find.byType(SessionWorkingSpinner), findsOneWidget);
+  });
+
+  testWidgets('reorderable rows keep the title tooltip wrapper', (
+    tester,
+  ) async {
+    final chatCubit = testChatCubit(executableResolver: () => 'claude');
+    final (attention, automationCubit) = _tileCubits();
+    addTearDown(chatCubit.close);
+    addTearDown(automationCubit.close);
+    addTearDown(attention.close);
+
+    await tester.pumpWidget(
+      _host(
+        chatCubit: chatCubit,
+        automationCubit: automationCubit,
+        attentionCubit: attention,
+        sessionRepository: SessionRepository(registry: AgentCatalog.instance, storage: testHomeStorage),
+        child: SidebarSessionTile(
+          session: _session,
+          index: 0,
+          onTap: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // TpTooltip is OverlayPortal-based and unaffected by the TooltipVisibility
+    // wrapper that suppresses the Material action-button tooltips here.
+    expect(find.byType(TpTooltip), findsOneWidget);
+
+    await tester.pumpWidget(
+      _host(
+        chatCubit: chatCubit,
+        automationCubit: automationCubit,
+        attentionCubit: attention,
+        sessionRepository: SessionRepository(registry: AgentCatalog.instance, storage: testHomeStorage),
+        child: SidebarSessionTile(session: _session, onTap: () {}),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(TpTooltip), findsOneWidget);
   });
 
   testWidgets('tap while waiting selects first waiting seat, stays on Chat', (
@@ -1256,7 +1431,10 @@ void main() {
       _host(
         chatCubit: chatCubit,
         automationCubit: automationCubit,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         attentionCubit: attention,
         onTap: () => activated = true,
       ),
@@ -1323,7 +1501,10 @@ void main() {
       _host(
         chatCubit: chatCubit,
         automationCubit: automationCubit,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         attentionCubit: attention,
         child: SidebarSessionTile(
           session: sessionB,
@@ -1379,6 +1560,7 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: '/nonexistent',
           storage: testHomeStorage,
         ),
@@ -1414,6 +1596,7 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: '/nonexistent',
           storage: testHomeStorage,
         ),
@@ -1441,6 +1624,7 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: '/nonexistent',
           storage: testHomeStorage,
         ),
@@ -1474,6 +1658,7 @@ void main() {
         chatCubit: chatCubit,
         automationCubit: automationCubit,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: '/nonexistent',
           storage: testHomeStorage,
         ),

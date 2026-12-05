@@ -1,4 +1,4 @@
-import 'package:teampilot/services/chat/runtime/pty/fullscreen_cr_ack_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_input_screen_probe.dart';
 import 'package:teampilot/services/chat/runtime/pty/fullscreen_pty_delivery_port.dart';
 import 'package:teampilot/services/chat/runtime/pty/pty_automation_needle.dart';

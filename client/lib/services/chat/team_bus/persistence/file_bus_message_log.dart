@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../../io/filesystem.dart';
-import '../../../cli/claude/team_roster_service.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'bus_message_log.dart';
 import '../team_message.dart';
 
@@ -28,7 +28,7 @@ class FileBusMessageLog implements BusMessageLog {
   }
 
   String _memberFile(String memberId) {
-    final slug = ClaudeTeamRosterService.safeClaudePathSegment(memberId);
+    final slug = MemberPathCodec.safeSegment(memberId);
     return _fs.pathContext.join(mailRoot, '$slug.jsonl');
   }
 

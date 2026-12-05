@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -48,6 +49,7 @@ void main() {
   ({TerminalSession session, List<String> spawned}) build() {
     final spawned = <String>[];
     final session = TerminalSession(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executable: base,
       transportStarter:
           (

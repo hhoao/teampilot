@@ -1,8 +1,9 @@
-import '../../models/runtime_target.dart';
-import '../../repositories/remote_target_repository.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../repositories/connection_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../repositories/vault_repository.dart';
 import '../cli/remote_cli_path_cache.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../io/local_filesystem.dart';
 import 'app_paths.dart';
 import 'home_storage.dart';
@@ -25,7 +26,7 @@ SshProfileRepository deviceLocalSshProfileRepository(String nativeAppDataPath) {
     pathContext: AppPaths.pathContextForDataRoot(nativeAppDataPath),
   );
   return SshProfileRepository(
-    targetRepo: RemoteTargetRepository(rootDir: nativeAppDataPath, fs: fs),
+    connections: deviceLocalConnectionStore(nativeAppDataPath),
     rootDir: paths.sshProfilesDir,
     fs: fs,
     storage: HomeStorage(
@@ -41,18 +42,17 @@ SshProfileRepository deviceLocalSshProfileRepository(String nativeAppDataPath) {
   );
 }
 
-/// Device-local `remote-targets.json` catalog, pinned to [nativeAppDataPath].
+/// Device-local `remote-targets.json` connection catalog, pinned to
+/// [nativeAppDataPath].
 ///
 /// Shares the control-plane pin with [deviceLocalSshProfileRepository] so boot
 /// migration and the SSH profile facade read/write the same on-device catalog
 /// even when the app-scoped home is rebound onto a remote host.
-RemoteTargetRepository deviceLocalRemoteTargetRepository(
-  String nativeAppDataPath,
-) {
+ConnectionStore deviceLocalConnectionStore(String nativeAppDataPath) {
   final fs = LocalFilesystem(
     pathContext: AppPaths.pathContextForDataRoot(nativeAppDataPath),
   );
-  return RemoteTargetRepository(rootDir: nativeAppDataPath, fs: fs);
+  return ConnectionStore(rootDir: nativeAppDataPath, fs: fs);
 }
 
 /// Device-local `targets.json` (same control-plane pin as SSH profiles).
@@ -121,13 +121,16 @@ LocalFilesystem deviceLocalCatalogCacheFilesystem(String nativeAppDataPath) =>
 /// app data) — same control-plane pin as SSH profiles: discovery applies
 /// instantly on boot instead of blocking on SSH probe loops, and reads never
 /// hit the possibly-remote home filesystem.
-RemoteCliPathCache deviceLocalRemoteCliPathCache(String nativeAppDataPath) =>
-    RemoteCliPathCache(
-      fs: deviceLocalCatalogCacheFilesystem(nativeAppDataPath),
-      filePath: AppPaths.pathContextForDataRoot(
-        nativeAppDataPath,
-      ).join(nativeAppDataPath, 'remote-cli-paths.json'),
-    );
+RemoteCliPathCache deviceLocalRemoteCliPathCache(
+  String nativeAppDataPath,
+  AgentCapabilityCatalog registry,
+) => RemoteCliPathCache(
+  fs: deviceLocalCatalogCacheFilesystem(nativeAppDataPath),
+  registry: registry,
+  filePath: AppPaths.pathContextForDataRoot(
+    nativeAppDataPath,
+  ).join(nativeAppDataPath, 'remote-cli-paths.json'),
+);
 
 /// 设备本地保险库（`vault/vault.json` under native app data）。
 ///

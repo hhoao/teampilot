@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -5,11 +6,13 @@ import 'package:teampilot/services/chat/session/chat_tab_info.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/services/chat/launch/session_launch_service.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/launch/connect/member_connect_stage.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 AppSession _session(String id) => AppSession(
   sessionId: id,
@@ -98,7 +101,7 @@ void main() {
       final serialize = shouldSerializeConnect(
         request: ExistingSessionConnect(
           session: _session('s1'),
-          team: TeamProfile(id: 'team-1', name: 'Team', cli: CliTool.claude),
+          team: TeamProfile(id: 'team-1', name: 'Team', cli: AgentId('claude')),
           member: const TeamMemberConfig(id: 'team-lead', name: 'Lead'),
         ),
         tabStore: tabStore,
@@ -179,4 +182,8 @@ class _LaunchHost implements SessionLaunchHost {
     if (invocation.isGetter || invocation.isSetter) return null;
     return super.noSuchMethod(invocation);
   }
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }

@@ -1,20 +1,14 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
-import 'package:teampilot/services/agent_status/ask_user_answer_pending_store.dart';
-import 'package:teampilot/services/cli/claude/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/chat_interaction.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/chat/conversation/approvals/ask_user_question_answer_service.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -23,20 +17,22 @@ import 'package:teampilot/services/terminal/terminal_session.dart';
 import '../support/post_frame_test_harness.dart';
 import '../support/rust_lib_test_init.dart';
 import '../support/in_memory_filesystem.dart';
+import '../support/test_agent_catalog.dart';
 
 class _FakeShell extends TerminalSession {
   _FakeShell({required this.connected})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executable: 'unused',
         validateLaunch: false,
         parseExecutable: false,
         launchController: TerminalLaunchController(
           engine: TerminalEngine(config: TerminalConfig.defaults()),
           activityTracker: TerminalActivityTracker(),
-          defaultExecutable: 'unused',
           startupDeadline: const Duration(seconds: 5),
           confirmFallback: const Duration(milliseconds: 50),
           validateLaunch: false,
+          cliName: () => 'CLI',
         ),
         fs: InMemoryFilesystem(),
       );
@@ -47,33 +43,39 @@ class _FakeShell extends TerminalSession {
   bool get isConnected => connected;
 }
 
-class _StubTool implements CliToolDefinition {
+class _StubTool implements TestCliTool {
   _StubTool({required this.id, required this.chatCap});
 
   @override
-  final CliTool id;
+  final AgentId id;
 
   final ChatInteractionCapability chatCap;
 
   @override
-  Iterable<CliCapability> get capabilities => [chatCap];
+  Iterable<AgentCapability> get capabilities => [chatCap];
 
   @override
   bool get isLaunchSupported => false;
 }
 
-CliToolRegistry _ptyRegistry() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _ptyRegistry() {
+  final registry = TestAgentCatalog();
   registry.register(
-    _StubTool(id: CliTool.claude, chatCap: const ClaudeChatInteraction()),
+    _StubTool(
+      id: const AgentId('claude'),
+      chatCap: const ClaudeChatInteraction(),
+    ),
   );
   return registry;
 }
 
-CliToolRegistry _opencodeRegistry() {
-  final registry = CliToolRegistry();
+AgentCapabilityCatalog _opencodeRegistry() {
+  final registry = TestAgentCatalog();
   registry.register(
-    _StubTool(id: CliTool.opencode, chatCap: const OpencodeChatInteraction()),
+    _StubTool(
+      id: const AgentId('opencode'),
+      chatCap: const OpencodeChatInteraction(),
+    ),
   );
   return registry;
 }
@@ -100,6 +102,8 @@ void main() {
       required AskUserQuestionAnswerService answerService,
     }) {
       return ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         agentAttentionCubit: attention,
@@ -134,7 +138,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -142,8 +146,9 @@ void main() {
 
       const sessionId = 'sess-ok';
       seedWaitingTab(cubit, sessionId: sessionId);
-      cubit.tabStore.getOpenTabBySessionId(sessionId)!.memberShells[sessionId] =
-          _FakeShell(connected: true);
+      cubit.tabStore
+          .getOpenTabBySessionId(sessionId)!
+          .attachShell(sessionId, _FakeShell(connected: true));
 
       final result = await cubit.answerAskUserQuestion(
         sessionId: sessionId,
@@ -166,7 +171,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -198,7 +203,7 @@ void main() {
       final answerService = AskUserQuestionAnswerService(
         writePty: (_, text) => writes.add(text),
         delay: (_) async {},
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);
@@ -206,8 +211,9 @@ void main() {
 
       const sessionId = 'sess-cancel';
       seedWaitingTab(cubit, sessionId: sessionId);
-      cubit.tabStore.getOpenTabBySessionId(sessionId)!.memberShells[sessionId] =
-          _FakeShell(connected: true);
+      cubit.tabStore
+          .getOpenTabBySessionId(sessionId)!
+          .attachShell(sessionId, _FakeShell(connected: true));
 
       final result = await cubit.cancelAskUserQuestion(
         sessionId: sessionId,
@@ -242,6 +248,8 @@ void main() {
       required AskUserQuestionAnswerService answerService,
     }) {
       return ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => '/bin/true',
         automationRepository: testAutomationRepository(),
         agentAttentionCubit: attention,
@@ -265,7 +273,7 @@ void main() {
             ..persistedSession = AppSession(
               sessionId: sessionId,
               workspaceId: 'workspace-1',
-              cli: CliTool.opencode,
+              cli: AgentId('opencode'),
               createdAt: 0,
             );
       cubit.tabStore.registerSession(tab);
@@ -290,7 +298,7 @@ void main() {
       'answerPermissionRequest ok stores reply and marks answered',
       () async {
         final answerService = AskUserQuestionAnswerService(
-          registry: _opencodeRegistry(),
+          registry: _opencodeRegistry().executionCapabilities,
           store: store,
         );
         final cubit = buildCubit(answerService: answerService);
@@ -325,7 +333,7 @@ void main() {
     test('answerPermissionRequest failed does not mark answered', () async {
       // Claude registry → pluginSdkReply capability absent → unsupported.
       final answerService = AskUserQuestionAnswerService(
-        registry: _ptyRegistry(),
+        registry: _ptyRegistry().executionCapabilities,
         store: store,
       );
       final cubit = buildCubit(answerService: answerService);

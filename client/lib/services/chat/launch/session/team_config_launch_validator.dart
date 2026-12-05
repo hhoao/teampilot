@@ -1,11 +1,8 @@
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/agent_id.dart';
 
-import '../../../../models/app_provider_config.dart';
-import '../../../../models/cli_preset.dart';
-import '../../../../models/team_config.dart';
-import '../../../../repositories/app_provider_repository.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../cli/preset_resolver.dart';
-import '../../../storage/home_storage.dart';
 
 /// What aspect of team config is missing for launch.
 enum TeamConfigIssueKind {
@@ -68,35 +65,16 @@ class TeamConfigValidation extends Equatable {
 /// Resolves whether [providerId] (in [cli]'s catalog) is an official provider.
 /// Official providers ship their own model, so model selection is optional.
 typedef OfficialProviderResolver =
-    Future<bool> Function(CliTool cli, String providerId);
+    Future<bool> Function(AgentId cli, String providerId);
 
 /// Pre-launch check that a team has enough provider/model configuration to
 /// start a session. Uses [resolveMemberLaunch] per member launch mode.
 class TeamConfigLaunchValidator {
   TeamConfigLaunchValidator({
-    required HomeStorage storage,
-    OfficialProviderResolver? isOfficialProvider,
-  }) : _isOfficialProvider =
-           isOfficialProvider ??
-           ((cli, providerId) =>
-               _defaultIsOfficialProvider(cli, providerId, storage));
+    required OfficialProviderResolver isOfficialProvider,
+  }) : _isOfficialProvider = isOfficialProvider;
 
   final OfficialProviderResolver _isOfficialProvider;
-
-  static Future<bool> _defaultIsOfficialProvider(
-    CliTool cli,
-    String providerId,
-    HomeStorage storage,
-  ) async {
-    final id = providerId.trim();
-    if (id.isEmpty) return false;
-    final provider = await AppProviderRepository(
-      storage: storage,
-    ).findById(cli, id);
-    if (provider == null) return false;
-    return provider.isOfficial ||
-        provider.category == AppProviderCategory.official;
-  }
 
   Future<TeamConfigValidation> validate(
     TeamProfile team, {
@@ -169,7 +147,7 @@ class TeamConfigLaunchValidator {
 
   /// A model is required only when a non-official provider is configured but no
   /// model is selected. Official providers bundle their own model.
-  Future<bool> _needsModel(CliTool cli, String provider, String model) async {
+  Future<bool> _needsModel(AgentId cli, String provider, String model) async {
     if (provider.trim().isEmpty) return false;
     if (model.trim().isNotEmpty) return false;
     return !await _isOfficialProvider(cli, provider);

@@ -2,12 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/sftp_filesystem.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/storage/remote_ssh_storage_paths.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/storage/runtime_context_resolver.dart';
 import 'package:teampilot/services/termux/termux_config.dart';
 import 'package:teampilot/services/termux/termux_transport_profile.dart';
@@ -251,15 +249,24 @@ void main() {
     },
   );
 
-  test('ssh target with no profile falls back to native', () async {
+  test('ssh target with no connection never resolves to a local fs', () async {
     final resolver = RuntimeContextResolver(
       nativeAppDataPath: tmp.path,
       nativeHome: tmp.path,
       nativeCwd: tmp.path,
     );
-    final ctx = await resolver.resolve(RuntimeTarget.ssh('p1', label: 'box'));
-    expect(ctx.appDataRoot, tmp.path);
-    expect(ctx.usesPosixPaths, isFalse);
+
+    // Degrading a remote machine to the phone's filesystem silently wrote to
+    // the wrong device. Resolution must fail loudly instead.
+    await expectLater(
+      resolver.resolve(RuntimeTarget.ssh('p1', label: 'box')),
+      throwsA(
+        predicate<Object>(
+          (error) =>
+              error is StateError && error.message.contains('has no connection'),
+        ),
+      ),
+    );
   });
 
   test('resolveCached ssh uses persisted paths without any network', () async {
@@ -296,7 +303,7 @@ void main() {
     verifyNever(() => factory.ensureStorageConnected(any()));
   });
 
-  test('resolveCached ssh without cached paths falls back to native', () async {
+  test('resolveCached ssh without cached paths returns the boot placeholder', () async {
     final resolver = RuntimeContextResolver(
       nativeAppDataPath: tmp.path,
       nativeHome: tmp.path,

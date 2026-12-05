@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import '../../models/ssh_reachability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import 'connect_ssh_backend.dart';
 

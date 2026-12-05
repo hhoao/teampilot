@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../../services/diff/diff_model.dart';
+import 'diff_palette.dart';
 
 /// IDE-style overview ruler: a thin strip on the far right showing every change
 /// across the whole file (not just the visible area), plus a viewport indicator.
@@ -71,6 +72,7 @@ class DiffOverviewRuler extends StatelessWidget {
                     scroller.hasClients &&
                     scroller.position.hasContentDimensions;
                 final contentHeight = _contentHeight();
+                final anchors = diffAnchorsFor(cs);
                 return CustomPaint(
                   painter: _OverviewRulerPainter(
                     blocks: blocks,
@@ -84,8 +86,8 @@ class DiffOverviewRuler extends StatelessWidget {
                         : 0,
                     trackColor: trackColor ?? cs.surfaceContainerHighest,
                     viewportColor: cs.onSurface.withValues(alpha: 0.12),
-                    addColor: const Color(0xFF2EA043),
-                    removeColor: cs.error,
+                    addColor: anchors.add,
+                    removeColor: anchors.remove,
                     modifyColor: cs.primary,
                   ),
                   child: const SizedBox.expand(),

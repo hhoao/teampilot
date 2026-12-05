@@ -1,7 +1,5 @@
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/mcp_server.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
 
 /// Result of reverse-mapping local bundle ids to portable hub dependency refs.
 class BundleProvenanceResult {

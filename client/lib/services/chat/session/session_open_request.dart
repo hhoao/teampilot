@@ -1,5 +1,5 @@
 import '../../../models/app_session.dart';
-import '../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../models/workspace.dart';
 import '../../../repositories/session_repository.dart';
 import 'session_persist_params.dart';
@@ -83,6 +83,25 @@ class SessionOpenRequest {
       emptyDisplayTitleFallback: emptyDisplayTitleFallback,
       connectImmediately: connectImmediately,
       scheduleConnect: scheduleConnect,
+      waitForCompletion: waitForCompletion,
+      preserveWorkbenchView: preserveWorkbenchView,
+      persistParams: persistParams,
+      preview: preview,
+      shellAcquisition: shellAcquisition,
+      firstPrompt: firstPrompt,
+    );
+  }
+
+  SessionOpenRequest withScheduleConnect(bool value) {
+    return SessionOpenRequest(
+      session: session,
+      workspace: workspace,
+      team: team,
+      member: member,
+      repo: repo,
+      emptyDisplayTitleFallback: emptyDisplayTitleFallback,
+      connectImmediately: connectImmediately,
+      scheduleConnect: value,
       waitForCompletion: waitForCompletion,
       preserveWorkbenchView: preserveWorkbenchView,
       persistParams: persistParams,

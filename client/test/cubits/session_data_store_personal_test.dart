@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,10 @@ void main() {
       home: tmp.path,
       cwd: tmp.path,
     );
-    sessionRepo = SessionRepository(storage: fakeHomeStorage());
+    sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    );
     identityRepo = LaunchProfileRepository(storage: fakeHomeStorage());
   });
 

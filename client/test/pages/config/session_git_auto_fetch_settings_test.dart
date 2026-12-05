@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/config/session_config_section.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
@@ -15,6 +15,8 @@ import 'package:teampilot/services/storage/runtime_target_registry.dart';
 import 'package:teampilot/services/storage/targets_repository.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUp(() {
@@ -26,6 +28,7 @@ void main() {
   ) async {
     final prefs = await SharedPreferences.getInstance();
     final cubit = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     addTearDown(cubit.close);
@@ -45,11 +48,8 @@ void main() {
         isWindows: false,
         isAndroid: false,
       ),
-      current: () => RuntimeTarget(
-        id: currentId,
-        label: currentId,
-        kind: runtimeKindOfId(currentId),
-      ),
+      current: () => RuntimeTarget(id: currentId,
+        label: currentId),
       switchTo: (id) async {
         currentId = id;
       },
@@ -124,5 +124,31 @@ void main() {
     await tester.tap(find.text('Every 15 min').last);
     await tester.pumpAndSettle();
     expect(cubit.state.preferences.gitAutoFetchIntervalMinutes, 15);
+
+    final horizontalScrollRow = find.ancestor(
+      of: find.text('Horizontal scrolling'),
+      matching: find.byType(TpPreferenceRow),
+    );
+    final horizontalScrollSwitch = find.descendant(
+      of: horizontalScrollRow,
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(horizontalScrollSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(horizontalScrollSwitch).value, isTrue);
+    await tester.tap(horizontalScrollSwitch);
+    await tester.pumpAndSettle();
+    expect(cubit.state.preferences.gitChangesHorizontalScrollEnabled, isFalse);
+
+    final reloaded = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      repository: SessionPreferencesRepository(prefs),
+    );
+    addTearDown(reloaded.close);
+    await reloaded.load();
+    expect(
+      reloaded.state.preferences.gitChangesHorizontalScrollEnabled,
+      isFalse,
+    );
   });
 }

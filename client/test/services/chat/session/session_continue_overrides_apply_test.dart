@@ -1,8 +1,8 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_continue_overrides.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/chat/session/session_continue_overrides_apply.dart';
 
 void main() {
@@ -12,7 +12,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'old',
         model: 'old-m',
       );
@@ -38,7 +38,7 @@ void main() {
         memberId: 'builder-0',
         isSimple: false,
       );
-      expect(out.cli, CliTool.claude);
+      expect(out.cli, const AgentId('claude'));
       expect(out.provider, 'new');
       expect(out.model, 'new-m');
       expect(out.effort, 'high');
@@ -54,7 +54,7 @@ void main() {
       const live = CliPreset(
         id: 'p1',
         name: 'Live',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'live-provider',
         model: 'live-model',
         effort: 'low',
@@ -64,7 +64,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'live-provider',
         model: 'live-model',
         effort: 'low',
@@ -96,7 +96,7 @@ void main() {
       expect(out.model, 'live-model');
       expect(out.effort, 'low');
       expect(out.activePresetId, 'p1');
-      expect(out.cli, CliTool.claude);
+      expect(out.cli, const AgentId('claude'));
     },
   );
 
@@ -104,7 +104,7 @@ void main() {
     const live = CliPreset(
       id: 'p1',
       name: 'Live',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'composer-2.5',
       createdAt: 1,
@@ -113,7 +113,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'keep',
       model: 'keep-m',
     );
@@ -142,21 +142,21 @@ void main() {
     expect(out.provider, 'snap');
     expect(out.model, 'snap-m');
     expect(out.activePresetId, isNull);
-    expect(out.cli, CliTool.claude);
+    expect(out.cli, const AgentId('claude'));
   });
 
   test('simple merge keeps base provider/model/cli', () {
     const base = TeamMemberConfig(
       id: 's1',
       name: 'Simple',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
     );
     final session = AppSession(
       sessionId: 's1',
       workspaceId: 'w1',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai',
       model: 'gpt',
       createdAt: 1,
@@ -167,7 +167,7 @@ void main() {
       memberId: 's1',
       isSimple: true,
     );
-    expect(out.cli, CliTool.codex);
+    expect(out.cli, const AgentId('codex'));
     expect(out.provider, 'openai');
     expect(out.model, 'gpt');
   });
@@ -176,12 +176,12 @@ void main() {
     const base = TeamMemberConfig(
       id: 'expert-pack-slug',
       name: 'Simple',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
     );
     final session = AppSession(
       sessionId: 'sess-abc',
       workspaceId: 'w1',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       createdAt: 1,
     );
     final out = finalizeSessionLaunchMember(
@@ -198,7 +198,7 @@ void main() {
     const base = TeamMemberConfig(
       id: 'builder-0',
       name: 'Builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       provider: 'keep',
       model: 'keep-m',
     );
@@ -229,7 +229,7 @@ void main() {
       const base = TeamMemberConfig(
         id: 'builder-0',
         name: 'Builder',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         provider: 'keep',
         model: 'keep-m',
       );

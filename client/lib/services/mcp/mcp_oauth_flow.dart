@@ -2,44 +2,34 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../storage/home_storage.dart';
-import '../storage/runtime_layout.dart';
-import 'mcp_credentials_store.dart';
 import 'mcp_oauth_callback_server.dart';
 import 'mcp_oauth_discovery.dart';
 import 'mcp_oauth_pkce.dart';
-import 'mcp_oauth_server_key.dart';
 
-/// Claude Code MCP OAuth (PKCE + `.credentials.json`), without a local Node runtime.
+/// MCP OAuth (PKCE + `.credentials.json`), without a local Node runtime.
 class McpOAuthFlow {
   McpOAuthFlow({
     required HomeStorage storage,
+    required McpOAuthPolicy policy,
+    required McpCredentialsStore credentialsStore,
     McpOAuthDiscovery? discovery,
-    McpCredentialsStore? credentialsStore,
     http.Client? httpClient,
-  }) : _discovery = discovery ?? McpOAuthDiscovery(),
-       _credentials = credentialsStore ?? McpCredentialsStore(fs: storage.fs),
+  }) : _storage = storage,
+       _policy = policy,
+       _discovery = discovery ?? McpOAuthDiscovery(),
+       _credentials = credentialsStore,
        _http = httpClient ?? http.Client();
 
-  /// CIMD client id (SEP-991), same as Claude Code.
-  static const clientMetadataUrl =
-      'https://claude.ai/oauth/claude-code-client-metadata';
-
+  final HomeStorage _storage;
+  final McpOAuthPolicy _policy;
   final McpOAuthDiscovery _discovery;
   final McpCredentialsStore _credentials;
   final http.Client _http;
 
-  /// Claude Code app config dir on the home control plane.
-  static String claudeAppConfigDir(HomeStorage storage) {
-    return RuntimeLayout(
-      teampilotRoot: storage.appDataRoot,
-      fs: storage.fs,
-    ).appToolRoot('claude');
-  }
-
   Future<McpOAuthFlowResult> authenticate({
-    required String configDir,
     required String serverName,
     required Map<String, Object?> serverConfig,
     required void Function(Uri authorizationUrl) onAuthorizationUrl,
@@ -48,6 +38,7 @@ class McpOAuthFlow {
     McpOAuthCallbackServer? callbackServer,
     int callbackPort = 3118,
   }) async {
+    final configDir = _policy.credentialConfigDir(_storage);
     final url = serverConfig['url']?.toString().trim() ?? '';
     if (url.isEmpty) {
       throw McpOAuthException('MCP server URL is required for OAuth');
@@ -209,14 +200,14 @@ class McpOAuthFlow {
 
     final metadata = serverInfo.authorizationServerMetadata;
     if (metadata['client_id_metadata_document_supported'] == true) {
-      const clientId = clientMetadataUrl;
+      final clientId = _policy.clientMetadataUrl;
       await _credentials.saveClientInformation(
         configDir: configDir,
         serverName: serverName,
         serverConfig: serverConfig,
         clientId: clientId,
       );
-      return const _OAuthClient(clientId: clientId);
+      return _OAuthClient(clientId: clientId);
     }
 
     final registrationEndpoint = metadata['registration_endpoint']?.toString();

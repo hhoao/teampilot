@@ -1,7 +1,10 @@
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'app_session.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'workspace_folder.dart';
 
 /// Sidebar-row snapshot of an [AppSession].
@@ -11,9 +14,9 @@ import 'workspace_folder.dart';
 /// `session.json` files. Folder metadata stays in the index for sidebar
 /// project/worktree grouping.
 ///
-/// [acp]/[cli] stay in the index because they decide which runtime the row
-/// gets ([AppSession.acp] gates the terminal-less ACP chat), so a row must not
-/// be read as PTY while the full document is still unhydrated.
+/// [protocol]/[cli] stay in the index because they decide which runtime the
+/// row gets ([AppSession.isAcp] gates the terminal-less ACP chat), so a row
+/// must not be read as PTY while the full document is still unhydrated.
 @immutable
 class SessionListEntry {
   const SessionListEntry._({
@@ -29,7 +32,7 @@ class SessionListEntry {
     required this.sortOrder,
     required this.folders,
     required this.cli,
-    required this.acp,
+    required this.protocol,
   });
 
   factory SessionListEntry({
@@ -44,8 +47,8 @@ class SessionListEntry {
     bool pinned = false,
     int sortOrder = 0,
     List<WorkspaceFolder> folders = const [],
-    CliTool? cli,
-    bool acp = false,
+    AgentId? cli,
+    AgentProtocol protocol = AgentProtocol.tui,
   }) {
     return SessionListEntry._(
       sessionId: sessionId,
@@ -60,7 +63,7 @@ class SessionListEntry {
       sortOrder: sortOrder,
       folders: List<WorkspaceFolder>.unmodifiable(folders),
       cli: cli,
-      acp: acp,
+      protocol: protocol,
     );
   }
 
@@ -77,8 +80,11 @@ class SessionListEntry {
       pinned: json['pinned'] as bool? ?? false,
       sortOrder: json['sortOrder'] as int? ?? 0,
       folders: foldersFromJson(json['folders']),
-      cli: CliTool.tryParse(json['cli'] as String?),
-      acp: json['acp'] == true,
+      cli: tryDecodeAgentId(json['cli']),
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']) ??
+          AgentProtocol.tui,
     );
   }
 
@@ -96,7 +102,7 @@ class SessionListEntry {
       sortOrder: session.sortOrder,
       folders: session.folders,
       cli: session.cli,
-      acp: session.acp,
+      protocol: session.protocol,
     );
   }
 
@@ -113,10 +119,13 @@ class SessionListEntry {
   final List<WorkspaceFolder> folders;
 
   /// Denormalized Simple launch CLI; null for team rows and legacy indexes.
-  final CliTool? cli;
+  final AgentId? cli;
 
-  /// Denormalized [AppSession.acp]; false for team rows and legacy indexes.
-  final bool acp;
+  /// Denormalized [AppSession.protocol]; `tui` for team rows and legacy
+  /// indexes.
+  final AgentProtocol protocol;
+
+  bool get isAcp => protocol == AgentProtocol.acp;
 
   /// List-row [AppSession]: row fields plus folder metadata; members stay
   /// empty.
@@ -135,7 +144,7 @@ class SessionListEntry {
       sortOrder: sortOrder,
       folders: folders,
       cli: cli,
-      acp: acp,
+      protocol: protocol,
     );
   }
 
@@ -154,7 +163,20 @@ class SessionListEntry {
       if (purpose != SessionPurpose.normal) 'purpose': purpose.value,
       if (workflowId.isNotEmpty) 'workflowId': workflowId,
       if (cli != null) 'cli': cli!.value,
-      'acp': acp,
+      'protocol': protocol.name,
     };
   }
 }
+
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy index rows predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
+  _ => null,
+};

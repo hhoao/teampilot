@@ -1,4 +1,4 @@
-import '../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/app/connection_mode_service.dart';
 import '../services/session_sync/session_protocol_controller.dart';
 import '../services/ssh/session_protocol_ssh_channel.dart';

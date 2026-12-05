@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -8,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:pointycastle/asn1.dart';
 import 'package:pointycastle/export.dart';
 import 'package:posix/posix.dart' as posix;
+import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 abstract interface class PairingCertificateProvider {
   Future<PairingCertificate> generate({required String appDataRoot});
@@ -41,8 +41,10 @@ class ConnectTls implements PairingCertificateProvider {
 
   @override
   Future<PairingCertificate> generate({required String appDataRoot}) async {
-    final material = await Isolate.run(
-      () => _generatePairingMaterial(_now().toUtc()),
+    final now = _now().toUtc();
+    final material = await runCompute(
+      () => _generatePairingMaterial(now),
+      debugName: 'pairing-certificate',
     );
     final directory = Directory(
       _joinNative(appDataRoot, 'connect', 'certificates'),

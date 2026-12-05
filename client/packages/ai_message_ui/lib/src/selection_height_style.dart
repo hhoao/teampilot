@@ -1,6 +1,6 @@
 import 'dart:ui' show BoxHeightStyle;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Applies line-spaced selection highlight height for [SelectionArea] text.
 ///

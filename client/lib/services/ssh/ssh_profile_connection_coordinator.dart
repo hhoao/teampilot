@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
 import '../remote/remote_connection_monitor.dart';
 import 'ssh_client_factory.dart';
@@ -204,7 +204,25 @@ class SshProfileConnectionCoordinator {
     resetReconnectAttempts(profileId);
     final profile = _profileResolver(profileId);
     if (profile == null) return;
-    monitorFor(profileId).markDown();
+    final monitor = monitorFor(profileId);
+    if (_gate.isUp(profileId) || _factory.hasLiveStorageClient(profileId)) {
+      // The transport can already be live when resume is requested: a home
+      // switch resolves the replacement before the connection cubit is reseeded,
+      // and a lazy pool open can bring a profile back before the retry driver
+      // runs. That is a resume confirmation, not a retry, and must be reported
+      // through the reconnected hook — `_runReconnect` would refuse to dial an
+      // already-up gate and silently leave the view in `reconnecting`.
+      if (_reconnectInFlight[profileId] == true) {
+        // A dial is still unwinding; its success path reports the same
+        // confirmation, so do not confirm twice.
+        return;
+      }
+      _gate.markUp(profileId);
+      monitor.reconnected();
+      _notifyReconnected(profileId);
+      return;
+    }
+    monitor.markDown();
     if (_reconnectInFlight[profileId] == true) {
       _scheduleReconnect(profileId);
       return;
@@ -239,6 +257,16 @@ class SshProfileConnectionCoordinator {
       appLogger.d(
         '[ssh] profile $profileId ignoring non-durable transport close: $error',
       );
+      return;
+    }
+    // A plan change (address, account or trust edit) is local intent, not a
+    // connection failure: the pool already retired the superseded lease and
+    // the next I/O reopens under the new plan. Tripping the shared breaker here
+    // would turn a local re-target into a whole-home outage.
+    if (error is SshTransportClosed &&
+        error.plane == SshTransportPlane.storage &&
+        error.reason == SshTransportCloseReason.profileInvalidated) {
+      appLogger.d('[ssh] profile $profileId storage plan changed; re-dial on demand');
       return;
     }
     // A storage lease can retire on its own (probe failure / request timeout)
@@ -464,6 +492,7 @@ class SshProfileConnectionCoordinator {
       );
 
       await _dial(profile);
+      if (_disposed) return;
       if (_userDisconnectLatched.contains(profileId)) {
         _factory.disconnectProfile(
           profileId,
@@ -479,6 +508,7 @@ class SshProfileConnectionCoordinator {
       if (sessionPlane != null) {
         await sessionPlane(profileId);
       }
+      if (_disposed) return;
       if (_userDisconnectLatched.contains(profileId)) {
         _factory.disconnectProfile(
           profileId,
@@ -492,6 +522,7 @@ class SshProfileConnectionCoordinator {
       appLogger.i('[ssh] profile $profileId reconnect succeeded');
       _notifyReconnected(profileId);
     } on Object catch (error, stackTrace) {
+      if (_disposed) return;
       if (_userDisconnectLatched.contains(profileId)) {
         monitor.reconnectFailed();
         return;

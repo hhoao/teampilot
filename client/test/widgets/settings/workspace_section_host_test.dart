@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/widgets/split_layout.dart';
+import 'package:teampilot/widgets/split_view/two_pane_split_view.dart';
 import 'package:teampilot/widgets/settings/workspace_hub_shell.dart';
 import 'package:teampilot/widgets/settings/workspace_pane_insets.dart';
 import 'package:teampilot/services/workspace/workspace_pane_policy.dart';
@@ -12,6 +12,7 @@ import 'package:teampilot/widgets/settings/workspace_section_host.dart';
 import 'package:teampilot/widgets/settings/workspace_section_nav_item.dart';
 import 'package:teampilot/widgets/settings/workspace_section_navigation.dart';
 import 'package:teampilot/widgets/settings/workspace_section_tab_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 enum _TestSection { alpha, beta }
 
@@ -336,15 +337,40 @@ void main() {
 
   test('compact tabs: Android standalone hides pane header', () {
     expect(
-      workspaceSectionCompactShowHeader(androidHub: true, embedded: false),
+      workspaceSectionCompactShowHeader(
+        androidHub: true,
+        embedded: false,
+        hasBack: false,
+      ),
       isFalse,
     );
     expect(
-      workspaceSectionCompactShowHeader(androidHub: true, embedded: true),
+      workspaceSectionCompactShowHeader(
+        androidHub: true,
+        embedded: true,
+        hasBack: false,
+      ),
       isTrue,
     );
     expect(
-      workspaceSectionCompactShowHeader(androidHub: false, embedded: false),
+      workspaceSectionCompactShowHeader(
+        androidHub: false,
+        embedded: false,
+        hasBack: false,
+      ),
+      isTrue,
+    );
+  });
+
+  test('compact tabs: inline page keeps header even on Android hub', () {
+    // The workspace manage panel renders inline inside the workspace route, so
+    // no pushed-route AppBar carries a back affordance; the pane header must.
+    expect(
+      workspaceSectionCompactShowHeader(
+        androidHub: true,
+        embedded: false,
+        hasBack: true,
+      ),
       isTrue,
     );
   });

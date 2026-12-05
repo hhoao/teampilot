@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../../models/plugin.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../repositories/plugin_repository.dart';
 import '../../../repositories/workspace_project_config_repository.dart';
 import '../../io/filesystem.dart';

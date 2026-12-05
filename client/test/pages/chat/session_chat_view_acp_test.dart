@@ -13,7 +13,7 @@ import 'package:ai_message_core/ai_message_core.dart'
         AiToolCallStatus,
         ExternalStoreAiThreadRuntime;
 import 'package:ai_message_ui/ai_message_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -23,6 +23,7 @@ import 'package:teampilot/cubits/ai_history_cubit.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
+import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
 import 'package:teampilot/services/chat/rewind/edit/seat_edit_coordinator.dart';
@@ -39,42 +40,46 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
+import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/pages/chat/acp_ask_card.dart';
 import 'package:teampilot/pages/chat/acp_permission_card.dart';
 import 'package:teampilot/pages/chat/acp_plan_card.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
-import 'package:teampilot/pages/chat/operator_history_send.dart'
-    show OperatorMailboxQueuedEvent;
 import 'package:teampilot/pages/chat/session_chat_view.dart';
 import 'package:teampilot/pages/chat/session_history_thread.dart';
-import '../../support/compose_field_test_utils.dart';
 import 'package:teampilot/services/acp/acp_chat_transcript_replay.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
 import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot/widgets/compose/compose_chrome.dart';
+import 'package:teampilot/widgets/compose/compose_model_preset_chip.dart';
 import 'package:teampilot/widgets/follow_up/follow_up_queue_strip.dart';
+import '../../support/compose_field_test_utils.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import '../../support/test_agent_catalog.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/l10n/l10n_compat.dart';
+import '../../support/send_stub_mixin.dart';
 
 /// [InMemoryFilesystem] that can simulate a dropped SSH home connection on
 /// the next transcript read (mobile remote-viewer path).
@@ -91,7 +96,7 @@ class _FailingReadFilesystem extends InMemoryFilesystem {
 /// `SessionChatMessageArea` reads the non-nullable `sessionScrollAnchors`
 /// field, so the mock must provide a real empty map instead of mocktail's
 /// implicit null.
-class _MockChatCubit extends Mock implements ChatCubit {
+class _MockChatCubit extends Mock with SendStub implements ChatCubit {
   final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
     sessionId: 's1',
     run: _noopRun,
@@ -123,6 +128,8 @@ class _MockSkillCubit extends Mock implements SkillCubit {}
 class _MockSessionPreferencesCubit extends Mock
     implements SessionPreferencesCubit {}
 
+class _MockSessionRepository extends Mock implements SessionRepository {}
+
 class _MockAppProviderCubit extends Mock implements AppProviderCubit {}
 
 class _MockExpertHubCubit extends Mock implements ExpertHubCubit {}
@@ -140,7 +147,90 @@ class _MockLayoutCubit extends Mock implements LayoutCubit {}
 class _MockSessionLifecycleService extends Mock
     implements SessionLifecycleService {}
 
-class _FakeFailedMessageStore extends Fake implements FailedMessageStore {}
+/// Refreshable provider-model capability used to drive the compose cascade's
+/// "Refresh models" row from the chat surface.
+class _FakeRefreshableCapability
+    implements RefreshableProviderModelCapability {
+  final ChangeNotifier updates = ChangeNotifier();
+
+  var candidates = <String>[];
+  String? lastProviderId;
+  var refreshCalls = 0;
+  Completer<void>? refreshGate;
+  bool? lastForceRefresh;
+
+  @override
+  String? get defaultOfficialProviderId => null;
+
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
+
+  @override
+  ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
+      ProviderModelPickerMode.catalogWithCustomEntry;
+
+  @override
+  List<String> modelCandidates({
+    required AppProviderConfig? provider,
+    required String providerId,
+    required String currentModel,
+  }) => candidates;
+
+  @override
+  Listenable get catalogUpdates => updates;
+
+  @override
+  bool isApplicable({required String model}) => true;
+
+  @override
+  List<String> effortCandidates({
+    required String model,
+    AppProviderConfig? provider,
+  }) => const ['low'];
+
+  @override
+  Future<void> refreshModelCatalog({
+    required String providerId,
+    AppProviderConfig? provider,
+    String? executable,
+    bool forceRefresh = false,
+  }) async {
+    refreshCalls++;
+    lastProviderId = providerId;
+    lastForceRefresh = forceRefresh;
+    final gate = refreshGate;
+    if (gate != null) await gate.future;
+    candidates = ['model-a', 'model-b'];
+    updates.notifyListeners();
+  }
+
+  @override
+  List<ProviderModelGroup> modelGroups({
+    required AppProviderConfig provider,
+    required String currentModel,
+  }) => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeRefreshableDefinition implements TestCliTool {
+  _FakeRefreshableDefinition(this.capability);
+
+  final ProviderCapability capability;
+
+  @override
+  AgentId get id => const AgentId('claude');
+
+  @override
+  bool get isLaunchSupported => true;
+
+  @override
+  Iterable<AgentCapability> get capabilities => [capability];
+}
 
 /// All-stub [AcpSessionRuntimeApi] (same shape as the cubit test fake).
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
@@ -159,7 +249,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -167,6 +257,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -253,6 +344,7 @@ void main() {
   late _FailingReadFilesystem failingFs;
 
   setUpAll(() {
+    registerFallbackValue(const AgentId('claude'));
     final fbWorkspace = Workspace(workspaceId: 'ws-fb', createdAt: 0);
     final fbSession = AppSession(
       sessionId: 'fb',
@@ -276,15 +368,8 @@ void main() {
         members: [],
       ),
     );
-    registerFallbackValue(_FakeFailedMessageStore());
+    registerFallbackValue(PersonalSessionConnect(workspaceId: 'fb'));
     registerFallbackValue(<AiMessage>[]);
-    registerFallbackValue(
-      FailedMessageRecord(
-        id: 'fb-pending',
-        text: 'fb',
-        createdAt: DateTime.utc(2020),
-      ),
-    );
   });
 
   setUp(() {
@@ -305,20 +390,12 @@ void main() {
     when(() => seat.subagentAttachments).thenReturn(const {});
     when(() => seat.runtime).thenReturn(ExternalStoreAiThreadRuntime());
     when(() => seat.loadedMessages).thenReturn(const []);
-    when(() => seat.pendingDeliveryStatuses).thenReturn(const {});
     when(() => seat.hasOptimisticPending).thenReturn(false);
     when(() => seat.markExternalLoading()).thenReturn(null);
     when(() => seat.adoptExternalMessages(any())).thenReturn(null);
     when(
       () => seat.adoptExternalMessages(any(), dropPendings: false),
     ).thenReturn(null);
-    when(
-      () => seat.hydratePendingUsers(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-      ),
-    ).thenAnswer((_) async {});
     when(
       () => seat.applyWorkingSessionSync(
         sessionWorking: any(named: 'sessionWorking'),
@@ -361,6 +438,10 @@ void main() {
     AppSession? hydratedSession,
     bool routeActive = true,
     ValueNotifier<bool>? routeActiveNotifier,
+    List<AppSession> chatSessions = const [],
+    SessionRepository? sessionRepository,
+    AgentCapabilityCatalog? catalog,
+    AppProviderState appProviderState = const AppProviderState(),
   }) async {
     final workspace = Workspace(
       workspaceId: 'ws-1',
@@ -388,7 +469,10 @@ void main() {
       () => lifecycle.launchWorkTarget(any(), memberId: any(named: 'memberId')),
     ).thenReturn(RuntimeTarget.local());
 
-    _stubCubit(chatCubit, ChatState(workspaces: [workspace]));
+    _stubCubit(
+      chatCubit,
+      ChatState(workspaces: [workspace], sessions: chatSessions),
+    );
     _stubCubit(aiHistoryCubit, const AiHistoryState());
     _stubCubit(cliPresetsCubit, const CliPresetsState());
     _stubCubit(launchProfileCubit, const LaunchProfileState());
@@ -396,7 +480,10 @@ void main() {
     _stubCubit(pluginCubit, const PluginState());
     _stubCubit(skillCubit, const SkillState());
     _stubCubit(sessionPreferencesCubit, SessionPreferencesState());
-    _stubCubit(appProviderCubit, const AppProviderState());
+    when(
+      () => sessionPreferencesCubit.resolveExecutable(any()),
+    ).thenReturn('claude');
+    _stubCubit(appProviderCubit, appProviderState);
     _stubCubit(expertHubCubit, const ExpertHubState());
     _stubCubit(agentAttentionCubit, const AgentAttentionState());
     _stubCubit(editorCubit, const EditorState());
@@ -424,9 +511,6 @@ void main() {
       () => chatCubit.tabStore,
     ).thenReturn(ChatTabStore(storage: testHomeStorage));
     when(
-      () => chatCubit.operatorMailboxQueued,
-    ).thenAnswer((_) => const Stream<OperatorMailboxQueuedEvent>.empty());
-    when(
       () => aiHistoryCubit.ensureSeat(
         sessionId: any(named: 'sessionId'),
         selectedMemberId: any(named: 'selectedMemberId'),
@@ -452,6 +536,10 @@ void main() {
         providers: [
           RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
           RepositoryProvider<CommandBus>(create: (_) => CommandBus()),
+          if (sessionRepository != null)
+            RepositoryProvider<SessionRepository>.value(
+              value: sessionRepository,
+            ),
         ],
         child: MultiBlocProvider(
           providers: [
@@ -473,8 +561,8 @@ void main() {
             BlocProvider<LayoutCubit>.value(value: layoutCubit),
             BlocProvider<WorkbenchCubit>.value(value: workbenchCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: catalog ?? AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -499,12 +587,12 @@ void main() {
     return (chatCubit: chatCubit, followUpQueue: followUpQueue);
   }
 
-  AppSession session(String id, {bool acp = false}) => AppSession(
+  AppSession session(String id, {bool acp = false, AgentId? cli}) => AppSession(
     sessionId: id,
     workspaceId: 'ws-1',
     folders: const [],
-    cli: CliTool.gemini,
-    acp: acp,
+    cli: cli ?? AgentId('gemini'),
+    protocol: acp ? AgentProtocol.acp : AgentProtocol.tui,
     createdAt: 1,
   );
 
@@ -519,36 +607,11 @@ void main() {
       SessionMemberBinding(
         rosterMemberId: 'lead',
         taskId: 'task-lead',
-        acp: true,
+        protocol: AgentProtocol.acp,
       ),
       SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
     ],
   );
-
-  void stubPtyPendingDelivery() {
-    when(
-      () => seat.persistPendingUser(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        text: any(named: 'text'),
-      ),
-    ).thenAnswer((invocation) async {
-      return FailedMessageRecord(
-        id: 'pending:test',
-        text: invocation.namedArguments[#text] as String,
-        createdAt: DateTime.utc(2020),
-      );
-    });
-    when(
-      () => seat.markPendingFailed(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-        record: any(named: 'record'),
-      ),
-    ).thenAnswer((_) async {});
-  }
 
   Future<void> enterCompose(WidgetTester tester, String text) async {
     await enterComposeText(tester, text);
@@ -595,6 +658,102 @@ void main() {
     });
   }
 
+  testWidgets('provider switch waits for ACP disposal before restarting', (
+    tester,
+  ) async {
+    final runtime = _FakeAcpRuntime();
+    final cubit = AcpChatRuntimeCubit(
+      runtime: runtime,
+      sessionId: 's1',
+      tool: const AgentId('codebuddy'),
+    );
+    addTearDown(() async {
+      await cubit.close();
+      await runtime.permissionsController.close();
+      await runtime.clientRequestsController.close();
+      await runtime.updatesController.close();
+    });
+    await tester.runAsync(() async {
+      await cubit.start(
+        executable: 'codebuddy',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+    });
+
+    final current = session('s1', acp: true).copyWith(
+      cli: const AgentId('codebuddy'),
+      provider: 'old-account',
+      model: 'old-model',
+    );
+    final repo = _MockSessionRepository();
+    final harness = await pumpSession(
+      tester,
+      session: current,
+      acpRuntime: cubit,
+      chatSessions: [current],
+      sessionRepository: repo,
+    );
+    final chatCubit = harness.chatCubit;
+    final disposal = Completer<void>();
+    var disposalStarted = false;
+    var restartCalled = false;
+    when(
+      () => chatCubit.setSessionContinueCustom(
+        sessionId: any(named: 'sessionId'),
+        provider: any(named: 'provider'),
+        model: any(named: 'model'),
+        effort: any(named: 'effort'),
+      ),
+    ).thenAnswer((_) async => true);
+    when(() => chatCubit.isSessionRunning(current.sessionId)).thenReturn(true);
+    when(
+      () => chatCubit.discardPersonalAcpRuntime(current.sessionId),
+    ).thenAnswer((_) {
+      disposalStarted = true;
+      return disposal.future;
+    });
+    when(() => chatCubit.restartWorkspaceSession(any(), repo: repo)).thenAnswer(
+      (_) async {
+        restartCalled = true;
+      },
+    );
+
+    final card = tester.widget<WorkspaceComposeCard>(
+      find.byType(WorkspaceComposeCard),
+    );
+    final chrome = card.chrome as BoundComposeChrome;
+    chrome.onModelCascadeSelected!(
+      const CascadeModelPick(
+        cli: AgentId('codebuddy'),
+        providerId: 'new-account',
+        modelId: 'new-model',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpDialog), findsOneWidget);
+    expect(disposalStarted, isFalse);
+    expect(restartCalled, isFalse);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TpDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(disposalStarted, isTrue);
+    expect(restartCalled, isFalse);
+
+    disposal.complete();
+    await tester.pumpAndSettle();
+    expect(restartCalled, isTrue);
+    verify(
+      () => chatCubit.restartWorkspaceSession(any(), repo: repo),
+    ).called(1);
+  });
+
   testWidgets(
     'ACP chat view builds and renders the permission card through the '
     'provided runtime cubit',
@@ -603,7 +762,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -756,14 +915,87 @@ void main() {
         reason: 'ACP must never use the PTY transcript loader',
       );
       final adopted = verify(
-        () => seat.adoptExternalMessages(
-          captureAny(),
-          dropPendings: false,
-        ),
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
       ).captured;
       expect(adopted, isNotEmpty);
       final messages = adopted.last as List<AiMessage>;
       expect(messages.map((m) => m.id), contains('u1'));
+    },
+  );
+
+  testWidgets(
+    'cold Grok snapshot maps SearchReplace through Grok and leaves other tools',
+    (tester) async {
+      final path = testHomeStorage.context.layout.pathContext.join(
+        testHomeStorage.context.layout.workspace.sessionRuntimeDir(
+          'ws-1',
+          's-grok',
+        ),
+        'acp-transcript.jsonl',
+      );
+      await memoryFs.atomicWrite(
+        path,
+        encodeAcpChatTranscript([
+          AiMessage(
+            id: 'a1',
+            role: AiRole.assistant,
+            createdAt: DateTime.utc(2020),
+            parts: const [
+              AiToolCallPart(
+                toolCallId: 'edit-1',
+                toolName: 'Edit `/tmp/commit-msg.txt`',
+                status: AiToolCallStatus.complete,
+                args: {
+                  'variant': 'SearchReplace',
+                  'file_path': '/tmp/commit-msg.txt',
+                  'old_string': '',
+                  'new_string': 'feat(acp): map tool calls\n',
+                  'replace_all': false,
+                },
+              ),
+              AiToolCallPart(
+                toolCallId: 'grep-1',
+                toolName: 'enum HookEvent',
+                status: AiToolCallStatus.complete,
+                args: {'variant': 'Grep', 'pattern': 'enum HookEvent'},
+              ),
+              AiToolCallPart(
+                toolCallId: 'todo-1',
+                toolName: 'TodoWrite',
+                category: AiToolCallCategory.task,
+                status: AiToolCallStatus.complete,
+                args: {
+                  'todos': [
+                    {'id': '1', 'content': 'map grok', 'status': 'pending'},
+                  ],
+                },
+              ),
+            ],
+          ),
+        ]),
+      );
+
+      await pumpSession(
+        tester,
+        session: session('s-grok', acp: true, cli: const AgentId('grok')),
+      );
+
+      expect(tester.takeException(), isNull);
+      final adopted = verify(
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
+      ).captured;
+      final messages = adopted.last as List<AiMessage>;
+      final tools = messages
+          .expand((message) => message.parts)
+          .whereType<AiToolCallPart>()
+          .toList();
+      expect(tools, hasLength(3));
+      expect(tools[0].toolName, 'edit');
+      expect(tools[0].category, AiToolCallCategory.edit);
+      expect(tools[1].toolName, 'grep');
+      expect(tools[1].category, AiToolCallCategory.read);
+      expect(tools[2].toolName, 'TodoWrite');
+      expect(tools[2].category, AiToolCallCategory.task);
     },
   );
 
@@ -774,10 +1006,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final adopted = verify(
-        () => seat.adoptExternalMessages(
-          captureAny(),
-          dropPendings: false,
-        ),
+        () => seat.adoptExternalMessages(captureAny(), dropPendings: false),
       ).captured;
       expect(adopted, isNotEmpty, reason: 'the loading state must be released');
       expect(adopted.last as List<AiMessage>, isEmpty);
@@ -808,9 +1037,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
-      verifyNever(
-        () => seat.adoptExternalMessages(any(), dropPendings: false),
-      );
+      verifyNever(() => seat.adoptExternalMessages(any(), dropPendings: false));
     },
   );
 
@@ -835,9 +1062,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       verifyNever(() => seat.adoptExternalMessages(any()));
-      verifyNever(
-        () => seat.adoptExternalMessages(any(), dropPendings: false),
-      );
+      verifyNever(() => seat.adoptExternalMessages(any(), dropPendings: false));
     },
   );
 
@@ -873,7 +1098,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -914,19 +1139,6 @@ void main() {
 
       expect(hostSubmissions, 1);
       expect(submitted, 'continue please');
-      // The optimistic bubble lands before the host attach starts, so the send
-      // is not silent while the lazy attach stages/spawns.
-      verify(() => seat.enqueuePendingUser('continue please')).called(1);
-      verifyNever(() => seat.removePendingMatching(any()));
-      // Terminal-less seats never write PTY pending records.
-      verifyNever(
-        () => seat.persistPendingUser(
-          store: any(named: 'store'),
-          workspaceId: any(named: 'workspaceId'),
-          sessionId: any(named: 'sessionId'),
-          text: any(named: 'text'),
-        ),
-      );
     },
   );
 
@@ -942,8 +1154,6 @@ void main() {
     await enterCompose(tester, 'continue please');
     await submitCompose(tester);
 
-    verify(() => seat.enqueuePendingUser('continue please')).called(1);
-    verify(() => seat.removePendingMatching('continue please')).called(1);
   });
 
   testWidgets('ACP compose Stop cancels the in-flight turn via the runtime', (
@@ -953,7 +1163,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1007,7 +1217,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -1052,7 +1262,7 @@ void main() {
       final cubit = AcpChatRuntimeCubit(
         runtime: runtime,
         sessionId: 's1',
-        tool: CliTool.gemini,
+        tool: const AgentId('gemini'),
       );
       addTearDown(() async {
         await cubit.close();
@@ -1101,7 +1311,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1163,7 +1373,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1214,7 +1424,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's-mixed',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       seatMemberId: 'lead',
     );
     addTearDown(() async {
@@ -1222,7 +1432,6 @@ void main() {
       await runtime.permissionsController.close();
       await runtime.clientRequestsController.close();
     });
-    stubPtyPendingDelivery();
     final ptySubmits = <String>[];
 
     await pumpSession(
@@ -1248,8 +1457,7 @@ void main() {
   testWidgets(
     'mixed ACP seat without a runtime does not deliver through PTY onSubmit',
     (tester) async {
-      stubPtyPendingDelivery();
-      final ptySubmits = <String>[];
+        final ptySubmits = <String>[];
 
       await pumpSession(
         tester,
@@ -1337,7 +1545,7 @@ void main() {
     final cubit = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 's1',
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
     );
     addTearDown(() async {
       await cubit.close();
@@ -1391,6 +1599,66 @@ void main() {
     );
     verify(() => seat.adoptExternalMessages(any())).called(greaterThan(0));
   });
+
+  testWidgets(
+    'chat cascade refresh row keeps the menu open and forces a refresh',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final capability = _FakeRefreshableCapability();
+      final catalog = TestAgentCatalog()
+        ..register(_FakeRefreshableDefinition(capability));
+
+      await pumpSession(
+        tester,
+        session: session('s-chat', cli: const AgentId('claude')),
+        catalog: catalog,
+        appProviderState: AppProviderState(
+          providersByCli: {
+            const AgentId('claude'): [
+              const AppProviderConfig(
+                id: 'deepseek-id',
+                cli: AgentId('claude'),
+                name: 'DeepSeek',
+              ),
+            ],
+          },
+        ),
+      );
+      expect(tester.takeException(), isNull);
+
+      // Open the model cascade (empty chip → "Use preset") → provider submenu.
+      await tester.tap(find.text('Use preset'));
+      await tester.pumpAndSettle();
+      expect(capability.refreshCalls, 0);
+
+      // Opening the provider submenu triggers refresh-on-open (not forced).
+      await tester.tap(find.text('DeepSeek'));
+      await tester.pumpAndSettle();
+      expect(capability.refreshCalls, 1);
+      expect(capability.lastProviderId, 'deepseek-id');
+      expect(capability.lastForceRefresh, isFalse);
+
+      // Gate the forced refresh so the loading chip is observable.
+      capability.refreshGate = Completer<void>();
+      await tester.tap(find.text('Refresh models'));
+      await tester.pump();
+
+      expect(capability.refreshCalls, 2);
+      expect(capability.lastForceRefresh, isTrue);
+      // Loading label while gated, and the provider menu is still open.
+      expect(find.text('Loading models…'), findsOneWidget);
+      expect(find.text('DeepSeek'), findsOneWidget);
+
+      capability.refreshGate!.complete();
+      capability.refreshGate = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Refresh models'), findsOneWidget);
+    },
+  );
 }
 
 Future<void> _noopRun({

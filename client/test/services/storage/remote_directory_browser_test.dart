@@ -6,7 +6,7 @@ import 'package:teampilot/services/storage/remote_directory_browser.dart';
 /// Minimal POSIX fake: lets a test set a `resolveSymlink('.')` home and a map of
 /// directory contents. Only the methods [RemoteDirectoryBrowser] touches are
 /// meaningful; the rest throw.
-class _FakeFilesystem implements Filesystem {
+class _FakeFilesystem with PathAddressingFromContext implements Filesystem {
   _FakeFilesystem({required this.home, required this.entries});
 
   final String home;
@@ -72,6 +72,35 @@ void main() {
         expect(await browser.resolveInitial('/a/b/../c'), '/a/c');
       },
     );
+  });
+
+  group('RemoteDirectoryBrowser initial directory', () {
+    test(
+      'uses the injected initial directory instead of re-resolving "."',
+      () async {
+        // `resolveSymlink('.')` falls back to the process root, which is not
+        // browsable on Android; the runtime context already knows the home.
+        final fs = _FakeFilesystem(home: '/', entries: {'/srv/app': const []});
+        final browser = RemoteDirectoryBrowser(
+          fs,
+          initialDirectory: '/srv/app/',
+        );
+
+        expect(await browser.resolveInitial(''), '/srv/app');
+        expect(await browser.resolveInitial(null), '/srv/app');
+      },
+    );
+
+    test('"~" expands against the injected initial directory', () async {
+      final fs = _FakeFilesystem(home: '/', entries: {});
+      final browser = RemoteDirectoryBrowser(
+        fs,
+        initialDirectory: '/srv/app',
+      );
+
+      expect(await browser.resolveInitial('~'), '/srv/app');
+      expect(await browser.resolveInitial('~/work'), '/srv/app/work');
+    });
   });
 
   group('RemoteDirectoryBrowser.list', () {

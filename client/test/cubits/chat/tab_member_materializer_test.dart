@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:acpd/acpd.dart' as acpd;
@@ -6,7 +7,7 @@ import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/launch/connect/chat_session_shell_factory.dart';
 import 'package:teampilot/services/chat/session/chat_tab_store.dart';
 import 'package:teampilot/services/chat/launch/connect/member_connector.dart';
@@ -17,10 +18,12 @@ import 'package:teampilot/services/chat/launch/session/tab_member_materializer.d
 import 'package:teampilot/services/chat/runtime/tab_session_runtime_coordinator.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _RecordingConnector implements MemberConnector {
   var scheduleCalls = 0;
@@ -67,7 +70,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         teamMode: TeamMode.mixed,
         members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
       );
@@ -77,6 +80,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -127,7 +131,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [TeamMemberConfig(id: 'team-lead', name: 'Lead')],
       );
@@ -135,6 +139,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -194,7 +199,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-1',
         name: 'Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.native,
         members: [
           TeamMemberConfig(id: 'team-lead', name: 'Lead'),
@@ -207,6 +212,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -255,6 +261,7 @@ void main() {
         runtime: TabSessionRuntimeCoordinator(
           tabStore: store,
           shellFactory: ChatSessionShellFactory(
+            executionCapabilities: AgentCatalog.instance.executionCapabilities,
             executableResolver: () => 'true',
           ),
           globalPresets: () => const [],
@@ -295,8 +302,8 @@ void main() {
             sessionId: 'sess-1',
             workspaceId: 'ws-1',
             sessionTeam: '',
-            cli: CliTool.claude,
-            acp: true,
+            cli: AgentId('claude'),
+            protocol: AgentProtocol.acp,
             createdAt: 0,
           );
     store.registerSession(tab);
@@ -304,7 +311,10 @@ void main() {
     final materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -337,7 +347,10 @@ void main() {
     final materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -363,7 +376,7 @@ void main() {
     () async {
       final harness = _AcpSeatHarness();
       final worker = _RecordingPromptCubit(memberId: 'worker');
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       final before = await appLogger.getPendingLogLines();
 
       harness.materializer.injectMemberStdin('sess-1', 'worker', 'hello');
@@ -378,7 +391,7 @@ void main() {
   test('non-ACP member injectMemberStdin still delivers PTY stdin', () async {
     final harness = _AcpSeatHarness();
     final worker = _RecordingPromptCubit(memberId: 'worker');
-    harness.tab.memberAcpRuntimes['worker'] = worker;
+    harness.tab.attachAcp('worker', worker);
     final before = await appLogger.getPendingLogLines();
 
     harness.materializer.injectMemberStdin('sess-1', 'pty-worker', 'hello');
@@ -399,7 +412,7 @@ void main() {
   test('ACP seat retryDelivery calls sendPrompt and skips PTY retry', () async {
     final harness = _AcpSeatHarness();
     final worker = _RecordingPromptCubit(memberId: 'worker');
-    harness.tab.memberAcpRuntimes['worker'] = worker;
+    harness.tab.attachAcp('worker', worker);
     final before = await appLogger.getPendingLogLines();
 
     harness.materializer.retryDelivery('sess-1', 'worker', 'ping');
@@ -420,7 +433,7 @@ void main() {
         sessionToolDir: '/tmp/tool',
         workingDirectory: '/w',
       );
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.ready);
 
       await harness.materializer.ensureMemberInputReady(
@@ -455,7 +468,7 @@ void main() {
       );
       harness.runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
       await pumpEventQueue();
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.idle);
 
       await harness.materializer.ensureMemberInputReady(
@@ -475,7 +488,7 @@ void main() {
     () async {
       final harness = _AcpSeatHarness();
       final worker = harness.liveCubit('worker');
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.launching);
 
       final pending = harness.materializer.ensureMemberInputReady(
@@ -509,7 +522,7 @@ void main() {
         waitCap: const Duration(seconds: 2),
       );
       await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(harness.tab.memberAcpRuntimes['worker'], isNull);
+      expect(harness.tab.acpRuntimes['worker'], isNull);
 
       final worker = harness.liveCubit('worker');
       await worker.start(
@@ -517,7 +530,7 @@ void main() {
         sessionToolDir: '/tmp/tool',
         workingDirectory: '/w',
       );
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
 
       await pending;
       expect(worker.state.phase, AcpChatPhase.ready);
@@ -537,7 +550,7 @@ void main() {
         workingDirectory: '/w',
       );
       worker.handleProcessExited(1);
-      harness.tab.memberAcpRuntimes['worker'] = worker;
+      harness.tab.attachAcp('worker', worker);
       expect(worker.state.phase, AcpChatPhase.ended);
 
       final started = DateTime.now();
@@ -574,17 +587,17 @@ class _AcpSeatHarness {
       sessionTeam: 'team-1',
       cliTeamName: 'team-runtime',
       createdAt: 0,
-      members: const [
+      members: [
         SessionMemberBinding(
           rosterMemberId: 'worker',
           taskId: 't1',
-          cli: CliTool.claude,
-          acp: true,
+          cli: AgentId('claude'),
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(
           rosterMemberId: 'pty-worker',
           taskId: 't2',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
         ),
       ],
     );
@@ -592,7 +605,10 @@ class _AcpSeatHarness {
     materializer = TabMemberMaterializer(
       runtime: TabSessionRuntimeCoordinator(
         tabStore: store,
-        shellFactory: ChatSessionShellFactory(executableResolver: () => 'true'),
+        shellFactory: ChatSessionShellFactory(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
+          executableResolver: () => 'true',
+        ),
         globalPresets: () => const [],
         activeTeam: () => null,
         isClosed: () => false,
@@ -620,7 +636,7 @@ class _AcpSeatHarness {
     return AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: 'sess-1',
-      tool: CliTool.claude,
+      tool: const AgentId('claude'),
       seatMemberId: memberId,
     );
   }
@@ -631,14 +647,14 @@ class _RecordingPromptCubit extends AcpChatRuntimeCubit {
     : super(
         runtime: _StubAcpRuntime(),
         sessionId: 'sess-1',
-        tool: CliTool.claude,
+        tool: const AgentId('claude'),
         seatMemberId: memberId,
       );
 
   final prompts = <String>[];
 
   @override
-  bool sendPrompt(String text) {
+  bool sendPrompt(String text, {String? clientTurnId}) {
     prompts.add(text);
     return true;
   }
@@ -652,7 +668,7 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -660,6 +676,7 @@ class _StubAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {
     started = true;
   }

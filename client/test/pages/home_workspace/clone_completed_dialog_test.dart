@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -6,7 +7,7 @@ import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/progress_activity_cubit.dart';
 import 'package:teampilot/cubits/repo_clone_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/clone_completed_dialog.dart';
@@ -17,6 +18,8 @@ import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _harness({GlobalKey<NavigatorState>? navigatorKey, Widget? home}) {
   final theme = ThemeData(useMaterial3: true);
@@ -184,7 +187,10 @@ void main() {
       addTearDown(repoCloneCubit.close);
       final chatCubit = _ThrowingChatCubit();
       addTearDown(chatCubit.close);
-      final sessionRepository = SessionRepository(storage: fakeHomeStorage());
+      final sessionRepository = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: fakeHomeStorage(),
+      );
       final identityRepository = LaunchProfileRepository(
         storage: fakeHomeStorage(),
       );
@@ -270,6 +276,8 @@ class _RecordingRepoCloneCubit extends RepoCloneCubit {
 class _ThrowingChatCubit extends ChatCubit {
   _ThrowingChatCubit()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: fakeHomeStorage(),
@@ -281,7 +289,7 @@ class _ThrowingChatCubit extends ChatCubit {
     SessionRepository repo, {
     String sessionTeamId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
+    Map<String, AgentId> memberClis = const {},
     TeamProfile? team,
     String display = '',
     bool allowDuplicate = false,

@@ -1,25 +1,27 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
-  const binding = ManagedProviderCliBinding();
+  final binding = ManagedProviderCliBinding(registry: AgentCatalog.instance);
 
   test('row id is cli-mp-providerId', () {
     expect(
-      managedProviderCliRowId(CliTool.cursor, 'managed-123'),
+      managedProviderCliRowId(const AgentId('cursor'), 'managed-123'),
       'cursor-mp-managed-123',
     );
     expect(
-      managedProviderCliRowId(CliTool.claude, 'managed-123'),
+      managedProviderCliRowId(const AgentId('claude'), 'managed-123'),
       'claude-mp-managed-123',
     );
     expect(
-      managedProviderCliRowId(CliTool.codex, 'managed-123'),
+      managedProviderCliRowId(const AgentId('codex'), 'managed-123'),
       'codex-mp-managed-123',
     );
     expect(
-      managedProviderCliRowId(CliTool.codebuddy, 'managed-123'),
+      managedProviderCliRowId(const AgentId('codebuddy'), 'managed-123'),
       'codebuddy-mp-managed-123',
     );
   });
@@ -27,13 +29,19 @@ void main() {
   test('cliForCredentialSource recognizes only per-entry sources', () {
     expect(
       binding.cliForCredentialSource('cli:cursor-mp-managed-1'),
-      CliTool.cursor,
+      const AgentId('cursor'),
     );
-    expect(binding.cliForCredentialSource('cli:claude-mp-m-1'), CliTool.claude);
-    expect(binding.cliForCredentialSource('cli:codex-mp-m-1'), CliTool.codex);
+    expect(
+      binding.cliForCredentialSource('cli:claude-mp-m-1'),
+      const AgentId('claude'),
+    );
+    expect(
+      binding.cliForCredentialSource('cli:codex-mp-m-1'),
+      const AgentId('codex'),
+    );
     expect(
       binding.cliForCredentialSource('cli:codebuddy-mp-m-1'),
-      CliTool.codebuddy,
+      const AgentId('codebuddy'),
     );
     // Legacy shared sources are no longer recognized.
     expect(binding.cliForCredentialSource('cli:cursor-account'), isNull);
@@ -47,10 +55,13 @@ void main() {
   });
 
   test('intentCliForSource matches exact cli intent sources', () {
-    expect(binding.intentCliForSource('cli:cursor'), CliTool.cursor);
-    expect(binding.intentCliForSource('cli:claude'), CliTool.claude);
-    expect(binding.intentCliForSource('cli:codex'), CliTool.codex);
-    expect(binding.intentCliForSource('cli:codebuddy'), CliTool.codebuddy);
+    expect(binding.intentCliForSource('cli:cursor'), const AgentId('cursor'));
+    expect(binding.intentCliForSource('cli:claude'), const AgentId('claude'));
+    expect(binding.intentCliForSource('cli:codex'), const AgentId('codex'));
+    expect(
+      binding.intentCliForSource('cli:codebuddy'),
+      const AgentId('codebuddy'),
+    );
     expect(binding.intentCliForSource('cli:cursor-mp-x'), isNull);
     expect(binding.intentCliForSource('cli:cursor-account'), isNull);
     expect(binding.intentCliForSource('secret'), isNull);
@@ -124,29 +135,40 @@ void main() {
 
   test('rowTemplateFor derives dedicated row from official preset', () {
     final template = binding.rowTemplateFor(
-      CliTool.cursor,
+      const AgentId('cursor'),
       'managed-1',
       'My Cursor',
     );
     expect(template?.id, 'cursor-mp-managed-1');
-    expect(template?.cli, CliTool.cursor);
+    expect(template?.cli, const AgentId('cursor'));
     expect(template?.name, 'Cursor Account (My Cursor)');
     expect(template?.isOfficial, isTrue);
     expect(template?.category, AppProviderCategory.official);
 
-    final claude = binding.rowTemplateFor(CliTool.claude, 'm1', 'Work');
+    final claude = binding.rowTemplateFor(
+      const AgentId('claude'),
+      'm1',
+      'Work',
+    );
     expect(claude?.id, 'claude-mp-m1');
     expect(claude?.isOfficial, isTrue);
 
-    final codex = binding.rowTemplateFor(CliTool.codex, 'm1', 'Work');
+    final codex = binding.rowTemplateFor(const AgentId('codex'), 'm1', 'Work');
     expect(codex?.id, 'codex-mp-m1');
     expect(codex?.isOfficial, isTrue);
 
-    final codebuddy = binding.rowTemplateFor(CliTool.codebuddy, 'm1', 'Work');
+    final codebuddy = binding.rowTemplateFor(
+      const AgentId('codebuddy'),
+      'm1',
+      'Work',
+    );
     expect(codebuddy?.id, 'codebuddy-mp-m1');
-    expect(codebuddy?.cli, CliTool.codebuddy);
+    expect(codebuddy?.cli, const AgentId('codebuddy'));
     expect(codebuddy?.isOfficial, isTrue);
 
-    expect(binding.rowTemplateFor(CliTool.opencode, 'm1', 'X'), isNull);
+    expect(
+      binding.rowTemplateFor(const AgentId('opencode'), 'm1', 'X'),
+      isNull,
+    );
   });
 }

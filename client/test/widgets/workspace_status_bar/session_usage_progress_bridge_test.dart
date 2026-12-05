@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -9,12 +9,13 @@ import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/progress_activity.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/notification/notification_recorder.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/widgets/workspace_status_bar/session_usage_progress_bridge.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _Recorder implements NotificationRecorder {
   @override

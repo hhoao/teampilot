@@ -1,21 +1,12 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/workspace_base_info_capability.dart';
-import 'package:teampilot/services/cli/registry/member_role_provision.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/provider.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_workspace_trust.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_windows_home_junction.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../support/post_frame_test_harness.dart';
 
@@ -41,12 +32,11 @@ void main() {
 
   setUp(() async {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
     base = Directory(testHomeStorage.paths.basePath);
     fs = LocalFilesystem();
     service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: base.path,
       home: p.join(base.path, 'user-home'),
       fs: fs,
@@ -76,7 +66,7 @@ void main() {
         id: 'solo',
         name: 'solo',
         agent: 'solo',
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
       ),
       workingDirectory: '/workspace/simple',
     );
@@ -133,7 +123,7 @@ void main() {
 
     await service.provisionWorkspace(
       workspaceId: workspaceId,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
       trustedDirectories: [workspace],
     );
 
@@ -145,7 +135,7 @@ void main() {
         id: 'solo',
         name: 'solo',
         agent: 'solo',
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
       ),
       workingDirectory: workspace,
     );

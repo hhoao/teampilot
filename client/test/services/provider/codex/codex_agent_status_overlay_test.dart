@@ -1,11 +1,10 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/agent_status/member_agent_status_endpoint.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_agent_status_overlay.dart';
 
 String _bashHookFileName(String baseName) => HostExecutionEnvironment.resolve(
   isWindowsHost: false,

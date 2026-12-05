@@ -3,11 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/attention/attention_event.dart';
 import 'package:teampilot/services/attention/attention_log.dart';
 import 'package:teampilot/services/session_protocol/session_authority.dart';
@@ -17,15 +15,22 @@ import 'package:teampilot/services/session_sync/chat_session_control_port.dart';
 import '../../integration/support/session_idle_busy_harness.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   test('publishes one idle attention when a turn completes', () async {
     final tmp = await Directory.systemTemp.createTemp('activity_source_');
     final storage = fakeHomeStorage();
-    final repo = SessionRepository(rootDir: tmp.path, storage: storage);
+    final repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: storage,
+    );
     final attention = AgentAttentionCubit(pruneInterval: null);
     final postFrame = PostFrameTestHarness();
     final cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -42,7 +47,7 @@ void main() {
     ]);
     final session = (await repo.createSession(
       workspace.workspaceId,
-      cli: CliTool.cursor,
+      cli: const AgentId('cursor'),
     )).session;
     await cubit.loadWorkspaceData(repo);
     await cubit.requestOpenSession(
@@ -76,8 +81,8 @@ void main() {
     });
 
     final tab = cubit.activeTab!;
-    final memberId = tab.memberShells.keys.single;
-    final shell = tab.memberShells[memberId]!;
+    final memberId = tab.shells.keys.single;
+    final shell = tab.shells[memberId]!;
     shell.activityTracker.latchBootFrameReadyForTest(
       DateTime.now().subtract(const Duration(seconds: 5)),
     );

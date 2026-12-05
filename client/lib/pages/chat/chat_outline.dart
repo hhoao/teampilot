@@ -80,14 +80,19 @@ List<ChatOutlineEntry> buildChatOutline(
   ];
 }
 
-String? owningUserTurnId(List<AiMessage> messages, int firstVisibleTurnIndex) {
+String? owningUserTurnId(
+  List<TranscriptEntry> entries,
+  int firstVisibleTurnIndex,
+) {
   if (firstVisibleTurnIndex < 0) return null;
-  final turns = buildTurns(messages);
+  final turns = buildTurns(entries);
   if (firstVisibleTurnIndex >= turns.length) return null;
   final id = turns[firstVisibleTurnIndex].id;
-  for (final m in messages) {
-    if (m.id == id) {
-      return m.role == AiRole.user ? id : null;
+  for (final entry in entries) {
+    if (entry.id == id) {
+      return entry is MessageEntry && entry.message.role == AiRole.user
+          ? id
+          : null;
     }
   }
   return null;

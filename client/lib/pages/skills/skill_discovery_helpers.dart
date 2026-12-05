@@ -1,6 +1,5 @@
 import '../../l10n/app_localizations.dart';
-import '../../models/catalog/catalog_types.dart';
-import '../../models/skill.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/unified_skill_entry.dart';
 
 Set<String> skillInstalledKeys(List<Skill> installed) {

@@ -1,62 +1,74 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/acp_settings_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_transport_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/headless_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/mcp_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('antigravity registers the ACP vertical slice plus headless', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
 
-    final def = registry.tryGet(CliTool.antigravity);
+    final def = registry.tryGet(const AgentId('antigravity'));
     expect(def, isNotNull, reason: 'antigravity must be registered');
     expect(def!.isLaunchSupported, isTrue);
 
     final exe = registry.capability<CliExecutableCapability>(
-      CliTool.antigravity,
+      const AgentId('antigravity'),
     );
     expect(exe, isNotNull);
     expect(exe!.defaultExecutableName, 'agy');
     expect(exe.supportsInstaller, isTrue);
 
     expect(
-      registry.capability<AcpCapability>(CliTool.antigravity),
+      registry.capability<AcpCapability>(const AgentId('antigravity')),
       isNotNull,
       reason: 'ACP is the only launch mode',
     );
     expect(
-      registry.capability<HeadlessCapability>(CliTool.antigravity),
+      registry.capability<HeadlessCapability>(const AgentId('antigravity')),
       isNotNull,
       reason: 'agy -p one-shot runs are supported',
     );
-    expect(registry.capability<McpCapability>(CliTool.antigravity), isNotNull);
+    expect(
+      registry.capability<McpCapability>(const AgentId('antigravity')),
+      isNotNull,
+    );
 
     final acpSettings = registry.capability<AcpSettingsCapability>(
-      CliTool.antigravity,
+      const AgentId('antigravity'),
     );
     expect(acpSettings, isNotNull);
     expect(acpSettings!.usesSeparateAdapter, isTrue);
     expect(acpSettings.adapterExecutableName, isNotNull);
 
-    final transport = registry.capability<CliTransportCapability>(
-      CliTool.antigravity,
+    expect(
+      registry.supportsProtocol(
+        const AgentId('antigravity'),
+        AgentProtocol.acp,
+      ),
+      isTrue,
     );
-    expect(transport, isNotNull);
-    expect(transport!.supports(CliTransport.acp), isTrue);
-    expect(transport.supports(CliTransport.pty), isFalse);
-    expect(registry.launchesAcpOnly(CliTool.antigravity), isTrue);
+    expect(
+      registry.supportsProtocol(
+        const AgentId('antigravity'),
+        AgentProtocol.tui,
+      ),
+      isFalse,
+    );
+    expect(registry.launchesAcpOnly(const AgentId('antigravity')), isTrue);
+    expect(registry.supportsPtyFallback(const AgentId('antigravity')), isFalse);
   });
 
   test('antigravity stays out of native-team and member-agent-preset sets', () {
-    final registry = CliToolRegistry();
+    final registry = TestAgentCatalog();
     registerBuiltInCliTools(registry);
-    expect(registry.supportsNativeTeam(CliTool.antigravity), isFalse);
-    expect(registry.supportsMemberAgentPreset(CliTool.antigravity), isFalse);
+    expect(registry.supportsNativeTeam(const AgentId('antigravity')), isFalse);
+    expect(
+      registry.supportsMemberAgentPreset(const AgentId('antigravity')),
+      isFalse,
+    );
   });
 }

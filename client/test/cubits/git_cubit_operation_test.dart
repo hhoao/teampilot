@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +60,11 @@ void main() {
 
   setUp(() async {
     service = _GatedGitService();
-    cubit = GitCubit(service: service, minOperationVisible: Duration.zero);
+    cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: service,
+      minOperationVisible: Duration.zero,
+    );
     await cubit.setRepoRoot('/repo');
     service.calls.clear();
   });

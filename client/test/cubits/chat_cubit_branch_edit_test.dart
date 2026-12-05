@@ -5,18 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/rewind/edit/edit_operation.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_paths.dart';
 import 'package:teampilot/services/chat/rewind/seat_rewind_store.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../support/fake_terminal_session.dart';
 import '../support/fixed_resume_lifecycle_service.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -237,7 +238,10 @@ void main() {
 }
 
 Future<_Env> _openPersonal() async {
-  final repo = SessionRepository(storage: testHomeStorage);
+  final repo = SessionRepository(
+    registry: AgentCatalog.instance,
+    storage: testHomeStorage,
+  );
   final postFrame = PostFrameTestHarness();
   final cubit = _HarnessCubit(repo: repo, postFrame: postFrame);
   addTearDown(() => tearDownChatCubitWithSessionPersist(cubit, postFrame));
@@ -247,7 +251,7 @@ Future<_Env> _openPersonal() async {
   ]);
   final session = (await repo.createSession(
     workspace.workspaceId,
-    cli: CliTool.claude,
+    cli: const AgentId('claude'),
   )).session;
   await cubit.loadWorkspaceData(repo);
   cubit.activateWorkspaceTab(
@@ -309,6 +313,8 @@ final class _HarnessCubit extends ChatCubit {
     required SessionRepository repo,
     required PostFrameTestHarness postFrame,
   }) : super(
+         cliToolRegistry: AgentCatalog.instance,
+         executionCapabilities: AgentCatalog.instance.executionCapabilities,
          executableResolver: () => 'flashskyai',
          automationRepository: testAutomationRepository(),
          sessionRepository: repo,
@@ -327,8 +333,11 @@ final class _HarnessCubit extends ChatCubit {
   final relaunchCalls = <String>[];
 
   /// Latches a busy reason the way a real send does, so the seat process
-  /// reports a turn in flight.
+  /// reports a turn in flight. The latch is also forced through the guard's
+  /// own set: the activity projection recomputes asynchronously and would
+  /// otherwise clear the synthetic reason on a loaded runner.
   void debugMarkTurnInFlight(String sessionId) {
+    debugForcedTurnInFlight.add(sessionId);
     emit(
       state.copyWith(
         sessionActivities: {

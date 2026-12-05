@@ -1,12 +1,14 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUp(setUpTestAppStorage);
@@ -19,8 +21,14 @@ void main() {
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('chat_continue_custom_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
@@ -41,7 +49,7 @@ void main() {
         ]);
         final session = (await repo.createSession(
           workspace.workspaceId,
-          cli: CliTool.cursor,
+          cli: const AgentId('cursor'),
           provider: 'anthropic',
           model: 'claude-sonnet',
           effort: 'high',
@@ -62,14 +70,14 @@ void main() {
         expect(memory.provider, 'openai');
         expect(memory.model, 'gpt-4o');
         expect(memory.effort, 'medium');
-        expect(memory.cli, CliTool.cursor);
+        expect(memory.cli, const AgentId('cursor'));
 
         final disk = (await repo.loadSessions()).single;
         expect(disk.presetId, '');
         expect(disk.provider, 'openai');
         expect(disk.model, 'gpt-4o');
         expect(disk.effort, 'medium');
-        expect(disk.cli, CliTool.cursor);
+        expect(disk.cli, const AgentId('cursor'));
       },
     );
 
@@ -83,7 +91,7 @@ void main() {
         rosterMembers: const [
           TeamMemberConfig(id: 'builder-0', name: 'Builder'),
         ],
-        memberClis: const {'builder-0': CliTool.claude},
+        memberClis: {'builder-0': const AgentId('claude')},
       )).session;
       await cubit.loadWorkspaceData(repo);
 

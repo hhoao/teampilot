@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:teampilot/services/chat/session/session_connect_request.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
@@ -11,10 +12,9 @@ import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace_folder.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
-import 'package:teampilot/services/chat/launch/session/shell_launch_spec.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_activity_tracker.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 import 'package:teampilot/services/chat/runtime/pty/terminal_launch_controller.dart';
@@ -22,9 +22,12 @@ import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart'
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
+import '../support/member_acp_seed.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
 
 String _executable() => 'flashskyai';
 
@@ -52,15 +55,16 @@ void _registerTempCubitCleanup({
 class _FakeTerminalSession extends TerminalSession {
   _FakeTerminalSession({required super.executable})
     : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         validateLaunch: false,
         parseExecutable: false,
         launchController: TerminalLaunchController(
           engine: TerminalEngine(config: TerminalConfig.defaults()),
           activityTracker: TerminalActivityTracker(),
-          defaultExecutable: 'unused',
           startupDeadline: const Duration(seconds: 5),
           confirmFallback: const Duration(milliseconds: 50),
           validateLaunch: false,
+          cliName: () => 'CLI',
         ),
         fs: InMemoryFilesystem(),
       );
@@ -79,10 +83,7 @@ class _FakeTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -94,11 +95,11 @@ class _FakeTerminalSession extends TerminalSession {
     TerminalObservationAttach? observation,
   }) {
     _connecting = true;
-    final member = shellLaunch?.launchContext.member;
-    if (member != null) {
-      connectedMembers.add(member.id);
+    final memberId = launchCommand?.memberId;
+    if (memberId != null) {
+      connectedMembers.add(memberId);
     }
-    connectedSessionTeams.add(shellLaunch?.launchContext.sessionTeam);
+    connectedSessionTeams.add(launchCommand?.sessionTeam);
     _connecting = false;
     _running = true;
     onProcessStarted?.call();
@@ -117,6 +118,7 @@ class _FakeTerminalSession extends TerminalSession {
 }
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   setUp(() => composeDraftCache.clear());
   tearDown(tearDownTestAppStorage);
@@ -126,6 +128,8 @@ void main() {
 
     setUp(() {
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: _executable,
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -323,9 +327,15 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized();
       setUpTestAppStorage();
       tmp = Directory(testHomeStorage.paths.basePath);
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       postFrame = PostFrameTestHarness();
       cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -389,11 +399,15 @@ void main() {
     test('uses team cli executable for member shell', () async {
       final executables = <String>[];
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'flashskyai',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
         cliExecutableResolver: (cli) =>
-            cli == CliTool.claude ? '/opt/bin/claude' : 'flashskyai',
+            cli.value == const AgentId('claude').value
+            ? '/opt/bin/claude'
+            : 'flashskyai',
         terminalSessionFactory:
             ({required String executable, int scrollbackLines = 10000}) {
               executables.add(executable);
@@ -405,7 +419,7 @@ void main() {
       const team = TeamProfile(
         id: 'team-a',
         name: 'A',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [TeamMemberConfig(id: 'm-lead', name: 'team-lead')],
       );
 
@@ -420,6 +434,7 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_cubit_stage_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -430,6 +445,8 @@ void main() {
           workspace.workspaceId,
         )).session;
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -461,6 +478,7 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_cubit_create_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -469,6 +487,8 @@ void main() {
         ]);
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -486,7 +506,7 @@ void main() {
             workspace: workspace,
             isPersonal: true,
             repo: repo,
-            cli: CliTool.claude,
+            cli: const AgentId('claude'),
           ),
         );
 
@@ -509,6 +529,7 @@ void main() {
           'chat_cubit_team_stage_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -520,10 +541,14 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -566,6 +591,7 @@ void main() {
         );
         final tmp = await Directory.systemTemp.createTemp('chat_cubit_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -576,12 +602,16 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -637,6 +667,7 @@ void main() {
         );
         final tmp = await Directory.systemTemp.createTemp('chat_cubit_close_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -651,17 +682,23 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final sessionB = (await repo.createSession(
           workspaceB.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -717,6 +754,7 @@ void main() {
       );
       final tmp = await Directory.systemTemp.createTemp('chat_cubit_compose_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -728,10 +766,14 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -795,6 +837,8 @@ void main() {
       'setActiveWorkspace derives the active session from the bar',
       () async {
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -851,6 +895,7 @@ void main() {
           'chat_cubit_delete_active_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -862,10 +907,14 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -923,6 +972,7 @@ void main() {
         'chat_cubit_draft_clear_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -936,6 +986,8 @@ void main() {
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -979,6 +1031,7 @@ void main() {
         'chat_cubit_workspace_draft_clear_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -987,6 +1040,8 @@ void main() {
       ]);
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1017,6 +1072,8 @@ void main() {
         final scheduled = <void Function()>[];
         final fakeSessions = <_FakeTerminalSession>[];
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1035,7 +1092,7 @@ void main() {
           id: 'team-a',
           name: 'A',
           // No ACP capability, so members launch PTY shells.
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           members: [
             TeamMemberConfig(id: 'm-lead', name: 'team-lead'),
             TeamMemberConfig(id: 'm-dev', name: 'developer'),
@@ -1075,13 +1132,13 @@ void main() {
         const team = TeamProfile(
           id: 'team-a',
           name: 'A',
-          cli: CliTool.flashskyai,
+          cli: AgentId('flashskyai'),
           teamMode: TeamMode.mixed,
           members: [
             TeamMemberConfig(
               id: 'm-lead',
               name: 'team-lead',
-              cli: CliTool.claude,
+              cli: AgentId('claude'),
             ),
           ],
         );
@@ -1089,6 +1146,7 @@ void main() {
           'chat_cubit_mixed_cli_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -1100,15 +1158,21 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'flashskyai',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
           cliExecutableResolver: (cli) =>
-              cli == CliTool.claude ? 'claude' : 'flashskyai',
+              cli.value == const AgentId('claude').value
+              ? 'claude'
+              : 'flashskyai',
           sessionRepository: repo,
           terminalSessionFactory:
               ({required String executable, int scrollbackLines = 10000}) {
@@ -1152,6 +1216,7 @@ void main() {
         'chat_cubit_mixed_lead_connect_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
@@ -1162,12 +1227,16 @@ void main() {
         workspace.workspaceId,
         sessionTeam: team.id,
         rosterMembers: team.members,
-        seedClaudeMemberAcp: false,
+        memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1234,6 +1303,7 @@ void main() {
         );
         final tmp = await Directory.systemTemp.createTemp('chat_cubit_mixed_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -1244,12 +1314,16 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1331,11 +1405,15 @@ void main() {
           workspace.workspaceId,
           sessionTeam: team.id,
           rosterMembers: team.members,
-          seedClaudeMemberAcp: false,
+          memberAcpSeed: memberAcpSeedOf({'claude': false}),
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         )).session;
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1397,6 +1475,7 @@ void main() {
           'chat_cubit_materialize_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
@@ -1409,11 +1488,15 @@ void main() {
           sessionTeam: team.id,
           rosterMembers: team.members,
 
-          memberClis: {for (final m in team.members) m.id: CliTool.claude},
+          memberClis: {
+            for (final m in team.members) m.id: const AgentId('claude'),
+          },
         );
 
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1445,11 +1528,14 @@ void main() {
     test('touchSession patches the session in memory without rescan', () async {
       final tmp = await Directory.systemTemp.createTemp('chat_cubit_touch_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1490,11 +1576,14 @@ void main() {
           'chat_cubit_refresh_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1526,11 +1615,14 @@ void main() {
           'chat_cubit_workspace_refresh_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1566,11 +1658,14 @@ void main() {
         'chat_cubit_create_hook_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1597,11 +1692,14 @@ void main() {
           'chat_cubit_remote_list_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1635,11 +1733,14 @@ void main() {
         'chat_cubit_remote_hint_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1663,11 +1764,14 @@ void main() {
         'chat_cubit_toggle_pin_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1697,11 +1801,14 @@ void main() {
           'chat_cubit_inject_touch_',
         );
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1735,11 +1842,14 @@ void main() {
     test('archiveSession sets archived without removing session', () async {
       final tmp = await Directory.systemTemp.createTemp('chat_cubit_archive_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1767,11 +1877,14 @@ void main() {
         'chat_cubit_unarchive_',
       );
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1800,11 +1913,14 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_list_hydrate_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1851,11 +1967,14 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_list_merge_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -1906,11 +2025,14 @@ void main() {
     test('loadWorkspaceIndex clears document tracking', () async {
       final tmp = await Directory.systemTemp.createTemp('chat_index_clear_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1932,11 +2054,14 @@ void main() {
     test('createSession marks the new id as a document', () async {
       final tmp = await Directory.systemTemp.createTemp('chat_create_doc_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -1955,11 +2080,14 @@ void main() {
     test('requestOpenSession hydrates list row before launch', () async {
       final tmp = await Directory.systemTemp.createTemp('chat_open_hydrate_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: testHomeStorage,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -2002,11 +2130,14 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_load_docs_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -2033,11 +2164,14 @@ void main() {
       () async {
         final tmp = await Directory.systemTemp.createTemp('chat_hydrate_gap_');
         final repo = SessionRepository(
+          registry: AgentCatalog.instance,
           rootDir: tmp.path,
           storage: testHomeStorage,
         );
         final postFrame = PostFrameTestHarness();
         final cubit = ChatCubit(
+          cliToolRegistry: AgentCatalog.instance,
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           executableResolver: () => 'true',
           automationRepository: testAutomationRepository(),
           storage: testHomeStorage,
@@ -2082,9 +2216,12 @@ void main() {
       final repo = _CountingSessionRepository(
         rootDir: tmp.path,
         storage: testHomeStorage,
+        registry: AgentCatalog.instance,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -2124,9 +2261,12 @@ void main() {
       final repo = _ThrowingSessionRepository(
         rootDir: tmp.path,
         storage: testHomeStorage,
+        registry: AgentCatalog.instance,
       );
       final postFrame = PostFrameTestHarness();
       final cubit = ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -2161,7 +2301,11 @@ void main() {
 }
 
 class _ThrowingSessionRepository extends SessionRepository {
-  _ThrowingSessionRepository({required super.rootDir, required super.storage});
+  _ThrowingSessionRepository({
+    required super.rootDir,
+    required super.storage,
+    required super.registry,
+  });
 
   int loadSessionCalls = 0;
 
@@ -2173,7 +2317,11 @@ class _ThrowingSessionRepository extends SessionRepository {
 }
 
 class _CountingSessionRepository extends SessionRepository {
-  _CountingSessionRepository({required super.rootDir, required super.storage});
+  _CountingSessionRepository({
+    required super.rootDir,
+    required super.storage,
+    required super.registry,
+  });
 
   int loadSessionCalls = 0;
   final Completer<void> gate = Completer<void>();

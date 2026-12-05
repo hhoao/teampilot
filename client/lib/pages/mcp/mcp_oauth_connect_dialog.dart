@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../../services/workspace/workspace_pane_policy.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,15 +10,12 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/mcp_server.dart';
 import '../../services/mcp/mcp_oauth_callback_server.dart';
 import '../../services/mcp/mcp_oauth_discovery.dart';
-import '../../services/mcp/mcp_oauth_flow.dart';
-import '../../services/mcp/mcp_oauth_server_key.dart';
-import '../../services/mcp/smithery_mcp_auth.dart';
-import '../../widgets/home_storage_scope.dart';
+import '../../services/mcp/mcp_oauth_service.dart';
 
 Future<bool> showMcpOAuthConnectDialog({
   required BuildContext context,
   required McpServer server,
-  required String configDir,
+  required McpOAuthService oauthService,
 }) async {
   final result = await showTpDialog<bool>(
     context: context,
@@ -27,7 +24,7 @@ Future<bool> showMcpOAuthConnectDialog({
     barrierDismissible: true,
     maxWidth: 480,
     builder: (ctx) =>
-        _McpOAuthConnectDialog(server: server, configDir: configDir),
+        _McpOAuthConnectDialog(server: server, oauthService: oauthService),
   );
   return result == true;
 }
@@ -35,10 +32,13 @@ Future<bool> showMcpOAuthConnectDialog({
 enum _McpOAuthDialogPhase { discovering, waitingCallback, finishing }
 
 class _McpOAuthConnectDialog extends StatefulWidget {
-  const _McpOAuthConnectDialog({required this.server, required this.configDir});
+  const _McpOAuthConnectDialog({
+    required this.server,
+    required this.oauthService,
+  });
 
   final McpServer server;
-  final String configDir;
+  final McpOAuthService oauthService;
 
   @override
   State<_McpOAuthConnectDialog> createState() => _McpOAuthConnectDialogState();
@@ -46,7 +46,7 @@ class _McpOAuthConnectDialog extends StatefulWidget {
 
 class _McpOAuthConnectDialogState extends State<_McpOAuthConnectDialog> {
   final _callbackController = TextEditingController();
-  late final _flow = McpOAuthFlow(storage: homeStorageOf(context));
+  late final _flow = widget.oauthService.createFlow();
 
   _McpOAuthDialogPhase _phase = _McpOAuthDialogPhase.discovering;
   String? _error;
@@ -75,7 +75,6 @@ class _McpOAuthConnectDialogState extends State<_McpOAuthConnectDialog> {
   Future<void> _runAuth() async {
     try {
       await _flow.authenticate(
-        configDir: widget.configDir,
         serverName: widget.server.configKey,
         serverConfig: widget.server.server,
         callbackServer: _callbackServer,
@@ -278,9 +277,4 @@ EdgeInsets _pageHostPadding(BuildContext context) {
       MediaQuery.sizeOf(context).width <
       WorkspacePanePolicy.narrowBreakpointWidth;
   return narrow ? const EdgeInsets.fromLTRB(16, 0, 16, 16) : EdgeInsets.zero;
-}
-
-bool mcpServerShowsOAuthConnect(McpServer server) {
-  if (!mcpServerNeedsOAuthConnect(server.server)) return false;
-  return !SmitheryMcpAuth.shouldApplyCatalogBearer(server.server);
 }

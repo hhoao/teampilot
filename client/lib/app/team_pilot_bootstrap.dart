@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,7 +9,7 @@ import '../cubits/app_bootstrap_cubit.dart';
 import '../cubits/connect_cubit.dart';
 import '../cubits/home_connection_cubit.dart';
 import '../l10n/l10n_extensions.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../pages/system/app_bootstrap_loading_page.dart';
 import '../pages/system/bootstrap_startup_error_page.dart';
 import '../services/app/boot_splash.dart';
@@ -182,6 +182,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
         await shell.homeConnectionCubit.close();
         await _teardownConnect(shell);
         await shell.managedProviderControlPlane.close();
+        await shell.packageAgentRuntimeOwner.close();
         shell.cursorUsageApiClient.close();
         return;
       }
@@ -198,6 +199,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
         await shell.homeConnectionCubit.close();
         await _teardownConnect(shell);
         await shell.managedProviderControlPlane.close();
+        await shell.packageAgentRuntimeOwner.close();
         shell.cursorUsageApiClient.close();
         return;
       }
@@ -230,6 +232,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
     } on Object catch (error, stackTrace) {
       await _teardownConnect(builtShell);
       await builtShell?.managedProviderControlPlane.close();
+      await builtShell?.packageAgentRuntimeOwner.close();
       await builtShell?.homeConnectionCubit.close();
       // The failed shell is discarded: stop its catalog mutation bus before a
       // bootstrap retry constructs a new one, so the app-lifetime dispatcher

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -16,8 +16,7 @@ import 'package:teampilot/cubits/ssh_connection_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/cubits/termux_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/remote_connections_page.dart';
 import 'package:teampilot/pages/ssh_profiles_page.dart';
 import 'package:teampilot/pages/startup_gate.dart';
@@ -47,6 +46,8 @@ import 'package:teampilot/services/vault/vault_unlock_gate.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _profile = SshProfile(
   id: 'p1',
@@ -60,10 +61,10 @@ class _ControllableSshConnectionCubit extends SshConnectionCubit {
     required SshClientFactory factory,
     required SshProfileConnectionCoordinator coordinator,
   }) : super(
-        factory: factory,
-        coordinator: coordinator,
-        connectivity: TestSshConnectivity(),
-      );
+         factory: factory,
+         coordinator: coordinator,
+         connectivity: TestSshConnectivity(),
+       );
 
   @override
   Future<void> connect(String profileId, {bool switchHome = true}) async {}
@@ -311,6 +312,7 @@ void main() {
     );
     final prefs = await SharedPreferences.getInstance();
     sessionPrefs = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     await sessionPrefs.load();

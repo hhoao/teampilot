@@ -3,6 +3,8 @@
   "codeBlockModeTitle": "文件预览·代码块",
   "diffToggleDiff": "Diff",
   "diffToggleFile": "文件",
+  "indentGuidesDescription": "在文件树和源代码管理变更列表中显示层级缩进线。",
+  "indentGuidesTitle": "树缩进线",
   "previewHostCenter": "中间",
   "previewHostDescription": "在浮动工作区或中间工作台打开文件。",
   "previewHostFloating": "浮动",

@@ -1,10 +1,13 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import '../../cubits/notification_cubit.dart';
 import '../../cubits/progress_activity_cubit.dart';
 import '../../cubits/session_usage_cubit.dart';
+import '../../models/session_usage_dashboard.dart';
 import '../../models/cursor_usage_range.dart';
 import '../../repositories/launch_profile_repository.dart';
 import '../../repositories/session_repository.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../services/cursor_usage/cursor_usage_api_client.dart';
 import '../../services/cursor_usage/cursor_usage_event_source.dart';
 import '../../services/notification/notification_recorder.dart';
@@ -32,7 +35,7 @@ typedef SessionUsageWiring = ({
 /// returned `warmStartupCaches` keeps tracking the active plane.
 SessionUsageWiring wireSessionUsage({
   required HomeStorage storage,
-  required CliToolRegistry registry,
+  required AgentCapabilityCatalog registry,
   required SessionRepository sessions,
   required LaunchProfileRepository teams,
 }) {
@@ -62,6 +65,31 @@ SessionUsageWiring wireSessionUsage({
       mode: mode,
     ),
   );
+  final accountUsage = CallbackSessionUsageAccountCapability(
+    agentId: const AgentId('cursor'),
+    listAccounts: () async => [
+      for (final account in await cursorStack().registry.list())
+        SessionUsageAccount(
+          id: account.accountId,
+          displayName: account.providerName ?? account.label,
+          enabled: account.enabled,
+        ),
+    ],
+    refreshAccounts: (window, full) => cursorAdapter.syncFor(
+      switch (window.preset) {
+        SessionUsageRangePreset.today => UsageRange.today,
+        SessionUsageRangePreset.last24Hours => UsageRange.last24Hours,
+        SessionUsageRangePreset.sevenDays => UsageRange.sevenDays,
+        SessionUsageRangePreset.fourteenDays => UsageRange.fourteenDays,
+        SessionUsageRangePreset.thirtyDays => UsageRange.thirtyDays,
+        SessionUsageRangePreset.all => UsageRange.all,
+        SessionUsageRangePreset.custom => UsageRange.custom,
+      },
+      window.startMs,
+      window.endMs,
+      full: full,
+    ),
+  );
 
   final sessionUsageServices = SessionUsageServices.forStorage(
     storage: storage,
@@ -69,15 +97,14 @@ SessionUsageWiring wireSessionUsage({
     sessions: sessions,
     teams: teams,
     loadCursorAccountUsage: () => CursorUsageEventSource(
+      cli: const AgentId('cursor'),
       listAccounts: () => cursorStack().registry.list(),
       loadCache: (accountId) => cursorStack().cacheStore.load(accountId),
     ).loadEvents(),
-    loadCursorAccounts: () => cursorStack().registry.list(),
-    syncCursorUsage: (range, startMs, endMs, full) =>
-        cursorAdapter.syncFor(range, startMs, endMs, full: full),
   );
   final sessionUsageCubit = SessionUsageCubit(
     loadUsageSource: sessionUsageServices.loadUsageSource,
+    accountUsage: accountUsage,
     worker: IsolateUsageDataWorker(),
     syncAll: sessionUsageServices.syncAll,
     startSync: sessionUsageServices.startSync,
@@ -88,8 +115,6 @@ SessionUsageWiring wireSessionUsage({
     compactUsage: sessionUsageServices.compactUsage,
     loadSessions: sessionUsageServices.loadSessions,
     loadTeams: sessionUsageServices.loadTeams,
-    loadCursorAccounts: sessionUsageServices.loadCursorAccounts,
-    syncCursorUsage: sessionUsageServices.syncCursorUsage,
     storageChanges: storage.changes.map<void>((_) {}),
   );
   // Usage events are loaded on demand by the usage page. Loading them here

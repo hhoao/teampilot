@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/resource_manager_cubit.dart';
@@ -13,6 +13,7 @@ import 'package:teampilot/widgets/workspace_status_bar/resource_manager_panel.da
 import 'package:teampilot/widgets/workspace_status_bar/resource_usage_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
 import 'package:teampilot/pages/home_workspace/global_resource_manager_host.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _SeededResourceManagerCubit extends ResourceManagerCubit {
   _SeededResourceManagerCubit(ResourceManagerState initial)

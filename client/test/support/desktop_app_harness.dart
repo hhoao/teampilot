@@ -1,7 +1,8 @@
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import './ssh_connectivity_test_harness.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,15 +32,11 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/shortcut_cubit.dart';
 import 'package:teampilot/cubits/ssh_connection_cubit.dart';
 import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
-import 'package:teampilot/models/discoverable_member.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/cubits/workspace_tools_cubit.dart';
 import 'package:teampilot/main.dart';
-import 'package:teampilot/models/llm_config.dart';
 import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/pages/home_workspace/workspace_chrome_commands.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
@@ -50,14 +47,12 @@ import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
-import 'package:teampilot/repositories/combined_ssh_profile_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/workspace_project_config_repository.dart';
 import 'package:teampilot/router/app_router.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/commands/run_command_registrar.dart';
 import 'package:teampilot/services/commands/workspace_search_command_registrar.dart';
@@ -106,6 +101,8 @@ import 'post_frame_test_harness.dart';
 import 'test_git_command_runner.dart';
 import 'test_home_target_controller.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 String desktopHarnessExecutable() => 'flashskyai';
 
@@ -134,6 +131,7 @@ Future<void> setUpDesktopAppHarness() async {
     'widget_sess_repo_',
   );
   desktopHarnessSessionRepo = SessionRepository(
+    registry: AgentCatalog.instance,
     rootDir: desktopHarnessSessionRepoDir.path,
     storage: fakeHomeStorage(),
   );
@@ -191,6 +189,8 @@ Widget buildTestApp({
   final chat =
       chatCubit ??
       ChatCubit(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: desktopHarnessExecutable,
         automationRepository: testAutomationRepository(),
         storage: fakeHomeStorage(),
@@ -216,7 +216,11 @@ Widget buildTestApp({
   chat.workbenchPort = chatBridge;
   chat.onSessionTabOpened = chatBridge.onSessionTabOpened;
   final presence =
-      memberPresenceCubit ?? MemberPresenceCubit(storage: fakeHomeStorage());
+      memberPresenceCubit ??
+      MemberPresenceCubit(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        storage: fakeHomeStorage(),
+      );
   chat.bindPresenceCubit(presence);
   final managedProviderFs = InMemoryFilesystem();
   final managedUsageRepository = ManagedProviderUsageRepository(
@@ -231,6 +235,7 @@ Widget buildTestApp({
     onProvidersDeleted: managedUsageRepository.deleteMany,
   );
   final managedProviderCubit = ManagedProviderCubit(
+    binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
     repository: managedProviderRepository,
   );
   final managedProviderUsageCubit = ManagedProviderUsageCubit(
@@ -249,6 +254,7 @@ Widget buildTestApp({
   // assertions that poison the whole suite.
   final aiHistoryCubit = AiHistoryCubit(
     loader: AiHistoryLoader(
+      registry: AgentCatalog.instance,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -334,6 +340,7 @@ Widget buildTestApp({
       ),
       RepositoryProvider<WorkspaceShellConnector>(
         create: (_) => WorkspaceShellConnector(
+          executionCapabilities: AgentCatalog.instance.executionCapabilities,
           transportFactory: TerminalTransportFactory(
             sshProfileRepository: SshProfileRepository(
               storage: fakeHomeStorage(),
@@ -349,13 +356,15 @@ Widget buildTestApp({
       RepositoryProvider<SshProfileRepository>(
         create: (_) => SshProfileRepository(storage: fakeHomeStorage()),
       ),
-      RepositoryProvider<CombinedSshProfileRepository>(
-        create: (_) => testCombinedSshProfileRepository(),
+      RepositoryProvider<SshProfileRepository>(
+        create: (_) => testSshProfileRepository(),
       ),
       RepositoryProvider<SshProfileConnectionCoordinator>.value(
         value: sshCoordinator,
       ),
-      RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+      RepositoryProvider<GitRepoStore>(
+        create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+      ),
       RepositoryProvider<WorkspaceFileTreeStore>(
         create: (_) => WorkspaceFileTreeStore(),
       ),
@@ -385,7 +394,10 @@ Widget buildTestApp({
         create: (_) => WorkspaceContentSearchHost(),
       ),
       RepositoryProvider<WorkspaceSearchIndexes>(
-        create: (_) => WorkspaceSearchIndexes(storage: fakeHomeStorage()),
+        create: (_) => WorkspaceSearchIndexes(
+          registry: AgentCatalog.instance,
+          storage: fakeHomeStorage(),
+        ),
       ),
       RepositoryProvider<WorkbenchEditorOpener>.value(
         value: workbenchEditorOpener,
@@ -476,8 +488,8 @@ Widget buildTestApp({
               testAutomationCubit(sessionRepository: desktopHarnessSessionRepo),
         ),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: const TeamPilotApp(),
       ),
     ),
@@ -505,8 +517,10 @@ Future<void> pumpDesktopApp(
       (await tester.runAsync(() async {
         final dir = await Directory.systemTemp.createTemp('providers_widget_');
         return AppProviderCubit(
+          cliToolRegistry: AgentCatalog.instance,
           storage: fakeHomeStorage(),
-          repository: AppProviderRepository(
+          repository: createAppProviderRepository(
+            linkedCredentialLookup: null,
             basePath: dir.path,
             storage: fakeHomeStorage(),
           ),
@@ -542,6 +556,7 @@ Future<SessionPreferencesCubit> testSessionPreferencesCubit() async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   return SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
   );
 }
@@ -551,12 +566,17 @@ Future<LaunchProfileCubit> createTeamCubit() async {
   final appData = await Directory.systemTemp.createTemp('teams_widget_app_');
   final repository = testLaunchProfileRepository(tmp);
   final cubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: repository,
-    sessionRepository: SessionRepository(storage: fakeHomeStorage()),
+    sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
+      storage: fakeHomeStorage(),
+    ),
     storage: fakeHomeStorage(),
     executableResolver: desktopHarnessExecutable,
     appDataBasePath: appData.path,
     configProfileService: ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: appData.path,
       storage: fakeHomeStorage(),
     ),

@@ -7,10 +7,9 @@ import 'package:meta/meta.dart';
 
 import '../../../../utils/logging/logger.dart';
 import '../../../agent_runtime/agent_event_gateway.dart';
-import '../../../agent_status/ask_user_answer_pending_store.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../../catalog/catalog_mcp_constants.dart';
 import '../../../catalog/catalog_mcp_handler.dart';
-import '../../../provider/credential_lease_endpoint.dart';
 import '../../../ssh/mcp/session_ssh_mcp_constants.dart';
 import '../../../ssh/mcp/session_ssh_mcp_http.dart';
 import '../../team_generation/mcp/team_composer_mcp_constants.dart';
@@ -19,11 +18,10 @@ import '../../team_generation/team_generation_authorizer.dart';
 import 'jsonrpc.dart';
 import 'mcp_method.dart';
 import 'toolkit/mcp_tool_response.dart';
-import 'teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'teammate_bus_mcp_handler.dart';
 import 'teammate_bus_mcp_http_delegate.dart';
 import 'teammate_bus_session_registry.dart';
-import 'teammate_bus_mcp_gateway_port.dart';
 import '../remote/bus_raw_socket_server.dart';
 
 /// App-wide loopback HTTP gateway routing MCP requests to per-session handlers.

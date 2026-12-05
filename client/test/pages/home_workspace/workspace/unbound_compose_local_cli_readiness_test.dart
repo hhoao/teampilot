@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -15,26 +15,27 @@ import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/local_cli_readiness_banner.dart';
 import 'package:teampilot/pages/home_workspace/workspace/unbound_compose_body.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/theme/app_theme.dart';
-import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../support/post_frame_test_harness.dart';
 import '../../../support/compose_field_test_utils.dart';
+import 'package:teampilot/widgets/compose/workspace_compose_card.dart';
+import 'package:teampilot/models/cli_binary_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _MockChatCubit extends Mock implements ChatCubit {}
 
@@ -56,11 +57,12 @@ void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
 }
 
 Future<SessionPreferencesCubit> _prefsCubit({
-  Map<CliTool, String> locatedExecutables = const {},
+  Map<AgentId, String> locatedExecutables = const {},
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final cubit = SessionPreferencesCubit(
+    cliToolRegistry: AgentCatalog.instance,
     repository: SessionPreferencesRepository(prefs),
     locatedExecutables: locatedExecutables,
   );
@@ -120,8 +122,8 @@ Future<void> _pumpLanding(
           BlocProvider<SkillCubit>.value(value: skillCubit),
           BlocProvider<WorktreeCubit>.value(value: worktreeCubit),
         ],
-        child: CliToolRegistryScope(
-          registry: CliToolRegistry.builtIn(),
+        child: AgentCatalogScope(
+          registry: AgentCatalog.instance,
           child: MaterialApp(
             theme: theme,
             localizationsDelegates: appLocalizationsDelegates,
@@ -147,7 +149,7 @@ Future<void> _pumpLanding(
 class _BlockingReadiness extends RemoteCliReadinessService {
   _BlockingReadiness()
     : super(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
         cliPathOverride: (_, __) async => null,
@@ -159,7 +161,7 @@ class _BlockingReadiness extends RemoteCliReadinessService {
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
-    required CliTool cli,
+    required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
   }) => release.future;
 }
@@ -213,7 +215,7 @@ void main() {
       tester,
       workspace: _localWorkspace(),
       sessionPreferencesCubit: await _prefsCubit(
-        locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+        locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
       ),
       onSubmit: () => submitted++,
     );
@@ -245,7 +247,7 @@ void main() {
         tester,
         workspace: workspace,
         sessionPreferencesCubit: await _prefsCubit(
-          locatedExecutables: const {CliTool.claude: '/usr/local/bin/claude'},
+          locatedExecutables: {const AgentId('claude'): '/usr/local/bin/claude'},
         ),
         readiness: readiness,
         onSubmit: () => submitted++,
@@ -269,7 +271,7 @@ void main() {
       readiness.release.complete(
         RemoteCliReady(
           targetId: 'ssh:host-a',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           path: '/usr/local/bin/claude',
         ),
       );

@@ -1,3 +1,4 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -6,16 +7,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 
 import '../cli/cli_executable_validator.dart';
-import '../cli/preset_resolver.dart';
-import '../cli/cli_invocation.dart';
-import '../cli/registry/capabilities/terminal_behavior_capability.dart';
-import '../cli/registry/capabilities/terminal_observation_contributor.dart';
-import '../cli/registry/cli_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    hide RuntimeTarget;
+import './observation/terminal_observation_contributor.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/cli/cli_display_name.dart';
 import '../io/filesystem.dart';
 import '../event/agent_presence_event.dart';
 import '../chat/launch/connect/launch_command_builder.dart';
-import '../chat/launch/session/shell_launch_spec.dart';
 import '../ssh/ssh_member_session.dart';
 import 'observation/modules/activity_observation_module.dart';
 import 'observation/modules/launch_start_module.dart';
@@ -34,7 +33,6 @@ import 'terminal_session_link_providers.dart';
 import 'terminal_transport_starter.dart';
 import '../chat/runtime/pty/terminal_activity_tracker.dart';
 import '../chat/team_bus/bus_user_line_capture.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace_shell_launch_plan.dart';
 import '../workspace_dnd/runtime_target.dart';
 import '../../utils/logging/logger.dart';
@@ -42,7 +40,8 @@ import '../../utils/logging/log_redaction.dart';
 import 'terminal_theme_mapper.dart';
 
 export 'observation/terminal_observation_attach.dart';
-export 'terminal_color_scheme_report.dart' show stripColorSchemeReport;
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show stripColorSchemeReport;
 export '../chat/runtime/pty/terminal_input_controller.dart';
 export '../chat/runtime/pty/terminal_screen_probe_controller.dart';
 export 'terminal_transport_starter.dart' show TransportStarter;
@@ -68,8 +67,12 @@ class TerminalSession {
     TerminalInputController? inputController,
     TerminalScreenProbeController? probeController,
     TerminalSessionLinkProviders? linkProviders,
+    required AgentExecutionCapabilities executionCapabilities,
+    AgentCapabilityCatalog? cliRegistry,
     this.onPresenceInputsChanged,
   }) : _scrollbackLines = scrollbackLines,
+       _executionCapabilities = executionCapabilities,
+       _cliRegistry = cliRegistry,
        _runtimeTarget = runtimeTarget,
        _linkFilesystem = fs,
        _ownsActivityTracker = launchController?.activityTracker == null,
@@ -94,10 +97,10 @@ class TerminalSession {
         TerminalLaunchController(
           engine: engine,
           activityTracker: activityTracker,
-          defaultExecutable: executable,
           startupDeadline: startupDeadline,
           confirmFallback: confirmFallback,
           validateLaunch: validateLaunch,
+          cliName: () => _launchCliName,
           transportStarter: transportStarter,
           scrollbackLines: scrollbackLines,
           terminalTheme: () => _terminalTheme,
@@ -119,6 +122,11 @@ class TerminalSession {
   }
 
   final int _scrollbackLines;
+  final AgentExecutionCapabilities _executionCapabilities;
+
+  AgentExecutionCapabilities get executionCapabilities =>
+      _executionCapabilities;
+  final AgentCapabilityCatalog? _cliRegistry;
   TerminalTheme? _terminalTheme;
 
   final String executable;
@@ -185,9 +193,12 @@ class TerminalSession {
 
   Map<String, String>? _extraEnvironment;
   Map<String, String>? _ptyEnvironment;
+  PreparedTerminalSpawn? _preparedSpawn;
+  int _terminalFeedClaims = 0;
   StreamSubscription<Uint8List>? _engineOutputSubscription;
 
   String _launchCwd = '';
+  String _launchCliName = 'CLI';
   RuntimeTarget? _runtimeTarget;
 
   RuntimeTarget get runtimeTarget => _runtimeTarget ?? _localRuntimeTarget('');
@@ -239,6 +250,29 @@ class TerminalSession {
   /// Local PTY process id when the session transport exposes one.
   int? get pid => _launch.pid;
 
+  Stream<Uint8List> get rawPtyOutput => _launch.packageOutput;
+  Stream<int> get processExitCodes => _launch.processExitCodes;
+  Stream<Object> get processErrors => _launch.processErrors;
+
+  PreparedTerminalSpawn? get preparedSpawn => _preparedSpawn;
+
+  VoidCallback claimTerminalFeed() {
+    _terminalFeedClaims++;
+    _launch.setEngineFeedEnabled(false);
+    var released = false;
+    return () {
+      if (released) return;
+      released = true;
+      _terminalFeedClaims--;
+      if (_terminalFeedClaims == 0) _launch.setEngineFeedEnabled(true);
+    };
+  }
+
+  void setTerminalFeedEnabled(bool enabled) =>
+      _launch.setEngineFeedEnabled(enabled);
+
+  void writeTuiInput(Uint8List data) => engine.write(data);
+
   void _wireLaunchCallbacks() {
     _launch.writeToDisplay = _writeDisplayNotice;
     _launch.onConfirmedRunning = () => _userTurnActive = false;
@@ -277,10 +311,7 @@ class TerminalSession {
 
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    ShellLaunchSpec? shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     VoidCallback? onProcessStarted,
     void Function(String message)? onProcessFailed,
@@ -299,30 +330,48 @@ class TerminalSession {
       onProcessExited: onProcessExited,
     );
 
+    final command = launchCommand;
+    final launchCli = observation?.cli ?? command?.launchCli;
+    _launchCliName = cliDisplayNameForLaunch(launchCli, _executionCapabilities);
     final effectiveExecutable =
-        (executableOverride != null && executableOverride.trim().isNotEmpty)
-        ? executableOverride.trim()
-        : executable;
-    final invocation = parseExecutable
-        ? CliInvocation.fromExecutable(effectiveExecutable)
-        : CliInvocation(executable: effectiveExecutable);
+        command?.executable ??
+        ((executableOverride != null && executableOverride.trim().isNotEmpty)
+            ? executableOverride.trim()
+            : executable);
+    final invocation = command == null
+        ? (parseExecutable
+              ? CliInvocation.fromExecutable(effectiveExecutable)
+              : CliInvocation(executable: effectiveExecutable))
+        : null;
+    final dialect =
+        command?.dialect ??
+        (invocation!.usesWsl
+            ? PathDialect.wsl
+            : (Platform.isWindows ? PathDialect.windows : PathDialect.posix));
 
     if (!(_runtimeTarget?.namespace.isSsh ?? false)) {
-      _runtimeTarget = invocation.usesWsl
+      _runtimeTarget = dialect == PathDialect.wsl
           ? RuntimeTarget.wsl(workingDirectory: workingDirectory)
           : _localRuntimeTarget(workingDirectory);
     }
-    final ptyWorkingDirectory = LaunchCommandBuilder.workingDirectoryForProcess(
-      workingDirectory,
-      useWslPaths: invocation.usesWsl,
-    );
+    final ptyWorkingDirectory =
+        command?.workingDirectory ??
+        LaunchCommandBuilder.workingDirectoryForProcess(
+          workingDirectory,
+          dialect: dialect,
+        );
     final normalizedEnvironment =
-        LaunchCommandBuilder.normalizeEnvironmentForCli(
+        command?.environment ??
+        LaunchCommandBuilder.spellEnvironmentForProcess(
           extraEnvironment,
-          useWslPaths: invocation.usesWsl,
+          addressing: Platform.isWindows
+              ? PathAddressing.windows
+              : PathAddressing.posix,
+          dialect: dialect,
         );
     _extraEnvironment = LaunchCommandBuilder.launchEnvironmentForProcess(
       normalizedEnvironment,
+      cliRegistry: _cliRegistry,
     );
     final sshRemote = _runtimeTarget?.namespace.isSsh ?? false;
     _ptyEnvironment = PtyLaunchEnvironment.buildPtyEnvironment(
@@ -331,27 +380,12 @@ class TerminalSession {
       inheritHostEnvironment: !sshRemote,
     );
 
-    final args = shellLaunch != null
-        ? LaunchCommandBuilder.buildShellArguments(
-            shellLaunch,
-            fixedSessionId: fixedSessionId,
-            resumeSessionId: resumeSessionId,
-            environment: normalizedEnvironment,
-            useWslPaths: invocation.usesWsl,
-          )
-        : const <String>[];
-    var launchArgs = invocation.withArgs(args, environment: _extraEnvironment);
-    if (invocation.usesWsl) {
-      final linuxCwd = LaunchCommandBuilder.normalizePathForCli(
-        workingDirectory,
-        useWslPaths: true,
-      ).trim();
-      if (linuxCwd.isNotEmpty && !launchArgs.contains('--cd')) {
-        launchArgs = ['--cd', linuxCwd, ...launchArgs];
-      }
-    }
+    final launchArgs =
+        command?.arguments ??
+        invocation!.withArgs(const <String>[], environment: _extraEnvironment);
+    final spawnExecutable = command?.executable ?? invocation!.executable;
 
-    if (!_validateBeforeSpawn(invocation.executable, ptyWorkingDirectory)) {
+    if (!_validateBeforeSpawn(spawnExecutable, ptyWorkingDirectory)) {
       return;
     }
 
@@ -359,24 +393,16 @@ class TerminalSession {
       '--------------------------------\n'
       'Starting transport:\n'
       '--------------------------------\n'
-      'Executable: ${invocation.executable},\n'
+      'Executable: $spawnExecutable,\n'
       'Arguments: ${launchArgs.join(' ')},\n'
       'WorkingDirectory: $ptyWorkingDirectory,\n'
       'Environment: ${stringifyEnvironmentForLog(normalizedEnvironment)}\n'
       '--------------------------------\n',
     );
 
-    final launchCli =
-        observation?.cli ??
-        (shellLaunch == null
-            ? null
-            : stagedMemberLaunchCli(
-                shellLaunch.launchContext.team,
-                shellLaunch.launchContext.member,
-              ));
     final terminalBehavior = launchCli == null
         ? null
-        : CliToolRegistry.builtIn().capability<TerminalBehaviorCapability>(
+        : _executionCapabilities.capability<TerminalBehaviorCapability>(
             launchCli,
           );
     if (terminalBehavior != null) {
@@ -385,7 +411,7 @@ class TerminalSession {
 
     _bindObservation(
       isWorkspaceShell: false,
-      startupExecutable: invocation.executable,
+      startupExecutable: spawnExecutable,
       observation: observation,
       launchCli: launchCli,
       policy: terminalBehavior,
@@ -397,9 +423,17 @@ class TerminalSession {
     _launch.onProcessStarted = onProcessStarted;
     _launch.onProcessFailed = onProcessFailed;
     _launch.onProcessExited = onProcessExited;
-    _launch.beginStartup(invocation.executable);
+    _launch.beginStartup();
+    _preparedSpawn = PreparedTerminalSpawn(
+      executable: spawnExecutable,
+      arguments: List<String>.unmodifiable(launchArgs),
+      workingDirectory: ptyWorkingDirectory,
+      environment: Map<String, String>.unmodifiable(
+        _ptyEnvironment ?? const {},
+      ),
+    );
     _launch.spawnTransport(
-      executable: invocation.executable,
+      executable: spawnExecutable,
       args: launchArgs,
       cwd: ptyWorkingDirectory,
       environment: _ptyEnvironment,
@@ -420,6 +454,7 @@ class TerminalSession {
       _unbindObservation();
     }
     _launchCwd = workingDirectory;
+    _preparedSpawn = null;
     _invalidateLinkProviders();
     _launch.onProcessStarted = onProcessStarted;
     _launch.onProcessFailed = onProcessFailed;
@@ -431,6 +466,7 @@ class TerminalSession {
     final validationError = CliExecutableValidator.validateLaunchSyncFast(
       executable: executable,
       workingDirectory: workingDirectory,
+      cliName: _launchCliName,
     );
     if (validationError != null) {
       _launch.failLaunch(validationError);
@@ -446,6 +482,7 @@ class TerminalSession {
     VoidCallback? onProcessExited,
   }) {
     if (isDisposed) return;
+    _launchCliName = 'CLI';
     _prepareConnect(
       workingDirectory: plan.workingDirectory,
       onProcessStarted: onProcessStarted,
@@ -454,7 +491,7 @@ class TerminalSession {
     );
     _runtimeTarget = plan.usesRemoteTransport
         ? const RuntimeTarget.ssh()
-        : (plan.useWslPaths
+        : (plan.dialect == PathDialect.wsl
               ? RuntimeTarget.wsl()
               : _localRuntimeTarget(plan.workingDirectory));
     _extraEnvironment = null;
@@ -471,6 +508,7 @@ class TerminalSession {
       final validationError = CliExecutableValidator.validateLaunch(
         executable: plan.executable,
         workingDirectory: plan.workingDirectory,
+        cliName: 'CLI',
       );
       if (validationError != null) {
         _launch.failLaunch(validationError);
@@ -482,7 +520,7 @@ class TerminalSession {
       isWorkspaceShell: true,
       startupExecutable: plan.executable,
     );
-    _launch.beginStartup(plan.executable);
+    _launch.beginStartup();
     _launch.spawnTransport(
       executable: plan.executable,
       args: plan.arguments,
@@ -496,6 +534,7 @@ class TerminalSession {
   void disconnect() {
     _launch.disconnect();
     _unbindObservation();
+    _preparedSpawn = null;
     _ptyEnvironment = null;
     _userTurnActive = false;
   }
@@ -529,7 +568,7 @@ class TerminalSession {
     required bool isWorkspaceShell,
     required String startupExecutable,
     TerminalObservationAttach? observation,
-    CliTool? launchCli,
+    AgentId? launchCli,
     TerminalBehaviorCapability? policy,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
@@ -547,6 +586,7 @@ class TerminalSession {
       failLaunch: _launch.failLaunch,
       confirmStarted: _launch.confirmProcessStartedForObservation,
       startupExecutable: startupExecutable,
+      cliName: _launchCliName,
       validateLaunch: validateLaunch,
     );
     final bus = TerminalObservationBus(seat: seat);
@@ -593,9 +633,9 @@ class TerminalSession {
     }
   }
 
-  Iterable<CliCapability> _cliCapabilities(CliTool? cli) {
+  Iterable<AgentCapability> _cliCapabilities(AgentId? cli) {
     if (cli == null) return const [];
-    return CliToolRegistry.builtIn().tryGet(cli)?.capabilities ?? const [];
+    return _executionCapabilities.capabilitiesOf<AgentCapability>(cli);
   }
 
   void _unbindObservation() {
@@ -612,4 +652,18 @@ class TerminalSession {
     _observationBus = null;
     _teamBusIntercept = null;
   }
+}
+
+final class PreparedTerminalSpawn {
+  const PreparedTerminalSpawn({
+    required this.executable,
+    required this.arguments,
+    required this.workingDirectory,
+    required this.environment,
+  });
+
+  final String executable;
+  final List<String> arguments;
+  final String workingDirectory;
+  final Map<String, String> environment;
 }

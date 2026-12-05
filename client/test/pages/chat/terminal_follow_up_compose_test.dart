@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -12,6 +12,8 @@ import 'package:teampilot/widgets/follow_up/terminal_follow_up_compose.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   setUpAll(setUpTestAppStorage);
@@ -33,6 +35,8 @@ void main() {
   ) async {
     final store = InMemoryFollowUpQueueStore();
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'claude',
       automationRepository: testAutomationRepository(),
       followUpQueueStore: store,

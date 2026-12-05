@@ -1,4 +1,4 @@
-/// Pure diff engine: Myers O(ND) line diff + char-level inline diff, producing
+/// Pure diff engine: Myers O(ND) line diff + token-level inline diff, producing
 /// aligned [DiffRow]s for the side-by-side viewer.
 ///
 /// No Flutter dependency so it can run in an isolate (`compute()`).
@@ -12,11 +12,13 @@ import 'line_pairing.dart';
 ///
 /// Replace blocks (adjacent delete-run + insert-run) are paired in index order
 /// for now; similarity-based pairing is layered on in `line_pairing.dart`
-/// (task 2). Paired lines additionally get char-level inline edits.
+/// (task 2). Paired lines additionally get char-level inline edits unless
+/// [inlineEdits] is false.
 DiffResult computeLineDiff(
   String left,
   String right, {
   DiffOptions options = DiffOptions.none,
+  bool inlineEdits = true,
 }) {
   final leftLines = _splitLines(left);
   final rightLines = _splitLines(right);
@@ -68,6 +70,7 @@ DiffResult computeLineDiff(
         leftStartNo: leftNo,
         rightStartNo: rightNo,
         options: options,
+        inlineEdits: inlineEdits,
       ),
     );
     leftNo += dels.length;
@@ -78,7 +81,9 @@ DiffResult computeLineDiff(
 }
 
 /// Aligns a single change block ([dels] removed lines + [ins] added lines) into
-/// modify/delete/insert rows, with inline char edits on modify rows.
+/// modify/delete/insert rows. When [inlineEdits] is true, modify rows also get
+/// token-level inline edits; callers that only need line text (an edit-card
+/// hunk) pass false to skip the token diff.
 ///
 /// Exposed so the unified-diff parser can reuse the same pairing + inline logic
 /// on the +/- runs git already classified.
@@ -88,6 +93,7 @@ List<DiffRow> buildChangeRows(
   required int leftStartNo,
   required int rightStartNo,
   DiffOptions options = DiffOptions.none,
+  bool inlineEdits = true,
 }) {
   final rows = <DiffRow>[];
   final ops = pairChangeBlock(dels, ins, options: options);
@@ -96,16 +102,33 @@ List<DiffRow> buildChangeRows(
       case PairOpKind.modify:
         final left = dels[op.leftIndex];
         final right = ins[op.rightIndex];
-        final inline = _charInline(left, right);
+        final leftLineNo = leftStartNo + op.leftIndex;
+        final rightLineNo = rightStartNo + op.rightIndex;
+        // A pair that differs only in whitespace is not a real edit — git can
+        // still classify a re-indented line as -/+. Render it as context so a
+        // pure re-indent does not split the real change into fragments.
+        if (options.normalize(left) == options.normalize(right)) {
+          rows.add(
+            DiffRow(
+              kind: DiffRowKind.equal,
+              leftLineNo: leftLineNo,
+              rightLineNo: rightLineNo,
+              leftText: left,
+              rightText: right,
+            ),
+          );
+          break;
+        }
+        final inline = inlineEdits ? _inlineEdits(left, right, options) : null;
         rows.add(
           DiffRow(
             kind: DiffRowKind.modify,
-            leftLineNo: leftStartNo + op.leftIndex,
-            rightLineNo: rightStartNo + op.rightIndex,
+            leftLineNo: leftLineNo,
+            rightLineNo: rightLineNo,
             leftText: left,
             rightText: right,
-            leftInline: inline.left,
-            rightInline: inline.right,
+            leftInline: inline?.left ?? const [],
+            rightInline: inline?.right ?? const [],
           ),
         );
       case PairOpKind.delete:
@@ -169,35 +192,99 @@ List<DiffBlock> buildBlocks(List<DiffRow> rows) {
   return blocks;
 }
 
-/// Char-level diff of two lines -> deleted ranges on the left, inserted ranges
-/// on the right (UTF-16 offsets), coalescing adjacent edits.
-({List<InlineEdit> left, List<InlineEdit> right}) _charInline(
+/// Char ranges of [left]/[right] that changed, diffed at *token* granularity so
+/// a highlight covers a whole word or operator. A char-level diff would light
+/// up a single `!` or `,` and read as noise next to the line band.
+///
+/// Whitespace is still tokenized (it keeps the alignment stable and lets
+/// adjacent edits coalesce), but when the options make whitespace
+/// insignificant a range that trims down to nothing is dropped: painting the
+/// reader's indentation is invisible and only adds noise.
+({List<InlineEdit> left, List<InlineEdit> right}) _inlineEdits(
   String left,
   String right,
+  DiffOptions options,
 ) {
-  final a = left.codeUnits;
-  final b = right.codeUnits;
-  final edits = _myers<int>(a, b, (x, y) => x == y);
+  final a = _tokenize(left);
+  final b = _tokenize(right);
+  final edits = _myers<_Token>(a, b, (x, y) => _sameToken(x, y, options));
+  final trimWhitespace =
+      options.ignoreWhitespace || options.ignoreTrimWhitespace;
 
   final leftEdits = <InlineEdit>[];
   final rightEdits = <InlineEdit>[];
-  var leftCol = 0;
-  var rightCol = 0;
   for (final e in edits) {
     switch (e.type) {
       case _EditType.equal:
-        leftCol++;
-        rightCol++;
+        break;
       case _EditType.delete:
-        _extend(leftEdits, leftCol, leftCol + 1, isAdd: false);
-        leftCol++;
+        final token = a[e.aIndex];
+        _extend(
+          leftEdits,
+          token.start,
+          token.start + token.text.length,
+          isAdd: false,
+        );
       case _EditType.insert:
-        _extend(rightEdits, rightCol, rightCol + 1, isAdd: true);
-        rightCol++;
+        final token = b[e.bIndex];
+        _extend(
+          rightEdits,
+          token.start,
+          token.start + token.text.length,
+          isAdd: true,
+        );
     }
+  }
+  if (trimWhitespace) {
+    _trimEdits(leftEdits, left);
+    _trimEdits(rightEdits, right);
   }
   return (left: leftEdits, right: rightEdits);
 }
+
+bool _sameToken(_Token a, _Token b, DiffOptions options) =>
+    options.ignoreCase
+        ? a.text.toLowerCase() == b.text.toLowerCase()
+        : a.text == b.text;
+
+/// A word, a whitespace run, or a run of punctuation/other characters.
+class _Token {
+  const _Token(this.text, this.start);
+
+  final String text;
+  final int start;
+}
+
+/// Identifiers/numbers, whitespace, and everything else. Splitting punctuation
+/// into runs (not single chars) keeps `!=`, `):`, or a CJK phrase together.
+final RegExp _kTokenPattern = RegExp(r'[A-Za-z0-9_]+|\s+|[^\sA-Za-z0-9_]+');
+
+List<_Token> _tokenize(String line) => [
+  for (final match in _kTokenPattern.allMatches(line))
+    _Token(match[0]!, match.start),
+];
+
+/// Drops whitespace-only edits and strips leading/trailing whitespace from the
+/// rest, so a highlight never covers invisible indentation. Runs after
+/// coalescing, so `", LEVEL"` stays one range instead of `","` + `"LEVEL"`.
+void _trimEdits(List<InlineEdit> edits, String text) {
+  var kept = 0;
+  for (final edit in edits) {
+    var start = edit.start;
+    var end = edit.end;
+    while (start < end && _isSpace(text.codeUnitAt(start))) {
+      start++;
+    }
+    while (end > start && _isSpace(text.codeUnitAt(end - 1))) {
+      end--;
+    }
+    if (start >= end) continue;
+    edits[kept++] = InlineEdit(start: start, end: end, isAdd: edit.isAdd);
+  }
+  edits.removeRange(kept, edits.length);
+}
+
+bool _isSpace(int codeUnit) => codeUnit <= 0x20;
 
 void _extend(
   List<InlineEdit> edits,

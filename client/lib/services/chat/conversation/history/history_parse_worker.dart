@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:meta/meta.dart';
+import 'package:teampilot_isolate/teampilot_isolate.dart';
+
+import '../../../cli/agent_capability_catalog.dart';
 
 import 'history_isolate_transport.dart';
 import 'history_parse_worker_adapters.dart';
@@ -41,15 +43,19 @@ abstract interface class HistoryParseExecutor {
 /// caller isolate would reintroduce the UI stalls this worker prevents.
 final class HistoryParseWorker implements HistoryParseExecutor {
   HistoryParseWorker({
+    required AgentExecutionCapabilities registry,
     @visibleForTesting this.idleTimeout = const Duration(seconds: 30),
     @visibleForTesting this.readyTimeout = const Duration(seconds: 10),
     @visibleForTesting this.requestTimeout = const Duration(seconds: 30),
     @visibleForTesting this.queueTimeout = const Duration(minutes: 5),
     @visibleForTesting
     this.debugBehavior = HistoryParseWorkerDebugBehavior.normal,
-  });
+    WorkerLauncher? launcher,
+  }) : _capabilities = HistoryParseWorkerCapabilities.fromRegistry(registry),
+       _launcher = launcher;
 
-  static final HistoryParseWorker instance = HistoryParseWorker();
+  final HistoryParseWorkerCapabilities _capabilities;
+  final WorkerLauncher? _launcher;
 
   @visibleForTesting
   final Duration idleTimeout;
@@ -91,9 +97,6 @@ final class HistoryParseWorker implements HistoryParseExecutor {
         workerEnricherId: workerEnricherId,
         sourceToken: sourceToken,
         rootTranscriptPath: rootTranscriptPath,
-        readyTimeout: readyTimeout,
-        requestTimeout: requestTimeout,
-        queueTimeout: queueTimeout,
       );
     } catch (_) {
       if (worker.isDead) {
@@ -110,8 +113,13 @@ final class HistoryParseWorker implements HistoryParseExecutor {
     _spawnCount += 1;
     late final _HistoryParseResidentWorker worker;
     worker = _HistoryParseResidentWorker(
+      _capabilities,
       idleTimeout,
       debugBehavior: debugBehavior,
+      readyTimeout: readyTimeout,
+      requestTimeout: requestTimeout,
+      queueTimeout: queueTimeout,
+      launcher: _launcher,
       onTerminal: () => _discardWorker(worker),
     );
     return _worker = worker;
@@ -132,6 +140,7 @@ final class HistoryParseWorker implements HistoryParseExecutor {
     _discardWorker();
     late final _HistoryParseResidentWorker worker;
     worker = _HistoryParseResidentWorker.zombie(
+      readyTimeout: readyTimeout,
       onTerminal: () => _discardWorker(worker),
     );
     _worker = worker;
@@ -159,12 +168,7 @@ final class HistoryParseWorker implements HistoryParseExecutor {
     if (worker == null) {
       throw StateError('session-history-parser worker is unavailable');
     }
-    return worker.debugTrigger(kind, readyTimeout);
-  }
-
-  @visibleForTesting
-  void debugCloseResponsePort() {
-    _worker?.debugCloseResponsePort();
+    return worker.debugTrigger(kind);
   }
 
   @override
@@ -182,62 +186,72 @@ enum HistoryParseWorkerDebugBehavior {
 
 final class _HistoryParseResidentWorker {
   _HistoryParseResidentWorker(
+    this._capabilities,
     this.idleTimeout, {
     required this.debugBehavior,
+    required this.readyTimeout,
+    required this.requestTimeout,
+    required this.queueTimeout,
     required this.onTerminal,
-  }) {
-    _start();
+    WorkerLauncher? launcher,
+  }) : _launcher =
+           launcher ?? IsolateWorkerLauncher(startupTimeout: readyTimeout) {
+    _launch();
   }
 
-  _HistoryParseResidentWorker.zombie({required this.onTerminal})
-    : idleTimeout = Duration.zero,
-      debugBehavior = HistoryParseWorkerDebugBehavior.normal;
+  _HistoryParseResidentWorker.zombie({
+    required this.readyTimeout,
+    required this.onTerminal,
+  }) : idleTimeout = Duration.zero,
+       debugBehavior = HistoryParseWorkerDebugBehavior.normal,
+       requestTimeout = const Duration(seconds: 30),
+       queueTimeout = const Duration(minutes: 5),
+       _launcher = null;
 
+  late final HistoryParseWorkerCapabilities _capabilities;
   final Duration idleTimeout;
+  final Duration readyTimeout;
+  final Duration requestTimeout;
+  final Duration queueTimeout;
   final HistoryParseWorkerDebugBehavior debugBehavior;
   final void Function() onTerminal;
-  final _pending = <int, Completer<HistoryParseResult>>{};
-  final _responses = ReceivePort();
-  final _control = ReceivePort();
-  final _ready = Completer<SendPort>();
-  final _pendingRequest = Completer<void>();
+  final WorkerLauncher? _launcher;
 
-  Isolate? _isolate;
-  StreamSubscription<dynamic>? _responsesSub;
-  StreamSubscription<dynamic>? _controlSub;
-  var _nextRequestId = 0;
-  Future<void> _requestTail = Future<void>.value();
+  final _ready = Completer<WorkerRpcClient>();
+  WorkerHandle? _handle;
+  WorkerRpcClient? _rpc;
   var _failed = false;
   var _closed = false;
 
   bool get isDead => _failed || _closed;
 
-  void _start() {
-    _responsesSub = _responses.listen(_onResponse, onDone: _onResponseClosed);
-    _controlSub = _control.listen(_onControl, onDone: _onControlClosed);
-    Isolate.spawn(
-      _historyParseWorkerEntry,
-      _HistoryParseSpawnArgs(
-        control: _control.sendPort,
-        responses: _responses.sendPort,
-        idleTimeoutMillis: idleTimeout.inMilliseconds,
-        debugBehavior: debugBehavior,
-      ),
-      debugName: 'session-history-parser',
-      onError: _control.sendPort,
-      onExit: _control.sendPort,
-    ).then(
-      (isolate) {
-        if (isDead) {
-          isolate.kill(priority: Isolate.immediate);
-        } else {
-          _isolate = isolate;
-        }
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        _fail(error, stackTrace);
-      },
-    );
+  Future<void> _launch() async {
+    try {
+      final handle = await _launcher!.spawn<_HistoryParseStart>(
+        debugName: 'session-history-parser',
+        main: _historyParseWorkerMain,
+        start: _HistoryParseStart(
+          capabilities: _capabilities,
+          idleTimeoutMillis: idleTimeout.inMilliseconds,
+          debugBehavior: debugBehavior,
+        ),
+      );
+      if (isDead) {
+        unawaited(handle.kill());
+        return;
+      }
+      _handle = handle;
+      final rpc = WorkerRpcClient(
+        handle,
+        requestTimeout: requestTimeout,
+        queueTimeout: queueTimeout,
+        onFailure: _fail,
+      );
+      _rpc = rpc;
+      if (!_ready.isCompleted) _ready.complete(rpc);
+    } on Object catch (error, stackTrace) {
+      _fail(error, stackTrace);
+    }
   }
 
   Future<HistoryParseResult> parse({
@@ -246,81 +260,28 @@ final class _HistoryParseResidentWorker {
     required String? workerEnricherId,
     required String? sourceToken,
     required String? rootTranscriptPath,
-    required Duration readyTimeout,
-    required Duration requestTimeout,
-    required Duration queueTimeout,
   }) async {
     if (isDead) {
       throw StateError('session-history-parser worker is unavailable');
     }
 
-    final port = await _waitReady(readyTimeout);
+    final rpc = await _waitReady(readyTimeout);
     if (isDead) {
       throw StateError('session-history-parser worker is unavailable');
     }
 
-    final previous = _requestTail;
-    final turn = Completer<void>();
-    _requestTail = previous.catchError((_) {}).then((_) => turn.future);
-
-    try {
-      await previous.timeout(
-        queueTimeout,
-        onTimeout: () {
-          final error = TimeoutException(
-            'session-history-parser worker queue timed out',
-            queueTimeout,
-          );
-          _fail(error, StackTrace.current);
-          throw error;
-        },
-      );
-      if (isDead) {
-        throw StateError('session-history-parser worker is unavailable');
-      }
-
-      final requestId = _nextRequestId++;
-      final completer = Completer<HistoryParseResult>();
-      _pending[requestId] = completer;
-      if (!_pendingRequest.isCompleted) {
-        _pendingRequest.complete();
-      }
-      try {
-        port.send(
-          _HistoryParseRequest(
-            requestId: requestId,
-            adapterId: adapterId,
-            bundle: HistoryTransferBundle.fromBundle(bundle),
-            workerEnricherId: workerEnricherId,
-            sourceToken: sourceToken,
-            rootTranscriptPath: rootTranscriptPath,
-          ),
-        );
-      } catch (error, stackTrace) {
-        _pending.remove(requestId);
-        _fail(error, stackTrace);
-        rethrow;
-      }
-
-      return await completer.future.timeout(
-        requestTimeout,
-        onTimeout: () {
-          final error = TimeoutException(
-            'session-history-parser worker request timed out',
-            requestTimeout,
-          );
-          _fail(error, StackTrace.current);
-          throw error;
-        },
-      );
-    } finally {
-      if (!turn.isCompleted) {
-        turn.complete();
-      }
-    }
+    return rpc.call<HistoryParseResult>(
+      _HistoryParseRequest(
+        adapterId: adapterId,
+        bundle: HistoryTransferBundle.fromBundle(bundle),
+        workerEnricherId: workerEnricherId,
+        sourceToken: sourceToken,
+        rootTranscriptPath: rootTranscriptPath,
+      ),
+    );
   }
 
-  Future<SendPort> _waitReady(Duration timeout) {
+  Future<WorkerRpcClient> _waitReady(Duration timeout) {
     return _ready.future.timeout(
       timeout,
       onTimeout: () {
@@ -334,79 +295,24 @@ final class _HistoryParseResidentWorker {
     );
   }
 
-  Future<void> debugWaitForPendingRequest() {
-    if (_pending.isNotEmpty) return Future.value();
-    return _pendingRequest.future;
-  }
-
-  Future<void> debugTrigger(
-    _HistoryParseDebugCommandKind kind,
-    Duration timeout,
-  ) async {
-    final port = await _waitReady(timeout);
-    port.send(_HistoryParseDebugCommand(kind));
-  }
-
-  void debugCloseResponsePort() {
-    _responses.close();
-  }
-
-  void _onControl(Object? message) {
-    if (message is SendPort) {
-      if (!isDead && !_ready.isCompleted) {
-        _ready.complete(message);
+  Future<void> debugWaitForPendingRequest() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 2));
+    while (true) {
+      final rpc = _rpc;
+      if (rpc != null && rpc.pendingCount > 0) return;
+      if (isDead) {
+        throw StateError('session-history-parser worker is unavailable');
       }
-      return;
-    }
-    if (message is List && message.length == 2) {
-      _fail(message[0], StackTrace.fromString('${message[1]}'));
-      return;
-    }
-    if (message == null) {
-      _fail(
-        StateError('session-history-parser worker exited'),
-        StackTrace.current,
-      );
+      if (DateTime.now().isAfter(deadline)) {
+        throw StateError('session-history-parser request was not dispatched');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }
 
-  void _onResponse(Object? message) {
-    switch (message) {
-      case _HistoryParseResponse(:final requestId, :final result):
-        final completer = _pending.remove(requestId);
-        if (completer != null && !completer.isCompleted) {
-          completer.complete(result);
-        }
-      case _HistoryParseFailure(:final requestId, :final error, :final stack):
-        final completer = _pending.remove(requestId);
-        if (completer != null && !completer.isCompleted) {
-          completer.completeError(error, stack);
-        }
-      case _HistoryParseWorkerExited():
-        _fail(
-          StateError('session-history-parser worker exited while pending'),
-          StackTrace.current,
-        );
-      default:
-        _fail(
-          StateError('session-history-parser received an invalid response'),
-          StackTrace.current,
-        );
-    }
-  }
-
-  void _onResponseClosed() {
-    _fail(
-      StateError('session-history-parser response port closed'),
-      StackTrace.current,
-    );
-  }
-
-  void _onControlClosed() {
-    _fail(
-      StateError('session-history-parser control port closed'),
-      StackTrace.current,
-    );
+  Future<void> debugTrigger(_HistoryParseDebugCommandKind kind) async {
+    final rpc = await _waitReady(readyTimeout);
+    rpc.handle.commands.send(_HistoryParseDebugCommand(kind));
   }
 
   void _fail(Object error, StackTrace stackTrace) {
@@ -416,50 +322,38 @@ final class _HistoryParseResidentWorker {
     if (!_ready.isCompleted) {
       _ready.completeError(error, stackTrace);
     }
-    final pending = _pending.values.toList();
-    _pending.clear();
-    for (final completer in pending) {
-      if (!completer.isCompleted) {
-        completer.completeError(error, stackTrace);
-      }
-    }
   }
 
   void close() {
     if (_closed) return;
     _closed = true;
-    _isolate?.kill(priority: Isolate.immediate);
-    _isolate = null;
+    final rpc = _rpc;
+    final handle = _handle;
+    _rpc = null;
+    _handle = null;
+    rpc?.dispose();
     _fail(
       StateError('session-history-parser worker disposed'),
       StackTrace.current,
     );
-    _responsesSub?.cancel();
-    _controlSub?.cancel();
-    _responsesSub = null;
-    _controlSub = null;
-    _responses.close();
-    _control.close();
+    if (handle != null) unawaited(handle.kill());
   }
 }
 
-final class _HistoryParseSpawnArgs {
-  const _HistoryParseSpawnArgs({
-    required this.control,
-    required this.responses,
+final class _HistoryParseStart {
+  const _HistoryParseStart({
+    required this.capabilities,
     required this.idleTimeoutMillis,
     required this.debugBehavior,
   });
 
-  final SendPort control;
-  final SendPort responses;
+  final HistoryParseWorkerCapabilities capabilities;
   final int idleTimeoutMillis;
   final HistoryParseWorkerDebugBehavior debugBehavior;
 }
 
 final class _HistoryParseRequest {
   const _HistoryParseRequest({
-    required this.requestId,
     required this.adapterId,
     required this.bundle,
     this.workerEnricherId,
@@ -467,31 +361,11 @@ final class _HistoryParseRequest {
     this.rootTranscriptPath,
   });
 
-  final int requestId;
   final String adapterId;
   final HistoryTransferBundle bundle;
   final String? workerEnricherId;
   final String? sourceToken;
   final String? rootTranscriptPath;
-}
-
-final class _HistoryParseResponse {
-  const _HistoryParseResponse(this.requestId, this.result);
-
-  final int requestId;
-  final HistoryParseResult result;
-}
-
-final class _HistoryParseFailure {
-  const _HistoryParseFailure(this.requestId, this.error, this.stack);
-
-  final int requestId;
-  final Object error;
-  final StackTrace stack;
-}
-
-final class _HistoryParseWorkerExited {
-  const _HistoryParseWorkerExited();
 }
 
 enum _HistoryParseDebugCommandKind { isolateError, exit }
@@ -502,67 +376,63 @@ final class _HistoryParseDebugCommand {
   final _HistoryParseDebugCommandKind kind;
 }
 
-void _historyParseWorkerEntry(_HistoryParseSpawnArgs args) {
-  final requests = ReceivePort();
-  args.control.send(requests.sendPort);
-
+@pragma('vm:entry-point')
+void _historyParseWorkerMain(WorkerBootstrap<_HistoryParseStart> bootstrap) {
+  final host = WorkerHost.start(bootstrap.hostPort);
+  final start = bootstrap.start;
   Timer? idleTimer;
-  var activeRequests = 0;
   var exited = false;
+  var firstRequest = true;
 
   void exit() {
     if (exited) return;
     exited = true;
     idleTimer?.cancel();
-    requests.close();
-    args.responses.send(const _HistoryParseWorkerExited());
+    host.dispose();
   }
 
   void armIdleTimer() {
     idleTimer?.cancel();
-    idleTimer = Timer(Duration(milliseconds: args.idleTimeoutMillis), exit);
+    idleTimer = Timer(Duration(milliseconds: start.idleTimeoutMillis), exit);
   }
 
   armIdleTimer();
-  requests.listen((message) async {
-    if (message case _HistoryParseDebugCommand(:final kind)) {
-      switch (kind) {
+  WorkerRpcHost.start(
+    host,
+    handle: (Object? payload) async {
+      final request = payload as _HistoryParseRequest;
+      idleTimer?.cancel();
+      try {
+        if (start.debugBehavior ==
+            HistoryParseWorkerDebugBehavior.stallRequests) {
+          return await Completer<HistoryParseResult>().future;
+        }
+        if (start.debugBehavior ==
+                HistoryParseWorkerDebugBehavior.delayFirstResponse &&
+            firstRequest) {
+          firstRequest = false;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+        return await parseHistoryBundleInWorker(
+          capabilities: start.capabilities,
+          adapterId: request.adapterId,
+          bundle: request.bundle.materialize(),
+          workerEnricherId: request.workerEnricherId,
+          sourceToken: request.sourceToken,
+          rootTranscriptPath: request.rootTranscriptPath,
+        );
+      } finally {
+        if (!exited) armIdleTimer();
+      }
+    },
+    onControl: (Object? message) {
+      if (message is! _HistoryParseDebugCommand) return;
+      switch (message.kind) {
         case _HistoryParseDebugCommandKind.isolateError:
           throw StateError('debug session-history-parser isolate error');
         case _HistoryParseDebugCommandKind.exit:
           exit();
       }
-      return;
-    }
-    if (message is! _HistoryParseRequest || exited) return;
-    idleTimer?.cancel();
-    activeRequests += 1;
-    if (args.debugBehavior == HistoryParseWorkerDebugBehavior.stallRequests) {
-      return;
-    }
-    try {
-      if (args.debugBehavior ==
-              HistoryParseWorkerDebugBehavior.delayFirstResponse &&
-          message.requestId == 0) {
-        await Future<void>.delayed(const Duration(milliseconds: 30));
-      }
-      final result = await parseHistoryBundleInWorker(
-        adapterId: message.adapterId,
-        bundle: message.bundle.materialize(),
-        workerEnricherId: message.workerEnricherId,
-        sourceToken: message.sourceToken,
-        rootTranscriptPath: message.rootTranscriptPath,
-      );
-      args.responses.send(_HistoryParseResponse(message.requestId, result));
-    } catch (error, stackTrace) {
-      args.responses.send(
-        _HistoryParseFailure(message.requestId, error, stackTrace),
-      );
-    } finally {
-      activeRequests -= 1;
-      if (activeRequests == 0 && !exited) {
-        armIdleTimer();
-      }
-    }
-  });
+    },
+  );
 }

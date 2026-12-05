@@ -9,6 +9,7 @@ import '../../support/fake_terminal_session.dart';
 import '../../support/post_frame_test_harness.dart';
 import '../../support/rust_lib_test_init.dart';
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   setUpAll(initRustLibForTests);
@@ -22,9 +23,15 @@ void main() {
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('it_lazy_spawn_');
-    repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+    repo = SessionRepository(
+      registry: AgentCatalog.instance,
+      rootDir: tmp.path,
+      storage: testHomeStorage,
+    );
     postFrame = PostFrameTestHarness();
     cubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       executableResolver: () => 'true',
       automationRepository: testAutomationRepository(),
       sessionRepository: repo,
@@ -78,7 +85,7 @@ void main() {
       );
       final tab = cubit.activeTab!;
       // Model a reclaimed/declared worker: no live shell.
-      tab.memberShells.remove('worker-1');
+      tab.detachShell('worker-1');
       tab.reclaimedMemberIds.add('worker-1');
       tab.workbenchView = SessionWorkbenchView.terminal;
       tab.persistedSession = (await repo.loadSessions()).firstWhere(
@@ -107,7 +114,7 @@ void main() {
         postFrame: postFrame,
       );
       final tab = cubit.activeTab!;
-      tab.memberShells.remove('team-lead');
+      tab.detachShell('team-lead');
       tab.reclaimedMemberIds.add('team-lead');
       tab.workbenchView = SessionWorkbenchView.chat;
       tab.selectedMemberId = 'team-lead';
@@ -139,7 +146,7 @@ void main() {
         postFrame: postFrame,
       );
       final tab = cubit.activeTab!;
-      tab.memberShells.remove('worker-1');
+      tab.detachShell('worker-1');
       tab.reclaimedMemberIds.add('worker-1');
       tab.workbenchView = SessionWorkbenchView.terminal;
       tab.selectedMemberId = 'team-lead';

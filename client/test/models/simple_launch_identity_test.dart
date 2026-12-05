@@ -1,14 +1,14 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/simple_launch_identity.dart';
-import 'package:teampilot/models/team_config.dart';
 
 void main() {
   test('resolve prefers preset fields over explicit launch values', () {
     const preset = CliPreset(
       id: 'preset-1',
       name: 'Cursor Fast',
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt-5.5',
       effort: 'high',
@@ -17,7 +17,7 @@ void main() {
     );
 
     final identity = SimpleLaunchIdentity.resolve(
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       preset: preset,
       provider: 'claude-official',
       model: 'claude-sonnet',
@@ -25,7 +25,7 @@ void main() {
       expertKey: 'expert/key',
     );
 
-    expect(identity.cli, CliTool.cursor);
+    expect(identity.cli, const AgentId('cursor'));
     expect(identity.provider, 'cursor-account');
     expect(identity.model, 'gpt-5.5');
     expect(identity.effort, 'high');
@@ -37,7 +37,7 @@ void main() {
     const preset = CliPreset(
       id: 'stored-preset',
       name: 'Codex',
-      cli: CliTool.codex,
+      cli: AgentId('codex'),
       provider: 'openai-official',
       model: 'gpt-5.5',
       createdAt: 1,
@@ -53,50 +53,50 @@ void main() {
   });
 
   test('resolve fills official provider defaults via injected resolver', () {
-    String? resolveOfficial(CliTool cli) => switch (cli) {
-      CliTool.claude => 'claude-official',
-      CliTool.cursor => 'cursor-account',
-      CliTool.codex => 'openai-official',
-      CliTool.opencode => 'opencode',
-      CliTool.flashskyai => null,
-      CliTool.gemini => 'google',
-      CliTool.codebuddy => 'codebuddy',
-      CliTool.antigravity => 'antigravity',
-      CliTool.qoder => 'qoder',
-      CliTool.qoderCn => 'qoder-cn',
-      CliTool.grok => 'xai',
-    };
+    // Identity-keyed, matching the production resolver.
+    String? resolveOfficial(AgentId cli) => const {
+      'claude': 'claude-official',
+      'cursor': 'cursor-account',
+      'codex': 'openai-official',
+      'opencode': 'opencode',
+      'gemini': 'google',
+      'codebuddy': 'codebuddy',
+      'antigravity': 'antigravity',
+      'qoder': 'qoder',
+      'qoder-cn': 'qoder-cn',
+      'grok': 'xai',
+    }[cli.value];
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         officialProviderId: resolveOfficial,
       ).provider,
       'claude-official',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         officialProviderId: resolveOfficial,
       ).provider,
       'cursor-account',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.codex,
+        cli: AgentId('codex'),
         officialProviderId: resolveOfficial,
       ).provider,
       'openai-official',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.opencode,
+        cli: AgentId('opencode'),
         officialProviderId: resolveOfficial,
       ).provider,
       'opencode',
     );
     expect(
       SimpleLaunchIdentity.resolve(
-        cli: CliTool.flashskyai,
+        cli: AgentId('flashskyai'),
         officialProviderId: resolveOfficial,
       ).provider,
       isEmpty,
@@ -104,16 +104,22 @@ void main() {
   });
 
   test('resolve leaves provider empty without an injected resolver', () {
-    expect(SimpleLaunchIdentity.resolve(cli: CliTool.claude).provider, isEmpty);
+    expect(
+      SimpleLaunchIdentity.resolve(cli: AgentId('claude')).provider,
+      isEmpty,
+    );
   });
 
   test('withOfficialDefaultProvider back-fills only an empty provider', () {
-    const empty = SimpleLaunchIdentity(cli: CliTool.claude);
+    const empty = SimpleLaunchIdentity(cli: AgentId('claude'));
     expect(
       empty.withOfficialDefaultProvider((cli) => 'claude-official').provider,
       'claude-official',
     );
-    const set = SimpleLaunchIdentity(cli: CliTool.claude, provider: 'custom');
+    const set = SimpleLaunchIdentity(
+      cli: AgentId('claude'),
+      provider: 'custom',
+    );
     expect(
       set.withOfficialDefaultProvider((cli) => 'claude-official').provider,
       'custom',

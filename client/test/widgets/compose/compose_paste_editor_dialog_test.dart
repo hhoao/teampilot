@@ -1,9 +1,10 @@
 // client/test/widgets/compose/compose_paste_editor_dialog_test.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_clip.dart';
 import 'package:teampilot/widgets/compose/compose_paste_editor_dialog.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   Future<void> pumpEditor(WidgetTester tester, ComposeClip clip) async {

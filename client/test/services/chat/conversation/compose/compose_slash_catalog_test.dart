@@ -1,13 +1,6 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/services/cli/codex/capabilities/skill.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/skill.dart';
-import 'package:teampilot/services/cli/opencode/capabilities/skill.dart';
-import 'package:teampilot/services/cli/registry/capabilities/skill_capability.dart';
-import 'package:teampilot/services/cli/registry/resources/default_resource_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/native_command_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_slash_catalog.dart';
 
 void main() {

@@ -1,4 +1,4 @@
-import '../../../../models/config_bundle.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 abstract final class LayeredConfigBundle {
   LayeredConfigBundle._();

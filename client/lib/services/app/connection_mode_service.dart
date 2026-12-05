@@ -1,4 +1,4 @@
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Derived flags for startup gating and transport selection. The single source
 /// of truth is the home [RuntimeTarget]; `isSshMode` derives from its kind.

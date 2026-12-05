@@ -6,18 +6,18 @@ import 'package:teampilot/cubits/agent_attention_cubit.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_attention_state.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
-import 'package:teampilot/services/agent_status/agent_status_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// ACP follow-ups reuse [ChatCubit.followUpQueue]: a terminal-less seat has no
 /// PTY shell, so the queue gate + drainer must read the cubit's turn state and
@@ -37,7 +37,7 @@ void main() {
     acp = AcpChatRuntimeCubit(
       runtime: runtime,
       sessionId: sessionId,
-      tool: CliTool.gemini,
+      tool: const AgentId('gemini'),
       attention: attention,
     );
     await acp.start(
@@ -85,7 +85,10 @@ void main() {
     expect(runtime.prompts, ['turn one']);
 
     runtime.add(const AcpStop(kind: AcpStopKind.endTurn));
-    await _settle();
+    // The drainer is event-driven with no timer, but its async chain has more
+    // hops than a fixed number of pumps covers under load. Wait for the
+    // observable delivery instead of guessing a pump count.
+    await _waitUntil(() => runtime.prompts.length >= 2);
 
     // Draining goes through `AcpChatRuntimeCubit.sendPrompt`, not the
     // operator PTY/mailbox delivery.
@@ -168,9 +171,29 @@ Future<void> _settle() async {
   }
 }
 
+/// Pumps the event queue until [condition] holds, or fails after [timeout].
+///
+/// The drainer's delivery chain is event-loop driven (no timers), but its hop
+/// count is not fixed, so tests assert on the observable result rather than a
+/// guessed number of pumps.
+Future<void> _waitUntil(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('condition not met within $timeout');
+    }
+    await pumpEventQueue();
+  }
+}
+
 final class _RecordingChatCubit extends ChatCubit {
   _RecordingChatCubit({required AgentAttentionCubit attention})
     : super(
+        cliToolRegistry: AgentCatalog.instance,
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         storage: testHomeStorage,
@@ -194,8 +217,8 @@ final class _RecordingChatCubit extends ChatCubit {
             sessionId: 'session-1',
             workspaceId: 'workspace-1',
             sessionTeam: '',
-            cli: CliTool.gemini,
-            acp: true,
+            cli: AgentId('gemini'),
+            protocol: AgentProtocol.acp,
             createdAt: 0,
           );
     tab.acpRuntime = acp;
@@ -227,7 +250,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -235,6 +258,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override

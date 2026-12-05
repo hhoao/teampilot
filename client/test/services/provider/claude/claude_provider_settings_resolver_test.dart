@@ -1,11 +1,11 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/services/cli/claude/provider/claude_provider_settings_resolver.dart';
 
 import '../../../support/in_memory_filesystem.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   late InMemoryFilesystem fs;
@@ -16,7 +16,7 @@ void main() {
   const thirdPartyPreset = CliPreset(
     id: 'preset-third',
     name: 'Third',
-    cli: CliTool.claude,
+    cli: AgentId('claude'),
     provider: 'third-party',
     model: 'third-model',
     createdAt: 0,
@@ -25,29 +25,26 @@ void main() {
 
   setUp(() {
     fs = InMemoryFilesystem();
-    repository = AppProviderRepository(
+    repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: base,
       fs: fs,
       storage: fakeHomeStorage(filesystem: fs),
     );
-    resolver = ClaudeProviderSettingsResolver(
-      basePath: base,
-      repository: repository,
-      storage: fakeHomeStorage(),
-    );
+    resolver = ClaudeProviderSettingsResolver(catalog: repository);
   });
 
   Future<void> seedProviders() async {
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       const AppProviderConfig(
         id: 'official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Official',
         category: AppProviderCategory.official,
       ),
       const AppProviderConfig(
         id: 'third-party',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Third',
         category: AppProviderCategory.thirdParty,
         apiKey: 'third-token',
@@ -62,7 +59,7 @@ void main() {
     final team = TeamProfile(
       id: 't',
       name: 'T',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-third',
       providerIdsByTool: {'claude': 'official'},
     ).normalizedLaunchConfig();
@@ -84,7 +81,7 @@ void main() {
       final team = TeamProfile(
         id: 't',
         name: 'T',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-third',
         providerIdsByTool: {'claude': 'official'},
       ).normalizedLaunchConfig();
@@ -108,7 +105,7 @@ void main() {
     const team = TeamProfile(
       id: 't',
       name: 'T',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       providerIdsByTool: {'claude': 'official'},
     );
 
@@ -123,7 +120,7 @@ void main() {
       const team = TeamProfile(
         id: 't',
         name: 'T',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         activePresetId: 'preset-third',
       );
       final normalized = team.normalizedLaunchConfig();

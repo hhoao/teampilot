@@ -1,0 +1,14 @@
+{
+  "displayName": "Claude Code",
+  "authField": "认证字段",
+  "authFieldHint": "选择写入 settings 的认证环境变量。",
+  "authFieldOptions": {
+    "ANTHROPIC_API_KEY": "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN": "ANTHROPIC_AUTH_TOKEN（默认）"
+  },
+  "officialCredentialsTitle": "Claude Official 登录",
+  "memberPresetSubtitle": "写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。",
+  "memberPresetAgentTypeHint": "例如 Explore、Plan 或自定义类型",
+  "rootSandboxEnvSubtitle": "root 启动 Claude 时保留 skip-permissions。",
+  "rootSandboxEnvConfirmBody": "在 {host: String} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。"
+}

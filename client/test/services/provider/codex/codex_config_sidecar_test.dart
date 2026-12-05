@@ -1,10 +1,10 @@
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_config_sidecar.dart';
-import 'package:teampilot/services/cli/codex/provider/codex_home_provisioner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:toml/toml.dart';
 
@@ -154,7 +154,7 @@ model_catalog_json = "cc-switch-model-catalog.json"
           codexHome: codexHome,
           provider: const AppProviderConfig(
             id: 'deepseek',
-            cli: CliTool.codex,
+            cli: AgentId('codex'),
             name: 'DeepSeek',
             config: {'configToml': providerToml},
           ),

@@ -1,14 +1,15 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 
-/// Supported provider API model-list response formats.
-enum ApiModelCatalogProtocol { openAi, anthropic }
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show ApiModelCatalogProtocol;
 
 /// Disk-cache payload for a provider's model IDs.
 class ApiModelCatalogCacheEntry {
@@ -43,7 +44,7 @@ class ApiModelCatalogCacheEntry {
 }
 
 /// Fetches and caches model IDs from an API-compatible provider endpoint.
-class ApiModelCatalogService {
+class ApiModelCatalogService implements AgentApiModelCatalog {
   ApiModelCatalogService({
     required HomeStorage storage,
     required this.protocol,
@@ -73,8 +74,25 @@ class ApiModelCatalogService {
 
   Listenable get catalogUpdates => _catalogUpdates;
 
-  List<String> modelIdsFor({required String providerId}) {
-    final entry = _memory[providerId.trim()];
+  /// Source key for [providerId]. With an API-key [provider], providers that
+  /// resolve to the same `/models` endpoint share one entry; without one (or
+  /// for account-scoped rows whose token is not the endpoint's), the id is the
+  /// key.
+  ///
+  /// Must stay in sync with the `modelCatalogSourceKey` overrides on
+  /// `ClaudeProviderCapability` and `CodexProviderCapability`: the menu derives
+  /// its loading key from those, and it has to equal this cache key.
+  String _sourceKey(String providerId, AppProviderConfig? provider) {
+    final id = providerId.trim();
+    if (provider == null || provider.apiKey.trim().isEmpty) return id;
+    return apiModelCatalogSourceKey(provider.baseUrl, protocol);
+  }
+
+  List<String> modelIdsFor({
+    required String providerId,
+    AppProviderConfig? provider,
+  }) {
+    final entry = _memory[_sourceKey(providerId, provider)];
     return entry == null ? const [] : List<String>.unmodifiable(entry.modelIds);
   }
 
@@ -84,11 +102,12 @@ class ApiModelCatalogService {
     String? accessToken,
     bool forceRefresh = false,
   }) {
-    final key = providerId.trim();
+    final id = providerId.trim();
     final token = accessToken?.trim() ?? '';
-    if (key.isEmpty || (provider.apiKey.trim().isEmpty && token.isEmpty)) {
+    if (id.isEmpty || (provider.apiKey.trim().isEmpty && token.isEmpty)) {
       return Future.value();
     }
+    final key = _sourceKey(id, provider);
     if (!forceRefresh && _isFresh(_memory[key])) return Future.value();
 
     final existing = _inFlight[key];
@@ -110,42 +129,40 @@ class ApiModelCatalogService {
   @visibleForTesting
   Future<void> writeCacheForTest({
     required String providerId,
+    AppProviderConfig? provider,
     required ApiModelCatalogCacheEntry entry,
   }) async {
-    final key = providerId.trim();
+    final key = _sourceKey(providerId, provider);
     _memory[key] = entry;
     final roots = await _resolveStorage();
     await _writeDiskCache(roots, key, entry);
   }
 
   Future<void> _load(
-    String providerId, {
+    String sourceKey, {
     required AppProviderConfig provider,
     required bool forceRefresh,
     String accessToken = '',
   }) async {
     final roots = await _resolveStorage();
-    final disk = await _readDiskCache(roots, providerId);
-    if (!forceRefresh && _isFresh(disk)) {
-      _memory[providerId] = disk!;
-      _catalogUpdates.bump();
-      return;
+    var entry = _memory[sourceKey];
+    if (entry == null) {
+      entry = await _readDiskCache(roots, sourceKey);
+      if (entry != null) {
+        _memory[sourceKey] = entry;
+        _catalogUpdates.bump();
+      }
     }
+    if (!forceRefresh && _isFresh(entry)) return;
 
     final fetched = await _fetchLive(provider, accessToken: accessToken);
     if (fetched != null) {
-      _memory[providerId] = fetched;
+      _memory[sourceKey] = fetched;
       try {
-        await _writeDiskCache(roots, providerId, fetched);
+        await _writeDiskCache(roots, sourceKey, fetched);
       } on Object {
         // Keep a successful live response in memory when disk is unavailable.
       }
-      _catalogUpdates.bump();
-      return;
-    }
-
-    if (disk != null && _memory[providerId] == null) {
-      _memory[providerId] = disk;
       _catalogUpdates.bump();
     }
   }
@@ -157,7 +174,7 @@ class ApiModelCatalogService {
     try {
       final response = await _httpClient
           .get(
-            _modelsUri(provider.baseUrl),
+            apiModelCatalogModelsUri(provider.baseUrl, protocol),
             headers: _headers(provider, accessToken: accessToken),
           )
           .timeout(const Duration(seconds: 10));
@@ -200,23 +217,6 @@ class ApiModelCatalogService {
     };
   }
 
-  Uri _modelsUri(String rawBaseUrl) {
-    final baseUrl = rawBaseUrl.trim();
-    if (baseUrl.isEmpty) {
-      return Uri.parse(
-        protocol == ApiModelCatalogProtocol.openAi
-            ? 'https://api.openai.com/v1/models'
-            : 'https://api.anthropic.com/v1/models',
-      );
-    }
-
-    final parsed = Uri.parse(baseUrl);
-    final path = parsed.path.replaceFirst(RegExp(r'/+$'), '');
-    if (path.endsWith('/models')) return parsed;
-    final suffix = path.endsWith('/v1') ? '/models' : '/v1/models';
-    return parsed.replace(path: '${path.isEmpty ? '' : path}$suffix');
-  }
-
   Future<_ResolvedStorage> _resolveStorage() async {
     final fsOverride = _fsOverride;
     final basePathOverride = _basePathOverride;
@@ -246,21 +246,29 @@ class ApiModelCatalogService {
     return age >= 0 && age < cacheTtl.inMilliseconds;
   }
 
-  String _cacheFilePath(_ResolvedStorage roots, String providerId) {
-    final safeId = providerId.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+  String _cacheFilePath(_ResolvedStorage roots, String sourceKey) {
+    final slug = sourceKey
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final capped = slug.length > 64 ? slug.substring(0, 64) : slug;
+    // A key made only of non-alphanumerics collapses to an empty slug; keep a
+    // readable prefix so the file is not just `-<hash>.json`.
+    final name = capped.isEmpty ? 'cache' : capped;
+    final digest = sha256.convert(utf8.encode(sourceKey)).toString();
     return roots.fs.pathContext.join(
       roots.basePath,
       'cache',
       cacheDirectory,
-      '$safeId.json',
+      '$name-${digest.substring(0, 8)}.json',
     );
   }
 
   Future<ApiModelCatalogCacheEntry?> _readDiskCache(
     _ResolvedStorage roots,
-    String providerId,
+    String sourceKey,
   ) async {
-    final path = _cacheFilePath(roots, providerId);
+    final path = _cacheFilePath(roots, sourceKey);
     final stat = await roots.fs.stat(path);
     if (!stat.isFile) return null;
     final text = await roots.fs.readString(path);
@@ -278,10 +286,10 @@ class ApiModelCatalogService {
 
   Future<void> _writeDiskCache(
     _ResolvedStorage roots,
-    String providerId,
+    String sourceKey,
     ApiModelCatalogCacheEntry entry,
   ) async {
-    final path = _cacheFilePath(roots, providerId);
+    final path = _cacheFilePath(roots, sourceKey);
     await roots.fs.ensureDir(roots.fs.pathContext.dirname(path));
     await roots.fs.writeString(path, jsonEncode(entry.toJson()));
   }

@@ -1,9 +1,9 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -44,11 +44,15 @@ void main() {
     'commit persists profile + placement and patches the chat snapshot',
     () async {
       final launch = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('commit_svc_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       addTearDown(launch.close);
@@ -61,7 +65,10 @@ void main() {
         ),
       );
 
-      final repo = SessionRepository(storage: testHomeStorage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      );
       final workspace = await repo.createWorkspace(const [
         WorkspaceFolder(path: '/repo'),
       ], display: 'ws-1');
@@ -119,11 +126,15 @@ void main() {
     'commit returns false and persists nothing when lead placement invalid',
     () async {
       final launch = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: testLaunchProfileRepository(
           Directory.systemTemp.createTempSync('commit_svc_invalid_'),
         ),
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       addTearDown(launch.close);
@@ -136,7 +147,10 @@ void main() {
         ),
       );
 
-      final repo = SessionRepository(storage: testHomeStorage);
+      final repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: testHomeStorage,
+      );
       final workspace = await repo.createWorkspace(const [
         WorkspaceFolder(path: '/repo'),
       ], display: 'ws-1');

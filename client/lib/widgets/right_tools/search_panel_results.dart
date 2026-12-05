@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/content_search/content_search_cubit.dart';
@@ -309,45 +309,45 @@ class _LineTile extends StatelessWidget {
     final text = line.lineText;
     final start = line.matchStart.clamp(0, text.length);
     final end = line.matchEnd.clamp(start, text.length);
-    return InkWell(
+    return TpHover(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 28,
-              child: Text(
-                '${line.lineNumber}',
-                textAlign: TextAlign.right,
-                style: styles.smColored(cs.onSurfaceVariant),
-              ),
+      hoverColor: TpHover.defaultHoverColor(context),
+      borderRadius: BorderRadius.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${line.lineNumber}',
+              textAlign: TextAlign.right,
+              style: styles.smColored(cs.onSurfaceVariant),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: base,
-                  children: [
-                    if (start > 0) TextSpan(text: text.substring(0, start)),
-                    TextSpan(
-                      text: text.substring(start, end),
-                      style: TextStyle(
-                        color: cs.primary,
-                        fontWeight: FontWeight.w600,
-                        backgroundColor: cs.primary.withValues(alpha: 0.14),
-                      ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  if (start > 0) TextSpan(text: text.substring(0, start)),
+                  TextSpan(
+                    text: text.substring(start, end),
+                    style: TextStyle(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w600,
+                      backgroundColor: cs.primary.withValues(alpha: 0.14),
                     ),
-                    if (end < text.length) TextSpan(text: text.substring(end)),
-                  ],
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+                  ),
+                  if (end < text.length) TextSpan(text: text.substring(end)),
+                ],
               ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

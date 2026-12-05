@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -94,11 +94,13 @@ class ResourceManagerPanel extends StatelessWidget {
                                 cubit.closePanel();
                               },
                             ),
-                            if (snapshot?.app != null)
+                            if (snapshot?.app != null ||
+                                tree.hostedServices.isNotEmpty)
                               _AppRow(
-                                appCpu: snapshot!.app!.cpu,
-                                appMemory: snapshot.app!.memoryBytes,
-                                history: snapshot.app!.history,
+                                appCpu: snapshot?.app?.cpu,
+                                appMemory: snapshot?.app?.memoryBytes,
+                                history: snapshot?.app?.history ?? const [],
+                                hostedServices: tree.hostedServices,
                               ),
                           ],
                         ),
@@ -240,11 +242,13 @@ class _AppRow extends StatefulWidget {
     required this.appCpu,
     required this.appMemory,
     required this.history,
+    this.hostedServices = const [],
   });
 
   final double? appCpu;
   final int? appMemory;
   final List<int> history;
+  final List<ResourceTreeLeafVm> hostedServices;
 
   @override
   State<_AppRow> createState() => _AppRowState();
@@ -252,6 +256,20 @@ class _AppRow extends StatefulWidget {
 
 class _AppRowState extends State<_AppRow> {
   var _expanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = widget.hostedServices.isNotEmpty;
+  }
+
+  @override
+  void didUpdateWidget(covariant _AppRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.hostedServices.isNotEmpty && oldWidget.hostedServices.isEmpty) {
+      _expanded = true;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -315,14 +333,105 @@ class _AppRowState extends State<_AppRow> {
           ),
         ),
         if (_expanded)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 12, 6),
-            child: Text(
-              l10n.resource.managerAppProcess,
-              style: styles.xs.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
+          if (widget.hostedServices.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 0, 12, 6),
+              child: Text(
+                l10n.resource.managerAppProcess,
+                style: styles.xs.copyWith(color: cs.onSurfaceVariant),
+              ),
+            )
+          else
+            for (final service in widget.hostedServices)
+              _HostedServiceRow(service: service),
       ],
+    );
+  }
+}
+
+class _HostedServiceRow extends StatelessWidget {
+  const _HostedServiceRow({required this.service});
+
+  final ResourceTreeLeafVm service;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final styles = TpTextStyles.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final dimmed = !service.connected;
+
+    return TpHover(
+      hoverColor: cs.onSurface.withValues(alpha: 0.06),
+      padding: const EdgeInsets.fromLTRB(40, 3, 8, 3),
+      child: Opacity(
+        opacity: dimmed ? 0.55 : 1,
+        child: Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: service.connected
+                    ? const Color(0xFF22C55E)
+                    : cs.onSurfaceVariant.withValues(alpha: 0.45),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                service.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: styles.xs,
+              ),
+            ),
+            SizedBox(
+              width: kResourceManagerCpuColumnWidth,
+              child: Text(
+                service.cpuDisplay,
+                textAlign: TextAlign.right,
+                softWrap: false,
+                maxLines: 1,
+                style: styles.xs.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: kResourceManagerMemoryColumnWidth,
+              child: Text(
+                service.memoryDisplay,
+                textAlign: TextAlign.right,
+                softWrap: false,
+                maxLines: 1,
+                style: styles.xs.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: kResourceManagerTrailingGutterWidth,
+              child: TpIconButton(
+                icon: Icons.close,
+                tooltip: l10n.resource.managerKill,
+                size: 22,
+                iconSize: 12,
+                compact: true,
+                color: cs.onSurfaceVariant,
+                onTap: () {
+                  unawaited(
+                    context.read<ResourceManagerCubit>().killLeaf(service.key),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -111,7 +111,7 @@ abstract final class MixedTeamIdleBusyL2Scenario {
         ctx.session.sessionId,
       );
       if (tab != null) {
-        for (final shell in tab.memberShells.values) {
+        for (final shell in tab.shells.values) {
           simulateFingerprintQuietGap(shell);
         }
       }

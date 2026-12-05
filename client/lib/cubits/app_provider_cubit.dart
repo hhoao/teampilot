@@ -1,18 +1,14 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/app_provider_config.dart';
-import '../models/credential_action_result.dart';
-import '../models/llm_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../repositories/app_provider_repository.dart';
 import '../services/storage/home_storage.dart';
 import '../repositories/managed_provider_repository.dart';
-import '../services/provider/credential_binding.dart';
-import '../services/cli/registry/capabilities/provider_capability.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
-import '../services/provider/tool_config_generator.dart';
 import '../services/provider_usage/managed_provider_link_binding.dart';
 import '../services/vault/credential_capture.dart';
 import '../services/vault/vault_ref.dart';
@@ -20,7 +16,7 @@ import '../utils/logging/logger.dart';
 
 class AppProviderState extends Equatable {
   const AppProviderState({
-    this.selectedCli = CliTool.claude,
+    this.selectedCli = kDefaultAgentId,
     this.providersByCli = const {},
     this.selectedProviderIdByCli = const {},
     this.isLoading = false,
@@ -30,9 +26,9 @@ class AppProviderState extends Equatable {
     this.credentialLoginVerificationUri,
   });
 
-  final CliTool selectedCli;
-  final Map<CliTool, List<AppProviderConfig>> providersByCli;
-  final Map<CliTool, String?> selectedProviderIdByCli;
+  final AgentId selectedCli;
+  final Map<AgentId, List<AppProviderConfig>> providersByCli;
+  final Map<AgentId, String?> selectedProviderIdByCli;
   final bool isLoading;
   final String statusMessage;
   final String? credentialLoginProviderId;
@@ -42,7 +38,7 @@ class AppProviderState extends Equatable {
   List<AppProviderConfig> get providers =>
       providersByCli[selectedCli] ?? const [];
 
-  List<AppProviderConfig> providersFor(CliTool cli) =>
+  List<AppProviderConfig> providersFor(AgentId cli) =>
       providersByCli[cli] ?? const [];
 
   String? get selectedId => selectedProviderIdByCli[selectedCli];
@@ -57,9 +53,9 @@ class AppProviderState extends Equatable {
   }
 
   AppProviderState copyWith({
-    CliTool? selectedCli,
-    Map<CliTool, List<AppProviderConfig>>? providersByCli,
-    Map<CliTool, String?>? selectedProviderIdByCli,
+    AgentId? selectedCli,
+    Map<AgentId, List<AppProviderConfig>>? providersByCli,
+    Map<AgentId, String?>? selectedProviderIdByCli,
     bool? isLoading,
     String? statusMessage,
     String? credentialLoginProviderId,
@@ -103,45 +99,40 @@ class AppProviderState extends Equatable {
 class AppProviderCubit extends Cubit<AppProviderState> {
   AppProviderCubit({
     required HomeStorage storage,
-    AppProviderRepository? repository,
+    required AgentCapabilityCatalog cliToolRegistry,
+    required AppProviderRepository repository,
     ProviderImportService? importService,
-    String? Function()? flashskyaiExecutablePath,
-    ToolConfigGenerator? generator,
-    String? basePath,
     Future<void> Function(Uri uri)? openCredentialLoginUrl,
     ManagedProviderRepository? managedProviderRepository,
     VaultCredentialCapture? vaultCapture,
     Future<bool> Function()? ensureVaultUnlocked,
-  }) : _repository =
-           repository ??
-           AppProviderRepository(basePath: basePath, storage: storage),
-       _generator = generator ?? const ToolConfigGenerator(),
-       _flashskyaiExecutablePath = flashskyaiExecutablePath,
+  }) : _repository = repository,
        _importService = importService,
        _openCredentialLoginUrl = openCredentialLoginUrl,
        _storage = storage,
+       _cliToolRegistry = cliToolRegistry,
        _managedProviderRepository = managedProviderRepository,
        _vaultCapture = vaultCapture,
        _ensureVaultUnlocked = ensureVaultUnlocked,
        super(const AppProviderState());
 
   final AppProviderRepository _repository;
-  final ToolConfigGenerator _generator;
   final ProviderImportService? _importService;
-  final String? Function()? _flashskyaiExecutablePath;
   final Future<void> Function(Uri uri)? _openCredentialLoginUrl;
   final HomeStorage _storage;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final ManagedProviderRepository? _managedProviderRepository;
   final VaultCredentialCapture? _vaultCapture;
   final Future<bool> Function()? _ensureVaultUnlocked;
 
   ProviderImportService _importServiceForRequest() {
-    return _importService ??
-        ProviderImportService(
-          storage: _storage,
-          repository: _repository,
-          flashskyaiExecutablePath: _flashskyaiExecutablePath?.call(),
-        );
+    final service = _importService;
+    if (service == null) {
+      throw StateError(
+        'ProviderImportService must be injected by the composition root.',
+      );
+    }
+    return service;
   }
 
   String get catalogPath => _storage.paths.providerConfigDir;
@@ -178,12 +169,12 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> load({bool reconcileCredentials = true}) async {
     final sw = Stopwatch()..start();
     emit(state.copyWith(isLoading: true, statusMessage: ''));
-    final byCli = <CliTool, List<AppProviderConfig>>{};
-    final selectedByCli = Map<CliTool, String?>.from(
+    final byCli = <AgentId, List<AppProviderConfig>>{};
+    final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
     final loaded = await Future.wait(
-      CliTool.values.map((cli) async {
+      _cliToolRegistry.all.map((definition) => definition.id).map((cli) async {
         final providers = await _repository.loadProviders(
           cli,
           reconcileCredentials: reconcileCredentials,
@@ -219,11 +210,11 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> reconcileCredentials() async {
     if (state.providersByCli.isEmpty) return;
     final sw = Stopwatch()..start();
-    final byCli = Map<CliTool, List<AppProviderConfig>>.from(
+    final byCli = Map<AgentId, List<AppProviderConfig>>.from(
       state.providersByCli,
     );
     final reconciled = await Future.wait(
-      CliTool.values.map((cli) async {
+      _cliToolRegistry.all.map((definition) => definition.id).map((cli) async {
         final current = byCli[cli];
         if (current == null) return (cli, current);
         final providers = await _repository.reconcileProviders(cli, current);
@@ -265,7 +256,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     return true;
   }
 
-  Future<void> setSelectedCli(CliTool cli) async {
+  Future<void> setSelectedCli(AgentId cli) async {
     if (cli == state.selectedCli && state.providersByCli.containsKey(cli)) {
       return;
     }
@@ -309,6 +300,7 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     bool captureVaultCredentials = false,
   }) async {
     final cli = provider.cli;
+    final legacyCli = cli;
     final trimmedId = provider.id.trim();
     if (trimmedId.isEmpty) return false;
     // Cycle guard: a provider's credentialLink must not target a managed
@@ -376,8 +368,8 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       effectiveApiKey = '';
     }
     final normalizedConfig =
-        CliToolRegistry.builtIn()
-            .capability<ProviderCapability>(cli)
+        _cliToolRegistry
+            .capability<ProviderCapability>(legacyCli)
             ?.normalizeConfig(providerId: trimmedId, config: provider.config) ??
         provider.config;
     // A form draft never probes credentials: saving it (e.g. Save after a
@@ -485,12 +477,12 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   }
 
   /// Providers for [cli], loading from the repository on first access.
-  Future<List<AppProviderConfig>> loadProvidersFor(CliTool cli) async =>
+  Future<List<AppProviderConfig>> loadProvidersFor(AgentId cli) async =>
       state.providersByCli[cli] ?? await _repository.loadProviders(cli);
 
   /// Removes one provider row for an explicit CLI (unlike [deleteProvider],
   /// which operates on the currently selected CLI).
-  Future<void> removeProviderRow(CliTool cli, String providerId) async {
+  Future<void> removeProviderRow(AgentId cli, String providerId) async {
     final trimmed = providerId.trim();
     if (trimmed.isEmpty) return;
     final current = await loadProvidersFor(cli);
@@ -538,15 +530,19 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     String? pickedPath,
     bool replace = false,
     String? homeDirectory,
+    bool persistProvider = true,
   }) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      provider.cli,
+    final legacyCli = provider.cli;
+    final capability = _cliToolRegistry.capability<ProviderCapability>(
+      legacyCli,
     );
     if (capability == null || !capability.appliesTo(provider)) {
       return CredentialActionResult.unsupported();
     }
 
-    await upsertProvider(provider);
+    if (persistProvider) {
+      await upsertProvider(provider);
+    }
     final isLogin = kind == ProviderCredentialActionKind.login;
     if (isLogin) {
       beginCredentialLogin(provider.id);
@@ -562,6 +558,9 @@ class AppProviderCubit extends Cubit<AppProviderState> {
           homeDirectory: homeDirectory ?? _storage.home,
         ),
       );
+      // A transient row has no catalog entry to refresh; the owning editor
+      // creates it (and probes it) when the managed-provider entry is saved.
+      if (!persistProvider) return result;
       if (!result.ok) {
         await _refreshCredentialStatus(provider.cli, provider.id);
         return result;
@@ -583,11 +582,17 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     }
   }
 
+  /// Probes and persists one row's credential status.
+  Future<bool> refreshProviderCredentialStatus(
+    AgentId cli,
+    String providerId,
+  ) => _refreshCredentialStatus(cli, providerId);
+
   Future<bool> setProviderCredentialBinding(
     AppProviderConfig provider,
     CredentialBindingKind binding,
   ) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
+    final capability = _cliToolRegistry.capability<ProviderCapability>(
       provider.cli,
     );
     if (capability == null || !capability.supportsCredentialBinding) {
@@ -599,140 +604,8 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     return upsertProvider(updated);
   }
 
-  Future<bool> loginClaudeOfficialProvider(String providerId) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.login,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importClaudeCredentialsFromGlobal(
-    String providerId, {
-    bool replace = false,
-  }) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importGlobal,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importClaudeCredentialsFromFile(
-    String providerId,
-    String path, {
-    bool replace = false,
-  }) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importFile,
-      pickedPath: path,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> revokeClaudeOfficialProvider(String providerId) async {
-    final provider = state.providers
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.revoke,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> loginCursorProvider(String providerId) async {
-    final provider = state
-        .providersFor(CliTool.cursor)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.login,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorCredentialsFromGlobal(
-    String providerId, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(CliTool.cursor)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importGlobal,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorCredentialsFromDirectory(
-    String providerId,
-    String sourceCursorDir, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(CliTool.cursor)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importDirectory,
-      pickedPath: sourceCursorDir,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> importCursorAuthJsonFile(
-    String providerId,
-    String sourceAuthJsonPath, {
-    bool replace = false,
-  }) async {
-    final provider = state
-        .providersFor(CliTool.cursor)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.importDirectory,
-      pickedPath: sourceAuthJsonPath,
-      replace: replace,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> revokeCursorProvider(String providerId) async {
-    final provider = state
-        .providersFor(CliTool.cursor)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (provider == null) return false;
-    return runProviderCredentialAction(
-      provider: provider,
-      kind: ProviderCredentialActionKind.revoke,
-    ).then((result) => result.ok);
-  }
-
-  Future<bool> _refreshCredentialStatus(CliTool cli, String providerId) async {
-    final capability = CliToolRegistry.builtIn().capability<ProviderCapability>(
-      cli,
-    );
+  Future<bool> _refreshCredentialStatus(AgentId cli, String providerId) async {
+    final capability = _cliToolRegistry.capability<ProviderCapability>(cli);
     if (capability == null) return false;
     final provider = state
         .providersFor(cli)
@@ -771,11 +644,13 @@ class AppProviderCubit extends Cubit<AppProviderState> {
   Future<void> _reloadProvidersAfterImport({
     required String statusMessage,
   }) async {
-    final byCli = <CliTool, List<AppProviderConfig>>{};
-    final selectedByCli = Map<CliTool, String?>.from(
+    final byCli = <AgentId, List<AppProviderConfig>>{};
+    final selectedByCli = Map<AgentId, String?>.from(
       state.selectedProviderIdByCli,
     );
-    for (final item in CliTool.values) {
+    for (final item in _cliToolRegistry.all.map(
+      (definition) => definition.id,
+    )) {
       final providers = await _repository.loadProviders(
         item,
         importCredentialsFromGlobal: true,
@@ -798,24 +673,29 @@ class AppProviderCubit extends Cubit<AppProviderState> {
     );
   }
 
-  LlmConfig flashskyaiLlmConfigFor(AppProviderConfig provider) {
-    return _generator.buildFlashskyaiLlmConfig(provider);
+  LlmConfig llmConfigFor(AppProviderConfig provider) {
+    final capability = _cliToolRegistry.capability<ProviderLlmConfigCapability>(
+      provider.cli,
+    );
+    return capability!.buildLlmConfig(provider);
   }
 
-  Future<void> updateFlashskyaiModels(
+  Future<void> updateModels(
+    AgentId cli,
     String providerId,
     Map<String, LlmModelConfig> models,
   ) async {
     final provider = state
-        .providersFor(CliTool.flashskyai)
+        .providersFor(cli)
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (provider == null) return;
-    final modelsJson = {
-      for (final entry in models.entries) entry.key: entry.value.toJson(),
-    };
+    final capability = _cliToolRegistry.capability<ProviderLlmConfigCapability>(
+      provider.cli,
+    );
+    if (capability == null) return;
     final updated = provider.copyWith(
-      config: {...provider.config, 'models': modelsJson},
+      config: capability.configWithModels(provider, models),
     );
     await upsertProvider(updated);
   }
@@ -865,23 +745,20 @@ class AppProviderCubit extends Cubit<AppProviderState> {
 
   static String _importStatusMessage(ProviderImportResult result) {
     final changed = result.added + result.updated;
-    if (changed == 0 && result.mirroredToFlashskyai == 0) {
+    if (changed == 0 && result.mirrored == 0) {
       return 'No providers imported.';
     }
     return 'Imported $changed providers'
-        '${result.mirroredToFlashskyai > 0 ? ', mirrored ${result.mirroredToFlashskyai} to FlashskyAI' : ''}.';
+        '${result.mirrored > 0 ? ', mirrored ${result.mirrored}' : ''}.';
   }
 
   static String _importAllStatusMessage(List<ProviderImportResult> results) {
     final changed = results.fold<int>(0, (sum, r) => sum + r.added + r.updated);
-    final mirrored = results.fold<int>(
-      0,
-      (sum, r) => sum + r.mirroredToFlashskyai,
-    );
+    final mirrored = results.fold<int>(0, (sum, r) => sum + r.mirrored);
     if (changed == 0 && mirrored == 0) {
       return 'No providers imported.';
     }
     return 'Imported $changed providers'
-        '${mirrored > 0 ? ', mirrored $mirrored to FlashskyAI' : ''}.';
+        '${mirrored > 0 ? ', mirrored $mirrored' : ''}.';
   }
 }

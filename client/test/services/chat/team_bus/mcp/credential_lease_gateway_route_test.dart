@@ -1,10 +1,10 @@
+import 'package:teampilot/services/provider/agent_oauth_authority_adapter.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_gateway.dart';
-import 'package:teampilot/services/provider/credential_lease_endpoint.dart';
 import 'package:teampilot/services/provider/oauth_credential_authority.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
@@ -51,7 +51,7 @@ void main() {
     await gateway.ensureStarted();
     gateway.attachCredentialLeaseEndpoint(
       CredentialLeaseEndpoint(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => now,
       ),
@@ -146,7 +146,7 @@ void main() {
     // itself does not map, to exercise the gateway's catch-all fallback.
     gateway.attachCredentialLeaseEndpoint(
       CredentialLeaseEndpoint(
-        authority: authority,
+        authority: AgentOAuthAuthorityAdapter(authority),
         sessionProviderId: (_) => 'xai',
         now: () => now,
       ),

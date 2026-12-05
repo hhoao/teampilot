@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 /// 条目超过 [TpActionMenuMetrics.searchThreshold] 时在顶部显示搜索框。

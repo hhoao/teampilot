@@ -1,6 +1,8 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -13,10 +15,7 @@ import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/cubits/session_preferences_cubit.dart';
 import 'package:teampilot/cubits/ssh_profile_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/onboarding/onboarding_wizard.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
@@ -29,8 +28,10 @@ import 'package:teampilot/services/app/connection_mode_service.dart';
 import 'package:teampilot/services/app/onboarding_service.dart';
 import 'package:teampilot/services/storage/launch_profile_provisioner.dart';
 import 'package:teampilot/theme/app_typography_scale.dart';
+
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -124,7 +125,7 @@ void main() {
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         members: [TeamMemberConfig(id: 'team-lead', name: 'team-lead')],
       );
       await teamRepo.saveTeamProfiles([team]);
@@ -136,32 +137,39 @@ void main() {
       final presetsCubit = CliPresetsCubit(repository: presetsRepo);
       await presetsCubit.addPreset(
         name: 'Default',
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         provider: 'deepseek',
         model: 'deepseek-chat',
       );
       final presetId = presetsCubit.state.presets.single.id;
 
       final teamCubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
         repository: teamRepo,
-        sessionRepository: SessionRepository(storage: testHomeStorage),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: testHomeStorage,
+        ),
         executableResolver: () => 'claude',
       );
       await teamCubit.load();
 
       final appProviderCubit = AppProviderCubit(
-        basePath: dir.path,
+        cliToolRegistry: AgentCatalog.instance,
         storage: testHomeStorage,
+        repository: testAppProviderRepository(
+          storage: testHomeStorage,
+          basePath: dir.path,
+        ),
       );
       await appProviderCubit.load();
       await appProviderCubit.upsertProvider(
         const AppProviderConfig(
           id: 'deepseek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           name: 'DeepSeek',
           baseUrl: 'https://api.deepseek.com/anthropic',
-          defaultModel: 'deepseek-chat',
         ),
       );
 
@@ -174,7 +182,7 @@ void main() {
 
       expect(teamCubit.state.selectedTeam!.activePresetId, presetId);
       expect(
-        appProviderCubit.state.selectedProviderIdByCli[CliTool.claude],
+        appProviderCubit.state.selectedProviderIdByCli[const AgentId('claude')],
         'deepseek',
       );
 
@@ -209,6 +217,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       sessionPrefs = SessionPreferencesCubit(
+        cliToolRegistry: AgentCatalog.instance,
         repository: SessionPreferencesRepository(prefs),
       );
       await sessionPrefs.load();

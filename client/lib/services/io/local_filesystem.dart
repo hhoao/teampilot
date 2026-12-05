@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 
-import '../../utils/lock_pool.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'filesystem.dart';
 import 'windows_junction.dart';
 
-class LocalFilesystem implements Filesystem, FsWatcher {
+class LocalFilesystem
+    with PathAddressingFromContext
+    implements Filesystem, FsWatcher, AgentBytesAtomicWriter {
   LocalFilesystem({
     p.Context? pathContext,
     Future<File> Function(String from, String to)? renameFile,
@@ -232,7 +234,33 @@ class LocalFilesystem implements Filesystem, FsWatcher {
   }
 
   @override
-  Future<void> atomicWrite(String path, String content) async {
+  Future<void> atomicWrite(String path, String content) =>
+      _atomicReplace(path, (temporary) async {
+        await File(temporary).writeAsString(content, flush: true);
+      });
+
+  @override
+  Future<void> atomicWriteBytes(String path, List<int> bytes, {int? mode}) =>
+      _atomicReplace(path, (temporary) async {
+        await File(temporary).writeAsBytes(bytes, flush: true);
+        if (mode == null || Platform.isWindows) return;
+        final chmod = await Process.run('chmod', [
+          mode.toRadixString(8),
+          temporary,
+        ]);
+        if (chmod.exitCode != 0) {
+          throw FileSystemException('Unable to set file mode', path);
+        }
+      });
+
+  /// Writes [path] through a sibling temp file, then renames it into place.
+  ///
+  /// Both payload shapes (text and bytes) share this so the retry and lock
+  /// discipline cannot drift between them.
+  Future<void> _atomicReplace(
+    String path,
+    Future<void> Function(String temporary) write,
+  ) async {
     final parent = pathContext.dirname(path);
     await _dirMutationLocks.synchronized(parent, () async {
       await _atomicWriteLocks.synchronized(path, () async {
@@ -245,7 +273,7 @@ class LocalFilesystem implements Filesystem, FsWatcher {
             await ensureDir(parent);
             final tmp =
                 '$path.tmp.${DateTime.now().microsecondsSinceEpoch}.${_tmpWriteCounter++}';
-            await File(tmp).writeAsString(content, flush: true);
+            await write(tmp);
             try {
               await _renameReplacing(tmp, path);
             } on Object {
@@ -269,18 +297,30 @@ class LocalFilesystem implements Filesystem, FsWatcher {
   /// REPLACE_EXISTING still fails with ACCESS_DENIED (errno 5) while another
   /// handle holds the dest (a concurrent reader, Defender, Search Indexer).
   /// Copy-overwrite then drop the temp file is the replace that succeeds
-  /// with a shared reader; retrying the same rename does not.
+  /// with a shared reader, and when the dest is held through that window too
+  /// the pair backs off and retries: those handles are short-lived scans, not
+  /// permanent locks.
   Future<void> _renameReplacing(String from, String to) async {
-    try {
-      await _renameFile(from, to);
-    } on FileSystemException catch (error) {
-      if (!_isSharingViolation(error)) rethrow;
+    const maxAttempts = 6;
+    for (var attempt = 1; ; attempt++) {
       try {
-        await File(from).copy(to);
-        await _deleteIfStillPresent(File(from));
-      } on Object {
-        throw error;
+        await _renameFile(from, to);
+        return;
+      } on FileSystemException catch (error) {
+        if (!_isSharingViolation(error)) rethrow;
+        try {
+          await File(from).copy(to);
+          await _deleteIfStillPresent(File(from));
+          return;
+        } on FileSystemException catch (copyError) {
+          if (!_isSharingViolation(copyError) || attempt >= maxAttempts) {
+            throw error;
+          }
+        } on Object {
+          if (attempt >= maxAttempts) throw error;
+        }
       }
+      await Future<void>.delayed(Duration(milliseconds: 5 * attempt));
     }
   }
 

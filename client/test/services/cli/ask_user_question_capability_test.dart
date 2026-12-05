@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/chat_interaction_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('claude family supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
-    final cap = reg.capability<ChatInteractionCapability>(CliTool.claude)!;
+    final reg = AgentCatalog.instance;
+    final cap = reg.capability<ChatInteractionCapability>(
+      const AgentId('claude'),
+    )!;
     expect(cap.supportsStructuredAsk, isTrue);
     expect(cap.supportsInChatAnswer, isTrue);
     expect(cap.supportsMultiSelectInChat, isTrue);
@@ -18,8 +20,10 @@ void main() {
   });
 
   test('flashskyai supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
-    final cap = reg.capability<ChatInteractionCapability>(CliTool.flashskyai)!;
+    final reg = AgentCatalog.instance;
+    final cap = reg.capability<ChatInteractionCapability>(
+      const AgentId('flashskyai'),
+    )!;
     expect(cap.supportsStructuredAsk, isTrue);
     expect(cap.supportsInChatAnswer, isTrue);
     expect(cap.supportsMultiSelectInChat, isTrue);
@@ -31,8 +35,10 @@ void main() {
   });
 
   test('codex supports in-chat single-select pty', () {
-    final reg = CliToolRegistry.builtIn();
-    final cap = reg.capability<ChatInteractionCapability>(CliTool.codex)!;
+    final reg = AgentCatalog.instance;
+    final cap = reg.capability<ChatInteractionCapability>(
+      const AgentId('codex'),
+    )!;
     expect(cap.supportsStructuredAsk, isTrue);
     expect(cap.supportsInChatAnswer, isTrue);
     expect(cap.supportsMultiSelectInChat, isTrue);
@@ -44,8 +50,12 @@ void main() {
   });
 
   test('Claude family supports in-chat permission replies', () {
-    final registry = CliToolRegistry.builtIn();
-    for (final cli in [CliTool.claude, CliTool.flashskyai, CliTool.codex]) {
+    final registry = AgentCatalog.instance;
+    for (final cli in [
+      const AgentId('claude'),
+      const AgentId('flashskyai'),
+      const AgentId('codex'),
+    ]) {
       final capability = registry.capability<ChatInteractionCapability>(cli);
       expect(
         capability?.supportsInChatPermissionReply,
@@ -56,15 +66,17 @@ void main() {
     // Cursor and OpenCode semantics unchanged (OpenCode already true via SDK).
     expect(
       registry
-          .capability<ChatInteractionCapability>(CliTool.cursor)
+          .capability<ChatInteractionCapability>(const AgentId('cursor'))
           ?.supportsInChatPermissionReply,
       isFalse,
     );
   });
 
   test('opencode supports pluginSdkReply + multi', () {
-    final reg = CliToolRegistry.builtIn();
-    final cap = reg.capability<ChatInteractionCapability>(CliTool.opencode)!;
+    final reg = AgentCatalog.instance;
+    final cap = reg.capability<ChatInteractionCapability>(
+      const AgentId('opencode'),
+    )!;
     expect(cap.supportsStructuredAsk, isTrue);
     expect(cap.supportsInChatAnswer, isTrue);
     expect(cap.supportsMultiSelectInChat, isTrue);
@@ -76,8 +88,10 @@ void main() {
   });
 
   test('cursor has none / no in-chat', () {
-    final reg = CliToolRegistry.builtIn();
-    final cap = reg.capability<ChatInteractionCapability>(CliTool.cursor)!;
+    final reg = AgentCatalog.instance;
+    final cap = reg.capability<ChatInteractionCapability>(
+      const AgentId('cursor'),
+    )!;
     expect(cap.supportsStructuredAsk, isFalse);
     expect(cap.supportsInChatAnswer, isFalse);
     expect(cap.supportsMultiSelectInChat, isFalse);

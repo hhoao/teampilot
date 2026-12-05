@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import '../../models/app_provider_config.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../cli/agent_capability_catalog.dart';
 import '../../models/managed_provider.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../utils/logging/logger.dart';
@@ -18,16 +20,12 @@ class ManagedProviderCliRowJanitor {
   ManagedProviderCliRowJanitor({
     required Filesystem fs,
     required String basePath,
+    required AgentCapabilityCatalog registry,
     AppProviderCubit? appProviderCubit,
   }) : _fs = fs,
        _basePath = basePath.trim(),
+       _binding = ManagedProviderCliBinding(registry: registry),
        _appProviderCubit = appProviderCubit;
-
-  static const _sharedRowIds = <CliTool, String>{
-    CliTool.cursor: 'cursor-account',
-    CliTool.claude: 'claude-official',
-    CliTool.codex: 'openai-official',
-  };
 
   /// One-shot marker for the legacy shared-row deletion. Provider add-forms
   /// derive row ids from preset names (slugify), so a user re-adding the
@@ -35,21 +33,15 @@ class ManagedProviderCliRowJanitor {
   /// boot would wipe the re-added row and its OAuth credentials in a loop.
   static const _sweptMarkerFile = '.managed-provider-shared-rows-swept';
 
-  static const _clis = <CliTool>{
-    CliTool.cursor,
-    CliTool.claude,
-    CliTool.codex,
-    CliTool.codebuddy,
-  };
-
   final Filesystem _fs;
   final String _basePath;
+  final ManagedProviderCliBinding _binding;
   final AppProviderCubit? _appProviderCubit;
 
   /// Removes [rowId] from [cli]'s catalog and deletes
   /// `providers/<cli>/<rowId>/` from disk (credentials included).
   Future<void> removeDedicatedRow({
-    required CliTool cli,
+    required AgentId cli,
     required String rowId,
   }) async {
     final cubit = _appProviderCubit;
@@ -71,10 +63,9 @@ class ManagedProviderCliRowJanitor {
   /// on every boot, and the legacy shared rows exactly once (guarded by a
   /// marker file). Never creates or rewrites rows.
   Future<void> sweep({required Iterable<ManagedProvider> entries}) async {
-    final binding = const ManagedProviderCliBinding();
     final liveRowIds = <String>{
       for (final entry in entries)
-        binding.rowIdForCredentialSource(
+        _binding.rowIdForCredentialSource(
               entry.endpointConfig.credentialSource.trim(),
             ) ??
             '',
@@ -82,7 +73,7 @@ class ManagedProviderCliRowJanitor {
     final sharedRowsSwept = await _hasSweptMarker();
     var allCatalogsLoaded = true;
     final cubit = _appProviderCubit;
-    for (final cli in _clis) {
+    for (final cli in _binding.supportedClis) {
       final List<AppProviderConfig> rows;
       try {
         rows = cubit == null ? const [] : await cubit.loadProvidersFor(cli);
@@ -96,7 +87,8 @@ class ManagedProviderCliRowJanitor {
         continue;
       }
       for (final row in rows) {
-        final isShared = !sharedRowsSwept && row.id == _sharedRowIds[cli];
+        final isShared =
+            !sharedRowsSwept && row.id == _binding.sharedRowIdFor(cli);
         final isOrphan =
             row.id.startsWith('${cli.value}-mp-') &&
             !liveRowIds.contains(row.id);
@@ -112,7 +104,7 @@ class ManagedProviderCliRowJanitor {
     }
   }
 
-  Future<void> _removeProviderDir(CliTool cli, String rowId) async {
+  Future<void> _removeProviderDir(AgentId cli, String rowId) async {
     final dir = _fs.pathContext.join(
       _basePath,
       'providers',

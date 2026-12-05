@@ -1,20 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/session_lifecycle.dart';
+import 'package:teampilot/services/cli/cli_session_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_script_runner.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_home_layout.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agents_bundle/register_all.g.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
 void main() {
   test('only cursor session capability performs post-flush work', () {
-    final registry = CliToolRegistry.builtIn();
-    final cursorCap = registry.capability<CliSessionCapability>(CliTool.cursor);
+    final registry = AgentCatalog.instance;
+    final cursorCap = registry.capability<CliSessionCapability>(
+      const AgentId('cursor'),
+    );
     expect(cursorCap, isA<CursorSessionLifecycleCapability>());
-    for (final cli in CliTool.values) {
-      if (cli == CliTool.cursor) continue;
+    for (final cli in builtInAgentIds) {
+      if (cli == const AgentId('cursor')) continue;
       expect(
         registry.capability<CliSessionCapability>(cli),
         isNot(isA<CursorSessionLifecycleCapability>()),

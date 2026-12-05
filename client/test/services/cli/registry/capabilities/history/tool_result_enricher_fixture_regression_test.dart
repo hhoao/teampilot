@@ -3,14 +3,9 @@ import 'dart:io';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/services/cli/registry/capabilities/ai_history_capability.dart';
-import 'package:teampilot/services/cli/claude/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/flashskyai/capabilities/history/ai_history_capability.dart';
-import 'package:teampilot/services/cli/cursor/capabilities/history/ai_transcript.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
-import 'package:teampilot/services/chat/conversation/history/ai_history_watch_meta.dart';
-import 'package:teampilot/services/chat/conversation/history/session_history_context.dart';
 
 void main() {
   late Directory base;
@@ -71,7 +66,7 @@ void main() {
   test(
     'Cursor fixture: Shell without tool_result enriches stdout from terminals',
     () async {
-      const cap = CursorAiHistoryCapability();
+      final cap = CursorAiHistoryCapability();
       const chatId = 'chat-shell-missing-result';
 
       final bundle = await locateCursorTranscript(cursorCtx(chatId: chatId));
@@ -98,7 +93,7 @@ void main() {
   test(
     'Claude fixture: truncated Bash enriches stdout from toolUseResult',
     () async {
-      const cap = ClaudeAiHistoryCapability();
+      final cap = ClaudeAiHistoryCapability();
       final bytes = await File(
         'test/fixtures/session_history/claude/truncated_bash.jsonl',
       ).readAsBytes();
@@ -143,7 +138,7 @@ void main() {
   test(
     'flashskyai streamed_tools fixture: truncated Bash enriches stdout',
     () async {
-      const cap = FlashskyaiAiHistoryCapability();
+      final cap = FlashskyaiAiHistoryCapability();
       final bytes = await File(
         'test/fixtures/session_history/flashskyai/streamed_tools.jsonl',
       ).readAsBytes();

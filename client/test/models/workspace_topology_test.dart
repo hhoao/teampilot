@@ -1,5 +1,6 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_topology.dart';
 
@@ -60,12 +61,12 @@ void main() {
       'memberTargetsComplete reports every instance has a folder-backed target',
       () {
         // Completeness helper for UI progress — not the launch gate.
-        const members = [
-          TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude),
+        final members = [
+          TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
           TeamMemberConfig(
             id: 'dev',
             name: 'Dev',
-            cli: CliTool.claude,
+            cli: AgentId('claude'),
             replicas: 2,
           ),
         ];
@@ -97,12 +98,12 @@ void main() {
     );
 
     test('member placement round-trips through member targets', () {
-      const members = [
-        TeamMemberConfig(id: 'lead', name: 'Lead', cli: CliTool.claude),
+      final members = [
+        TeamMemberConfig(id: 'lead', name: 'Lead', cli: AgentId('claude')),
         TeamMemberConfig(
           id: 'dev',
           name: 'Dev',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           replicas: 3,
         ),
       ];

@@ -1,6 +1,8 @@
+import '../../../models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -8,16 +10,13 @@ import '../../../cubits/session_preferences_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
 import '../../../models/cli_binary_kind.dart';
 import '../../../models/install_job/install_job_scope.dart';
-import '../../../models/team_config.dart';
 import '../../../services/chat/launch/pre_send/local_binary_requirements.dart';
 import '../../../services/cli/acp_adapter_discovery.dart';
 import '../../../services/cli/cli_executable_discovery.dart';
-import '../../../services/cli/installer_types.dart';
-import '../../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../../services/cli/registry/capabilities/cli_executable_capability.dart';
-import '../../../services/cli/registry/cli_display_name.dart';
-import '../../../services/cli/registry/cli_tool_registry.dart';
-import '../../../services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../services/cli/cli_display_name.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../services/install/install_job_enqueue.dart';
 import '../../../services/install/install_job_registry.dart';
 import '../../../widgets/app_toast/app_toast.dart';
@@ -46,7 +45,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
       value.contains('/') || value.contains(r'\');
 
   bool _supportsInstaller(
-    CliToolRegistry registry,
+    AgentCapabilityCatalog registry,
     LocalBinaryRequirement req,
   ) {
     if (req.kind == CliBinaryKind.adapter) {
@@ -63,7 +62,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
 
   Future<void> _install(
     LocalBinaryRequirement requirement,
-    CliToolRegistry registry,
+    AgentCapabilityCatalog registry,
   ) async {
     if (_busyKey != null) return;
     setState(() => _busyKey = requirement.key);
@@ -107,8 +106,8 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
   Future<CliInstallResult> _installAdapter(
     InstallJobRegistry jobs,
     SessionPreferencesCubit cubit,
-    CliToolRegistry registry,
-    CliTool cli,
+    AgentCapabilityCatalog registry,
+    AgentId cli,
     AppLocalizations l10n,
   ) async {
     final installer = registry
@@ -136,21 +135,21 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
 
   Future<void> _locate(
     LocalBinaryRequirement requirement,
-    CliToolRegistry registry,
+    AgentCapabilityCatalog registry,
   ) async {
     if (_busyKey != null) return;
     final cubit = context.read<SessionPreferencesCubit>();
     final l10n = context.l10n;
     final def = registry.tryGet(requirement.cli);
     final label = def != null
-        ? cliDisplayName(def, l10n, registry: registry)
+        ? cliDisplayName(def.id, l10n, registry: registry)
         : requirement.cli.value;
     setState(() => _busyKey = requirement.key);
     try {
       final path = requirement.kind == CliBinaryKind.adapter
           ? (await AcpAdapterDiscovery(
                   registry: registry,
-                ).locateLocal())[requirement.cli]?.trim() ??
+                ).locateLocal()).lookupByValue(requirement.cli)?.trim() ??
                 ''
           : (await CliExecutableDiscovery(
                   registry: registry,
@@ -196,7 +195,7 @@ class _LocalCliReadinessBannerState extends State<LocalCliReadinessBanner> {
     if (missing.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final registry = CliToolRegistryScope.of(context);
+    final registry = AgentCatalogScope.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -251,7 +250,7 @@ class _LocalBinaryRow extends StatelessWidget {
   });
 
   final LocalBinaryRequirement requirement;
-  final CliToolRegistry registry;
+  final AgentCapabilityCatalog registry;
   final bool busy;
   final bool canInstall;
   final VoidCallback onInstall;
@@ -263,7 +262,7 @@ class _LocalBinaryRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final def = registry.tryGet(requirement.cli);
     final cliLabel = def != null
-        ? cliDisplayName(def, l10n, registry: registry)
+        ? cliDisplayName(def.id, l10n, registry: registry)
         : requirement.cli.value;
     final subtitle = requirement.kind == CliBinaryKind.adapter
         ? l10n.landing.launchLocalAdapterMissingDetail(cli: cliLabel)

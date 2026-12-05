@@ -78,7 +78,7 @@ client/
 ### Task 1: Spike — 验证跨包注解发现与非 root 包生成
 
 **Files:**
-- Create（临时，仓库外）：`/tmp/teampilot-agent-spike/` 下 9 个文件
+- Create（临时，仓库外）：`/tmp/teampilot-agent-spike/` 下 12 个文件
 - Modify：`docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md`（追加「Spike 结论」）
 
 **Interfaces:**
@@ -95,7 +95,7 @@ mkdir -p /tmp/teampilot-agent-spike/spike_host/bin \
          /tmp/teampilot-agent-spike/packages/spike_bundle/lib
 ```
 
-写入以下 9 个文件（全部内容）：
+写入以下 12 个文件（全部内容）：
 
 `/tmp/teampilot-agent-spike/spike_host/pubspec.yaml`
 ```yaml
@@ -2180,3 +2180,148 @@ cd /home/hhoa/git/hhoa/teampilot && \
 - **1B 的边界**：50 文件迁移、63 个 app 内部依赖分类、8 组端口的 app 侧适配器、`registry/` 接口 import 改写、过渡 facade 与 legacy adapter、`app_shell.dart` 真实接线、能力接口 `Agent*` 重命名、arb 补键，全部留给 1B 计划。本计划不改 `services/cli/` 下任何现有文件。
 - **占位符扫描**：无 TBD / TODO / "implement later" / "similar to Task N"；每个改动步骤都有完整代码或完整命令。
 - **类型一致性**：`AgentId` / `AgentContext` / `AgentPorts` / `AgentRegistry` / `registerAllAgents` / `ClaudeAgentDefinition` / builder key `teampilot_agents_builder|agent_aggregator` 在各任务中拼写与签名一致；生成物里 `api.AgentRegistry`、`api.AgentContext`、`common.AgentId`、`a0.ClaudeAgentDefinition(context)` 与 Task 4/6 定义一致。
+
+# Amendment 1（spike 之后）：build_runner 改从 bundle 目录调用
+
+**本修订覆盖下文所有冲突处。** 依据：`docs/superpowers/specs/2026-11-09-cli-agent-packages-design.md` 第 14 节（spike 实测记录）。
+
+## 发现
+
+build_runner 2.16.1 `build_phase_creator.dart:294` 的 `_shouldApply()` 对**非 output 包**在读取 `enabled: true` 之前就静默拒绝 `build_to: source`（返回 false 且无警告）。从 `client` 根跑 build_runner 时，所有 path 依赖包都不是 output 包，因此往 bundle 的 `lib/` 生成文件会 `wrote 0 outputs`。spike 已从 BLOCKED 修正为 GO。
+
+## 决策（保留 2-α，架构不变）
+
+- 生成物**仍**在 `client/packages/teampilot-agents/teampilot-agents-bundle/lib/register_all.g.dart`，提交 git。
+- **`build_runner` 从 `client/packages/teampilot-agents/teampilot-agents-bundle/` 目录内调用**，使 bundle 成为该次构建的 root/output 包；`build_to: source` 因而被允许。
+- `teampilot_agents_builder` 与 `build_runner` 属于 **bundle 的 `dev_dependencies`**，**不进 `client/pubspec.yaml`**。Global Constraints 里"builder 必须是 client 的 dev_dependencies"一句整体作废。
+- `analyzer: 14.3.0` 固定在 `teampilot-agents-builder/pubspec.yaml` 的 `dependencies`（否则 source_gen 4.3.0 解析到 14.7.0，与 build_runner 2.16.1 不兼容）。
+- `--delete-conflicting-outputs` 在 2.16.1 已废弃，命令里保留无害但会被忽略；不要依赖它。
+- client 仍只新增 3 个运行时依赖：`teampilot_common`、`teampilot_agent_api`、`teampilot_agents_bundle`。
+
+## 覆盖清单（精确替换）
+
+| Task | 原文本作废处 | 改为 |
+|------|--------------|------|
+| 1 | Step 2 在 `spike_host` 跑 build_runner；`spike_host` 有 `dev_dependencies` | `spike_host/pubspec.yaml` 删掉整个 `dev_dependencies`；`spike_bundle/pubspec.yaml` 加 `dev_dependencies: spike_builder: {path: ../spike_builder}, build_runner: 2.16.1`；`spike_builder/pubspec.yaml` 的 `dependencies` 加 `analyzer: 14.3.0`；命令改为 `cd /tmp/teampilot-agent-spike/packages/spike_bundle && dart pub get && dart run build_runner build --delete-conflicting-outputs && cat lib/register_all.g.dart` 然后 `cd /tmp/teampilot-agent-spike/spike_host && dart pub get && dart run spike_host:check`。其余 9 文件逐字不变。 |
+| 7 | "在 `client/pubspec.yaml` 的 `dev_dependencies:` 段加入 `teampilot_agents_builder`" | 该段**删除**；改为 Task 7 Step 1 的 bundle 最小 pubspec 里直接包含完整 dev_dependencies（见下）。`client/pubspec.yaml` 本任务不修改。Step 4 的 `git add` / `git commit` 不再包含 `client/pubspec.yaml`、`client/pubspec.lock`。 |
+| 8 | Step 2 `cd client && dart run build_runner build` | 改为 `cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get && dart run build_runner build --delete-conflicting-outputs`；bundle 的完整 pubspec 必须含下段 dev_dependencies。`client/pubspec.yaml` 仍要加 `teampilot_agents_bundle` 运行时依赖（不变）。 |
+| 9 | CI `Generate agent registry` step 在 `client` 根跑 | 该 step 改为（路径相对仓库根，与本 workflow 既有 `teampilot_search` step 同一约定）：见下 YAML。`Check agent registry is up to date` 的路径**不变**（生成物仍在 bundle）。 |
+| 10 | Step 1 `cd client && dart run build_runner build` | 同 Task 8 的 bundle 目录调用；`flutter analyze` 与全量 `run_tests.dart` 仍在 `client` 根跑。 |
+
+### bundle 的完整 `dev_dependencies`（Task 7 最小骨架与 Task 8 完整 pubspec 都要有）
+
+```yaml
+dev_dependencies:
+  teampilot_agents_builder:
+    path: ../teampilot-agents-builder
+  build_runner: 2.16.1
+  test: ^1.25.0
+```
+
+### Task 8 Step 2 的完整命令
+
+```bash
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client && flutter pub get
+cd /home/hhoa/git/hhoa/teampilot/.codebuddy/worktrees/cli-agent-packages-1a/client/packages/teampilot-agents/teampilot-agents-bundle && \
+  flutter pub get && \
+  dart run build_runner build --delete-conflicting-outputs
+```
+Expected: 构建成功；`lib/register_all.g.dart` 内容与原 Step 2 期望完全一致（路径不变）。
+
+### Task 9 的 CI `Generate agent registry` step（替换原三行）
+
+```yaml
+      - name: Generate agent registry
+        working-directory: client/packages/teampilot-agents/teampilot-agents-bundle
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+```
+
+### Task 9 Step 3 / Task 10 Step 1 的生成命令
+
+把其中 `dart run build_runner build --delete-conflicting-outputs` 之前加上
+`cd client/packages/teampilot-agents/teampilot-agents-bundle && flutter pub get &&`，
+并在生成物验证后 `cd` 回 `client` 根执行 `git diff --exit-code` 与 `flutter analyze`。
+
+## 不变的部分
+
+- builder 的 `build.yaml`（`auto_apply: none`、`build_to: source`、`build_extensions`）、`builder.dart` 全部逻辑、bundle 的 `build.yaml`、manifest 内容与 `@AgentManifest` 位置、生成物内容、契约测试、app 侧测试、`register_all.g.dart` 的提交要求 —— 全部不变。
+- Task 2/3/4/5/6 完全不受影响。
+
+# Amendment 2：去掉已废弃的 `--delete-conflicting-outputs`
+
+**覆盖 Amendment 1 与 Task 8/9/10 中所有含该 flag 的命令。**
+
+- 依据：Task 1 reviewer 的 Important/plan-mandated finding（报告输出不 pristine）；`build_runner 2.16.1` 把该选项列为 removed option 并打 warning（`build_runner.dart:115-120`）。controller 按用户授权裁决：去掉，不保留。
+- 安全性：`build_runner_command_line.dart:88` 默认 `OutputStrategy.overwrite`；`build_plan.dart:200-252` 对 writable 包里与声明输出冲突的已存在文件自动加入 `conflictingOutputs` 并在构建时删除，因此"生成物已提交、CI 重跑生成器"不会失败。
+- 所有规范命令统一为：`dart run build_runner build`（不带任何 flag）。具体替换：
+  - Amendment 1 的「Task 8 Step 2 的完整命令」与「Task 9 的 CI step」中的 `dart run build_runner build --delete-conflicting-outputs` → `dart run build_runner build`。
+  - Task 9 Step 3、Task 10 Step 1 同理。
+  - 原 Task 8 Step 2 / Task 9 / Task 10 文本里的 `build_runner build --delete-conflicting-outputs` 一律去掉 flag。
+- Task 1 的 spike 历史记录（spec §14.1/§14.3）是实测输出，保留原样，不改；仅在 §14.5 追加一句说明该 flag 已从下游规范命令移除。
+- 其余不变。
+
+# Amendment 3：版本基线对齐到实际 lock（覆盖所有旧版精确 pin）
+
+**覆盖 Tech Stack、Task 7/8 的精确版本、Amendment 1 的 `analyzer: 14.3.0` pin。**
+
+## 发现（来自 Task 2 的 DONE_WITH_CONCERNS）
+
+worktree 基于 `a7adbe37d`（lock 为 Dart 3.12.2 时代：build 4.0.11 / build_runner 2.16.1 / build_config 1.3.3 / source_gen 4.3.0 / analyzer 14.3.0）；main 的 lock 已由并行会话解析到当前 Flutter/Dart 3.13（build 5.0.0 / build_runner 2.17.1 / build_config 1.4.0 / source_gen 4.3.1 / analyzer 14.7.0）。Task 2 的 `flutter pub get` 把 worktree 的 lock 对齐到后者（653 行 diff，属合法重解析，与 main 一致），并新增 `teampilot_common` 条目。计划里写死的旧精确版本若照用会与 root lock 冲突（`build: 4.0.11` 与 `build_runner 2.17.1` 要求的 `build ^5.0.0` 不兼容）。
+
+## 机制复核（controller，依据 `~/.pub-cache/hosted/pub.flutter-io.cn/build_runner-2.17.1`）
+
+- `build_phase_creator.dart:295-314` 的 `_shouldApply()` 与 2.16.1 **逐字相同**：非 output 包仍在读取 `enabled` 前拒绝 `build_to: source`。→ Amendment 1（从 bundle 目录调用）继续必需。
+- `build_runner_command_line.dart:193` 的 `removedOptions` 仍含 `delete-conflicting-outputs`。→ Amendment 2（去掉该 flag）继续正确。
+- `source_gen 4.3.1` 的 `TypeChecker.fromUrl` / `firstAnnotationOf` / `LibraryReader.annotatedWith` 与 4.3.0 同系列；若 Task 7 遇到 API 差异，按编译错误就地适配并在报告里说明。
+- analyzer 14.7.0 与 build_runner 2.16.1 的不兼容问题在 2.17.1 下不存在（两者同在 main 的 lock 中），因此**不再需要** `analyzer: 14.3.0` 精确 pin。
+
+## 决策：改用 caret 约束（可扩展性优先，用户已授权）
+
+所有包**不写死小版本**，实际版本以 `client/pubspec.lock` 为准。精确替换：
+
+| 位置 | 原值 | 改为 |
+|------|------|------|
+| Plan `**Tech Stack**` 行 | `build_runner 2.16.1` / `build 4.0.11` / `source_gen 4.3.0` / `analyzer 14.3.0` | `build_runner ^2.17.1` / `build ^5.0.0` / `build_config ^1.4.0` / `source_gen ^4.3.1` / `analyzer ^14.7.0`（均为 `client/pubspec.lock` 现有解析值） |
+| Task 7 `teampilot-agents-builder/pubspec.yaml` 的 `dependencies` | `analyzer: 14.3.0`、`build: 4.0.11`、`source_gen: 4.3.0` | `analyzer: ^14.7.0`、`build: ^5.0.0`、`source_gen: ^4.3.1` |
+| Task 7 Step 1 bundle 最小 pubspec 与 Task 8 完整 pubspec 的 `dev_dependencies` | `build_runner: 2.16.1` | `build_runner: ^2.17.1` |
+| Amendment 1 的 `analyzer: 14.3.0` 固定要求 | 保留精确 pin | 作废（改用上表 caret） |
+| Amendment 1 表格里 `build_runner: 2.16.1` | 精确 | `build_runner: ^2.17.1` |
+
+## 不变
+
+- Amendment 1 的架构决策（build_runner 从 bundle 目录调用、builder+build_runner 属 bundle dev_deps、生成物仍在 bundle `lib/`）。
+- Amendment 2（所有规范命令不带 `--delete-conflicting-outputs`）。
+- spike spec §14 是实测历史记录，保留；仅追加一句：机制结论已按 build_runner 2.17.1 源码复核仍然成立。
+- Task 2 提交的 `client/pubspec.lock` 653 行重解析 diff 合法、保留。
+
+# Amendment 4：TypeChecker.fromUrl 必须指向类声明所在的 `src/` 库
+
+**覆盖 Task 7 的 `builder.dart` 三个 URL 常量；Task 8 授权一并修改并提交。**
+
+## 发现（Task 8 的 NEEDS_CONTEXT）
+
+`TypeChecker.fromUrl` 做的是**精确 URL 匹配**，不跟随 `export`。`teampilot_agent_api` 的 barrel `lib/teampilot_agent_api.dart` 只是 `export 'src/…';`，类实际声明在 `src/annotation.dart` / `src/agent_definition.dart`。Task 7 的三个 checker 指向 barrel，因此 `@AgentManifest` / `@TeampilotAgent` / `AgentDefinition` 全部匹配不到，`dart run build_runner build` 报 `missing @AgentManifest on the library directive` 且 `wrote 0 outputs`。spike 之所以通过，是因为 `spike_api.dart` 把类内联定义在 barrel 里；Task 7 从未端到端跑过生成器，故未暴露。
+
+## 决策（controller 授权）
+
+`teampilot-agents-builder/lib/builder.dart` 的三个常量改为指向类**声明所在**的库（api 包自有、路径稳定，source_gen 文档明确允许"own/control the package"时使用 `fromUrl`）：
+
+```dart
+const _agentChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/annotation.dart#TeampilotAgent',
+);
+const _manifestChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/annotation.dart#AgentManifest',
+);
+const _definitionChecker = TypeChecker.fromUrl(
+  'package:teampilot_agent_api/src/agent_definition.dart#AgentDefinition',
+);
+```
+
+其余全部不变。Task 8 的实现者已实测该 3 行修正可得到 `wrote 1 output`、生成物与 brief 逐字一致、契约测试 `+2: All tests passed!`、analyze exit 0。
+
+- 这是 Task 7 的潜在缺陷，在 Task 8 一并修复并提交；Task 8 的 review 覆盖该改动。
+- 备选（未采用，留作将来）：`TypeChecker.typeNamed(Type, inPackage: 'teampilot_agent_api')` 按名称匹配，对 api 内部文件重组更鲁棒，但未经端到端验证，本次不引入。
+- 若将来 api 把类搬出 `src/`，必须同步改这三个 URL；建议加一条 builder 单测固定它们（1B 或最终 review 处理）。

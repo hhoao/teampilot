@@ -1,12 +1,10 @@
 import 'package:acpd/acpd.dart' as acpd;
 
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
-import 'package:teampilot/models/launch_security_policy.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
 
 /// Test-only non-null cubit used to exercise the always-present ACP scope.
 ///
@@ -21,7 +19,7 @@ class TestIdleAcpRuntime implements AcpSessionRuntimeApi {
 
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -29,6 +27,7 @@ class TestIdleAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -75,5 +74,5 @@ class TestIdleAcpRuntime implements AcpSessionRuntimeApi {
 AcpChatRuntimeCubit testAcpRuntimeCubit() => AcpChatRuntimeCubit(
   runtime: TestIdleAcpRuntime(),
   sessionId: '',
-  tool: CliTool.claude,
+  tool: const AgentId('claude'),
 );

@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../services/chat/launch/session/team_config_launch_validator.dart';
 import '../utils/logging/logger.dart';
@@ -113,12 +115,20 @@ mixin ChatConnectStateMixin on Cubit<ChatState> {
     onTabRunningChanged();
   }
 
-  void emitLaunchWarnings(List<String> warnings) {
+  void emitLaunchWarnings(
+    List<SessionHomeWarning> warnings, {
+    required AgentId agentId,
+  }) {
     if (warnings.isEmpty || isClosed) return;
     for (final warning in warnings) {
-      appLogger.d('[session-launch] $warning');
+      appLogger.d('[session-launch] ${warning.diagnosticCode}');
     }
-    emit(state.copyWith(snackbarMessage: warnings.first));
+    final first = warnings.first;
+    emit(
+      state.copyWith(
+        snackbarMessage: ChatSnackbarMessage(warning: first, agentId: agentId),
+      ),
+    );
   }
 
   void clearSnackbarMessage() {

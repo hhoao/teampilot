@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_list_entry.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_list_index_store.dart';
 import 'package:teampilot/repositories/session_repository_fs.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 void main() {
   late Directory tmp;
@@ -80,13 +82,13 @@ void main() {
         sessionId: 'a',
         display: 'a',
         createdAt: 1,
-        cli: CliTool.claude,
-        acp: true,
+        cli: const AgentId('claude'),
+        protocol: AgentProtocol.acp,
       ),
     ]);
     final read = await s.tryRead();
     expect(read, isNotNull);
-    expect(read!.single.acp, isTrue);
-    expect(read.single.cli, CliTool.claude);
+    expect(read!.single.isAcp, isTrue);
+    expect(read.single.cli, const AgentId('claude'));
   });
 }

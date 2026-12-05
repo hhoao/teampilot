@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -351,6 +351,7 @@ class _GitGraphRefsMenuState extends State<GitGraphRefsMenu> {
         ),
         decoration: TpActionMenuMetrics.panelDecoration(context),
         padding: TpActionMenuMetrics.panelPadding,
+        capHeightToAnchorSide: true,
         popover: (ctx) => GitGraphFilterableActionMenuPanel(
           minWidth: 200,
           showsSearchField: _showsSearchField,

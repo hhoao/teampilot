@@ -1,5 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -206,6 +208,29 @@ class _TabbedPanelState extends State<TabbedPanel> {
   }
 }
 
+/// Vertical metrics for the open-tab strip.
+///
+/// The leading icon token scales with UI zoom, so the pill and strip are sized
+/// from it. A fixed 20px icon box used to clip a zoomed glyph, and the clipped
+/// glyph's baseline shifted down — the icon then read low against the label.
+class _TabStripMetrics {
+  const _TabStripMetrics({required this.iconSize});
+
+  factory _TabStripMetrics.of(BuildContext context) =>
+      _TabStripMetrics(iconSize: context.tpIconSizes.md);
+
+  final double iconSize;
+
+  static const _innerVerticalPadding = 6.0;
+  static const _outerVerticalPadding = 8.0;
+
+  double get outerVerticalPadding => _outerVerticalPadding;
+
+  double get pillHeight => math.max(32, iconSize + _innerVerticalPadding * 2);
+
+  double get stripHeight => pillHeight + outerVerticalPadding * 2;
+}
+
 class _TabStrip extends StatelessWidget {
   const _TabStrip({
     required this.openViews,
@@ -228,20 +253,30 @@ class _TabStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final stripMetrics = _TabStripMetrics.of(context);
     return SizedBox(
-      height: 40,
+      height: stripMetrics.stripHeight,
       child: Row(
         children: [
           Expanded(
             child: ListView(
               scrollDirection: Axis.horizontal,
+              padding: EdgeInsetsDirectional.only(
+                start: 8,
+                end: 8,
+                top: stripMetrics.outerVerticalPadding,
+                bottom: stripMetrics.outerVerticalPadding,
+              ),
               children: [
                 for (final view in openViews)
-                  _OpenTabChip(
-                    view: view,
-                    active: view.id == selectedId && !picking,
-                    onSelect: () => onSelect(view.id),
-                    onClose: () => onClose(view.id),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: _OpenTabChip(
+                      view: view,
+                      active: view.id == selectedId && !picking,
+                      onSelect: () => onSelect(view.id),
+                      onClose: () => onClose(view.id),
+                    ),
                   ),
               ],
             ),
@@ -251,8 +286,8 @@ class _TabStrip extends StatelessWidget {
               message: context.l10n.rightToolsOpenTabTitle,
               child: TpHover(
                 width: 36,
-                height: 40,
-                borderRadius: BorderRadius.zero,
+                height: stripMetrics.pillHeight,
+                borderRadius: BorderRadius.circular(8),
                 onTap: onAdd,
                 child: Icon(
                   Icons.add,
@@ -261,13 +296,14 @@ class _TabStrip extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(width: 8),
         ],
       ),
     );
   }
 }
 
-class _OpenTabChip extends StatelessWidget {
+class _OpenTabChip extends StatefulWidget {
   const _OpenTabChip({
     required this.view,
     required this.active,
@@ -281,70 +317,119 @@ class _OpenTabChip extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  State<_OpenTabChip> createState() => _OpenTabChipState();
+}
+
+class _OpenTabChipState extends State<_OpenTabChip> {
+  static const _iconLabelGap = 10.0;
+
+  var _hovered = false;
+
+  /// Touch has no hover, so a separate trailing close control is kept there;
+  /// on pointer platforms the leading icon turns into the close control.
+  static bool get _isTouchPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final color = active ? cs.primary : cs.onSurfaceVariant;
+    final active = widget.active;
+    final color = active ? cs.onSurface : cs.onSurfaceVariant;
+    final touch = _isTouchPlatform;
+    final showClose = _hovered && !touch;
+    final metrics = _TabStripMetrics.of(context);
+    final leadingSize = metrics.iconSize;
     return Tooltip(
-      message: view.label,
+      message: widget.view.label,
       waitDuration: const Duration(milliseconds: 400),
       child: TpHover(
-        onTap: onSelect,
-        height: 40,
-        borderRadius: BorderRadius.zero,
+        onTap: widget.onSelect,
+        height: metrics.pillHeight,
+        borderRadius: BorderRadius.circular(8),
+        backgroundColor: active
+            ? cs.onSurface.withValues(alpha: 0.08)
+            : Colors.transparent,
         hoverColor: cs.onSurface.withValues(alpha: 0.05),
-        // Stretch to the strip height so the active bottom border sits flush
-        // with the edge; TpHover centers a content-sized child by default.
-        child: SizedBox(
-          height: double.infinity,
-          child: Container(
-            padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: active ? cs.primary : Colors.transparent,
-                  width: 2,
-                ),
+        onHoverChanged: (hovered) {
+          if (_hovered != hovered) setState(() => _hovered = hovered);
+        },
+        padding: EdgeInsetsDirectional.only(
+          start: 12,
+          end: touch ? 6 : 14,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: leadingSize,
+              height: leadingSize,
+              child: showClose
+                  ? TpHover(
+                      width: leadingSize,
+                      height: leadingSize,
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: widget.onClose,
+                      child: Icon(
+                        Icons.close,
+                        size: 14,
+                        color: color,
+                      ),
+                    )
+                  : Center(
+                      child: Icon(
+                        widget.view.icon,
+                        size: context.tpIconSizes.md,
+                        color: active ? cs.primary : color,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: _iconLabelGap),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                widget.view.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: active
+                    ? styles.smSemiboldColored(color)
+                    : styles.smMediumColored(color),
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(view.icon, size: context.tpIconSizes.md, color: color),
-                if (view.badgeCount > 0) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cs.error,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    constraints: const BoxConstraints(minWidth: 14),
-                    child: Text(
-                      '${view.badgeCount}',
-                      textAlign: TextAlign.center,
-                      style: styles.xsSemiboldSnugColored(cs.onError),
-                    ),
-                  ),
-                ],
-                TpHover(
-                  width: 24,
-                  height: 24,
-                  borderRadius: BorderRadius.circular(4),
-                  onTap: onClose,
-                  child: Icon(
-                    Icons.close,
-                    size: 14,
-                    color: cs.onSurfaceVariant,
-                  ),
+            if (widget.view.badgeCount > 0) ...[
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 1,
                 ),
-              ],
-            ),
-          ),
+                decoration: BoxDecoration(
+                  color: cs.error,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                constraints: const BoxConstraints(minWidth: 14),
+                child: Text(
+                  '${widget.view.badgeCount}',
+                  textAlign: TextAlign.center,
+                  style: styles.xsSemiboldSnugColored(cs.onError),
+                ),
+              ),
+            ],
+            if (touch)
+              TpHover(
+                width: 22,
+                height: 24,
+                borderRadius: BorderRadius.circular(6),
+                onTap: widget.onClose,
+                child: Icon(
+                  Icons.close,
+                  size: 14,
+                  color: color,
+                ),
+              ),
+          ],
         ),
       ),
     );

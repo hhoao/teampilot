@@ -1,20 +1,19 @@
-import '../../../cli/registry/capabilities/ai_history_capability.dart';
-import '../../../cli/registry/capabilities/cli_session_capability.dart';
-import '../../../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 import '../../../../models/app_session.dart';
-import '../../../../models/team_config.dart';
 import '../../../../utils/logging/logger.dart';
 import '../../../io/filesystem.dart';
-import '../../../storage/runtime_layout.dart';
-import 'session_history_context.dart';
 
 /// Read-only locate context for AI transcript adapters.
 ///
 /// Resolves the same on-disk isolation dirs a launch would use, without
 /// calling `prepareLaunch` / `ConfigProfileService.prepare*` / PTY connect.
 final class SessionHistoryContextBuilder {
-  const SessionHistoryContextBuilder();
+  const SessionHistoryContextBuilder({required this.registry});
+
+  final AgentCapabilityCatalog registry;
 
   SessionHistoryContext build({
     required Filesystem fs,
@@ -22,7 +21,7 @@ final class SessionHistoryContextBuilder {
     required String appDataRoot,
     required AppSession session,
     required String memberId,
-    required CliTool cli,
+    required AgentId cli,
     String? workingDirectory,
     String? teamId,
     String? persistedNativeId,
@@ -131,26 +130,27 @@ final class SessionHistoryContextBuilder {
 
   Map<String, String> _envForCli({
     required RuntimeLayout layout,
-    required CliTool cli,
+    required AgentId cli,
     required String workspaceId,
     required String sessionId,
     String? memberId,
     String? teamId,
   }) {
-    final registry = CliToolRegistry.builtIn();
     final cap = registry.capability<AiHistoryCapability>(cli);
     if (cap == null) return const {};
     // The session CONFIG_DIR is resolved by the CLI's layout capability
     // (cursor isolates a fake $HOME; every other CLI uses the standard
     // sessionRuntimeToolDir) so this builder never special-cases a CLI.
-    final toolRoot = sessionConfigDirForTool(
-      cli,
+    final locator =
+        registry.capability<SessionConfigLocatorCapability>(cli) ??
+        const DefaultCliConfigLayout();
+    final toolRoot = locator.sessionConfigDir(
       layout,
+      cli,
       workspaceId: workspaceId,
       sessionId: sessionId,
       memberId: memberId,
       teamId: teamId,
-      registry: registry,
     );
     return cap.sessionEnv(toolRoot: toolRoot);
   }

@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/discoverable_team.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/mcp_server.dart';
-import '../../models/plugin.dart';
-import '../../models/skill.dart';
 import 'package:shared_ui/shared_ui.dart';
 import '../team_config/team_config_mcp_section.dart';
 import '../team_config/team_config_plugins_section.dart';

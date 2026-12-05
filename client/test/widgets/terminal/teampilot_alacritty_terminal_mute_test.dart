@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 import 'package:flutter_alacritty/render/mirror_grid.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,6 +14,7 @@ import 'package:teampilot/services/perf/terminal_render_mute.dart';
 import 'package:teampilot/widgets/terminal/teampilot_alacritty_terminal.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/rust_lib_test_init.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void _applyBlankGrid(TerminalEngine engine, {int cursorCol = 0}) {
   const rows = 4;
@@ -73,6 +74,7 @@ Future<TerminalEngine> _pumpTerminal(
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final sessionPreferences = SessionPreferencesCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(prefs),
     );
     addTearDown(sessionPreferences.close);

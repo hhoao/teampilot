@@ -1,7 +1,6 @@
-import '../cli/registry/capabilities/terminal_behavior_capability.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' hide RuntimeTarget;
 import 'cross_namespace_strategy.dart';
 import 'path_projection.dart';
-import 'path_reference_formatter.dart';
 import 'runtime_target.dart';
 import 'terminal_text_sink.dart';
 import 'workspace_drop_target.dart';

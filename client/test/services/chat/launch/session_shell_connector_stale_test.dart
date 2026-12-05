@@ -8,6 +8,8 @@ import 'package:teampilot/services/chat/launch/connect/session_shell_connector.d
 import '../../../support/fake_terminal_session.dart';
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/test_session_persistence_writer.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 void main() {
   late ChatTabStore tabStore;
@@ -99,6 +101,10 @@ class _Host implements SessionLaunchHost {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  AgentExecutionCapabilities get executionCapabilities =>
+      AgentCatalog.instance.executionCapabilities;
 }
 
 class _Delegate implements SessionShellConnectorDelegate {

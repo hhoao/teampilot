@@ -2,24 +2,18 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/cli_binary_kind.dart';
-import 'package:teampilot/models/runtime_target.dart';
-import 'package:teampilot/models/ssh_profile.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/remote_cli_installer.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_executable_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/remote/remote_cli_readiness.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_storage_types.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
-  const target = RuntimeTarget(
-    id: 'ssh:host-a',
-    label: 'host',
-    kind: RuntimeKind.ssh,
-    sshProfileId: 'host-a',
-  );
+  const target = RuntimeTarget(id: 'ssh:host-a',
+    label: 'host');
 
   late Map<String, String> overrides;
   late RemoteCliReadinessService service;
@@ -30,7 +24,7 @@ void main() {
   }) {
     overrides = {};
     return RemoteCliReadinessService(
-      registry: CliToolRegistry.builtIn(),
+      registry: AgentCatalog.instance,
       sshClientFactory: _ThrowingSshClientFactory(),
       profileById: (id) => id == 'host-a'
           ? const SshProfile(
@@ -70,7 +64,7 @@ void main() {
 
       final result = await service.probe(
         target: target,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         kind: CliBinaryKind.adapter,
       );
 
@@ -89,7 +83,7 @@ void main() {
 
     final result = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -108,7 +102,7 @@ void main() {
 
     final result = await service.probe(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -128,7 +122,7 @@ void main() {
 
     final result = await service.install(
       target: target,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       kind: CliBinaryKind.adapter,
     );
 
@@ -149,7 +143,7 @@ void main() {
 
       final result = await service.install(
         target: target,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         kind: CliBinaryKind.adapter,
       );
 
@@ -163,7 +157,7 @@ void main() {
       overrides = {};
       final transport = _FakeMemberTransport();
       service = RemoteCliReadinessService(
-        registry: CliToolRegistry.builtIn(),
+        registry: AgentCatalog.instance,
         sshClientFactory: _TaskFactory(transport),
         profileById: (_) => const SshProfile(
           id: 'host-a',
@@ -179,7 +173,7 @@ void main() {
 
       final result = await service.install(
         target: target,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         kind: CliBinaryKind.adapter,
       );
 

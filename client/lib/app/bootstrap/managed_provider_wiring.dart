@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:collection/collection.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,9 +9,7 @@ import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/vault_cubit.dart';
-import '../../models/team_config.dart';
 import '../../models/vault_reference.dart';
-import '../../repositories/app_provider_repository.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/managed_provider_usage_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
@@ -18,8 +17,9 @@ import '../../repositories/ssh_profile_repository.dart';
 import '../../services/github/github_credentials_store.dart';
 import '../../services/provider_usage/adapters/claude_official_subscription_auth.dart';
 import '../../services/provider_usage/adapters/codex_official_subscription_auth.dart';
-import '../../services/provider_usage/adapters/cursor_official_subscription_auth.dart';
+import '../../services/host/provider_usage/cursor_official_subscription_auth.dart';
 import '../../services/provider_usage/cli_credential_source.dart';
+import '../../services/provider_usage/managed_provider_cli_binding.dart';
 import '../../services/provider_usage/managed_provider_cli_row_janitor.dart';
 import '../../services/provider_usage/managed_provider_link_janitor.dart';
 import '../../services/provider_usage/managed_provider_secret_store.dart';
@@ -29,7 +29,7 @@ import '../../services/provider_usage/managed_provider_usage_registry.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/vault/credential_capture.dart';
-import '../../services/vault/provider_credential_link.dart';
+import '../../services/vault/vault_ref.dart';
 import '../../services/vault/vault_access.dart';
 import '../../services/vault/vault_reference_indexer.dart';
 import '../../services/vault/vault_service.dart';
@@ -38,6 +38,8 @@ import '../../utils/logging/logger.dart';
 import '../app_data_bootstrap.dart';
 import 'managed_provider_control_plane.dart';
 import 'provider_usage_http_client.dart';
+import 'package:teampilot/services/provider/provider_import_service.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 /// The managed-provider graph owned by the home/control plane.
 ///
@@ -52,6 +54,7 @@ typedef ManagedProviderWiring = ({
   ManagedProviderControlPlane controlPlane,
   ManagedProviderControlPlaneLease controlPlaneLease,
   Future<void> Function(Uri uri) openCredentialLoginUrl,
+  Future<String?> Function(String managedProviderId) linkedCredentialLookup,
   Future<void> Function() hydrate,
 });
 
@@ -63,6 +66,7 @@ typedef ManagedProviderWiring = ({
 /// never leave this graph.
 ManagedProviderWiring wireManagedProviders({
   required HomeStorage storage,
+  required AgentCapabilityCatalog registry,
   required VaultCubit Function() vaultCubit,
   required VaultAccess vaultAccess,
   required VaultService vaultService,
@@ -111,8 +115,9 @@ ManagedProviderWiring wireManagedProviders({
       },
       (entryId) async {
         final perCli = await Future.wait([
-          for (final cli in CliTool.values)
-            AppProviderRepository(
+          for (final cli in registry.all.map((definition) => definition.id))
+            createAppProviderRepository(
+              linkedCredentialLookup: null,
               storage: storage,
             ).loadProviders(cli, reconcileCredentials: false),
         ]);
@@ -168,6 +173,7 @@ ManagedProviderWiring wireManagedProviders({
         cliCredentials:
             cliCredentialsOverride ??
             CliCredentialSourceResolver(
+              registry: registry,
               readers: {
                 'claude': ClaudeOfficialSubscriptionAuthReader(
                   fs: storage.fs,
@@ -184,35 +190,6 @@ ManagedProviderWiring wireManagedProviders({
               },
             ),
       );
-  final resolvedManagedProviderUsageCoordinator =
-      usageCoordinatorOverride ??
-      ManagedProviderUsageCoordinator(
-        providerRepository: resolvedManagedProviderRepository,
-        usageRepository: resolvedManagedProviderUsageRepository,
-        registry: resolvedManagedProviderUsageRegistry,
-        credentials: ManagedProviderCredentialResolver(
-          resolvedManagedProviderSecretStore,
-          // Live `provider:<cli>:<id>` credential sources read the app
-          // provider catalog; a dedicated repository instance avoids the
-          // (later-constructed) cubit's load-order dependency. Same disk,
-          // same cache-free reads.
-          appProviders: AppProviderRepository(storage: storage),
-          vault: vaultAccess,
-        ),
-        http: resolvedManagedProviderHttpClient!,
-      );
-  final resolvedManagedProviderUsageCubit =
-      usageCubitOverride ??
-      ManagedProviderUsageCubit(
-        coordinator: resolvedManagedProviderUsageCoordinator,
-      );
-  // Credential-login URL opener shared by the app provider cubit and the
-  // per-CLI credential host runner; declared before the managed-provider
-  // control plane so AppProviderCubit can be constructed above it.
-  Future<void> openCredentialLoginUrl(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   // Resolves a provider config's `credentialLink` to the linked managed
   // entry's stored secret (spec: reverse direction). Secret-free failure: a
   // missing entry or secret resolves to null, never throws.
@@ -245,23 +222,55 @@ ManagedProviderWiring wireManagedProviders({
     return (value == null || value.isEmpty) ? null : value;
   }
 
-  // CLI launch resolvers create their own AppProviderRepository instances
-  // (OpenCode, Claude, cross-machine bridges); give them the vault-aware
-  // lookup so `vault:` links resolve outside the provider cubit too.
-  AppProviderRepository.installDefaultLinkedCredentialLookup(
-    appProviderLinkedCredentialLookup,
-  );
+  final resolvedManagedProviderUsageCoordinator =
+      usageCoordinatorOverride ??
+      ManagedProviderUsageCoordinator(
+        providerRepository: resolvedManagedProviderRepository,
+        usageRepository: resolvedManagedProviderUsageRepository,
+        registry: resolvedManagedProviderUsageRegistry,
+        credentials: ManagedProviderCredentialResolver(
+          resolvedManagedProviderSecretStore,
+          // Live `provider:<cli>:<id>` credential sources read the app
+          // provider catalog; a dedicated repository instance avoids the
+          // (later-constructed) cubit's load-order dependency. Same disk,
+          // same cache-free reads.
+          appProviders: createAppProviderRepository(
+            linkedCredentialLookup: appProviderLinkedCredentialLookup,
+            storage: storage,
+          ),
+          vault: vaultAccess,
+        ),
+        http: resolvedManagedProviderHttpClient!,
+      );
+  final resolvedManagedProviderUsageCubit =
+      usageCubitOverride ??
+      ManagedProviderUsageCubit(
+        coordinator: resolvedManagedProviderUsageCoordinator,
+      );
+  // Credential-login URL opener shared by the app provider cubit and the
+  // per-CLI credential host runner; declared before the managed-provider
+  // control plane so AppProviderCubit can be constructed above it.
+  Future<void> openCredentialLoginUrl(Uri uri) async {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   // Constructed before the managed-provider control plane so
   // ManagedProviderCubit can ensure dedicated per-entry CLI provider rows;
   // only needs sessionPreferences and openCredentialLoginUrl.
+  final appProviderRepository = createAppProviderRepository(
+    storage: storage,
+    linkedCredentialLookup: appProviderLinkedCredentialLookup,
+  );
   final appProviderCubit = AppProviderCubit(
     storage: storage,
-    repository: AppProviderRepository(
+    cliToolRegistry: registry,
+    repository: appProviderRepository,
+    importService: ProviderImportService(
       storage: storage,
-      linkedCredentialLookup: appProviderLinkedCredentialLookup,
+      repository: appProviderRepository,
+      cliRegistry: registry,
+      resolveExecutable: sessionPreferences.resolveExecutable,
     ),
-    flashskyaiExecutablePath: sessionPreferences.resolveExecutable,
     openCredentialLoginUrl: openCredentialLoginUrl,
     managedProviderRepository: resolvedManagedProviderRepository,
     vaultCapture: vaultCredentialCapture,
@@ -272,6 +281,7 @@ ManagedProviderWiring wireManagedProviders({
   // directories: from the managed-provider delete hook and the one-shot
   // startup sweep below.
   final managedProviderCliRowJanitor = ManagedProviderCliRowJanitor(
+    registry: registry,
     fs: storage.fs,
     basePath: storage.paths.basePath,
     appProviderCubit: appProviderCubit,
@@ -281,6 +291,7 @@ ManagedProviderWiring wireManagedProviders({
       cubitOverride ??
       ManagedProviderCubit(
         repository: resolvedManagedProviderRepository,
+        binding: ManagedProviderCliBinding(registry: registry),
         appProviderCubit: appProviderCubit,
         rowJanitor: managedProviderCliRowJanitor,
         ensureVaultUnlocked: vaultUnlockGate.ensureUnlocked,
@@ -306,6 +317,7 @@ ManagedProviderWiring wireManagedProviders({
           // Clear provider-config rows that referenced this entry's secret.
           await ManagedProviderLinkJanitor(
             appProviderCubit: appProviderCubit,
+            cliIds: registry.all.map((definition) => definition.id),
           ).clearLinksFor(provider.id);
         },
       );
@@ -374,6 +386,7 @@ ManagedProviderWiring wireManagedProviders({
     controlPlane: managedProviderControlPlane,
     controlPlaneLease: managedProviderControlPlaneLease,
     openCredentialLoginUrl: openCredentialLoginUrl,
+    linkedCredentialLookup: appProviderLinkedCredentialLookup,
     hydrate: hydrate,
   );
 }

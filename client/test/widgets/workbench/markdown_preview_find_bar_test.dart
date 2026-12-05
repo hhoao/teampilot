@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
@@ -6,6 +6,7 @@ import 'package:teampilot/services/editor/markdown_preview_find_controller.dart'
 import 'package:teampilot/widgets/find/find_bar_widgets.dart';
 import 'package:teampilot/widgets/workbench/markdown_preview_find_bar.dart';
 import 'package:tp_markdown/tp_markdown.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Future<MarkdownPreviewFindController> pumpBar(WidgetTester tester) async {
   final controller = MarkdownPreviewFindController()

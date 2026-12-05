@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import '../host/host_executable_locator.dart';
-import '../host/host_execution_environment.dart';
-import 'cli_invocation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Pre-flight checks before spawning a PTY for a configured CLI.
 class CliExecutableValidator {
@@ -14,6 +12,7 @@ class CliExecutableValidator {
   static String? validateLaunchSyncFast({
     required String executable,
     required String workingDirectory,
+    required String cliName,
   }) {
     final invocation = CliInvocation.fromExecutable(executable);
     if (invocation.usesWsl) {
@@ -23,20 +22,24 @@ class CliExecutableValidator {
     final cwdError = _validateWorkingDirectory(workingDirectory);
     if (cwdError != null) return cwdError;
 
-    return _validateAbsoluteExecutableSync(invocation.executable);
+    return _validateAbsoluteExecutableSync(
+      invocation.executable,
+      cliName: cliName,
+    );
   }
 
   /// Async PATH lookup for bare executable names. Absolute paths are checked
   /// synchronously via [validateLaunchSyncFast].
   static Future<String?> validateLaunchPathLookupAsync(
-    String executable,
-  ) async {
+    String executable, {
+    required String cliName,
+  }) async {
     final invocation = CliInvocation.fromExecutable(executable);
     if (invocation.usesWsl || _looksLikePath(invocation.executable)) {
       return null;
     }
 
-    return _validatePathLookupAsync(invocation.executable);
+    return _validatePathLookupAsync(invocation.executable, cliName: cliName);
   }
 
   /// Returns a user-facing error message, or `null` when spawn may proceed.
@@ -44,30 +47,37 @@ class CliExecutableValidator {
   static Future<String?> validateLaunchAsync({
     required String executable,
     required String workingDirectory,
+    required String cliName,
   }) async {
     final fastError = validateLaunchSyncFast(
       executable: executable,
       workingDirectory: workingDirectory,
+      cliName: cliName,
     );
     if (fastError != null) return fastError;
 
     final invocation = CliInvocation.fromExecutable(executable);
-    return validateLaunchPathLookupAsync(invocation.executable);
+    return validateLaunchPathLookupAsync(
+      invocation.executable,
+      cliName: cliName,
+    );
   }
 
   /// Synchronous variant kept for call sites that cannot be made async.
   static String? validateLaunch({
     required String executable,
     required String workingDirectory,
+    required String cliName,
   }) {
     final fastError = validateLaunchSyncFast(
       executable: executable,
       workingDirectory: workingDirectory,
+      cliName: cliName,
     );
     if (fastError != null) return fastError;
 
     final invocation = CliInvocation.fromExecutable(executable);
-    return _validatePathLookupSync(invocation.executable);
+    return _validatePathLookupSync(invocation.executable, cliName: cliName);
   }
 
   static bool _looksLikePath(String executable) {
@@ -100,10 +110,12 @@ class CliExecutableValidator {
     return code == 13 || code == 1 || code == 5;
   }
 
-  static String? _validateAbsoluteExecutableSync(String executable) {
+  static String? _validateAbsoluteExecutableSync(
+    String executable, {
+    required String cliName,
+  }) {
     if (!_looksLikePath(executable)) return null;
 
-    final cliName = cliDisplayName(executable);
     if (!File(executable).existsSync()) {
       return _formatMessage(
         '$cliName executable not found',
@@ -115,8 +127,10 @@ class CliExecutableValidator {
     return null;
   }
 
-  static Future<String?> _validatePathLookupAsync(String executable) async {
-    final cliName = cliDisplayName(executable);
+  static Future<String?> _validatePathLookupAsync(
+    String executable, {
+    required String cliName,
+  }) async {
     final cmd = _pathLocator().whichCommand;
     try {
       final result = await Process.run(cmd, [executable]);
@@ -139,10 +153,12 @@ class CliExecutableValidator {
     return null;
   }
 
-  static String? _validatePathLookupSync(String executable) {
+  static String? _validatePathLookupSync(
+    String executable, {
+    required String cliName,
+  }) {
     if (_looksLikePath(executable)) return null;
 
-    final cliName = cliDisplayName(executable);
     // Avoid Pty.start for a bare name that is not on PATH. flutter_pty can
     // hang when execvp fails and multiple shells are spawned (e.g. auto-launch
     // all members).
@@ -170,15 +186,6 @@ class CliExecutableValidator {
 
   static HostExecutableLocator _pathLocator() {
     return HostExecutableLocator(HostExecutionEnvironment.resolve());
-  }
-
-  static String cliDisplayName(String executable) {
-    final normalized = executable.replaceAll(r'\', '/').toLowerCase();
-    final basename = normalized.split('/').last;
-    if (basename.contains('claude')) return 'claude';
-    if (basename.contains('flashskyai')) return 'flashskyai';
-    if (basename.contains('codex')) return 'codex';
-    return 'CLI';
   }
 
   static String _settingsHint(String cliName, {required bool includePathHint}) {

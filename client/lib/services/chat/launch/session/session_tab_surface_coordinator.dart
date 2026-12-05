@@ -8,7 +8,7 @@ import '../session_launch_host.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/workspace.dart';
 import '../../../../utils/logging/logger.dart';
-import '../../../../utils/team/team_member_naming.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// The tab identity produced by one synchronous surface operation.
 final class SessionTabSurfaceResult {
@@ -88,7 +88,7 @@ class SessionTabSurfaceCoordinator {
         sessionConnectAlreadyScheduled &&
         memberId.isNotEmpty &&
         (existing.membersPendingConnect.contains(memberId) ||
-            existing.memberShells[memberId]?.isConnecting == true);
+            existing.shells[memberId]?.isConnecting == true);
     final generation = sessionConnectAlreadyScheduled
         ? _generations.current(session.sessionId)
         : _generations.bump(session.sessionId);

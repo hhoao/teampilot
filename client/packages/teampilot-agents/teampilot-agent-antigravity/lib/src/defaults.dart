@@ -1,0 +1,136 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+
+/// Antigravity is ACP-only in TeamPilot: there is no PTY launch, so
+/// native team mode is not offered. Mixed TeamBus seats still attach through
+/// the registered [AcpCapability] (`shouldAttachMemberAcp`).
+final class AntigravityTeamBehavior implements TeamBehaviorCapability {
+  const AntigravityTeamBehavior();
+
+  @override
+  bool get supportsNativeTeam => false;
+
+  @override
+  bool get longBlockingWaitForMessage => true;
+
+  @override
+  bool get supportsLocalStdioBridge => false;
+
+  @override
+  Set<String> get doneEventNames => const {'Stop'};
+
+  @override
+  bool get requiresPtyFallback => false;
+
+  @override
+  bool get usesDoorbellPush => false;
+
+  @override
+  bool get defaultForceWaitBeforeStop => false;
+
+  @override
+  bool get usesRosterActivity => false;
+
+  @override
+  bool get usesShellActivity => false;
+}
+
+/// ACP owns structured permissions; no PTY picker / hook-reply machinery is
+/// registered for this CLI in phase 1.
+final class AntigravityChatInteraction
+    implements ChatInteractionCapability, RuntimeEventCapability {
+  const AntigravityChatInteraction();
+
+  @override
+  AgentStatusEvent? normalize(Map<String, Object?> body) => null;
+
+  @override
+  RuntimeEventEnvelopeDraft? normalizeRuntimeEvent(
+    Map<String, Object?> raw,
+    RuntimeSeatKey seat,
+    DateTime occurredAt,
+  ) => null;
+
+  @override
+  RuntimeCorrelationStrength get promptCorrelationStrength =>
+      RuntimeCorrelationStrength.exact;
+
+  @override
+  List<HookEntry> managedHookEntries(RuntimeEventHookContext context) =>
+      const [];
+
+  @override
+  bool get supportsStructuredAsk => false;
+
+  @override
+  bool get supportsInChatAnswer => false;
+
+  @override
+  bool get supportsMultiSelectInChat => false;
+
+  @override
+  bool get supportsMultiQuestionInChat => false;
+
+  @override
+  bool get supportsInChatPermissionReply => false;
+
+  @override
+  AskUserAnswerKind get answerKind => AskUserAnswerKind.none;
+
+  @override
+  bool get supportsInChatApproval => false;
+
+  @override
+  ExitPlanApprovalKind get approvalKind => ExitPlanApprovalKind.none;
+}
+
+/// Required by the registry. Antigravity sessions are terminal-less, so these
+/// values are never exercised by a PTY launch; they mirror the Gemini
+/// Ink-TUI defaults in case a terminal preview is added later.
+final class AntigravityTerminalBehavior
+    implements TerminalBehaviorCapability, PackageTuiExecutionCapability {
+  const AntigravityTerminalBehavior();
+
+  @override
+  bool get supportsTurnInterrupt => true;
+
+  @override
+  TurnInterruptPlan get interruptPlan =>
+      const TurnInterruptPlan(steps: ['\x03']);
+
+  @override
+  bool get usesFullScreenInput => true;
+
+  @override
+  Duration get fullScreenPasteSettleDelay => const Duration(milliseconds: 10);
+
+  @override
+  bool get usesGridPasteAck => true;
+
+  @override
+  bool get usesHookSubmitAck => true;
+
+  @override
+  bool get usesPasteBaseline => false;
+
+  @override
+  int get pasteZoneBottomPad => 0;
+
+  @override
+  TerminalPathDropBehavior get pathDropBehavior =>
+      TerminalPathDropBehavior.defaultFor(usesFullScreenInput: true);
+
+  @override
+  FullscreenCrAckStrategy get fullscreenCrAckStrategy =>
+      FullscreenCrAckStrategy.anchorCellClears;
+
+  @override
+  bool get mentionAutocompletePopup => false;
+
+  @override
+  FullscreenInputReadiness get inputReadiness =>
+      FullscreenInputReadiness.bootFrameOnly;
+
+  @override
+  Duration get startupDeadline => const Duration(seconds: 15);
+}

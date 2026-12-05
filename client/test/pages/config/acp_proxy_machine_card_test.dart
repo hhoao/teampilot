@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/config/acp_proxy_machine_card.dart';
 import 'package:teampilot/services/acp/acp_proxy_install.dart';
 import 'package:teampilot/services/acp/acp_proxy_route.dart';
-import 'package:teampilot/services/cli/installer_types.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   const missing = AcpProxyProbeSnapshot(
@@ -22,6 +25,8 @@ void main() {
     Future<CliInstallResult> Function(AcpProxyCardAction action)? runAction,
   }) {
     return MaterialApp(
+      builder: (context, child) =>
+          AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appLocalizationsSupportedLocales,
       home: Scaffold(

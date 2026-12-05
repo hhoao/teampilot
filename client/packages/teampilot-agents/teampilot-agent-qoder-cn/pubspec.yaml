@@ -1,0 +1,32 @@
+name: teampilot_agent_qoder_cn
+description: Qoder CN agent package for TeamPilot.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  acpd:
+    path: ../../acpd/packages/acpd
+  ai_message_core:
+    path: ../../ai_message_core
+  teampilot_agent_api:
+    path: ../../teampilot-agent-api
+  teampilot_agent_kernel:
+    path: ../../teampilot-agent-kernel
+  teampilot_agent_qoder:
+    path: ../teampilot-agent-qoder
+  teampilot_common:
+    path: ../../teampilot-common
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+dependency_overrides:
+  flutter_pty_new:
+    path: ../../flutter_pty_new

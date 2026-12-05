@@ -3,19 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../../models/team_config.dart';
 import '../../utils/logging/logger.dart';
 import '../../cubits/agent_attention_cubit.dart';
-import '../agent_status/ask_user_question_hook_gate.dart';
-import '../agent_status/exit_plan_mode_hook_gate.dart';
-import '../agent_status/general_permission_request_gate.dart';
-import '../cli/registry/capabilities/chat_interaction_capability.dart';
-import '../cli/registry/capabilities/runtime_event_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
-import 'runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_runtime/teampilot_agent_runtime.dart'
+    show SeatEventStream;
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'runtime_event_journal.dart';
 import 'runtime_event_projection.dart';
-import 'seat_event_stream.dart';
 
 /// Max POST body size for the runtime hook endpoint (~1 MiB).
 const int agentEventMaxBodyBytes = 1024 * 1024;
@@ -32,10 +28,9 @@ final class AgentEventGateway {
     required this.resolveCli,
     Iterable<RuntimeEventProjection> projections = const [],
     Iterable<RuntimeEventHookResponderProjection> responders = const [],
-    CliToolRegistry? registry,
+    required this.registry,
     DateTime Function()? clock,
-  }) : registry = registry ?? CliToolRegistry.builtIn(),
-       _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? DateTime.now,
        _projections = List<RuntimeEventProjection>.unmodifiable(projections),
        _responders = List<RuntimeEventHookResponderProjection>.unmodifiable(
          responders,
@@ -44,22 +39,21 @@ final class AgentEventGateway {
   /// Lightweight in-memory composition for focused endpoint tests.
   factory AgentEventGateway.forAttention({
     required AgentAttentionCubit attention,
-    required CliTool? Function(String sessionId, String memberId) resolveCli,
+    required AgentId? Function(String sessionId, String memberId) resolveCli,
     required bool Function(String sessionId, String memberId)
     resolveSkipPermissions,
     AskUserQuestionHookGate? askUserHookGate,
     ExitPlanModeHookGate? exitPlanModeHookGate,
     ExitPlanPermissionRequestGate? exitPlanPermissionRequestGate,
     GeneralPermissionRequestGate? generalPermissionGate,
-    CliToolRegistry? registry,
+    required AgentExecutionCapabilities registry,
     DateTime Function()? clock,
   }) {
-    final effectiveRegistry = registry ?? CliToolRegistry.builtIn();
     final questionProjection = askUserHookGate == null
         ? null
         : AskUserQuestionRuntimeEventProjection(
             hookGate: askUserHookGate,
-            registry: effectiveRegistry,
+            registry: registry,
           );
     final planProjection = exitPlanModeHookGate == null
         ? null
@@ -68,25 +62,25 @@ final class AgentEventGateway {
             permissionGate:
                 exitPlanPermissionRequestGate ??
                 ExitPlanPermissionRequestGate(),
-            registry: effectiveRegistry,
+            registry: registry,
           );
     final generalPermissionProjection = generalPermissionGate == null
         ? null
         : GeneralPermissionRuntimeEventProjection(
             gate: generalPermissionGate,
-            registry: effectiveRegistry,
+            registry: registry,
           );
     return AgentEventGateway(
       journal: MemoryRuntimeEventJournal(),
       stream: SeatEventStream(),
       resolveCli: resolveCli,
-      registry: effectiveRegistry,
+      registry: registry,
       clock: clock,
       projections: [
         RuntimeEventProjection.attention(
           attention: attention,
           resolveSkipPermissions: resolveSkipPermissions,
-          registry: effectiveRegistry,
+          registry: registry,
         ),
         if (questionProjection != null) questionProjection,
         if (planProjection != null) planProjection,
@@ -102,8 +96,8 @@ final class AgentEventGateway {
 
   final RuntimeEventJournal journal;
   final SeatEventStream stream;
-  final CliTool? Function(String sessionId, String memberId) resolveCli;
-  final CliToolRegistry registry;
+  final AgentId? Function(String sessionId, String memberId) resolveCli;
+  final AgentExecutionCapabilities registry;
   final DateTime Function() _clock;
   final List<RuntimeEventProjection> _projections;
   final List<RuntimeEventHookResponderProjection> _responders;

@@ -1,25 +1,20 @@
 import 'dart:convert';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/repositories/app_provider_repository.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executor.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../../../support/in_memory_filesystem.dart';
 import '../../../support/post_frame_test_harness.dart';
+import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 
 void main() {
   setUp(() {
     setUpTestAppStorage();
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
   tearDown(tearDownTestAppStorage);
 
@@ -27,6 +22,7 @@ void main() {
     'stageSimpleSessionLaunch records manifest entries on local target',
     () async {
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );
@@ -56,12 +52,13 @@ void main() {
     const presetId = 'preset-deepseek';
     const providerId = 'deepseek-provider';
     final lifecycle = SessionLifecycleService(
+      cliToolRegistry: AgentCatalog.instance,
       appDataBasePath: testHomeStorage.paths.basePath,
-      loadPresets: () => const [
+      loadPresets: () => [
         CliPreset(
           id: presetId,
           name: 'DeepSeek',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: providerId,
           model: 'deepseek-v4-pro[1m]',
           createdAt: 1,
@@ -71,14 +68,15 @@ void main() {
       storage: testHomeStorage,
     );
     final roots = await lifecycle.resolveWorkContextForTargetId('local');
-    final repository = AppProviderRepository(
+    final repository = createAppProviderRepository(
+      linkedCredentialLookup: null,
       basePath: roots.appDataRoot,
       storage: testHomeStorage,
     );
-    await repository.saveProviders(CliTool.claude, [
+    await repository.saveProviders(const AgentId('claude'), [
       AppProviderConfig(
         id: providerId,
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: providerId,
         category: AppProviderCategory.thirdParty,
         config: const {
@@ -94,7 +92,7 @@ void main() {
     const builder = TeamMemberConfig(
       id: 'builder',
       name: 'builder',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: presetId,
     );
     final staged = await svc.stageTeamLaunch(
@@ -104,13 +102,13 @@ void main() {
       sessionId: sessionId,
       teamId: 'team-a',
       cliTeamName: sessionId,
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       members: const [builder],
       member: builder,
       team: const TeamProfile(
         id: 'team-a',
         name: 'team-a',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         teamMode: TeamMode.mixed,
         members: [builder],
       ),
@@ -141,6 +139,7 @@ void main() {
     'off-home stageTeamLaunch flushes mixed member settings onto the work plane',
     () async {
       final lifecycle = SessionLifecycleService(
+        cliToolRegistry: AgentCatalog.instance,
         appDataBasePath: testHomeStorage.paths.basePath,
         storage: testHomeStorage,
       );
@@ -150,7 +149,7 @@ void main() {
       const developer = TeamMemberConfig(
         id: 'developer',
         name: 'developer',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
       );
       const workRoot = '/home/testuser/.local/share/com.hhoa.teampilot';
       final workFs = InMemoryFilesystem();
@@ -161,13 +160,13 @@ void main() {
         sessionId: sessionId,
         teamId: 'team-a',
         cliTeamName: sessionId,
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         members: const [developer],
         member: developer,
         team: const TeamProfile(
           id: 'team-a',
           name: 'team-a',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           teamMode: TeamMode.mixed,
           members: [developer],
         ),

@@ -1,12 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../models/member_instance.dart';
 import '../../../../models/session_member_binding.dart';
-import '../../../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../../models/workspace.dart';
 import '../../../../models/workspace_folder.dart';
 import '../../../../models/workspace_topology.dart';
-import '../../../../utils/team/team_member_naming.dart';
 
 /// Placement + taskId allocation result for a team session create/stage path.
 class TeamSessionMemberPlan {
@@ -29,7 +29,7 @@ TeamSessionMemberPlan buildTeamSessionMemberPlan({
   required Workspace workspace,
   required String teamId,
   required List<TeamMemberConfig> rosterMembers,
-  required Map<String, CliTool> memberClis,
+  required Map<String, AgentId> memberClis,
   String Function()? allocateTaskId,
 }) {
   final trimmedTeam = teamId.trim();

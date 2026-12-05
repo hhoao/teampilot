@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../cubits/editor_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
-import '../../models/team_config.dart';
 import '../../pages/workspace_shell/workspace_shell_models.dart';
 
 /// Builds [TabInfo] rows for [WorkspaceShell] from workbench + domain state.
@@ -11,7 +11,7 @@ List<TabInfo> projectWorkbenchTabs({
   required List<WorkbenchTabId> tabOrder,
   required Map<String, String> sessionTitles,
   required Map<String, bool> sessionWorking,
-  required Map<String, CliTool?> sessionCli,
+  required Map<String, AgentId?> sessionCli,
   required WorkspaceEditorBucket editorBucket,
   required Set<WorkbenchTabId> previewTabIds,
   Set<WorkbenchTabId> pinnedTabIds = const {},

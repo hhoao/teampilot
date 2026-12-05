@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Overlay-local top-left for a compose trigger menu anchored at the caret.
 Offset? composeTriggerMenuAnchor({

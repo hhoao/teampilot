@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/ssh_connection_cubit.dart';
@@ -16,6 +16,7 @@ import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
 import 'package:teampilot/services/ssh/ssh_profile_reconnect_policy.dart';
 import 'package:teampilot/widgets/workspace_status_bar/ssh_hosts_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _ControllableSshConnectionCubit extends SshConnectionCubit {
   _ControllableSshConnectionCubit({

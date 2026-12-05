@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../ssh/ssh_client_factory.dart';
-import '../ssh/ssh_run_result.dart';
 
 typedef SshRunCapture = Future<SSHRunResult> Function(String command);
 

@@ -1,70 +1,143 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../models/ssh_profile.dart';
-import '../../models/team_config.dart';
-import 'cli_tool_locator.dart';
-import 'installer_types.dart';
-import 'registry/capabilities/cli_executable_capability.dart';
-import 'registry/cli_tool_registry.dart';
-import 'registry/installer/acp_adapter_installer.dart';
-import 'registry/installer/installer_context.dart';
-import 'registry/installer/teampilot_node_install.dart';
-import 'registry/installer/termux_remote_detect.dart';
-import 'remote_install_task.dart';
-import '../host/host_executable_locator.dart';
-import '../host/host_execution_environment.dart';
-import '../host/host_login_shell_lookup.dart';
-import '../host/host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'cli_executable_discovery.dart';
+import '../host/host_interactive_shell.dart';
 import '../host/macos_npm_path_candidates.dart';
 import '../ssh/ssh_client_factory.dart';
+import 'platform_script_resolver.dart';
+import 'remote_install_task.dart';
+import 'ssh_streaming_command_runner.dart';
+import '../../utils/logging/logger.dart';
 
-export 'installer_types.dart';
+export 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+typedef CliInstallOutputLine = void Function(String line);
 
 class CliInstallerService {
   CliInstallerService({
     LocalCliInstallRunner? localRunner,
     SshCliInstallRunner? sshRunner,
     SshClientFactory? sshClientFactory,
+    SshStreamingInstallRunner? sshStreamingRunner,
     bool? isWindowsOverride,
     HostExecutionEnvironment? hostEnvironment,
-    CliToolRegistry? cliToolRegistry,
+    required AgentCapabilityCatalog cliToolRegistry,
     String? Function()? preferredNodePath,
+    String? Function()? defaultTerminalShellPath,
   }) : _localRunner = localRunner ?? _runLocal,
        _sshRunnerOverride = sshRunner,
+       _sshStreamingRunnerOverride = sshStreamingRunner,
        _sshClientFactory = sshClientFactory,
        _hostEnvironment =
            hostEnvironment ??
            HostExecutionEnvironment.resolve(
              isWindowsHost: isWindowsOverride ?? Platform.isWindows,
            ),
-       _cliToolRegistry = cliToolRegistry ?? _defaultCliRegistry,
-       _preferredNodePath = preferredNodePath;
-
-  static final _defaultCliRegistry = () {
-    final r = CliToolRegistry.builtIn();
-    return r;
-  }();
+       _cliToolRegistry = cliToolRegistry,
+       _preferredNodePath = preferredNodePath,
+       _defaultTerminalShellPath = defaultTerminalShellPath;
 
   final LocalCliInstallRunner _localRunner;
   final SshCliInstallRunner? _sshRunnerOverride;
+  final SshStreamingInstallRunner? _sshStreamingRunnerOverride;
   final SshClientFactory? _sshClientFactory;
   late SshCliInstallRunner _sshRunner =
       _sshRunnerOverride ?? _SshCommandRunner(_sshClientFactory).run;
+
+  /// Set while a member-plane [RemoteInstallTask] is open.
+  SshStreamingInstallRunner? _taskStreamingRunner;
   final HostExecutionEnvironment _hostEnvironment;
-  final CliToolRegistry _cliToolRegistry;
+  final AgentCapabilityCatalog _cliToolRegistry;
   final String? Function()? _preferredNodePath;
+  final String? Function()? _defaultTerminalShellPath;
   CliInstallProgressCallback? _onProgress;
+  CliInstallOutputLine? _onOutputLine;
   bool Function()? _isCancelled;
   void Function(Process process)? _onProcessStarted;
 
+  SshStreamingInstallRunner? get _resolvedStreamingRunner =>
+      _sshStreamingRunnerOverride ?? _taskStreamingRunner;
+
+  HostInteractiveShellSpec? get _installerShellSpec {
+    final stored = _defaultTerminalShellPath?.call()?.trim() ?? '';
+    if (stored.isEmpty) return null;
+    return HostInteractiveShell.configuredOrDefault(stored);
+  }
+
+  HostScriptDialect get _installerDialect {
+    if (!_hostEnvironment.isWindowsHost) return HostScriptDialect.bash;
+    final kind = _installerShellSpec?.kind;
+    if (kind == null) return HostScriptDialect.powershell;
+    return switch (kind) {
+      HostInteractiveShellKind.bash ||
+      HostInteractiveShellKind.zsh ||
+      HostInteractiveShellKind.fish => HostScriptDialect.bash,
+      _ => HostScriptDialect.powershell,
+    };
+  }
+
+  HostExecutionEnvironment get _installerEnvironment =>
+      HostExecutionEnvironment(
+        dialect: _installerDialect,
+        isWindowsHost: _hostEnvironment.isWindowsHost,
+        storageMode: _hostEnvironment.storageMode,
+      );
+
+  String get _installerPosixInlineShell {
+    final shell = _installerShellSpec;
+    if (_hostEnvironment.isWindowsHost &&
+        shell?.kind == HostInteractiveShellKind.bash) {
+      return shell!.executable;
+    }
+    return 'sh';
+  }
+
+  String get _installerPosixFileShell {
+    final shell = _installerShellSpec;
+    if (_hostEnvironment.isWindowsHost &&
+        shell?.kind == HostInteractiveShellKind.bash) {
+      return shell!.executable;
+    }
+    return 'bash';
+  }
+
+  String get _installerPowerShell {
+    final shell = _installerShellSpec;
+    final preferPwsh = shell?.kind == HostInteractiveShellKind.pwsh;
+    final resolved = HostInteractiveShell.resolvePowerShell(
+      preferPwsh: preferPwsh,
+    );
+    return resolved?.path ?? 'powershell';
+  }
+
+  HostScriptRunner get _installerScriptRunner => HostScriptRunner(
+    _installerEnvironment,
+    posixInlineShell: _installerPosixInlineShell,
+    posixFileShell: _installerPosixFileShell,
+    powerShellExecutable: _installerPowerShell,
+  );
+
+  PlatformScriptResolver get _platformScriptResolver => PlatformScriptResolver(
+    environment: _installerEnvironment,
+    shell: _installerShellSpec,
+    powerShellExecutable: ({required preferPwsh}) =>
+        HostInteractiveShell.resolvePowerShell(preferPwsh: preferPwsh) ??
+        (path: preferPwsh ? 'pwsh' : 'powershell', isPwsh: preferPwsh),
+    posixInlineShell: _installerPosixInlineShell,
+  );
+
   Future<CliInstallResult> install({
-    required CliTool cli,
+    required AgentId cli,
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
+    CliInstallOutputLine? onOutputLine,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
   }) async {
@@ -83,6 +156,7 @@ class CliInstallerService {
       mode: mode,
       sshProfile: sshProfile,
       onProgress: onProgress,
+      onOutputLine: onOutputLine,
       isCancelled: isCancelled,
       onProcessStarted: onProcessStarted,
     );
@@ -95,6 +169,7 @@ class CliInstallerService {
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
+    CliInstallOutputLine? onOutputLine,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
   }) {
@@ -103,6 +178,7 @@ class CliInstallerService {
       mode: mode,
       sshProfile: sshProfile,
       onProgress: onProgress,
+      onOutputLine: onOutputLine,
       isCancelled: isCancelled,
       onProcessStarted: onProcessStarted,
     );
@@ -113,10 +189,12 @@ class CliInstallerService {
     required CliInstallMode mode,
     SshProfile? sshProfile,
     CliInstallProgressCallback? onProgress,
+    CliInstallOutputLine? onOutputLine,
     bool Function()? isCancelled,
     void Function(Process process)? onProcessStarted,
   }) async {
     _onProgress = onProgress;
+    _onOutputLine = onOutputLine;
     _isCancelled = isCancelled;
     _onProcessStarted = onProcessStarted;
     final profile = sshProfile;
@@ -128,6 +206,7 @@ class CliInstallerService {
           _sshClientFactory != null) {
         task = await RemoteInstallTask.open(_sshClientFactory, profile);
         _sshRunner = installRunnerForRemoteTask(task);
+        _taskStreamingRunner = installStreamingRunnerForRemoteTask(task);
       }
       return await install(
         CliInstallContext(
@@ -140,9 +219,11 @@ class CliInstallerService {
       );
     } finally {
       _onProgress = null;
+      _onOutputLine = null;
       _isCancelled = null;
       _onProcessStarted = null;
       if (task != null) {
+        _taskStreamingRunner = null;
         _sshRunner = _SshCommandRunner(_sshClientFactory).run;
         await task.close();
       }
@@ -160,13 +241,15 @@ class CliInstallerService {
   }) async {
     _report(phase);
     final useStreaming =
-        streamOutput &&
-        _onProgress != null &&
+        (streamOutput || _onOutputLine != null) &&
         identical(_localRunner, _runLocal);
     if (useStreaming) {
       return _runLocalStreaming(
         command,
-        onOutput: (line) => _report(phase, detail: line),
+        onOutput: (line) {
+          if (streamOutput) _report(phase, detail: line);
+          _onOutputLine?.call(line);
+        },
         onProcessStarted: _onProcessStarted,
       );
     }
@@ -179,24 +262,7 @@ class CliInstallerService {
 
     return const CliToolLocator('npm')
         .locate(
-          runner:
-              (
-                executable,
-                arguments, {
-                environment,
-                stdoutEncoding,
-                stderrEncoding,
-              }) async {
-                final result = await _localRunner(
-                  CliInstallerCommand(executable, arguments),
-                );
-                return ProcessResult(
-                  -1,
-                  result.exitCode,
-                  result.stdout,
-                  result.stderr,
-                );
-              },
+          runner: _hostProcessRunner,
           isWindowsOverride: _hostEnvironment.isWindowsHost,
         )
         .then((located) {
@@ -253,36 +319,32 @@ class CliInstallerService {
     return firstInstallerOutputLine(prefixAware);
   }
 
-  Future<String?> _locateLocalExecutable(String name) async {
-    if (name == 'node') {
-      final preferred = _preferredNodePath?.call()?.trim() ?? '';
-      if (preferred.isNotEmpty) {
-        final probed = await _probeLocalExecutablePath(preferred);
-        if (probed != null) return probed;
-      }
-    }
-    return CliToolLocator(name).locate(
-      runner:
-          (
-            executable,
-            arguments, {
-            environment,
-            stdoutEncoding,
-            stderrEncoding,
-          }) async {
-            final result = await _localRunner(
-              CliInstallerCommand(executable, arguments),
-            );
-            return ProcessResult(
-              -1,
-              result.exitCode,
-              result.stdout,
-              result.stderr,
-            );
-          },
-      isWindowsOverride: _hostEnvironment.isWindowsHost,
-    );
-  }
+  /// Runner for `which`/`where` lookups. Install steps and locate probes must
+  /// observe the same host, so they all go through this one adapter.
+  ProcessRunner get _hostProcessRunner =>
+      (
+        executable,
+        arguments, {
+        environment,
+        stdoutEncoding,
+        stderrEncoding,
+      }) async {
+        final result = await _localRunner(
+          CliInstallerCommand(executable, arguments),
+        );
+        return ProcessResult(-1, result.exitCode, result.stdout, result.stderr);
+      };
+
+  /// Resolves a CLI binary exactly the way readiness probing does — through the
+  /// owning capability's [CliLocalExecutableLocator] before PATH — so an
+  /// install can never report failure while the binary sits in a directory PATH
+  /// never sees.
+  Future<String?> _locateLocalExecutable(String name) =>
+      CliExecutableDiscovery(registry: _cliToolRegistry).locateLocalByName(
+        name,
+        runner: _hostProcessRunner,
+        isWindowsOverride: _hostEnvironment.isWindowsHost,
+      );
 
   String? _configuredNodePath() {
     final node = _preferredNodePath?.call()?.trim() ?? '';
@@ -367,7 +429,10 @@ class CliInstallerService {
     CliInstallerCommand command,
   ) async {
     try {
-      final result = await Process.run(command.executable, command.arguments);
+      final result = await Process.run(
+        CliSpawnPath().resolve(command.executable),
+        command.arguments,
+      );
       return CliInstallerCommandResult(
         exitCode: result.exitCode,
         stdout: result.stdout?.toString() ?? '',
@@ -385,7 +450,7 @@ class CliInstallerService {
   }) async {
     try {
       final process = await Process.start(
-        command.executable,
+        CliSpawnPath().resolve(command.executable),
         command.arguments,
       );
       onProcessStarted?.call(process);
@@ -436,7 +501,7 @@ final class _CliInstallerHost implements CliInstallerHost {
   bool get isWindows => hostEnvironment.isWindowsHost;
 
   @override
-  HostScriptRunner get scriptRunner => hostEnvironment.scriptRunner;
+  HostScriptRunner get scriptRunner => _service._installerScriptRunner;
 
   @override
   void report(CliInstallPhase phase, {String? detail}) =>
@@ -454,10 +519,36 @@ final class _CliInstallerHost implements CliInstallerHost {
   );
 
   @override
+  Future<CliInstallerCommandResult> runLocalScript(
+    PlatformScript script, {
+    required CliInstallPhase phase,
+    bool streamOutput = false,
+  }) async {
+    final ResolvedPlatformScript resolved;
+    try {
+      resolved = _service._platformScriptResolver.resolve(script);
+    } on PlatformScriptUnavailable catch (error) {
+      return CliInstallerCommandResult(exitCode: 126, stderr: error.message);
+    }
+    final fallback = resolved.fallback;
+    if (fallback != null) {
+      appLogger.w('[cli-install] script fallback ${fallback.name}');
+    }
+    return runLocal(resolved.command, phase: phase, streamOutput: streamOutput);
+  }
+
+  @override
   Future<CliInstallerCommandResult> runSsh(
     SshProfile profile,
     CliInstallerCommand command,
-  ) => _service._sshRunner(profile, command);
+  ) {
+    final onOutput = _service._onOutputLine;
+    final streaming = _service._resolvedStreamingRunner;
+    if (onOutput == null || streaming == null) {
+      return _service._sshRunner(profile, command);
+    }
+    return streaming(profile, command, onOutput: onOutput);
+  }
 
   @override
   Future<String?> locateExecutable(String name) =>

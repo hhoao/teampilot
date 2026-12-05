@@ -1,13 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_constants.dart';
 import 'package:teampilot/services/catalog/catalog_mcp_transport.dart';
-import 'package:teampilot/services/cli/registry/capabilities/team_behavior_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/chat/team_bus/mcp/teammate_bus_mcp_config.dart';
-import 'package:teampilot/services/chat/team_bus/remote/member_bus_mcp_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+import '../../support/test_agent_catalog.dart';
 
 class _FakeTeamBehavior implements TeamBehaviorCapability {
   const _FakeTeamBehavior({required this.supportsLocalStdioBridge});
@@ -27,29 +24,27 @@ class _FakeTeamBehavior implements TeamBehaviorCapability {
   @override
   bool get defaultForceWaitBeforeStop => true;
   @override
-  bool get usesClaudeRoster => false;
+  bool get usesRosterActivity => false;
   @override
   bool get usesShellActivity => false;
-  @override
-  MemberAgentPresetStyle? get agentPresetStyle => null;
 }
 
-class _FakeTool implements CliToolDefinition {
+class _FakeTool implements TestCliTool {
   const _FakeTool(this.id, this.capabilities);
 
   @override
-  final CliTool id;
+  final AgentId id;
   @override
   bool get isLaunchSupported => true;
   @override
-  final Iterable<CliCapability> capabilities;
+  final Iterable<AgentCapability> capabilities;
 }
 
-CliToolRegistry _registry({
+AgentCapabilityCatalog _registry({
   required bool supportsBridge,
-  required CliTool cli,
+  required AgentId cli,
 }) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registry.register(
     _FakeTool(cli, [
       _FakeTeamBehavior(supportsLocalStdioBridge: supportsBridge),
@@ -64,7 +59,7 @@ void main() {
 
   Map<String, Object?> resolve({
     required bool supportsBridge,
-    CliTool cli = CliTool.claude,
+    AgentId cli = const AgentId('claude'),
     RemoteBusBinding? remoteBinding,
     String? Function()? bridgeLocator,
   }) => resolveCatalogMcpTransportConfig(
@@ -119,7 +114,7 @@ void main() {
     () {
       final cfg = resolve(
         supportsBridge: false,
-        cli: CliTool.cursor,
+        cli: const AgentId('cursor'),
         bridgeLocator: () => '/opt/teampilot/teammate_bus_bridge',
       );
 

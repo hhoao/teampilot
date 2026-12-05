@@ -1,17 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/mcp_server_spec.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/resource/contribution/prompt_document.dart';
-import 'package:teampilot/services/resource/providers/hook_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/prompt_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/skill_contribution_provider.dart';
-import 'package:teampilot/services/resource/resource_provider_set.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../../../support/test_agent_catalog.dart';
 
 void main() {
   test('provider set preserves definition order before injected providers', () {
@@ -20,7 +13,7 @@ void main() {
       const _PromptProvider('cli-b'),
     ]);
     final set = ResourceProviderSet.fromRegistryAndInjected(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       registry: registry,
       injected: ResourceProviderSet(
         prompts: [const _PromptProvider('runtime-a')],
@@ -39,7 +32,7 @@ void main() {
     final injectedProviders = [const _PromptProvider('injected')];
     final registry = _registryWithCapabilities(cliProviders);
     final set = ResourceProviderSet.fromRegistryAndInjected(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       registry: registry,
       injected: ResourceProviderSet(prompts: injectedProviders),
     );
@@ -141,7 +134,7 @@ void main() {
 
       expect(
         () => ResourceProviderSet.fromRegistryAndInjected(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           registry: registry,
           injected: ResourceProviderSet(
             prompts: [const _PromptProvider('duplicate')],
@@ -158,12 +151,18 @@ void main() {
     const mcp = _McpProvider('mcp');
     final registry = _registryWithCapabilities([prompt, skill, mcp]);
 
-    expect(registry.providersOf<PromptContributionProvider>(CliTool.claude), [
-      prompt,
+    expect(
+      registry.providersOf<PromptContributionProvider>(const AgentId('claude')),
+      [prompt],
+    );
+    expect(registry.providersOf<_SkillProvider>(const AgentId('claude')), [
+      skill,
     ]);
-    expect(registry.providersOf<_SkillProvider>(CliTool.claude), [skill]);
-    expect(registry.providersOf<_McpProvider>(CliTool.claude), [mcp]);
-    expect(registry.providersOf<_HookProvider>(CliTool.claude), isEmpty);
+    expect(registry.providersOf<_McpProvider>(const AgentId('claude')), [mcp]);
+    expect(
+      registry.providersOf<_HookProvider>(const AgentId('claude')),
+      isEmpty,
+    );
   });
 
   test('resource contexts copy list and map inputs into immutable views', () {
@@ -173,16 +172,16 @@ void main() {
     final endpoints = <String, String>{'managed': 'http://localhost'};
 
     final promptContext = PromptProviderContext(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       additionalDirectories: additionalDirectories,
     );
     final mcpContext = McpProviderContext(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       extraServers: extraServers,
       credentials: credentials,
     );
     final hookContext = HookProviderContext(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       endpoints: endpoints,
     );
 
@@ -216,25 +215,27 @@ void main() {
   });
 }
 
-CliToolRegistry _registryWithCapabilities(List<CliCapability> capabilities) {
-  return CliToolRegistry()..register(_FakeCliTool(capabilities));
+AgentCapabilityCatalog _registryWithCapabilities(
+  List<AgentCapability> capabilities,
+) {
+  return TestAgentCatalog()..register(_FakeCliTool(capabilities));
 }
 
-final class _FakeCliTool implements CliToolDefinition {
+final class _FakeCliTool implements TestCliTool {
   const _FakeCliTool(this.capabilities);
 
   @override
-  final List<CliCapability> capabilities;
+  final List<AgentCapability> capabilities;
 
   @override
-  CliTool get id => CliTool.claude;
+  AgentId get id => const AgentId('claude');
 
   @override
   bool get isLaunchSupported => true;
 }
 
 final class _PromptProvider
-    implements CliCapability, PromptContributionProvider {
+    implements AgentCapability, PromptContributionProvider {
   const _PromptProvider(this.providerId);
 
   @override
@@ -246,7 +247,8 @@ final class _PromptProvider
   ) => const [];
 }
 
-final class _SkillProvider implements CliCapability, SkillContributionProvider {
+final class _SkillProvider
+    implements AgentCapability, SkillContributionProvider {
   const _SkillProvider(this.providerId);
 
   @override
@@ -257,7 +259,7 @@ final class _SkillProvider implements CliCapability, SkillContributionProvider {
       const [];
 }
 
-final class _McpProvider implements CliCapability, McpContributionProvider {
+final class _McpProvider implements AgentCapability, McpContributionProvider {
   const _McpProvider(this.providerId);
 
   @override
@@ -268,7 +270,7 @@ final class _McpProvider implements CliCapability, McpContributionProvider {
       const [];
 }
 
-final class _HookProvider implements CliCapability, HookContributionProvider {
+final class _HookProvider implements AgentCapability, HookContributionProvider {
   const _HookProvider(this.providerId);
 
   @override

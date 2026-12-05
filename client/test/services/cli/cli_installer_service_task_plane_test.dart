@@ -1,10 +1,9 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/cli_installer_service.dart';
-import 'package:teampilot/services/cli/registry/installer/acp_adapter_installer.dart';
-import 'package:teampilot/services/cli/registry/installer/installer_context.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_member_session.dart';
 import 'package:teampilot/services/ssh/worker/ssh_worker_storage_types.dart';
@@ -21,7 +20,10 @@ void main() {
   test('SSH adapter install opens and closes exactly one task channel', () async {
     final transport = _FakeMemberTransport();
     final factory = _FakeFactory(transport);
-    final service = CliInstallerService(sshClientFactory: factory);
+    final service = CliInstallerService(
+      cliToolRegistry: AgentCatalog.instance,
+      sshClientFactory: factory,
+    );
 
     final result = await service.installAdapter(
       installer: _FakeAdapter(),
@@ -50,6 +52,8 @@ final class _FakeAdapter implements AcpAdapterInstaller {
   Future<String?> resolveInstalledPath() async => null;
   @override
   Future<String?> latestVersion() async => null;
+  @override
+  Future<String?> installedVersion() async => null;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async {

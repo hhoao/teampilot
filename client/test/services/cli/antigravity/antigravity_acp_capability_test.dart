@@ -1,38 +1,32 @@
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/services/cli/antigravity/capabilities/acp.dart';
+import 'package:teampilot/l10n/agent_localization.dart';
 
 void main() {
-  test('uses the separate ACP server with the uid probe first', () {
-    const cap = AntigravityAcpCapability();
-    expect(cap.agentExecutable('/usr/bin/agy'), 'agy_acp_server.par');
-    expect(cap.launchArgCandidates('agy_acp_server.par'), [
-      ['agy_acp_server.par', '--uid='],
-      ['agy_acp_server.par'],
-    ]);
-    expect(cap.forwardSessionNewMcpServers, isFalse);
-    expect(cap.authenticateMethodId, isNull);
-    expect(cap.startupTimeout, const Duration(seconds: 120));
-  });
-
-  test('isolates HOME and passes the model env', () {
-    const cap = AntigravityAcpCapability(model: 'gemini-3.8-flash-medium');
-    final env = cap.buildEnvironment(
-      sessionToolDir: '/runtime/sessions/s1/antigravity',
-      workingDirectory: '/work',
-      baseEnv: const {'PATH': '/bin'},
+  test('adapter failure copy is parameterized and generic copy is neutral', () {
+    final en = AppLocalizationsEn();
+    final zh = AppLocalizationsZh();
+    expect(
+      en.translationText(
+        'acp.launchFailedAdapter',
+        namedArgs: {#cliName: 'Antigravity', #adapterName: 'test-adapter'},
+      ),
+      contains('Antigravity ACP adapter (test-adapter)'),
     );
-    expect(env['HOME'], '/runtime/sessions/s1/antigravity/home');
-    expect(env['USERPROFILE'], '/runtime/sessions/s1/antigravity/home');
-    expect(env['GEMINI_HOME'], '/runtime/sessions/s1/antigravity/home/.gemini');
-    expect(env['AGY_ACP_DEFAULT_MODEL'], 'gemini-3.8-flash-medium');
-    expect(env['PATH'], '/bin');
-  });
-
-  test('always tries the empty uid form first', () {
-    const cap = AntigravityAcpCapability();
-    expect(cap.launchArgCandidates('server'), [
-      ['server', '--uid='],
-      ['server'],
-    ]);
+    expect(
+      zh.translationText(
+        'acp.launchFailedAdapter',
+        namedArgs: {#cliName: 'Antigravity', #adapterName: 'test-adapter'},
+      ),
+      contains('Antigravity ACP 适配器（test-adapter）'),
+    );
+    expect(
+      en.translationText('acp.launchFailedGenericAdapter'),
+      isNot(contains('Claude')),
+    );
+    expect(
+      zh.translationText('acp.launchFailedGenericAdapter'),
+      isNot(contains('Claude')),
+    );
   });
 }

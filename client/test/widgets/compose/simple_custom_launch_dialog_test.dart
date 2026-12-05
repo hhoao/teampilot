@@ -1,31 +1,36 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/app_provider_config.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/compose/simple_custom_launch_dialog.dart';
 
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 /// Test-only cubit that seeds provider state without disk I/O.
 class _SeededAppProviderCubit extends AppProviderCubit {
   _SeededAppProviderCubit(AppProviderState initial)
-    : super(storage: buildTestHomeStorage()) {
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+        repository: testAppProviderRepository(storage: buildTestHomeStorage()),
+      ) {
     emit(initial);
   }
 }
 
-const _claudeProviders = AppProviderState(
+final _claudeProviders = AppProviderState(
   providersByCli: {
-    CliTool.claude: [
+    AgentId('claude'): [
       AppProviderConfig(
         id: 'claude-official',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         name: 'Official',
-        defaultModel: 'sonnet',
       ),
     ],
   },
@@ -33,8 +38,8 @@ const _claudeProviders = AppProviderState(
 
 Widget _host({required AppProviderCubit providers, required Widget home}) {
   // Scope + cubit must wrap MaterialApp so showDialog overlays inherit them.
-  return CliToolRegistryScope(
-    registry: CliToolRegistry.builtIn(),
+  return AgentCatalogScope(
+    registry: AgentCatalog.instance,
     child: BlocProvider<AppProviderCubit>.value(
       value: providers,
       child: MaterialApp(
@@ -52,12 +57,12 @@ void main() {
 
   test('SimpleCustomLaunchResult holds four-tuple', () {
     const result = SimpleCustomLaunchResult(
-      cli: CliTool.cursor,
+      cli: AgentId('cursor'),
       provider: 'cursor-account',
       model: 'gpt',
       effort: 'high',
     );
-    expect(result.cli, CliTool.cursor);
+    expect(result.cli, const AgentId('cursor'));
     expect(result.provider, 'cursor-account');
     expect(result.model, 'gpt');
     expect(result.effort, 'high');
@@ -79,7 +84,7 @@ void main() {
               onPressed: () async {
                 result = await showSimpleCustomLaunchDialog(
                   context,
-                  initialCli: CliTool.claude,
+                  initialCli: const AgentId('claude'),
                   initialProvider: 'claude-official',
                   initialModel: 'sonnet',
                   initialEffort: '',
@@ -103,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result, isNotNull);
-    expect(result!.cli, CliTool.claude);
+    expect(result!.cli, const AgentId('claude'));
     expect(result!.provider, 'claude-official');
     expect(result!.model, 'sonnet');
     expect(result!.effort, '');
@@ -152,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
-      expect(result!.cli, CliTool.claude);
+      expect(result!.cli, const AgentId('claude'));
       expect(result!.provider, '');
       expect(result!.model, '');
       expect(result!.effort, '');

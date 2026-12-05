@@ -16,6 +16,10 @@ void main() {
     expect(target.isExcluded('claude/skills/x'), isTrue);
     expect(target.isExcluded('claude/node_modules/y'), isTrue);
     expect(target.isExcluded('claude/cache/z'), isTrue);
+    expect(target.isExcluded('claude/logs/app.log'), isTrue);
+    expect(target.isExcluded('claude/traces/1/t.jsonl'), isTrue);
+    expect(target.isExcluded('claude/file-history/x'), isTrue);
+    expect(target.isExcluded('claude/shell-snapshots/snap.sh'), isTrue);
     expect(target.isExcluded('claude/projects/a.jsonl'), isFalse);
   });
 

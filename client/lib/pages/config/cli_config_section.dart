@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -8,10 +8,8 @@ import '../../models/session_preferences.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/acp/acp_proxy_install.dart';
 import '../../services/acp/acp_proxy_route.dart';
-import '../../services/cli/cli_version_probe.dart';
-import '../../services/cli/installer_types.dart';
-import '../../services/cli/registry/capabilities/cli_executable_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../utils/ui/app_keys.dart';
 import 'acp_proxy_machine_card.dart';
 import 'cli_readiness_card.dart';
@@ -102,7 +100,7 @@ class _CliControls extends StatelessWidget {
     final isSshMode = context.select<ConnectionModeService, bool>(
       (service) => service.isSshMode,
     );
-    final registry = CliToolRegistry.builtIn();
+    final registry = AgentCatalogScope.of(context);
 
     return SingleChildScrollView(
       child: Column(

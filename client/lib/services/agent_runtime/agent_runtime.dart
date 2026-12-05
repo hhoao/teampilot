@@ -3,7 +3,8 @@ import 'dart:async';
 import '../../utils/logging/logger.dart';
 import '../chat/conversation/prompt_delivery/prompt_delivery_coordinator.dart';
 import 'agent_event_gateway.dart';
-import 'runtime_event.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package_tui_event_bridge.dart';
 import 'runtime_event_projection.dart';
 
 /// App-scoped composition of the agent runtime event plane.
@@ -23,6 +24,7 @@ final class AgentRuntime {
   AgentRuntime({
     required this.gateway,
     required this.promptDeliveries,
+    this.tuiEvents,
     Iterable<RuntimeEventProjection> projections = const [],
   }) : _projections = List<RuntimeEventProjection>.unmodifiable(projections) {
     _subscription = gateway.stream.events.listen(_onEvent);
@@ -33,11 +35,13 @@ final class AgentRuntime {
   /// The coordinator's store and commands are supplied by app composition:
   /// a durable [PromptDeliveryStore] plus the fenced terminal adapter.
   final PromptDeliveryCoordinator promptDeliveries;
+  final PackageTuiEventBridge? tuiEvents;
   final List<RuntimeEventProjection> _projections;
   final Map<RuntimeSeatKey, Future<void>> _seatTails = {};
   StreamSubscription<RuntimeEventEnvelope>? _subscription;
 
   void _onEvent(RuntimeEventEnvelope event) {
+    if (tuiEvents?.apply(event) ?? false) return;
     _enqueueApply(event.seat, () => promptDeliveries.onRuntimeEvent(event));
   }
 
@@ -82,7 +86,9 @@ final class AgentRuntime {
         for (final projection in _projections) {
           projection.apply(event);
         }
-        _enqueueApply(seat, () => promptDeliveries.onRuntimeEvent(event));
+        if (!(tuiEvents?.apply(event) ?? false)) {
+          _enqueueApply(seat, () => promptDeliveries.onRuntimeEvent(event));
+        }
       }
       await settle(seat);
       await promptDeliveries.restoreSeat(seat);

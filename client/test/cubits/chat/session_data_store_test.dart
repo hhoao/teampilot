@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -322,6 +323,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('sds_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -354,6 +356,7 @@ void main() {
   test('updateWorkspaceMetadata returns null when workspace missing', () async {
     final tmp = await Directory.systemTemp.createTemp('sds_test_');
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: fakeHomeStorage(),
     );
@@ -374,6 +377,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('sds_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -402,6 +406,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('sds_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -430,6 +435,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('sds_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );
@@ -458,6 +464,7 @@ void main() {
     () async {
       final tmp = await Directory.systemTemp.createTemp('sds_test_');
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: fakeHomeStorage(),
       );

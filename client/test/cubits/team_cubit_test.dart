@@ -1,11 +1,9 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
-import 'package:teampilot/models/discoverable_member.dart';
-import 'package:teampilot/models/launch_profile.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -17,14 +15,11 @@ import 'package:teampilot/services/expert_hub/builtin_member_templates.dart';
 import 'package:teampilot/services/expert_hub/composite_expert_hub_source.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_catalog.dart';
 import 'package:teampilot/services/expert_hub/expert_hub_source.dart';
-import 'package:teampilot/models/team_roster_slot.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
+import 'package:teampilot/services/expert_hub/local_expert_store.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 import '../support/post_frame_test_harness.dart';
 import '../support/in_memory_filesystem.dart';
-import 'package:teampilot/services/expert_hub/local_expert_store.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
 
 const _soloRoster = [
   TeamRosterSlot(id: 'm', expertKey: 'teampilot/builtin/team-lead'),
@@ -80,6 +75,7 @@ ExpertHubCatalog _builtinCatalog() =>
 class _RecordingLifecycleService extends SessionLifecycleService {
   _RecordingLifecycleService()
     : super(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         appDataBasePath: Directory.systemTemp.path,
       );
@@ -140,9 +136,7 @@ void main() {
     );
     // Production parity: bootstrap configures the CLI registry with the home
     // storage right after binding it (capabilities throw without it).
-    CliToolRegistry.builtIn().configure(
-      CliBootstrap(const {}, storage: testHomeStorage),
-    );
+    AgentCatalog.instance.configure(storage: testHomeStorage);
   });
 
   tearDown(() async {
@@ -156,9 +150,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
 
@@ -185,9 +183,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       installedPluginsLoader: () async => [],
     );
@@ -224,9 +226,13 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('team-cubit-');
       final repo = _repo(dir);
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         installedPluginsLoader: () async => [],
       );
@@ -255,9 +261,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       installedPluginsLoader: () async => [],
     );
@@ -289,9 +299,13 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
     cubit.attachCatalog(_builtinCatalog());
@@ -321,9 +335,13 @@ void main() {
   test('deleteMember cannot remove team-lead', () async {
     final dir = await Directory.systemTemp.createTemp('team-cubit-');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(dir),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
     );
     cubit.attachCatalog(_builtinCatalog());
@@ -352,9 +370,13 @@ void main() {
         lifecycleService: lifecycle,
       );
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
       );
       const team = TeamProfile(
@@ -392,12 +414,17 @@ void main() {
   test('addTeam creates team runtime profile directories', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -408,7 +435,7 @@ void main() {
     final teamRoot = p.join(base.path, 'identities-runtime', 'alpha');
     expect(await Directory(teamRoot).exists(), isTrue);
     expect(await Directory(p.join(teamRoot, 'flashskyai')).exists(), isFalse);
-    expect(cubit.state.teams.single.cli, CliTool.claude);
+    expect(cubit.state.teams.single.cli, const AgentId('claude'));
 
     await _drainAndCloseTeamCubit(cubit);
     await _deleteTeamTempDir(base);
@@ -417,18 +444,23 @@ void main() {
   test('addTeam rejects codex in native team mode', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_cli_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
     );
 
-    expect(await cubit.addTeam('beta', cli: CliTool.codex), isFalse);
+    expect(await cubit.addTeam('beta', cli: const AgentId('codex')), isFalse);
     expect(cubit.state.teams, isEmpty);
     expect(
       cubit.state.statusMessage,
@@ -442,22 +474,31 @@ void main() {
   test('addTeam accepts codex in mixed team mode', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_cli_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
     );
 
     expect(
-      await cubit.addTeam('beta', cli: CliTool.codex, teamMode: TeamMode.mixed),
+      await cubit.addTeam(
+        'beta',
+        cli: const AgentId('codex'),
+        teamMode: TeamMode.mixed,
+      ),
       isTrue,
     );
-    expect(cubit.state.teams.single.cli, CliTool.codex);
+    expect(cubit.state.teams.single.cli, const AgentId('codex'));
     expect(cubit.state.teams.single.teamMode, TeamMode.mixed);
 
     await _drainAndCloseTeamCubit(cubit);
@@ -469,12 +510,17 @@ void main() {
     () async {
       final base = await Directory.systemTemp.createTemp('team_member_preset_');
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: _repo(base),
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         appDataBasePath: base.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: buildTestHomeStorage(),
         ),
@@ -484,7 +530,7 @@ void main() {
       expect(
         await cubit.addTeam(
           'mixed',
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           teamMode: TeamMode.mixed,
         ),
         isTrue,
@@ -494,14 +540,14 @@ void main() {
       await cubit.setMemberActivePreset(
         memberId,
         'preset-codex',
-        syncCli: CliTool.codex,
+        syncCli: const AgentId('codex'),
       );
 
       final member = cubit.state.selectedTeam!.members.firstWhere(
         (m) => m.id == memberId,
       );
       expect(member.activePresetId, 'preset-codex');
-      expect(member.cli, CliTool.codex);
+      expect(member.cli, const AgentId('codex'));
 
       await cubit.setMemberActivePreset(memberId, TeamProfile.inheritPresetId);
 
@@ -521,12 +567,17 @@ void main() {
     () async {
       final base = await Directory.systemTemp.createTemp('team_member_policy_');
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: _repo(base),
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'flashskyai',
         appDataBasePath: base.path,
         configProfileService: ConfigProfileService(
+          cliRegistry: AgentCatalog.instance,
           basePath: base.path,
           storage: buildTestHomeStorage(),
         ),
@@ -574,12 +625,17 @@ void main() {
     );
     final repo = _repo(base);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'claude',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -594,7 +650,7 @@ void main() {
     const team = TeamProfile(
       id: 'claude-team',
       name: 'Claude Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       members: [member],
     );
     await repo.saveTeamProfiles([team]);
@@ -638,12 +694,17 @@ void main() {
   test('load creates runtime profile directories for built-in teams', () async {
     final base = await Directory.systemTemp.createTemp('team_profile_load_');
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: _repo(base),
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'flashskyai',
       appDataBasePath: base.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: base.path,
         storage: buildTestHomeStorage(),
       ),
@@ -665,16 +726,20 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('team-preset-clear-');
     final repo = _repo(dir);
     final cubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       storage: buildTestHomeStorage(),
       repository: repo,
-      sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+      sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
+        storage: buildTestHomeStorage(),
+      ),
       executableResolver: () => 'claude',
     );
 
     const team = TeamProfile(
       id: LaunchProfileProvisioner.defaultNativeTeamId,
       name: 'Default Native Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       roster: [
         TeamRosterSlot(
           id: 'team-lead',
@@ -689,7 +754,10 @@ void main() {
     await cubit.load();
     await cubit.selectTeam(LaunchProfileProvisioner.defaultNativeTeamId);
 
-    await cubit.setTeamActivePreset('preset-1', syncCli: CliTool.claude);
+    await cubit.setTeamActivePreset(
+      'preset-1',
+      syncCli: const AgentId('claude'),
+    );
     await _drainAndCloseTeamCubit(cubit);
 
     final reloaded = await repo.loadTeamProfiles();
@@ -711,16 +779,20 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('team-preset-await-');
       final repo = _repo(dir);
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'claude',
       );
 
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         roster: [
           TeamRosterSlot(
             id: 'team-lead',
@@ -732,20 +804,23 @@ void main() {
       await cubit.load();
       await cubit.selectTeam(LaunchProfileProvisioner.defaultNativeTeamId);
 
-      await cubit.setTeamActivePreset('preset-await', syncCli: CliTool.claude);
+      await cubit.setTeamActivePreset(
+        'preset-await',
+        syncCli: const AgentId('claude'),
+      );
       expect(cubit.state.selectedTeam?.activePresetId, 'preset-await');
 
       await cubit.updateTeamCustomLaunch(
-        catalogCli: CliTool.claude,
+        catalogCli: const AgentId('claude'),
         providerId: 'deepseek',
         model: 'deepseek-chat',
         effort: 'high',
       );
       final custom = cubit.state.selectedTeam!;
       expect(custom.activePresetId, isNull);
-      expect(custom.providerForCli(CliTool.claude), 'deepseek');
-      expect(custom.modelForCli(CliTool.claude), 'deepseek-chat');
-      expect(custom.effortForCli(CliTool.claude), 'high');
+      expect(custom.providerForCli(AgentId('claude')), 'deepseek');
+      expect(custom.modelForCli(AgentId('claude')), 'deepseek-chat');
+      expect(custom.effortForCli(AgentId('claude')), 'high');
 
       await _drainAndCloseTeamCubit(cubit);
       await _deleteTeamTempDir(dir);
@@ -761,16 +836,20 @@ void main() {
         storage: fakeHomeStorage(),
       );
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: buildTestHomeStorage(),
         repository: repo,
-        sessionRepository: SessionRepository(storage: buildTestHomeStorage()),
+        sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
+          storage: buildTestHomeStorage(),
+        ),
         executableResolver: () => 'claude',
       );
 
       const team = TeamProfile(
         id: LaunchProfileProvisioner.defaultNativeTeamId,
         name: 'Default Native Team',
-        cli: CliTool.claude,
+        cli: AgentId('claude'),
         roster: [
           TeamRosterSlot(
             id: 'team-lead',
@@ -811,7 +890,10 @@ void main() {
       );
       repo.saveCount = 0;
 
-      await cubit.setTeamActivePreset('preset-fast', syncCli: CliTool.claude);
+      await cubit.setTeamActivePreset(
+        'preset-fast',
+        syncCli: const AgentId('claude'),
+      );
 
       expect(cubit.state.selectedTeam?.activePresetId, 'preset-fast');
       expect(repo.saveCount, 1);
@@ -827,7 +909,7 @@ void main() {
     const team = TeamProfile(
       id: 'dirty-team',
       name: 'Dirty',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       activePresetId: 'preset-1',
       providerIdsByTool: {'claude': 'should-clear'},
       modelsByTool: {'claude': 'x'},

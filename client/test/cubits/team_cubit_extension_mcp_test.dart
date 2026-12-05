@@ -1,12 +1,12 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/launch_profile_cubit.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
 import 'package:teampilot/services/mcp/profile_mcp_linker_service.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
@@ -125,9 +125,11 @@ void main() {
       final repo = _repo(dir);
       final linker = _RecordingMcpLinker();
       final cubit = LaunchProfileCubit(
+        cliToolRegistry: AgentCatalog.instance,
         storage: HomeStorage(testHomeStorage.context),
         repository: repo,
         sessionRepository: SessionRepository(
+          registry: AgentCatalog.instance,
           storage: HomeStorage(testHomeStorage.context),
         ),
         executableResolver: () => 'flashskyai',
@@ -171,9 +173,11 @@ void main() {
           ],
         );
         final cubit = LaunchProfileCubit(
+          cliToolRegistry: AgentCatalog.instance,
           storage: HomeStorage(testHomeStorage.context),
           repository: repo,
           sessionRepository: SessionRepository(
+            registry: AgentCatalog.instance,
             storage: HomeStorage(testHomeStorage.context),
           ),
           executableResolver: () => 'flashskyai',

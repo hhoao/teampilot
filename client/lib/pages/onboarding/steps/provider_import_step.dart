@@ -1,12 +1,13 @@
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../../cubits/app_provider_cubit.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../../models/app_provider_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../../widgets/app_provider/provider_brand_icon.dart';
 import 'onboarding_step_scaffold.dart';
 
@@ -52,7 +53,12 @@ class _OnboardingProviderImportStepState
   }
 
   List<AppProviderConfig> _allProviders(AppProviderCubit cubit) {
-    return [for (final cli in CliTool.values) ...cubit.state.providersFor(cli)];
+    return [
+      for (final cli in AgentCatalogScope.of(
+        context,
+      ).all.map((definition) => definition.id))
+        ...cubit.state.providersFor(cli),
+    ];
   }
 
   Future<void> _import() async {
@@ -136,13 +142,7 @@ class _OnboardingProviderImportStepState
                       ),
                       title: Text(_providers[i].name),
                       subtitle: Text(
-                        [
-                          _providers[i].cli.value,
-                          if (_providers[i].defaultModel.isNotEmpty)
-                            _providers[i].defaultModel
-                          else
-                            _providers[i].id,
-                        ].join(' · '),
+                        [_providers[i].cli.value, _providers[i].id].join(' · '),
                       ),
                       trailing: Icon(Icons.check, size: context.tpIconSizes.md),
                     ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../cubits/git_cubit.dart';
@@ -9,6 +9,7 @@ import '../../l10n/l10n_extensions.dart';
 import '../../models/git_status.dart';
 import '../../services/git/git_changes_visible_rows.dart';
 import 'package:shared_ui/shared_ui.dart';
+import '../tree_indent_guides.dart';
 import 'git_change_folder_tile.dart';
 import 'git_change_tile.dart';
 
@@ -20,12 +21,13 @@ class GitChangesTreeList extends StatefulWidget {
     required this.unversionedTreeView,
     required this.cubit,
     required this.listScrollController,
-    required this.horizontalScrollController,
+    this.horizontalScrollEnabled = true,
     this.selectedPath,
     this.onSelect = _noopSelect,
     required this.onOpenDiff,
     required this.onConfirmDiscard,
     this.onOpenFile,
+    this.treeIndentGuidesVisible = true,
     super.key,
   });
 
@@ -33,7 +35,7 @@ class GitChangesTreeList extends StatefulWidget {
   final GitChangesTreeViewData unversionedTreeView;
   final GitCubit cubit;
   final ScrollController listScrollController;
-  final ScrollController horizontalScrollController;
+  final bool horizontalScrollEnabled;
 
   /// Currently selected change path (highlights the matching file row), or
   /// null when nothing is selected.
@@ -44,6 +46,7 @@ class GitChangesTreeList extends StatefulWidget {
   final ValueChanged<GitFileChange> onOpenDiff;
   final ValueChanged<GitFileChange> onConfirmDiscard;
   final ValueChanged<GitFileChange>? onOpenFile;
+  final bool treeIndentGuidesVisible;
 
   @override
   State<GitChangesTreeList> createState() => _GitChangesTreeListState();
@@ -55,10 +58,10 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
   /// rebuilds the list — tiles listen individually and only repaint their
   /// hover surface.
   final _hoverEnabled = ValueNotifier<bool>(true);
+  final _horizontalScrollController = _SynchronizedHorizontalScrollController();
   var _activeScrolls = 0;
 
   bool _onScrollNotification(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
     if (notification is ScrollStartNotification) {
       _activeScrolls++;
       _hoverEnabled.value = false;
@@ -75,6 +78,7 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
 
   @override
   void dispose() {
+    _horizontalScrollController.dispose();
     _hoverEnabled.dispose();
     super.dispose();
   }
@@ -120,70 +124,72 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fileLabelStyle = TpTextStyles.of(context).sm;
-        final folderLabelStyle = TpTextStyles.of(context).smMedium;
-        final contentWidth = math.max(
-          constraints.maxWidth,
-          math.max(
-            gitChangesMinContentWidth(
-              rows: widget.changesTreeView.rows,
-              fileLabelStyle: fileLabelStyle,
-              folderLabelStyle: folderLabelStyle,
-              textScaler: MediaQuery.textScalerOf(context),
-            ),
-            widget.unversionedTreeView.rows.isEmpty
-                ? 0.0
-                : gitChangesMinContentWidth(
-                    rows: widget.unversionedTreeView.rows,
-                    fileLabelStyle: fileLabelStyle,
-                    folderLabelStyle: folderLabelStyle,
-                    textScaler: MediaQuery.textScalerOf(context),
+        final minContentWidth = math.max(
+          gitChangesMinContentWidth(
+            rows: widget.changesTreeView.rows,
+            fileLabelStyle: TpTextStyles.of(context).md,
+            folderLabelStyle: TpTextStyles.of(context).md,
+            textScaler: MediaQuery.textScalerOf(context),
+          ),
+          widget.unversionedTreeView.rows.isEmpty
+              ? 0.0
+              : gitChangesMinContentWidth(
+                  rows: widget.unversionedTreeView.rows,
+                  fileLabelStyle: TpTextStyles.of(context).md,
+                  folderLabelStyle: TpTextStyles.of(context).md,
+                  textScaler: MediaQuery.textScalerOf(context),
+                ),
+        );
+        final scrollExtent = widget.horizontalScrollEnabled
+            ? math.max(0.0, minContentWidth - constraints.maxWidth)
+            : 0.0;
+        final changesGuideLayout = _guideLayout(widget.changesTreeView);
+        final unversionedGuideLayout = _guideLayout(widget.unversionedTreeView);
+
+        final list = Scrollbar(
+          controller: widget.listScrollController,
+          thumbVisibility: true,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScrollNotification,
+            child: CustomScrollView(
+              scrollCacheExtent: ScrollCacheExtent.pixels(400),
+              controller: widget.listScrollController,
+              slivers: [
+                if (widget.changesTreeView.totalCount > 0)
+                  ..._sectionSlivers(
+                    view: widget.changesTreeView,
+                    section: GitChangesSection.changes,
+                    scrollExtent: scrollExtent,
+                    guideLayout: changesGuideLayout,
                   ),
+                if (widget.unversionedTreeView.totalCount > 0)
+                  ..._sectionSlivers(
+                    view: widget.unversionedTreeView,
+                    section: GitChangesSection.unversioned,
+                    scrollExtent: scrollExtent,
+                    guideLayout: unversionedGuideLayout,
+                  ),
+              ],
+            ),
           ),
         );
-
+        if (!widget.horizontalScrollEnabled || scrollExtent == 0) return list;
         return Scrollbar(
-          controller: widget.horizontalScrollController,
+          controller: _horizontalScrollController,
           thumbVisibility: true,
-          notificationPredicate: (notification) =>
-              notification.metrics.axis == Axis.horizontal,
-          child: SingleChildScrollView(
-            controller: widget.horizontalScrollController,
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: contentWidth,
-              height: constraints.maxHeight,
-              child: Scrollbar(
-                controller: widget.listScrollController,
-                thumbVisibility: true,
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onScrollNotification,
-                  child: CustomScrollView(
-                    scrollCacheExtent: ScrollCacheExtent.pixels(400),
-                    controller: widget.listScrollController,
-                    slivers: [
-                      if (widget.changesTreeView.totalCount > 0)
-                        ..._sectionSlivers(
-                          view: widget.changesTreeView,
-                          section: GitChangesSection.changes,
-                          contentWidth: contentWidth,
-                        ),
-                      if (widget.unversionedTreeView.totalCount > 0)
-                        ..._sectionSlivers(
-                          view: widget.unversionedTreeView,
-                          section: GitChangesSection.unversioned,
-                          contentWidth: contentWidth,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          child: list,
         );
       },
     );
   }
+
+  TreeIndentGuideLayout _guideLayout(GitChangesTreeViewData view) =>
+      TreeIndentGuideLayout.fromRows(
+        rows: [
+          for (final row in view.rows)
+            (path: row.folderPath ?? row.change!.path, depth: row.depth),
+        ],
+      );
 
   /// Header + rows slivers for one section. Callers skip the whole group
   /// (header included) when [GitChangesTreeViewData.totalCount] is 0, so an
@@ -191,7 +197,8 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
   List<Widget> _sectionSlivers({
     required GitChangesTreeViewData view,
     required GitChangesSection section,
-    required double contentWidth,
+    required double scrollExtent,
+    required TreeIndentGuideLayout guideLayout,
   }) {
     return [
       SliverToBoxAdapter(
@@ -216,9 +223,11 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
         SliverFixedExtentList(
           itemExtent: kGitChangesRowExtent,
           delegate: SliverChildBuilderDelegate(
-            (context, index) => SizedBox(
-              width: contentWidth,
-              child: _buildTreeRow(view.rows[index], section),
+            (context, index) => _buildTreeRow(
+              view.rows[index],
+              section,
+              scrollExtent,
+              guideLayout,
             ),
             childCount: view.rows.length,
           ),
@@ -226,10 +235,46 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
     ];
   }
 
-  Widget _buildTreeRow(GitChangesVisibleRow row, GitChangesSection section) {
+  Widget _buildTreeRow(
+    GitChangesVisibleRow row,
+    GitChangesSection section,
+    double scrollExtent,
+    TreeIndentGuideLayout guideLayout,
+  ) {
+    final tile = _buildTile(row, section, scrollExtent);
+    if (!widget.treeIndentGuidesVisible) return tile;
+    final canScroll = widget.horizontalScrollEnabled && scrollExtent > 0;
+    return TreeIndentGuides(
+      layout: guideLayout,
+      path: row.folderPath ?? row.change!.path,
+      depth: row.depth,
+      indentWidth: kGitChangesIndentWidth,
+      lineOffset:
+          kGitChangesRowHorizontalPadding +
+          kGitChangesNodePaddingLeft +
+          kGitChangesChevronWidth / 2,
+      repaint: canScroll ? _horizontalScrollController : null,
+      offsetBuilder: canScroll ? _horizontalOffset : null,
+      child: tile,
+    );
+  }
+
+  double _horizontalOffset() => _horizontalScrollController.hasClients
+      ? _horizontalScrollController.offset
+      : 0;
+
+  Widget _buildTile(
+    GitChangesVisibleRow row,
+    GitChangesSection section,
+    double scrollExtent,
+  ) {
     final keyPrefix = section == GitChangesSection.changes
         ? 'changes'
         : 'unversioned';
+    final horizontalController =
+        widget.horizontalScrollEnabled && scrollExtent > 0
+        ? _horizontalScrollController
+        : null;
     if (row.isFolder) {
       return GitChangeFolderTile(
         key: ValueKey('$keyPrefix:folder:${row.folderPath}'),
@@ -240,6 +285,8 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
         subtreeTotalCount: row.subtreeTotalCount,
         cubit: widget.cubit,
         hoverEnabled: _hoverEnabled,
+        horizontalScrollController: horizontalController,
+        scrollExtent: scrollExtent,
         onStage: () =>
             unawaited(widget.cubit.selectFolder(row.folderPath!, section)),
         onUnstage: () =>
@@ -258,6 +305,8 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
       depth: row.depth,
       selected: widget.selectedPath == change.path,
       hoverEnabled: _hoverEnabled,
+      horizontalScrollController: horizontalController,
+      scrollExtent: scrollExtent,
       onSelect: () => widget.onSelect(change.path),
       onOpenDiff: () => widget.onOpenDiff(change),
       onOpenFile: canOpenFile ? () => widget.onOpenFile!(change) : null,
@@ -265,6 +314,90 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
       onUnstage: () => unawaited(widget.cubit.deselectPath(change.path)),
       onDiscard: () => widget.onConfirmDiscard(change),
     );
+  }
+}
+
+class _SynchronizedScrollPosition extends ScrollPositionWithSingleContext {
+  _SynchronizedScrollPosition({
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+  });
+
+  void syncTo(double value) => forcePixels(value);
+}
+
+class _SynchronizedHorizontalScrollController extends ScrollController {
+  final _positionListeners = <ScrollPosition, VoidCallback>{};
+  var _syncing = false;
+
+  // Scrollbar needs one position; listeners keep all row scrollables aligned.
+  @override
+  List<ScrollPosition> get positions =>
+      _positionListeners.isEmpty ? const [] : [_positionListeners.keys.first];
+
+  @override
+  ScrollPosition get position {
+    assert(_positionListeners.isNotEmpty, 'ScrollController not attached.');
+    return _positionListeners.keys.first;
+  }
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) {
+    return _SynchronizedScrollPosition(
+      physics: physics,
+      context: context,
+      initialPixels: hasClients ? positions.first.pixels : initialScrollOffset,
+      keepScrollOffset: keepScrollOffset,
+      oldPosition: oldPosition,
+      debugLabel: debugLabel,
+    );
+  }
+
+  @override
+  void attach(ScrollPosition position) {
+    super.attach(position);
+    position.removeListener(notifyListeners);
+    void listener() => _onPositionChanged(position);
+    _positionListeners[position] = listener;
+    position.addListener(listener);
+  }
+
+  @override
+  void detach(ScrollPosition position) {
+    final listener = _positionListeners.remove(position);
+    if (listener != null) position.removeListener(listener);
+    super.detach(position);
+  }
+
+  void _onPositionChanged(ScrollPosition source) {
+    if (_syncing) return;
+    _syncFrom(source);
+    notifyListeners();
+  }
+
+  void _syncFrom(ScrollPosition source) {
+    final offset = source.pixels;
+    _syncing = true;
+    try {
+      for (final position in _positionListeners.keys) {
+        if (position == source || !position.hasContentDimensions) continue;
+        if (position is _SynchronizedScrollPosition) {
+          position.syncTo(
+            offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+          );
+        }
+      }
+    } finally {
+      _syncing = false;
+    }
   }
 }
 

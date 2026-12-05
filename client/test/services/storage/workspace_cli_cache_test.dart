@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/storage/runtime_layout.dart';
-import 'package:teampilot/services/storage/workspace_cli_cache.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
+
   final cache = WorkspaceCliCache(
     layout: RuntimeLayout(teampilotRoot: '/tp', fs: InMemoryFilesystem()),
   );
@@ -19,25 +21,29 @@ void main() {
   test('global cursor plugins cache is under workspace/cache', () {
     expect(
       cache.globalEntryPath(
-        tool: CliTool.cursor.value,
+        tool: const AgentId('cursor').value,
         providerId: 'acct-1',
-        cacheRel: WorkspaceCliCache.cursorPluginsCacheRel,
+        cacheRel: 'plugins/cache',
       ),
       '/tp/workspace/cache/cli/cursor/acct-1/plugins/cache',
     );
   });
 
   test('workspace tool rel for cursor plugins is fake-home path', () {
-    final binding = WorkspaceCliCache.bindingFor(
-      CliTool.cursor,
-    ).singleWhere((b) => b.cacheRel == WorkspaceCliCache.cursorPluginsCacheRel);
+    final binding = _bindingsFor(
+      const AgentId('cursor'),
+    ).singleWhere((b) => b.cacheRel == 'plugins/cache');
     expect(binding.toolRel, 'home/.cursor/plugins/cache');
   });
 
   test('codex binds the remote plugin catalog cache', () {
-    final binding = WorkspaceCliCache.bindingFor(CliTool.codex).singleWhere(
+    final binding = _bindingsFor(const AgentId('codex')).singleWhere(
       (b) => b.cacheRel == WorkspaceCliCache.codexRemoteCatalogCacheRel,
     );
     expect(binding.toolRel, 'cache/remote_plugin_catalog');
   });
 }
+
+List<CliCacheBinding> _bindingsFor(AgentId id) =>
+    AgentCatalog.instance.capability<CacheLayoutCapability>(id)?.bindings ??
+    const [];

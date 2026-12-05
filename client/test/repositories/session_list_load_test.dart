@@ -1,3 +1,4 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,10 +10,10 @@ import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
-import 'package:teampilot/services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/utils/logging/logger.dart';
 
-class _CountingFs implements Filesystem {
+class _CountingFs with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   _CountingFs(this._inner);
@@ -157,6 +158,7 @@ void main() {
     final inner = LocalFilesystem();
     final counting = _CountingFs(inner);
     final repo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _storage(tmp, counting),
     );
@@ -167,6 +169,7 @@ void main() {
     ).deleteSync();
     counting.sessionJsonReads = 0;
     final fresh = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: tmp.path,
       storage: _storage(tmp, counting),
     );
@@ -183,6 +186,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -211,6 +215,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -236,6 +241,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );
@@ -260,6 +266,7 @@ void main() {
       final inner = LocalFilesystem();
       final counting = _CountingFs(inner);
       final repo = SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: tmp.path,
         storage: _storage(tmp, counting),
       );

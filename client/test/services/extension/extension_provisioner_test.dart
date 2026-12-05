@@ -4,10 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/extension_manifest.dart';
 import 'package:teampilot/services/extension/extension_detector.dart';
 import 'package:teampilot/services/extension/extension_provisioner.dart';
-import 'package:teampilot/services/host/host_execution_environment.dart';
-import 'package:teampilot/services/host/host_script_runner.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/script_file_hook_provisioner.dart';
-import 'package:teampilot/services/storage/runtime_context.dart';
 import '../../support/in_memory_filesystem.dart';
 
 ProcessResult _ok(String stdout) => ProcessResult(0, 0, stdout, '');

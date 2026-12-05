@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/hook_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/hook_entry.dart';
-import '../../models/team_config.dart';
+import '../../services/cli/cli_display_name.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/hook/hook_repository.dart';
 import '../../services/hook/import/hook_import_service.dart';
 
@@ -34,7 +37,7 @@ class HookImportDialog extends StatefulWidget {
 
 class _HookImportDialogState extends State<HookImportDialog> {
   final _jsonController = TextEditingController();
-  CliTool _cli = CliTool.claude;
+  AgentId _cli = kDefaultAgentId;
   HookImportResult? _result;
   final _selected = <String>{};
   final _existingIds = <String>{};
@@ -144,24 +147,24 @@ class _HookImportDialogState extends State<HookImportDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TpFormField<CliTool>(
+        TpFormField<AgentId>(
           initialValue: _cli,
           label: Text(l10n.hook.importCli),
-          builder: (state) => TpSelect<CliTool>(
+          builder: (state) => TpSelect<AgentId>(
             key: const Key('hook-import-cli'),
-            items: const [
-              CliTool.claude,
-              CliTool.codebuddy,
-              CliTool.qoder,
-              CliTool.qoderCn,
-              CliTool.flashskyai,
-              CliTool.codex,
-              CliTool.cursor,
-              CliTool.grok,
+            items: [
+              for (final id in context.read<HookImportParser>().supportedCliIds)
+                id,
             ],
             initialItem: _cli,
             searchable: false,
-            itemLabel: (cli) => cli.name,
+            // Product display name (e.g. "Qoder CN"), not the enum's internal
+            // spelling (e.g. "qoderCn").
+            itemLabel: (cli) => cliDisplayName(
+              cli,
+              l10n,
+              registry: AgentCatalogScope.of(context),
+            ),
             onChanged: (value) {
               if (value == null) return;
               state.didChange(value);

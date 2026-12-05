@@ -1,22 +1,23 @@
-import '../../models/team_config.dart';
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show AcpSettingsCapability;
+import 'package:teampilot_common/agent_id.dart';
 import '../../utils/logging/logger.dart';
 import 'acp_adapter_locator.dart';
-import 'registry/capabilities/acp_settings_capability.dart';
-import 'registry/cli_tool_registry.dart';
-import 'remote_cli_locator.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 
 class AcpAdapterDiscovery {
-  AcpAdapterDiscovery({required CliToolRegistry registry})
+  AcpAdapterDiscovery({required AgentCapabilityCatalog registry})
     : _registry = registry;
 
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
 
-  Future<Map<CliTool, String>> locateLocal({
+  Future<Map<AgentId, String>> locateLocal({
     Map<String, String>? environment,
     bool Function(String path)? fileExists,
     bool? isWindows,
   }) async {
-    final located = <CliTool, String>{};
+    final located = <AgentId, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       if (settings == null ||
@@ -48,10 +49,10 @@ class AcpAdapterDiscovery {
 
   /// Locates separate ACP adapters (Claude / Codex) on a remote host over
   /// [run]. Entries are omitted when the probe cannot resolve an absolute path.
-  Future<Map<CliTool, String>> locateRemote({
+  Future<Map<AgentId, String>> locateRemote({
     required SshCommandRunner run,
   }) async {
-    final located = <CliTool, String>{};
+    final located = <AgentId, String>{};
     for (final def in _registry.launchable) {
       final settings = _registry.capability<AcpSettingsCapability>(def.id);
       final name = settings?.adapterExecutableName?.trim() ?? '';

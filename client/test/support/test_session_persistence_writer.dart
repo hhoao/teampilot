@@ -11,6 +11,7 @@ import 'package:teampilot/services/chat/launch/session/session_persistence_write
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 
 import 'in_memory_filesystem.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 
 /// A [SessionPersistenceWriter] wired to inert collaborators.
 ///
@@ -69,6 +70,7 @@ class _InertTabs implements TabPort {
 class _InertEnvironment implements LaunchEnvironmentPort {
   @override
   final SessionLifecycleService lifecycle = SessionLifecycleService(
+    cliToolRegistry: AgentCatalog.instance,
     storage: fakeHomeStorage(),
     loadPresets: () => const [],
   );

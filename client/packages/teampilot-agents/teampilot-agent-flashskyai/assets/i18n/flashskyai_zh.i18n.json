@@ -1,0 +1,4 @@
+{
+  "displayName": "FlashskyAI",
+  "memberPresetSubtitle": "对应 flashskyai 的 --agent 参数，可选内置或自定义子 Agent。"
+}

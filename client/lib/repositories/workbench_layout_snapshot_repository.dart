@@ -7,7 +7,7 @@ import '../cubits/workbench/workbench_tab.dart';
 import '../models/workbench_shell_descriptor.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
-import '../services/storage/workspace_layout.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../utils/logging/logger.dart';
 
 /// Persists one workspace's workbench split-layout snapshot at

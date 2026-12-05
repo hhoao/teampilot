@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:ai_message_core/ai_message_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../markdown/compiled_markdown_chrome.dart';
 import 'package:tp_markdown/tp_markdown.dart';
+import '../parts/collapsible_body.dart';
 import '../parts/expandable_tool_card.dart';
 import '../parts/fade_expand_body.dart';
+import '../parts/tool_status_icon.dart';
 import '../selection_dead_zone.dart';
+import '../strings.dart';
 import '../theme.dart';
 import '../tool_file_actions.dart';
 import 'edit_line_highlighter.dart';
@@ -43,10 +46,14 @@ List<AiEditLine> previewEditHunkLines(
 }
 
 /// Cursor-style edit tool card: header + inline mini/full diff.
+///
+/// A tool call may report several files; [hunks] holds one entry per file and
+/// the header aggregates their counts. A single-file edit renders exactly as
+/// before (no per-file sub-header).
 class EditToolCard extends StatelessWidget {
   const EditToolCard({
     required this.part,
-    required this.hunk,
+    required this.hunks,
     required this.actions,
     required this.triggerColor,
     required this.markdown,
@@ -57,7 +64,7 @@ class EditToolCard extends StatelessWidget {
   });
 
   final AiToolCallPart part;
-  final AiEditHunk hunk;
+  final List<AiEditHunk> hunks;
   final AiToolFileActions actions;
   final Color triggerColor;
   final MarkdownTokens markdown;
@@ -70,15 +77,20 @@ class EditToolCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final aiTheme = AiMessageTheme.of(context);
     final panelColor = aiTheme.resolveToolPanel(scheme);
-    final basename = _pathBasename(hunk.path);
-    final openTarget = _openFileTarget(hunk);
+    final single = hunks.length == 1;
+    final basename = single
+        ? _pathBasename(hunks.first.path)
+        : _multiFileTitle(hunks);
+    final openTarget = single ? _openFileTarget(hunks.first) : null;
     final onOpenFile = actions.onOpenFile;
     final triggerStyle = markdown.toolTrigger(triggerColor);
+    final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
+      part.category == AiToolCallCategory.write
+          ? AiToolCallCategory.write
+          : AiToolCallCategory.edit,
+      running: aiToolCallIsRunning(context, part),
+    );
     final openTargetStyle = markdown.toolFileLink(triggerStyle, triggerColor);
-    // On-demand: collapsed mounts preview only; expand mounts full hunk.
-    final visibleLines =
-        open ? hunk.lines : previewEditHunkLines(hunk.lines);
-    final hasMore = hunk.lines.length > visibleLines.length;
 
     final titleWidget = Text(
       basename,
@@ -103,16 +115,22 @@ class EditToolCard extends StatelessWidget {
       );
     }
 
+    var addedCount = 0;
+    var removedCount = 0;
+    for (final hunk in hunks) {
+      addedCount += hunk.addedCount;
+      removedCount += hunk.removedCount;
+    }
     final badges = <Widget>[
-      if (hunk.addedCount > 0)
+      if (addedCount > 0)
         _EditBadge(
-          label: '+${hunk.addedCount}',
+          label: '+$addedCount',
           color: scheme.primary,
           style: markdown.toolTrigger(scheme.primary),
         ),
-      if (hunk.removedCount > 0)
+      if (removedCount > 0)
         _EditBadge(
-          label: '-${hunk.removedCount}',
+          label: '-$removedCount',
           color: scheme.error,
           style: markdown.toolTrigger(scheme.error),
         ),
@@ -127,15 +145,21 @@ class EditToolCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _EditStatusIcon(part: part, color: triggerColor),
-                const SizedBox(width: 6),
-                Icon(
-                  _fileTypeIcon(hunk.path),
-                  size: 15,
-                  color: triggerColor,
+                AiToolStatusIcon(part: part, color: triggerColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Text(
+                        '$activityLabel ',
+                        style: markdown.toolNameEmphasis(triggerStyle),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Flexible(child: title),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(child: title),
                 ...badges,
                 const SizedBox(width: 4),
                 MouseRegion(
@@ -143,29 +167,143 @@ class EditToolCard extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onToggle,
-                    child: _EditExpandChevron(
-                      open: open,
-                      color: triggerColor,
-                    ),
+                    child: _EditExpandChevron(open: open, color: triggerColor),
                   ),
                 ),
               ],
             ),
           ),
         ),
-        // Body stays selectable (user-bubble parity); only fade/chevron toggles.
-        _EditDiffPanel(
-          hunk: hunk,
-          lines: visibleLines,
-          panelColor: panelColor,
-          radius: aiTheme.panelRadius,
-          markdown: markdown,
-          highlighter: actions.lineHighlighter,
+        // Collapsed mounts nothing but the header; the diff appears only after
+        // the user expands. Full hunk stays mounted during the close animation.
+        AiCollapsibleBody(
           open: open,
-          onToggle: onToggle,
-          forceChrome: !open && hasMore,
+          child: single
+              ? _EditDiffPanel(
+                  hunk: hunks.first,
+                  lines: hunks.first.lines,
+                  panelColor: panelColor,
+                  radius: aiTheme.panelRadius,
+                  markdown: markdown,
+                  highlighter: actions.lineHighlighter,
+                  onToggle: onToggle,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < hunks.length; i++)
+                      _EditFileSection(
+                        hunk: hunks[i],
+                        actions: actions,
+                        triggerColor: triggerColor,
+                        panelColor: panelColor,
+                        radius: aiTheme.panelRadius,
+                        markdown: markdown,
+                        highlighter: actions.lineHighlighter,
+                        onToggle: onToggle,
+                        topSpacing: i == 0 ? 0 : 8,
+                      ),
+                  ],
+                ),
         ),
       ],
+    );
+  }
+}
+
+/// One file's sub-header + diff, used when a tool call edited several files.
+class _EditFileSection extends StatelessWidget {
+  const _EditFileSection({
+    required this.hunk,
+    required this.actions,
+    required this.triggerColor,
+    required this.panelColor,
+    required this.radius,
+    required this.markdown,
+    required this.highlighter,
+    required this.onToggle,
+    required this.topSpacing,
+  });
+
+  final AiEditHunk hunk;
+  final AiToolFileActions actions;
+  final Color triggerColor;
+  final Color panelColor;
+  final double radius;
+  final MarkdownTokens markdown;
+  final AiEditLineHighlighter highlighter;
+  final VoidCallback onToggle;
+  final double topSpacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final basename = _pathBasename(hunk.path);
+    final openTarget = _openFileTarget(hunk);
+    final onOpenFile = actions.onOpenFile;
+    final triggerStyle = markdown.toolTrigger(triggerColor);
+
+    Widget title = Text(
+      basename,
+      style: onOpenFile != null
+          ? markdown.toolFileLink(triggerStyle, triggerColor)
+          : triggerStyle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (onOpenFile != null && openTarget != null) {
+      title = Semantics(
+        link: true,
+        label: basename,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => onOpenFile(openTarget),
+            behavior: HitTestBehavior.opaque,
+            child: title,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: topSpacing),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                children: [
+                  Expanded(child: title),
+                  if (hunk.addedCount > 0)
+                    _EditBadge(
+                      label: '+${hunk.addedCount}',
+                      color: scheme.primary,
+                      style: markdown.toolTrigger(scheme.primary),
+                    ),
+                  if (hunk.removedCount > 0)
+                    _EditBadge(
+                      label: '-${hunk.removedCount}',
+                      color: scheme.error,
+                      style: markdown.toolTrigger(scheme.error),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _EditDiffPanel(
+            hunk: hunk,
+            lines: hunk.lines,
+            panelColor: panelColor,
+            radius: radius,
+            markdown: markdown,
+            highlighter: highlighter,
+            onToggle: onToggle,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -178,9 +316,7 @@ class _EditDiffPanel extends StatelessWidget {
     required this.radius,
     required this.markdown,
     required this.highlighter,
-    required this.open,
     required this.onToggle,
-    required this.forceChrome,
   });
 
   final AiEditHunk hunk;
@@ -189,9 +325,7 @@ class _EditDiffPanel extends StatelessWidget {
   final double radius;
   final MarkdownTokens markdown;
   final AiEditLineHighlighter highlighter;
-  final bool open;
   final VoidCallback onToggle;
-  final bool forceChrome;
 
   @override
   Widget build(BuildContext context) {
@@ -208,16 +342,15 @@ class _EditDiffPanel extends StatelessWidget {
             mono: mono,
             scheme: scheme,
             highlighter: highlighter,
-            allowWrap: open,
+            allowWrap: true,
           ),
       ],
     );
 
     lineList = AiFadeExpandBody(
-      open: open,
+      open: true,
       onToggle: onToggle,
       fadeColor: panelColor,
-      forceChrome: forceChrome,
       child: lineList,
     );
 
@@ -225,10 +358,7 @@ class _EditDiffPanel extends StatelessWidget {
     // frame from outer padding).
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: ColoredBox(
-        color: panelColor,
-        child: lineList,
-      ),
+      child: ColoredBox(color: panelColor, child: lineList),
     );
   }
 }
@@ -367,10 +497,7 @@ class _EditBadge extends StatelessWidget {
 }
 
 class _EditExpandChevron extends StatelessWidget {
-  const _EditExpandChevron({
-    required this.open,
-    required this.color,
-  });
+  const _EditExpandChevron({required this.open, required this.color});
 
   final bool open;
   final Color color;
@@ -387,61 +514,23 @@ class _EditExpandChevron extends StatelessWidget {
   }
 }
 
-class _EditStatusIcon extends StatelessWidget {
-  const _EditStatusIcon({required this.part, required this.color});
-
-  final AiToolCallPart part;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (part.isError) {
-      return Icon(Icons.error_outline, size: 16, color: scheme.error);
-    }
-    return switch (part.status) {
-      AiToolCallStatus.running => SizedBox(
-        width: 16,
-        height: 16,
-        child: CircularProgressIndicator(strokeWidth: 2, color: color),
-      ),
-      AiToolCallStatus.complete => Icon(
-        Icons.check_circle_outline,
-        size: 16,
-        color: color,
-      ),
-      AiToolCallStatus.incomplete => Icon(
-        Icons.highlight_off,
-        size: 16,
-        color: color,
-      ),
-      AiToolCallStatus.cancelled => Icon(
-        Icons.cancel_outlined,
-        size: 16,
-        color: color,
-      ),
-    };
-  }
-}
-
-IconData _fileTypeIcon(String path) {
-  final dot = path.lastIndexOf('.');
-  if (dot < 0) return Icons.insert_drive_file_outlined;
-  return switch (path.substring(dot + 1).toLowerCase()) {
-    'dart' || 'js' || 'ts' || 'tsx' || 'jsx' || 'py' || 'rs' || 'go' =>
-      Icons.code_outlined,
-    'md' || 'txt' => Icons.description_outlined,
-    'json' || 'yaml' || 'yml' => Icons.data_object_outlined,
-    _ => Icons.insert_drive_file_outlined,
-  };
-}
-
 String _pathBasename(String path) {
   final slash = path.lastIndexOf('/');
   final backslash = path.lastIndexOf(r'\');
   final last = slash > backslash ? slash : backslash;
   if (last >= 0) return path.substring(last + 1);
   return path;
+}
+
+/// Header label for a multi-file edit: up to three basenames, then `+N`.
+String _multiFileTitle(List<AiEditHunk> hunks) {
+  const shown = 3;
+  final names = [
+    for (var i = 0; i < hunks.length && i < shown; i++)
+      _pathBasename(hunks[i].path),
+  ];
+  final rest = hunks.length - names.length;
+  return rest > 0 ? '${names.join(', ')} +$rest' : names.join(', ');
 }
 
 AiToolFileTarget? _openFileTarget(AiEditHunk hunk) {

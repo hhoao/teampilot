@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/cli/member_config/member_config_detail.dart';
-import 'package:teampilot/services/cli/registry/capabilities/member_config_inspection_capability.dart';
+import 'package:teampilot/services/cli/member_config/member_config_inspection_capability.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../../../support/in_memory_filesystem.dart';
 
@@ -12,7 +13,8 @@ void main() {
   setUp(() => fs = InMemoryFilesystem());
 
   MemberConfigContext ctx() => MemberConfigContext(
-    cli: CliTool.claude,
+    registry: AgentCatalog.instance,
+    cli: const AgentId('claude'),
     configDir: '/cfg',
     sourceLayer: MemberConfigSourceLayer.runtime,
     mcpSnapshotPath: '/mcp/servers.json',

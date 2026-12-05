@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/automation.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/automation/automation_command_runner.dart';
@@ -200,7 +200,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: executor,
@@ -273,7 +273,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.wsl('Ubuntu'),
           targetId: 'wsl:Ubuntu',
-          useWslPaths: true,
+          dialect: PathDialect.wsl,
         ),
       ),
       executor: ProcessRunExecutor(
@@ -322,7 +322,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: ProcessRunExecutor(
@@ -355,7 +355,7 @@ void main() {
           workingDirectory: '/repo',
           runtimeTarget: RuntimeTarget.ssh('profile-1', label: 'server'),
           targetId: 'ssh:profile-1',
-          useWslPaths: false,
+          dialect: PathDialect.posix,
         ),
       ),
       executor: ProcessRunExecutor(

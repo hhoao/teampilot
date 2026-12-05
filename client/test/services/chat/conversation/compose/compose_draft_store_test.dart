@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
 import 'package:teampilot/services/chat/conversation/compose/compose_draft.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_store.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_token_document.dart';
@@ -41,8 +42,17 @@ void main() {
 
   test('concurrent landing and session saves preserve both drafts', () async {
     final fs = _YieldingReadFilesystem();
-    final landingStore = ComposeDraftStore(fs: fs, rootPath: root);
-    final sessionStore = ComposeDraftStore(fs: fs, rootPath: root);
+    final locks = LockPool();
+    final landingStore = ComposeDraftStore(
+      fs: fs,
+      rootPath: root,
+      locks: locks,
+    );
+    final sessionStore = ComposeDraftStore(
+      fs: fs,
+      rootPath: root,
+      locks: locks,
+    );
 
     await Future.wait([
       landingStore.saveLanding('w1', const ComposeDraft(text: 'landing')),

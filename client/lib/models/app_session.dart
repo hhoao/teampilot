@@ -1,11 +1,17 @@
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show isValidTeamGenerationWorkflowId, requireValidTeamGenerationWorkflowId;
+
+import 'package:teampilot/models/agent_identity.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
-import '../services/chat/launch/session/launch_acp_policy.dart';
 import 'member_instance.dart';
 import 'session_continue_overrides.dart';
 import 'session_member_binding.dart';
 import 'simple_launch_identity.dart';
-import 'team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'workspace_folder.dart';
 import 'workspace_topology.dart';
 
@@ -107,20 +113,6 @@ enum SessionPurpose {
   }
 }
 
-/// Builder workflow IDs become directory names under
-/// `team-generation/<workflowId>/`, so only safe single-segment names pass.
-bool isValidTeamGenerationWorkflowId(String value) =>
-    RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$').hasMatch(value);
-
-/// Layout seam: throws before path joining when [value] could escape the
-/// generation directory.
-String requireValidTeamGenerationWorkflowId(String value) {
-  if (!isValidTeamGenerationWorkflowId(value)) {
-    throw ArgumentError.value(value, 'workflowId', 'invalid workflow id');
-  }
-  return value;
-}
-
 @immutable
 class AppSession {
   const AppSession._({
@@ -149,7 +141,7 @@ class AppSession {
     this.archived = false,
     this.purpose = SessionPurpose.normal,
     String workflowId = '',
-    this.acp = false,
+    this.protocol = AgentProtocol.tui,
     this.acpPermission = LaunchSecurityPolicy.fullAccess,
   }) : workflowId = purpose == SessionPurpose.teamGeneration ? workflowId : '';
 
@@ -162,7 +154,7 @@ class AppSession {
     String sessionTeam = '',
     String profileId = '',
     String cliTeamName = '',
-    CliTool? cli,
+    AgentId? cli,
     String provider = '',
     String model = '',
     String effort = '',
@@ -180,11 +172,10 @@ class AppSession {
     bool archived = false,
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
-    bool? acp,
+    AgentProtocol? protocol,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) {
-    final trimmedTeam = sessionTeam.trim();
-    final resolvedAcp = acp ?? (trimmedTeam.isEmpty && acpForcedByCli(cli));
+    final resolvedProtocol = protocol ?? AgentProtocol.tui;
     return AppSession._(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -215,8 +206,8 @@ class AppSession {
       archived: archived,
       purpose: purpose,
       workflowId: workflowId,
-      acp: resolvedAcp,
-      acpPermission: resolvedAcp
+      protocol: resolvedProtocol,
+      acpPermission: resolvedProtocol == AgentProtocol.acp
           ? acpPermission
           : LaunchSecurityPolicy.fullAccess,
     );
@@ -263,7 +254,7 @@ class AppSession {
       sessionTeam: json['sessionTeam'] as String? ?? '',
       profileId: json['profileId'] as String? ?? '',
       cliTeamName: json['cliTeamName'] as String? ?? '',
-      cli: CliTool.tryParse(json['cli'] as String?),
+      cli: tryDecodeAgentId(json['cli']),
       provider: json['provider'] as String? ?? '',
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
@@ -284,7 +275,9 @@ class AppSession {
       archived: json['archived'] as bool? ?? false,
       purpose: SessionPurpose.decode(json['purpose']),
       workflowId: json['workflowId'] as String? ?? '',
-      acp: json.containsKey('acp') ? json['acp'] == true : null,
+      protocol:
+          _protocolOrNull(json['protocol']) ??
+          _legacyAcpProtocol(json['acp']),
       acpPermission: acpPermissionFromJson(json['acpPermission']),
     );
   }
@@ -332,7 +325,7 @@ class AppSession {
   final String sessionTeam;
   final String profileId;
   final String cliTeamName;
-  final CliTool? cli;
+  final AgentId? cli;
 
   /// Simple launch: denormalized provider/model/effort (see [simpleIdentity]).
   final String provider;
@@ -373,11 +366,13 @@ class AppSession {
   /// Workflow this session belongs to (builder sessions only; otherwise '').
   final String workflowId;
 
-  /// True when this session uses terminal-less ACP chat (Gemini simple default).
-  final bool acp;
+  /// Launch protocol for this session (`tui` or `acp`).
+  final AgentProtocol protocol;
+
+  bool get isAcp => protocol == AgentProtocol.acp;
 
   /// Durable ACP compose permission. Forced to [LaunchSecurityPolicy.fullAccess]
-  /// when [acp] is false. Missing JSON key → fullAccess.
+  /// when [isAcp] is false. Missing JSON key → fullAccess.
   final LaunchSecurityPolicy acpPermission;
 
   /// True when this session has no team roster (Simple / unteamed).
@@ -386,12 +381,12 @@ class AppSession {
   /// Denormalized Simple launch identity. Throws if this is a team session.
   /// Provider is returned as stored; legacy rows with an empty provider can be
   /// back-filled via [SimpleLaunchIdentity.withOfficialDefaultProvider] at the
-  /// connect seam (the model never switches on [CliTool]).
+  /// connect seam (the model never switches on [AgentId]).
   SimpleLaunchIdentity get simpleIdentity {
     if (!isSimple) {
       throw StateError('simpleIdentity requires a Simple (unteamed) session');
     }
-    final resolvedCli = cli ?? CliTool.claude;
+    final resolvedCli = cli ?? kDefaultAgentId;
     return SimpleLaunchIdentity(
       cli: resolvedCli,
       provider: provider.trim(),
@@ -425,7 +420,7 @@ class AppSession {
     String? sessionTeam,
     String? profileId,
     String? cliTeamName,
-    CliTool? cli,
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -442,7 +437,7 @@ class AppSession {
     bool? archived,
     SessionPurpose? purpose,
     String? workflowId,
-    bool? acp,
+    AgentProtocol? protocol,
     LaunchSecurityPolicy? acpPermission,
   }) {
     final nextPurpose = purpose ?? this.purpose;
@@ -474,7 +469,7 @@ class AppSession {
       workflowId: nextPurpose == SessionPurpose.teamGeneration
           ? (workflowId ?? this.workflowId).trim()
           : '',
-      acp: acp ?? this.acp,
+      protocol: protocol ?? this.protocol,
       acpPermission: acpPermission ?? this.acpPermission,
     );
   }
@@ -509,11 +504,11 @@ class AppSession {
       if (archived) 'archived': archived,
       if (purpose != SessionPurpose.normal) 'purpose': purpose.value,
       if (workflowId.isNotEmpty) 'workflowId': workflowId,
-      // Always persisted (true or false). An absent key is still read back as
-      // "infer from the CLI" for legacy files, so leaving false implicit would
-      // let a later default change flip a session that was created as PTY.
-      'acp': acp,
-      if (acp)
+      // Always persisted. Legacy files without this key fall back to the old
+      // boolean `acp` flag, then to capability inference at the repository
+      // load boundary.
+      'protocol': protocol.name,
+      if (isAcp)
         if (acpPermissionToJson(acpPermission) case final id?)
           'acpPermission': id,
     };
@@ -549,7 +544,7 @@ class AppSession {
             archived == other.archived &&
             purpose == other.purpose &&
             workflowId == other.workflowId &&
-            acp == other.acp &&
+            protocol == other.protocol &&
             acpPermission == other.acpPermission;
   }
 
@@ -582,7 +577,20 @@ class AppSession {
     archived,
     purpose,
     workflowId,
-    acp,
+    protocol,
     acpPermission,
   ]);
 }
+
+AgentProtocol? _protocolOrNull(Object? value) => switch (value) {
+  'acp' => AgentProtocol.acp,
+  'tui' => AgentProtocol.tui,
+  _ => null,
+};
+
+/// Legacy documents predating the `protocol` key stored a boolean `acp` flag.
+AgentProtocol? _legacyAcpProtocol(Object? value) => switch (value) {
+  true => AgentProtocol.acp,
+  false => AgentProtocol.tui,
+  _ => null,
+};

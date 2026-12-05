@@ -1,7 +1,7 @@
 import '../../cubits/session_preferences_cubit.dart';
 import '../../cubits/shortcut_cubit.dart';
-import '../../models/runtime_target.dart';
-import '../../models/ssh_profile.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../../pages/home_workspace/workspace_chrome_commands.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
@@ -51,6 +51,7 @@ CommandWiring wireCommands({
   required SessionPreferencesCubit sessionPreferencesCubit,
   required RuntimeTarget Function() homeTarget,
   required SshProfile? Function(String id) sshProfileById,
+  required AgentExecutionCapabilities executionCapabilities,
 }) {
   final commandBus = CommandBus();
   final shortcutCubit = ShortcutCubit(storage: storage);
@@ -82,6 +83,7 @@ CommandWiring wireCommands({
     homeTarget: homeTarget,
     profileById: sshProfileById,
     fs: storage.fs,
+    executionCapabilities: executionCapabilities,
   );
   // Terminal inject deps after connector: registry was created earlier.
   final workspaceTerminalSessionOps = WorkspaceTerminalSessionOps();

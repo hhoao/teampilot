@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_alacritty/flutter_alacritty.dart';
 
-import '../../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/workspace_terminal_session_spec.dart';
 import '../ssh/ssh_member_session.dart';
 import '../termux/termux_connection_gate.dart';

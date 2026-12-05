@@ -122,6 +122,7 @@ void main() {
             toolName: 'Read',
             status: AiToolCallStatus.complete,
             isError: false,
+            subagentSessionId: 'child-1',
           ),
         ],
         createdAt: DateTime.utc(2026, 10, 10, 6, 0, 1),
@@ -148,6 +149,7 @@ void main() {
     expect(tool.toolName, 'Read');
     expect(tool.status, AiToolCallStatus.complete);
     expect(tool.isError, isFalse);
+    expect(tool.subagentSessionId, 'child-1');
     expect((loaded[2].parts.single as AiTextPart).text, 'Turn failed');
   });
 
@@ -983,5 +985,82 @@ void main() {
       parts: [AiTextPart(text: 'b')],
     );
     expect(buildAcpChatTranscriptDelta(previous: [a, b], next: [b, a]), isNull);
+  });
+
+  test('tool edit hunks survive a transcript round-trip', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final writer = AcpChatTranscriptWriter(fs: fs, path: path);
+    const hunk = AiEditHunk(
+      path: '/w/a.txt',
+      lines: [
+        AiEditLine(kind: AiEditLineKind.context, text: 'one', lineNumber: 1),
+        AiEditLine(kind: AiEditLineKind.remove, text: 'two', lineNumber: 2),
+        AiEditLine(kind: AiEditLineKind.add, text: 'TWO', lineNumber: 2),
+      ],
+      addedCount: 1,
+      removedCount: 1,
+      startLine: 1,
+    );
+
+    await writer.saveMessages([
+      const AiMessage(
+        id: 'acp-a-1',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(toolCallId: 't1', toolName: 'edit', editHunk: hunk),
+        ],
+      ),
+    ]);
+
+    final loaded = await writer.loadMessages();
+    final part = loaded.single.parts.single as AiToolCallPart;
+
+    expect(part.editHunk?.path, '/w/a.txt');
+    expect(part.editHunk?.addedCount, 1);
+    expect(part.editHunk?.removedCount, 1);
+    expect(part.editHunk?.startLine, 1);
+    expect(part.editHunk?.lines.map((line) => line.text), ['one', 'two', 'TWO']);
+  });
+
+  test('multi-file edit hunks survive a transcript round-trip', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final writer = AcpChatTranscriptWriter(fs: fs, path: path);
+    const first = AiEditHunk(
+      path: '/w/a.txt',
+      lines: [AiEditLine(kind: AiEditLineKind.add, text: 'A', lineNumber: 1)],
+      addedCount: 1,
+      removedCount: 0,
+    );
+    const second = AiEditHunk(
+      path: '/w/b.txt',
+      lines: [AiEditLine(kind: AiEditLineKind.add, text: 'B', lineNumber: 1)],
+      addedCount: 1,
+      removedCount: 0,
+    );
+
+    await writer.saveMessages([
+      const AiMessage(
+        id: 'acp-a-1',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(
+            toolCallId: 't1',
+            toolName: 'edit',
+            editHunk: first,
+            editHunks: [first, second],
+          ),
+        ],
+      ),
+    ]);
+
+    final loaded = await writer.loadMessages();
+    final part = loaded.single.parts.single as AiToolCallPart;
+
+    expect(part.effectiveEditHunks.map((hunk) => hunk.path), [
+      '/w/a.txt',
+      '/w/b.txt',
+    ]);
   });
 }

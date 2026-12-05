@@ -1,41 +1,40 @@
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot/models/agent_identity.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:uuid/uuid.dart';
 
 import '../models/workspace.dart';
 import '../models/workspace_topology.dart';
-import '../models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_folder.dart';
 import '../models/app_session.dart';
 import '../models/session_list_entry.dart';
 import '../models/session_continue_overrides.dart';
 import '../models/member_instance.dart';
 import '../models/session_member_binding.dart';
-import '../models/team_config.dart';
-import '../services/storage/runtime_layout.dart';
 import '../services/io/filesystem.dart';
 import '../services/chat/launch/session/session_member_cli_locks.dart';
 import '../services/chat/session/session_team_counter.dart';
 import '../services/chat/launch/session/launch_acp_policy.dart';
 import '../services/chat/launch/session/member_acp_stamp.dart';
 import '../services/chat/launch/session/team_session_member_plan.dart';
-import '../services/cli/registry/capabilities/ai_history_capability.dart';
-import '../services/cli/registry/cli_tool_registry.dart';
 import '../services/storage/home_runtime_identity.dart';
 import '../services/storage/home_storage.dart';
 import '../services/storage/plane_snapshot_cache.dart';
 import '../services/storage/work_target_canonicalizer.dart';
-import '../models/workspace_icon_ref.dart';
 import '../services/workspace/target_liveness.dart';
 import '../services/workspace/workspace_icon_service.dart';
 import '../services/workspace/workspace_icon_storage.dart';
 import '../services/workspace/workspace_target_remap.dart';
 import '../services/chat/session/session_lifecycle_service.dart';
+import '../services/cli/agent_capability_catalog.dart';
 import '../services/provider/workspace_trust_provisioner.dart';
-import '../utils/lock_pool.dart';
 import '../utils/logging/logger.dart';
 import '../utils/workspace/workspace_path_utils.dart';
 import '../utils/session/workspace_sessions.dart';
@@ -49,13 +48,19 @@ class SessionRepository {
     String? rootDir,
     required HomeStorage storage,
     SessionLifecycleService? lifecycleService,
+    required AgentCapabilityCatalog registry,
+    Iterable<SessionCleanupCapability> cleanupCapabilities = const [],
   }) : _rootOverride = rootDir,
        _storage = storage,
-       _lifecycleService = lifecycleService;
+       _lifecycleService = lifecycleService,
+       _registry = registry,
+       _cleanupCapabilities = List.unmodifiable(cleanupCapabilities);
 
   final String? _rootOverride;
   final HomeStorage _storage;
   final SessionLifecycleService? _lifecycleService;
+  final AgentCapabilityCatalog _registry;
+  final List<SessionCleanupCapability> _cleanupCapabilities;
 
   /// Home storage plane this repository reads and writes through.
   HomeStorage get storage => _storage;
@@ -138,13 +143,18 @@ class SessionRepository {
   Future<SessionRepositoryFs> _fs() async {
     // Explicit rootDir override (tests) wins; otherwise the home control plane.
     if (_rootOverride != null) {
-      return SessionRepositoryFs(teampilotRoot: _rootOverride, fs: _storage.fs);
+      return SessionRepositoryFs(
+        teampilotRoot: _rootOverride,
+        fs: _storage.fs,
+        cleanupCapabilities: _cleanupCapabilities,
+      );
     }
     final snap = _storage.context;
     return SessionRepositoryFs(
       teampilotRoot: snap.teampilotRoot,
       fs: snap.fs,
       layout: snap.workspace,
+      cleanupCapabilities: _cleanupCapabilities,
     );
   }
 
@@ -363,7 +373,7 @@ class SessionRepository {
     for (final maps in mapsPerWorkspace) {
       for (final json in maps) {
         try {
-          sessions.add(AppSession.fromJson(json));
+          sessions.add(_parseSession(json));
         } on Object {
           continue;
         }
@@ -382,7 +392,7 @@ class SessionRepository {
     final sessions = <AppSession>[];
     for (final json in await fs.listSessionJsonMapsForWorkspace(workspaceId)) {
       try {
-        sessions.add(AppSession.fromJson(json));
+        sessions.add(_parseSession(json));
       } on Object {
         continue;
       }
@@ -412,7 +422,7 @@ class SessionRepository {
     final sessions = <AppSession>[];
     for (final json in maps) {
       try {
-        sessions.add(AppSession.fromJson(json));
+        sessions.add(_parseSession(json));
       } on Object {
         continue;
       }
@@ -771,6 +781,7 @@ class SessionRepository {
       layout: layout,
       fs: fs.fs,
       storage: _storage,
+      registry: _registry,
     ).provisionWorkspace(
       workspaceId: workspace.workspaceId,
       directories: workspace.folderPaths,
@@ -798,8 +809,8 @@ class SessionRepository {
     SessionPurpose purpose = SessionPurpose.normal,
     String workflowId = '',
     List<TeamMemberConfig> rosterMembers = const [],
-    Map<String, CliTool> memberClis = const {},
-    CliTool? cli,
+    Map<String, AgentId> memberClis = const {},
+    AgentId? cli,
     String? provider,
     String? model,
     String? effort,
@@ -812,10 +823,7 @@ class SessionRepository {
     Map<String, String>? memberTargets,
     Workspace? knownWorkspace,
     bool acp = false,
-    bool seedClaudeMemberAcp = true,
-    bool seedCodexMemberAcp = true,
-    bool seedCursorMemberAcp = true,
-    bool seedOpencodeMemberAcp = true,
+    MemberAcpSeed memberAcpSeed = alwaysAcpMemberSeed,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   }) async {
     final total = Stopwatch()..start();
@@ -881,12 +889,10 @@ class SessionRepository {
         }
       } else {
         resolvedMembers = stampMemberAcp(
+          executionCapabilities: _registry.executionCapabilities,
           members: plan.members,
           memberTargets: plan.memberTargets,
-          seedClaudeMemberAcp: seedClaudeMemberAcp,
-          seedCodexMemberAcp: seedCodexMemberAcp,
-          seedCursorMemberAcp: seedCursorMemberAcp,
-          seedOpencodeMemberAcp: seedOpencodeMemberAcp,
+          acpSeed: memberAcpSeed,
           acpPermission: acpPermission,
         );
         sessionTargets = plan.memberTargets;
@@ -912,6 +918,7 @@ class SessionRepository {
       final counter = SessionTeamCounter(
         fs: counterCtx.fs,
         layout: counterCtx.layout,
+        locks: _storage.locks.pool('session-team-counters'),
       );
       cliTeamName = await counter.nextCliTeamName(trimmedTeam);
       mark('team-plan');
@@ -932,7 +939,7 @@ class SessionRepository {
               : workflowId.trim())
         : '';
     // Personal-only by contract: team ACP is stamped per member seat
-    // (`SessionMemberBinding.acp` / `isAcpChatSeat`), so a team session keeps
+    // (`SessionMemberBinding.isAcp` / `isAcpChatSeat`), so a team session keeps
     // `acp: false` no matter what the caller requests.
     final sessionFolders = Workspace.foldersForPrimaryPath(
       workspace.folders,
@@ -949,7 +956,12 @@ class SessionRepository {
         : sessionFolders.first.targetId;
     final resolvedAcp =
         trimmedTeam.isEmpty &&
-        resolveAcpOnTarget(cli: cli, targetId: primaryTargetId, requested: acp);
+        resolveAcpOnTarget(
+          executionCapabilities: _registry.executionCapabilities,
+          cli: cli,
+          targetId: primaryTargetId,
+          requested: acp,
+        );
     final session = AppSession(
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -972,7 +984,7 @@ class SessionRepository {
       continueOverrides: continueOverrides ?? const SessionContinueOverrides(),
       purpose: purpose,
       workflowId: resolvedWorkflowId,
-      acp: resolvedAcp,
+      protocol: resolvedAcp ? AgentProtocol.acp : AgentProtocol.tui,
       acpPermission: resolvedAcp
           ? acpPermission
           : LaunchSecurityPolicy.fullAccess,
@@ -1007,6 +1019,31 @@ class SessionRepository {
     return (session: session, workspace: workspace);
   }
 
+  /// Parses a session document at the load boundary, where the capability
+  /// registry is available. An ACP-only CLI forced onto ACP on this target
+  /// cannot legitimately be `tui`, so a legacy document (missing both
+  /// `protocol` and `acp`) or one a pre-fix build rewrote as `tui` is
+  /// re-resolved to ACP here. The check is target-aware, so an ACP-only CLI
+  /// on a target without ACP (e.g. WSL) correctly stays PTY. The pure
+  /// [AppSession] model stays capability-free.
+  AppSession _parseSession(Map<String, Object?> json) {
+    final session = AppSession.fromJson(json);
+    if (!session.isSimple || session.protocol != AgentProtocol.tui) {
+      return session;
+    }
+    final targetId = session.folders.isEmpty
+        ? WorkspaceFolder.localTargetId
+        : session.folders.first.targetId;
+    final availability = acpAvailabilityFor(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: session.cli,
+      targetId: targetId,
+    );
+    return availability == AcpAvailability.forced
+        ? session.copyWith(protocol: AgentProtocol.acp)
+        : session;
+  }
+
   Future<AppSession?> _readSession(
     SessionRepositoryFs fs,
     String workspaceId,
@@ -1017,7 +1054,7 @@ class SessionRepository {
     try {
       final json = jsonDecode(raw);
       if (json is Map<String, Object?>) {
-        return AppSession.fromJson(json);
+        return _parseSession(json);
       }
     } on Object catch (error) {
       if (isStorageTransportFailure(error)) rethrow;
@@ -1105,7 +1142,7 @@ class SessionRepository {
   Future<SessionMemberBinding> ensureMemberBinding(
     String sessionId,
     String rosterMemberId, {
-    required CliTool cli,
+    required AgentId cli,
     String? typeId,
     String? workspaceId,
   }) {
@@ -1249,7 +1286,7 @@ class SessionRepository {
 
   /// Persists ACP compose permission for a personal session or mixed ACP seat.
   ///
-  /// Personal writes [AppSession.acpPermission] when [AppSession.acp] is true.
+  /// Personal writes [AppSession.acpPermission] when [AppSession.isAcp] is true.
   /// Mixed writes the named binding when that binding is ACP. PTY personal,
   /// missing/non-ACP bindings, and unknown sessions are no-ops.
   Future<AppSession?> updateAcpPermission(
@@ -1262,7 +1299,7 @@ class SessionRepository {
       final existing = await _findSession(fs, sessionId);
       if (existing == null) return null;
       final now = DateTime.now().millisecondsSinceEpoch;
-      if (existing.acp) {
+      if (existing.isAcp) {
         if (existing.acpPermission == policy) return existing;
         final updated = existing.copyWith(
           acpPermission: policy,
@@ -1274,7 +1311,7 @@ class SessionRepository {
       final id = memberId?.trim() ?? '';
       if (id.isEmpty) return existing;
       final binding = existing.bindingFor(id);
-      if (binding == null || !binding.acp) return existing;
+      if (binding == null || !binding.isAcp) return existing;
       if (binding.acpPermission == policy) return existing;
       final updatedBinding = SessionMemberBinding(
         rosterMemberId: binding.rosterMemberId,
@@ -1282,7 +1319,7 @@ class SessionRepository {
         typeId: binding.typeId,
         cli: binding.cli,
         nativeSessionIds: binding.nativeSessionIds,
-        acp: binding.acp,
+        protocol: binding.protocol,
         acpPermission: policy,
       );
       final updated = existing.copyWith(
@@ -1385,7 +1422,7 @@ class SessionRepository {
     final fs = await _fs();
     for (final json in await fs.listAllSessionJsonMaps()) {
       try {
-        final session = AppSession.fromJson(json);
+        final session = _parseSession(json);
         await _withSessionFile(session.sessionId, () async {
           final innerFs = await _fs();
           final fresh = await _findSession(innerFs, session.sessionId);
@@ -1488,16 +1525,14 @@ class SessionRepository {
           '(source ${source.sessionId} is teamed)',
         );
       }
-      final cli = source.cli ?? CliTool.claude;
+      final cli = source.cli ?? kDefaultAgentId;
       final tool = cli.value;
       final now = DateTime.now().millisecondsSinceEpoch;
       final newSessionId = const Uuid().v4();
 
       final persisted = source.nativeSessionIds[tool]?.trim() ?? '';
       final pinsOwnTranscript =
-          CliToolRegistry.builtIn()
-              .capability<AiHistoryCapability>(cli)
-              ?.binding ==
+          _registry.capability<AiHistoryCapability>(cli)?.binding ==
           ResumeBinding.clientPinned;
       final seededNativeId = persisted.isNotEmpty
           ? persisted
@@ -1524,6 +1559,8 @@ class SessionRepository {
         updatedAt: now,
         expertKey: source.expertKey,
         continueOverrides: source.continueOverrides,
+        protocol: source.protocol,
+        acpPermission: source.acpPermission,
       );
       try {
         await fs.ensureSessionDir(source.workspaceId, newSessionId);
@@ -1651,6 +1688,7 @@ class SessionRepository {
         final counter = SessionTeamCounter(
           fs: counterCtx.fs,
           layout: counterCtx.layout,
+          locks: _storage.locks.pool('session-team-counters'),
         );
         cliTeamName = await counter.nextCliTeamName(trimmedTeam);
         members = [

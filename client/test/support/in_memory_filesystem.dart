@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -31,7 +31,7 @@ HomeStorage fakeHomeStorage({
   );
 }
 
-class InMemoryFilesystem implements Filesystem {
+class InMemoryFilesystem with PathAddressingFromContext implements Filesystem {
   @override
   bool get isRemote => false;
   InMemoryFilesystem({p.Context? pathContext})
@@ -116,10 +116,20 @@ class InMemoryFilesystem implements Filesystem {
   Future<void> rename(String from, String to) async {
     final fromStat = await stat(from);
     if (!fromStat.exists) return;
+    if (from == to) return;
 
     await ensureDir(pathContext.dirname(to));
 
+    // rename(2) replaces the destination. Atomic writes rely on that: they
+    // stage a temp file and rename it over the target, so a stale entry in
+    // either map must not shadow the new bytes.
     if (fromStat.isDirectory) {
+      final toStat = await stat(to);
+      if (toStat.exists &&
+          !pathContext.isWithin(from, to) &&
+          !pathContext.isWithin(to, from)) {
+        await removeRecursive(to);
+      }
       directories.add(to);
       directories.remove(from);
 
@@ -159,6 +169,10 @@ class InMemoryFilesystem implements Filesystem {
       }
       return;
     }
+
+    files.remove(to);
+    byteFiles.remove(to);
+    symlinks.remove(to);
 
     final content = files.remove(from);
     if (content != null) {

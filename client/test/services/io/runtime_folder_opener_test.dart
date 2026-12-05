@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/runtime_folder_opener.dart';
 import 'package:teampilot/services/io/system_folder_opener.dart';
 import 'package:teampilot/services/io/wsl_filesystem.dart';

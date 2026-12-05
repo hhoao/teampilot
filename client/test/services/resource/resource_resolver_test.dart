@@ -1,13 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/config_bundle.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/skill.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/resource/contribution/resource_origin.dart';
-import 'package:teampilot/services/resource/resource_kind.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/resource/resource_resolver.dart';
-import 'package:teampilot/services/resource/resource_scope.dart';
+import 'package:teampilot_common/agent_id.dart';
+
 import '../../support/in_memory_filesystem.dart';
 
 Skill _skill(String id, String dir, {bool enabled = true}) => Skill(
@@ -118,7 +114,7 @@ void main() {
         scope: const SimpleResourceScope(
           bundle: ConfigBundle(pluginIds: ['missing/plugin']),
         ),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         catalog: ResourceCatalog(
           skills: const [],
           skillsRoot: '/root/skills/installed',
@@ -138,7 +134,7 @@ void main() {
     () async {
       final result = await resolver.assemble(
         scope: const SimpleResourceScope(bundle: ConfigBundle()),
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         catalog: catalog,
       );
 

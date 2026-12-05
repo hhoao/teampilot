@@ -131,7 +131,22 @@ class GitCommitDetail extends Equatable {
 }
 
 /// diff-tree --name-status 的字母状态映射。
-enum GitCommitFileStatus { added, modified, deleted, renamed, typeChanged }
+enum GitCommitFileStatus {
+  added,
+  modified,
+  deleted,
+  renamed,
+  typeChanged;
+
+  /// 行尾单字母徽标。
+  String get badge => switch (this) {
+    GitCommitFileStatus.added => 'A',
+    GitCommitFileStatus.modified => 'M',
+    GitCommitFileStatus.deleted => 'D',
+    GitCommitFileStatus.renamed => 'R',
+    GitCommitFileStatus.typeChanged => 'T',
+  };
+}
 
 /// 提交内单个文件的变更（rename 时带 [previousPath]）。
 class GitCommitFileChange extends Equatable {

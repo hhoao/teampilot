@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/agent_attention_cubit.dart';
@@ -28,9 +28,7 @@ import 'package:teampilot/cubits/workspace_tools_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/landing_launch_context.dart';
-import 'package:teampilot/models/runtime_target.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/chat/chat_page_shell.dart';
@@ -39,8 +37,8 @@ import 'package:teampilot/repositories/cli_presets_repository.dart';
 import 'package:teampilot/repositories/plugin_repository.dart';
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/repositories/launch_profile_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/file_tree/workspace_file_tree_store.dart';
 import 'package:teampilot/services/git/git_repo_store.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -60,6 +58,8 @@ import '../../support/desktop_app_harness.dart';
 import '../../support/idle_run_platform.dart';
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 String _executable() => 'flashskyai';
 
@@ -80,7 +80,12 @@ final Size _wideSize = Size(
 );
 
 class _SeededAppProviderCubit extends AppProviderCubit {
-  _SeededAppProviderCubit() : super(storage: testHomeStorage) {
+  _SeededAppProviderCubit()
+    : super(
+        cliToolRegistry: AgentCatalog.instance,
+        storage: testHomeStorage,
+        repository: testAppProviderRepository(storage: testHomeStorage),
+      ) {
     emit(const AppProviderState());
   }
 }
@@ -88,6 +93,7 @@ class _SeededAppProviderCubit extends AppProviderCubit {
 AiHistoryCubit _testAiHistoryCubit() {
   return AiHistoryCubit(
     loader: AiHistoryLoader(
+      registry: AgentCatalog.instance,
       resolveWorkContext: (launchCtx, {String? memberId}) async {
         final basePath = testHomeStorage.paths.basePath;
         return RuntimeContext(
@@ -216,20 +222,23 @@ class _NarrowHarness {
   late final WorkspaceLandingContextCubit _landingContextCubit;
 
   Widget _build() {
-    return CliToolRegistryScope(
-      registry: CliToolRegistry.builtIn(),
+    return AgentCatalogScope(
+      registry: AgentCatalog.instance,
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appLocalizationsSupportedLocales,
         home: MultiRepositoryProvider(
           providers: [
             RepositoryProvider<HomeStorage>.value(value: testHomeStorage),
-            RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+            RepositoryProvider<GitRepoStore>(
+              create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+            ),
             RepositoryProvider<WorkspaceFileTreeStore>(
               create: (_) => WorkspaceFileTreeStore(),
             ),
             RepositoryProvider<SessionRepository>.value(
               value: SessionRepository(
+                registry: AgentCatalog.instance,
                 rootDir: appData.path,
                 storage: testHomeStorage,
               ),
@@ -289,18 +298,21 @@ Future<_NarrowHarness> _setUpHarness(WidgetTester tester) async {
   });
 
   final teamCubit = LaunchProfileCubit(
+    cliToolRegistry: AgentCatalog.instance,
     storage: testHomeStorage,
     repository: LaunchProfileRepository(
       rootDir: appData.path,
       storage: testHomeStorage,
     ),
     sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     ),
     executableResolver: _executable,
     appDataBasePath: appData.path,
     configProfileService: ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
       basePath: appData.path,
       storage: testHomeStorage,
     ),
@@ -308,9 +320,12 @@ Future<_NarrowHarness> _setUpHarness(WidgetTester tester) async {
   addTearDown(() => teamCubit.close());
 
   final chatCubit = ChatCubit(
+    cliToolRegistry: AgentCatalog.instance,
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
     executableResolver: _executable,
     automationRepository: testAutomationRepository(),
     sessionRepository: SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     ),
@@ -340,7 +355,10 @@ Future<_NarrowHarness> _setUpHarness(WidgetTester tester) async {
   );
   addTearDown(() => editorCubit.close());
 
-  final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+  final presenceCubit = MemberPresenceCubit(
+    executionCapabilities: AgentCatalog.instance.executionCapabilities,
+    storage: testHomeStorage,
+  );
   chatCubit.bindPresenceCubit(presenceCubit);
   addTearDown(() => presenceCubit.close());
 

@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:ai_message_core/ai_message_core.dart'
     show ExternalStoreAiThreadRuntime;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -27,23 +28,18 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/cubits/worktree_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/failed_message_record.dart';
-import 'package:teampilot/models/runtime_target.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/session_activity.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/models/workspace_launch_context.dart';
 import 'package:teampilot/pages/chat/history_continue_delivery.dart';
-import 'package:teampilot/pages/chat/operator_history_send.dart'
-    show OperatorMailboxQueuedEvent;
 import 'package:teampilot/pages/chat/session_chat_view.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/commands/command_bus.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_draft_cache.dart';
 import 'package:teampilot/services/chat/conversation/follow_up/follow_up_queue.dart';
-import 'package:teampilot/services/chat/conversation/history/failed_message_store.dart';
 import 'package:teampilot/services/chat/conversation/history/history_awaiting_working_sync.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -52,8 +48,10 @@ import 'package:teampilot/theme/app_theme.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
+import '../../support/send_stub_mixin.dart';
 
-class _MockChatCubit extends Mock implements ChatCubit {
+class _MockChatCubit extends Mock with SendStub implements ChatCubit {
   final SeatEditCoordinator _seatEdit = SeatEditCoordinator(
     sessionId: 's1',
     run: _noopRun,
@@ -102,21 +100,21 @@ class _MockLayoutCubit extends Mock implements LayoutCubit {}
 class _MockSessionLifecycleService extends Mock
     implements SessionLifecycleService {}
 
-class _FakeFailedMessageStore extends Fake implements FailedMessageStore {}
-
 void _stubCubit<TState>(Cubit<TState> cubit, TState state) {
   when(() => cubit.state).thenReturn(state);
   when(() => cubit.stream).thenAnswer((_) => Stream<TState>.empty());
 }
 
-AppSession _session(String sessionId, {CliTool cli = CliTool.claude}) =>
-    AppSession(
-      sessionId: sessionId,
-      workspaceId: 'ws-1',
-      folders: const [WorkspaceFolder(path: '/work')],
-      cli: cli,
-      createdAt: 1,
-    );
+AppSession _session(
+  String sessionId, {
+  AgentId cli = const AgentId('claude'),
+}) => AppSession(
+  sessionId: sessionId,
+  workspaceId: 'ws-1',
+  folders: const [WorkspaceFolder(path: '/work')],
+  cli: cli,
+  createdAt: 1,
+);
 
 class _Harness {
   _Harness(this.tester) {
@@ -195,15 +193,7 @@ class _Harness {
     when(() => seat.subagentAttachments).thenReturn(const {});
     when(() => seat.runtime).thenReturn(ExternalStoreAiThreadRuntime());
     when(() => seat.loadedMessages).thenReturn(const []);
-    when(() => seat.pendingDeliveryStatuses).thenReturn(const {});
     when(() => seat.hasOptimisticPending).thenReturn(false);
-    when(
-      () => seat.hydratePendingUsers(
-        store: any(named: 'store'),
-        workspaceId: any(named: 'workspaceId'),
-        sessionId: any(named: 'sessionId'),
-      ),
-    ).thenAnswer((_) async {});
     when(
       () => seat.applyWorkingSessionSync(
         sessionWorking: any(named: 'sessionWorking'),
@@ -272,9 +262,6 @@ class _Harness {
     when(
       () => chatCubit.tabStore,
     ).thenReturn(ChatTabStore(storage: testHomeStorage));
-    when(
-      () => chatCubit.operatorMailboxQueued,
-    ).thenAnswer((_) => const Stream<OperatorMailboxQueuedEvent>.empty());
     when(() => worktreeCubit.worktreesForProject(any())).thenReturn(const []);
 
     _stubCubit(aiHistoryCubit, const AiHistoryState());
@@ -326,8 +313,8 @@ class _Harness {
             BlocProvider<LayoutCubit>.value(value: layoutCubit),
             BlocProvider<WorkbenchCubit>.value(value: workbenchCubit),
           ],
-          child: CliToolRegistryScope(
-            registry: CliToolRegistry.builtIn(),
+          child: AgentCatalogScope(
+            registry: AgentCatalog.instance,
             child: MaterialApp(
               theme: theme,
               localizationsDelegates: appLocalizationsDelegates,
@@ -385,14 +372,6 @@ class _Harness {
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(_FakeFailedMessageStore());
-    registerFallbackValue(
-      FailedMessageRecord(
-        id: 'fb',
-        text: '',
-        createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      ),
-    );
     final fbWorkspace = Workspace(workspaceId: 'ws-fb', createdAt: 0);
     final fbSession = AppSession(
       sessionId: 'fb',
@@ -497,7 +476,7 @@ void main() {
   ) async {
     final h = _Harness(tester)
       ..hasDocument = false
-      ..hydratedDocument = _session('s1', cli: CliTool.cursor);
+      ..hydratedDocument = _session('s1', cli: const AgentId('cursor'));
     await h.pump(session: _session('s1'), active: true);
     verify(() => h.chatCubit.hydrateSessionDocument('ws-1', 's1')).called(1);
     final loaded =
@@ -511,7 +490,7 @@ void main() {
               ),
             ).captured.single
             as AppSession;
-    expect(loaded.cli, CliTool.cursor);
+    expect(loaded.cli, const AgentId('cursor'));
   });
 
   testWidgets(
@@ -523,7 +502,7 @@ void main() {
       // document, otherwise the previous codex transcript is never located.
       final h = _Harness(tester)
         ..hasDocument = true
-        ..hydratedDocument = _session('s1', cli: CliTool.cursor);
+        ..hydratedDocument = _session('s1', cli: const AgentId('cursor'));
       await h.pump(session: _session('s1'), active: true);
       verify(() => h.chatCubit.hydrateSessionDocument('ws-1', 's1')).called(1);
       final loaded =
@@ -537,7 +516,7 @@ void main() {
                 ),
               ).captured.single
               as AppSession;
-      expect(loaded.cli, CliTool.cursor);
+      expect(loaded.cli, const AgentId('cursor'));
     },
   );
 
@@ -548,7 +527,7 @@ void main() {
         sessionId: 's1',
         workspaceId: 'ws-1',
         folders: const [WorkspaceFolder(path: '/work')],
-        cli: CliTool.cursor,
+        cli: AgentId('cursor'),
         nativeSessionIds: const {'cursor': 'native-1'},
         createdAt: 1,
       );
@@ -575,7 +554,7 @@ void main() {
                 ),
               ).captured.single
               as WorkspaceLaunchContext;
-      expect(ctx.session.cli, CliTool.cursor);
+      expect(ctx.session.cli, const AgentId('cursor'));
       expect(ctx.session.nativeSessionIds['cursor'], 'native-1');
     },
   );

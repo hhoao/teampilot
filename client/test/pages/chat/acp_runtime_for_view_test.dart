@@ -5,18 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/session/acp/acp_chat_runtime_cubit.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_member_binding.dart';
-import 'package:teampilot/models/team_config.dart';
 import 'package:teampilot/services/acp/acp_client_extensions.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/acp/acp_session_runtime.dart';
-import 'package:teampilot/services/agent_status/agent_permission_request.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/chat/session/chat_tab.dart';
 import 'package:teampilot/services/chat/session/chat_tab_info.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 
 class _FakeAcpRuntime implements AcpSessionRuntimeApi {
   @override
   Future<void> start({
-    required CliTool tool,
+    required AgentId tool,
     required String executable,
     required String sessionToolDir,
     required String workingDirectory,
@@ -24,6 +25,7 @@ class _FakeAcpRuntime implements AcpSessionRuntimeApi {
     List<acpd.McpServer> mcpServers = const [],
     LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     String? resumeSessionId,
+    List<String> additionalDirectories = const [],
   }) async {}
 
   @override
@@ -76,7 +78,7 @@ AcpChatRuntimeCubit _cubit(String sessionId, {String seatMemberId = 'acp'}) {
   return AcpChatRuntimeCubit(
     runtime: _FakeAcpRuntime(),
     sessionId: sessionId,
-    tool: CliTool.gemini,
+    tool: const AgentId('gemini'),
     seatMemberId: seatMemberId,
   );
 }
@@ -87,8 +89,8 @@ void main() {
       sessionId: 's1',
       workspaceId: 'w1',
       createdAt: 1,
-      cli: CliTool.claude,
-      acp: true,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
     );
     final personal = _cubit('s1');
     addTearDown(personal.close);
@@ -115,7 +117,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
       ],
@@ -126,7 +128,7 @@ void main() {
       info: const ChatTabInfo(id: 's1', title: 'S', subtitle: ''),
       cliTeamName: 'team-1',
     )..persistedSession = session;
-    tab.memberAcpRuntimes['lead'] = lead;
+    tab.attachAcp('lead', lead);
 
     expect(
       acpRuntimeForView(session: session, tab: tab, selectedMemberId: 'lead'),
@@ -148,7 +150,7 @@ void main() {
         SessionMemberBinding(
           rosterMemberId: 'lead',
           taskId: 'task-lead',
-          acp: true,
+          protocol: AgentProtocol.acp,
         ),
         SessionMemberBinding(rosterMemberId: 'worker', taskId: 'task-worker'),
       ],
@@ -159,7 +161,7 @@ void main() {
       info: const ChatTabInfo(id: 's1', title: 'S', subtitle: ''),
       cliTeamName: 'team-1',
     )..persistedSession = session;
-    tab.memberAcpRuntimes['lead'] = lead;
+    tab.attachAcp('lead', lead);
 
     expect(
       acpRuntimeForView(session: session, tab: tab, selectedMemberId: 'worker'),

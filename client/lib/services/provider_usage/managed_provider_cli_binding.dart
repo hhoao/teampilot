@@ -1,8 +1,6 @@
-import '../../models/app_provider_config.dart';
-import '../cli/claude/provider_presets.dart';
-import '../cli/codebuddy/provider_presets.dart';
-import '../cli/codex/provider_presets.dart';
-import '../cli/cursor/provider_presets.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../cli/agent_capability_catalog.dart';
 
 /// Per-entry CLI provider row binding for managed-provider `cli:` sources.
 ///
@@ -12,42 +10,31 @@ import '../cli/cursor/provider_presets.dart';
 /// recognized: preset templates carry an intent source (`cli:cursor`) that
 /// the editor / cubit expands to the per-entry source before persistence.
 class ManagedProviderCliBinding {
-  const ManagedProviderCliBinding();
+  ManagedProviderCliBinding({required AgentCapabilityCatalog registry})
+    : _registry = registry;
 
-  static const _officialClis = <CliTool>{
-    CliTool.cursor,
-    CliTool.claude,
-    CliTool.codex,
-    CliTool.codebuddy,
-  };
+  final AgentCapabilityCatalog _registry;
 
-  static const _officialTemplates = <CliTool, AppProviderConfig Function()>{
-    CliTool.cursor: _cursorTemplate,
-    CliTool.claude: _claudeTemplate,
-    CliTool.codex: _codexTemplate,
-    CliTool.codebuddy: _codebuddyTemplate,
-  };
+  Iterable<AgentId> get supportedClis => _registry.all
+      .where(
+        (definition) => _registry
+            .capabilitiesOf<ManagedProviderCliBindingCapability>(definition.id)
+            .isNotEmpty,
+      )
+      .map((definition) => definition.id);
 
-  static AppProviderConfig _cursorTemplate() =>
-      CursorProviderPresets.byId('cursor-account')!.template;
-
-  static AppProviderConfig _claudeTemplate() =>
-      ClaudeProviderPresets.byId('claude-official')!.template;
-
-  static AppProviderConfig _codexTemplate() =>
-      CodexProviderPresets.byId('openai-official')!.template;
-
-  static AppProviderConfig _codebuddyTemplate() =>
-      CodebuddyProviderPresets.byId('codebuddy')!.template;
+  String? sharedRowIdFor(AgentId cli) => _registry
+      .capability<ManagedProviderCliBindingCapability>(cli)
+      ?.sharedRowId;
 
   /// CLI for a per-entry credential source (`cli:<cli>-mp-<entryId>`).
   ///
   /// Legacy shared sources (`cli:cursor-account`, …) and intent sources
   /// (`cli:cursor`) return null — only per-entry sources are valid here.
-  CliTool? cliForCredentialSource(String source) {
+  AgentId? cliForCredentialSource(String source) {
     final rowId = rowIdForCredentialSource(source);
     if (rowId == null) return null;
-    for (final cli in _officialClis) {
+    for (final cli in supportedClis) {
       // `<cli>-mp-` with an empty trailing provider id segment is malformed.
       if (rowId == '${cli.value}-mp-') return null;
       if (rowId.startsWith('${cli.value}-mp-')) return cli;
@@ -64,9 +51,9 @@ class ManagedProviderCliBinding {
 
   /// CLI named by a preset intent source (`cli:cursor`, `cli:claude`,
   /// `cli:codex`). Row sources and unknown values return null.
-  CliTool? intentCliForSource(String source) {
+  AgentId? intentCliForSource(String source) {
     final trimmed = source.trim();
-    for (final cli in _officialClis) {
+    for (final cli in supportedClis) {
       if (trimmed == 'cli:${cli.value}') return cli;
     }
     return null;
@@ -86,19 +73,19 @@ class ManagedProviderCliBinding {
   /// Dedicated CLI provider row for a managed-provider entry, or `null` for
   /// CLIs without an official preset.
   AppProviderConfig? rowTemplateFor(
-    CliTool cli,
+    AgentId cli,
     String managedProviderId,
     String managedProviderName,
   ) {
-    final templateFactory = _officialTemplates[cli];
-    if (templateFactory == null) return null;
-    final preset = templateFactory();
-    return preset.copyWith(
-      id: managedProviderCliRowId(cli, managedProviderId),
-      name: '${preset.name} ($managedProviderName)',
+    final capability = _registry
+        .capability<ManagedProviderCliBindingCapability>(cli);
+    if (capability == null) return null;
+    return capability.rowTemplate(
+      managedProviderId: managedProviderCliRowId(cli, managedProviderId),
+      managedProviderName: managedProviderName,
     );
   }
 }
 
-String managedProviderCliRowId(CliTool cli, String managedProviderId) =>
+String managedProviderCliRowId(AgentId cli, String managedProviderId) =>
     '${cli.value}-mp-${managedProviderId.trim()}';

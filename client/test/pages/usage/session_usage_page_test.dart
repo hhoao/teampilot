@@ -1,16 +1,17 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:teampilot_common/teampilot_common.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
-import 'package:teampilot/models/session_usage.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/pages/usage/session_usage_page.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/pages/usage/widgets/usage_detail_table.dart';
@@ -21,13 +22,15 @@ import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
 import 'package:teampilot/services/usage/usage_sync_control.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 final _nowMs = DateTime.now().millisecondsSinceEpoch;
 
 SessionUsageEvent _event({
   String id = 'r1',
   String sessionId = 's1',
-  CliTool cli = CliTool.claude,
+  AgentId cli = const AgentId('claude'),
   String model = 'claude-sonnet-4',
   int input = 10,
   int output = 2,
@@ -98,6 +101,8 @@ Widget _wrap(
   AppSettingsRepository? settings,
 }) {
   return MaterialApp(
+    builder: (context, child) =>
+        AgentCatalogScope(registry: AgentCatalog.instance, child: child!),
     locale: const Locale('en'),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
@@ -120,11 +125,20 @@ Widget _wrap(
 }
 
 void main() {
+  setUp(() {
+    AgentCatalog.instance.configureForTestWithNoopPorts();
+  });
+
   testWidgets('renders summary and grouped rows', (tester) async {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -206,7 +220,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -274,7 +293,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -306,7 +330,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(cubit.state.cli, CliTool.codex);
+    expect(cubit.state.cli, const AgentId('codex'));
     expect(find.text('Alpha'), findsNothing);
 
     await tester.tap(
@@ -460,7 +484,12 @@ void main() {
     final cubit = SessionUsageCubit(
       loadUsageSource: () async => UsageSource.fromEvents([
         _event(),
-        _event(id: 'r2', sessionId: 's2', cli: CliTool.codex, input: 20),
+        _event(
+          id: 'r2',
+          sessionId: 's2',
+          cli: const AgentId('codex'),
+          input: 20,
+        ),
       ]),
       syncAll: () async => const UsageSyncResult(),
       loadSessions: () async => [
@@ -760,7 +789,11 @@ void main() {
     );
 
     cubit.setQuery('Alpha');
-    expect(cubit.state.isComputing, isTrue, reason: 'compute should be in flight');
+    expect(
+      cubit.state.isComputing,
+      isTrue,
+      reason: 'compute should be in flight',
+    );
     await tester.pump();
     await tester.pump();
 

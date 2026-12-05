@@ -1,13 +1,10 @@
-import '../cli/registry/capabilities/plugin_capability.dart';
-import '../cli/registry/capabilities/skill_capability.dart';
-import '../cli/registry/cli_tool_registry.dart';
+import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
-import '../../models/team_config.dart';
-import 'contribution/resource_assembly_error.dart';
-import 'resource_materializer.dart';
+import 'config_plan_applier.dart';
 import 'resource_resolver.dart';
-import 'resource_scope.dart';
 
 class ResourceProvisionResult {
   const ResourceProvisionResult({this.warnings = const []});
@@ -21,22 +18,19 @@ class ResourceProvisioningService {
   ResourceProvisioningService({
     required HomeStorage storage,
     required Filesystem fs,
-    required CliToolRegistry registry,
+    required AgentCapabilityCatalog registry,
     ResourceResolver? resolver,
-    ResourceMaterializer? materializer,
   }) : _fs = fs,
        _registry = registry,
-       _resolver = resolver ?? ResourceResolver(storage: storage),
-       _materializer = materializer ?? ResourceMaterializer(fs: fs);
+       _resolver = resolver ?? ResourceResolver(storage: storage);
 
   final Filesystem _fs;
-  final CliToolRegistry _registry;
+  final AgentCapabilityCatalog _registry;
   final ResourceResolver _resolver;
-  final ResourceMaterializer _materializer;
 
   Future<ResourceProvisionResult> provisionForLaunch({
     required ResourceScope scope,
-    required CliTool cli,
+    required AgentId cli,
     required String configDir,
     required ResourceCatalog catalog,
   }) async {
@@ -68,13 +62,13 @@ class ResourceProvisioningService {
         ]);
       }
 
-      final result = await skill.materializeSkills(
+      final planned = await skill.planSkills(
         fs: _fs,
         configDir: configDir,
         contributions: assembled.skills,
-        materializer: _materializer,
       );
-      warnings.addAll(result.errors);
+      warnings.addAll(planned.errors);
+      await ConfigPlanApplier(_fs).apply(planned.plan);
     }
 
     final plugin = _registry.capability<PluginCapability>(cli);

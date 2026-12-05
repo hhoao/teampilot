@@ -1,17 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/hook_entry.dart';
-import 'package:teampilot/models/hook_event.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/team_config.dart';
-import 'package:teampilot/services/cli/registry/capabilities/hook_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/config_profile/hook_seat_context_completer.dart';
-import 'package:teampilot/services/host/team_pilot_hook_scripts.dart';
-import 'package:teampilot/services/team_config/team_lead_settings_merge.dart';
-import 'package:teampilot/services/chat/team_bus/bus_awareness_prompt.dart';
-import 'package:teampilot/services/chat/team_bus/member_bus_idle_endpoint.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   const completer = HookSeatContextCompleter();
 
   test('bus idle hooks are stop + stopFailure with blockOnDecision', () {
@@ -43,7 +36,9 @@ void main() {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     final entries = completer.busAwarenessHooks(
       member: worker,
-      cli: CliTool.claude,
+      hook: AgentCatalog.instance.capability<HookCapability>(
+        const AgentId('claude'),
+      ),
     );
     expect(entries, hasLength(1));
     final entry = entries.single;
@@ -62,8 +57,8 @@ void main() {
     expect(
       action.scriptContent,
       BusAwarenessPrompt.sessionStartScript(
-        payload: CliToolRegistry.builtIn()
-            .capability<HookCapability>(CliTool.claude)!
+        payload: AgentCatalog.instance
+            .capability<HookCapability>(const AgentId('claude'))!
             .sessionStartStdoutPayload(additionalContext: context),
       ),
     );
@@ -72,7 +67,12 @@ void main() {
   test('bus awareness is empty when the CLI has no sessionStart', () {
     const worker = TeamMemberConfig(id: 'implementer', name: 'Implementer');
     expect(
-      completer.busAwarenessHooks(member: worker, cli: CliTool.opencode),
+      completer.busAwarenessHooks(
+        member: worker,
+        hook: AgentCatalog.instance.capability<HookCapability>(
+          const AgentId('opencode'),
+        ),
+      ),
       isEmpty,
     );
   });

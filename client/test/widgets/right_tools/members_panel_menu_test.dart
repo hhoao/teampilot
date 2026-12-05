@@ -1,24 +1,26 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/cli_presets_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/cli_presets_repository.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry_scope.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/widgets/right_tools/members_panel.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 const _member = TeamMemberConfig(id: 'm1', name: 'Backend');
 const _team = TeamProfile(
   id: 't',
   name: 'T',
-  cli: CliTool.claude,
+  cli: AgentId('claude'),
   members: [_member],
 );
 
@@ -38,8 +40,8 @@ Widget _host(Widget child, AppProviderCubit providerCubit) {
         BlocProvider.value(value: providerCubit),
         BlocProvider.value(value: cliPresetsCubit),
       ],
-      child: CliToolRegistryScope(
-        registry: CliToolRegistry.builtIn(),
+      child: AgentCatalogScope(
+        registry: AgentCatalog.instance,
         child: Scaffold(body: child),
       ),
     ),
@@ -53,7 +55,11 @@ void main() {
   testWidgets('right-click opens the member menu with view-detail', (
     tester,
   ) async {
-    final providerCubit = AppProviderCubit(storage: testHomeStorage);
+    final providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     addTearDown(providerCubit.close);
 
     await tester.pumpWidget(
@@ -94,7 +100,11 @@ void main() {
   testWidgets('tapping view-detail dispatches after the menu closes', (
     tester,
   ) async {
-    final providerCubit = AppProviderCubit(storage: testHomeStorage);
+    final providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     addTearDown(providerCubit.close);
 
     String? viewedId;
@@ -137,7 +147,11 @@ void main() {
   testWidgets('tapping switch-to-member dispatches select-only', (
     tester,
   ) async {
-    final providerCubit = AppProviderCubit(storage: testHomeStorage);
+    final providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     addTearDown(providerCubit.close);
 
     String? switchedId;
@@ -179,7 +193,11 @@ void main() {
   });
 
   testWidgets('row tap dispatches onSelected without onOpen', (tester) async {
-    final providerCubit = AppProviderCubit(storage: testHomeStorage);
+    final providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     addTearDown(providerCubit.close);
 
     String? selectedId;
@@ -213,7 +231,11 @@ void main() {
   });
 
   testWidgets('disabled view-detail does not dispatch', (tester) async {
-    final providerCubit = AppProviderCubit(storage: testHomeStorage);
+    final providerCubit = AppProviderCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      storage: testHomeStorage,
+      repository: testAppProviderRepository(storage: testHomeStorage),
+    );
     addTearDown(providerCubit.close);
 
     var viewed = false;

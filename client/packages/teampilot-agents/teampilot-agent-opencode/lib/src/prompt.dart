@@ -1,0 +1,68 @@
+import 'dart:async';
+
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+/// opencode 把成员 prompt 写入会话配置目录的 `AGENTS.md`；opencode 从
+/// config dir 自动加载为全局指令，无 flag 传输。
+final class OpencodePromptCapability
+    implements PromptCapability, PromptContributionProvider {
+  const OpencodePromptCapability();
+
+  static const toolId = 'opencode';
+  static const agentsFileName = 'AGENTS.md';
+
+  @override
+  String get providerId => toolId;
+
+  @override
+  FutureOr<Iterable<PromptContribution>> provide(PromptProviderContext ctx) {
+    final member = ctx.member;
+    final roleBody = member != null && member.isValid
+        ? MemberRoleProvision.composeRolePrompt(
+            member: member,
+            forceTeamLeadDelegateMode: ctx.forceTeamLeadDelegateMode,
+            mixed: ctx.mixed,
+          ).trim()
+        : '';
+    if (roleBody.isEmpty) return const [];
+    return [
+      PromptContribution(
+        id: 'opencode-member-role',
+        title: 'Member role',
+        scope: PromptScope.member,
+        content: roleBody,
+        origin: const ContributionOrigin(
+          providerId: toolId,
+          kind: ResourceOriginKind.cliBuiltIn,
+          sourceId: 'opencode-member-role',
+        ),
+      ),
+    ];
+  }
+
+  @override
+  Future<ApplyPlan?> plan(
+    PromptMaterializeContext ctx, {
+    required PromptDocument document,
+  }) async {
+    final paths = ctx.paths;
+    final scope = ctx.scope;
+    if (paths == null || scope == null) {
+      return null;
+    }
+    final body = document.content;
+    if (body.isEmpty) return null;
+    final opencodeDir = paths.sessionToolDir(
+      scope.workspaceId,
+      scope.sessionId,
+      toolId,
+      memberId: scope.memberId,
+    );
+    final plan = AgentConfigPlanBuilder(
+      fs: paths.fs,
+      workRoot: opencodeDir,
+      operationPrefix: toolId,
+    )..writeText(paths.joinWork(opencodeDir, agentsFileName), '$body\n');
+    return plan.build();
+  }
+}

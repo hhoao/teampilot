@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -17,7 +17,7 @@ import '../../cubits/workbench/workbench_tab.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/automation.dart';
 import '../../models/automation_list_scope.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/resource_manager/process_metrics_service.dart';
 import '../../services/resource_manager/pty_process_registry.dart';
 import '../../services/resource_manager/resource_binding.dart';
@@ -31,6 +31,7 @@ import '../../services/workbench/workbench_shell_actions.dart';
 import '../../services/workbench/workbench_shell_launcher.dart';
 
 import '../../widgets/app_toast/app_toast.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/managed_provider/managed_provider_usage_status_item.dart';
 import '../../widgets/workspace_status_bar/progress_activities_status_item.dart';
 import '../../widgets/workspace_status_bar/scheduled_tasks_status_item.dart';
@@ -63,6 +64,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
   final Map<String, VoidCallback> _groupListeners = {};
   String? _lastChatBindingsSignature;
   var _automationGlobalLoaded = false;
+  TerminalResourceHost? _terminalResources;
 
   @override
   void initState() {
@@ -84,14 +86,28 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       _automationGlobalLoaded = true;
       unawaited(context.read<AutomationCubit>().loadGlobal());
     }
+    _bindTerminalResourceListener();
     _bindChatListener();
     _syncTerminalGroupListeners();
+  }
+
+  void _bindTerminalResourceListener() {
+    final next = AgentCatalogScope.maybeOf(
+      context,
+    )?.hostEnvironment.terminalResources;
+    if (identical(next, _terminalResources)) return;
+    _terminalResources?.changes.removeListener(_refreshBindings);
+    _terminalResources = next;
+    _terminalResources?.changes.addListener(_refreshBindings);
+    _refreshBindings();
   }
 
   @override
   void dispose() {
     unawaited(_chatSub?.cancel());
     _chatSub = null;
+    _terminalResources?.changes.removeListener(_refreshBindings);
+    _terminalResources = null;
     _detachAllGroupListeners();
     unawaited(_cubit.close());
     super.dispose();
@@ -128,16 +144,16 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       buf.write(tab.sessionId);
       buf.write('\x1f');
       buf.write(tab.info.title);
-      for (final e in tab.memberShells.entries) {
+      for (final e in tab.shells.entries) {
         buf.write('\x1f');
         buf.write(e.key);
         buf.write(':');
         buf.write(e.value.pid ?? 0);
         buf.write(e.value.isConnected || e.value.isRunning ? '1' : '0');
       }
-      // Terminal-less ACP seats never land in memberShells; fingerprint their
+      // Terminal-less ACP seats never land in shells; fingerprint their
       // inventory + pid + liveness so a start/reclaim refreshes the bindings.
-      for (final e in tab.memberAcpRuntimes.entries) {
+      for (final e in tab.acpRuntimes.entries) {
         buf.write('\x1facp:');
         buf.write(e.key);
         buf.write(':');
@@ -196,7 +212,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final l10n = context.l10n;
     final profiles = context.read<LaunchProfileCubit>();
 
-    return collectLiveResourceBindingsAllWorkspaces(
+    final bindings = collectLiveResourceBindingsAllWorkspaces(
       workspaces: chat.state.workspaces,
       allTabs: chat.tabStore.openTabs,
       terminalRegistry: registry,
@@ -216,6 +232,21 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         );
       },
     );
+    for (final resource in _terminalResources?.resources ?? const []) {
+      bindings.add(
+        ResourceBinding(
+          key: 'service:${resource.id}',
+          kind: ResourceBindingKind.hostedService,
+          groupKey: 'hosted',
+          groupLabel: '',
+          title: resource.displayName,
+          connected: resource.pid != null,
+          serviceId: resource.id,
+          livePid: resource.pid,
+        ),
+      );
+    }
+    return bindings;
   }
 
   void _refreshBindings() {
@@ -248,6 +279,9 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         },
         closeAcpSeat: (sessionId, memberId) async {
           context.read<ChatCubit>().discardAcpSeat(sessionId, memberId);
+        },
+        stopHostedService: (serviceId) async {
+          await _terminalResources?.stop(serviceId);
         },
       );
       _refreshBindings();
@@ -312,6 +346,8 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final chat = context.read<ChatCubit>();
 
     switch (leaf.kind) {
+      case ResourceBindingKind.hostedService:
+        return;
       case ResourceBindingKind.chatMember:
       case ResourceBindingKind.acpMember:
         final sessionId = leaf.sessionId?.trim() ?? '';

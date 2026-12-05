@@ -1,13 +1,12 @@
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/cli_preset.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/team_generation_settings.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/services/chat/team_generation/generated_team_plan_validator.dart';
 import 'package:teampilot/services/chat/team_generation/models/team_target_probe.dart';
-import 'package:teampilot/utils/team/team_member_naming.dart';
 
-CliPreset preset(String id, CliTool cli) => CliPreset(
+CliPreset preset(String id, AgentId cli) => CliPreset(
   id: id,
   name: id,
   cli: cli,
@@ -27,28 +26,28 @@ GeneratedTeamValidationInput input({
     revision: 'frozen-rev',
     capturedAt: 42,
     teamMode: TeamMode.mixed,
-    nativeCli: CliTool.claude,
+    nativeCli: AgentId('claude'),
     minimumMemberCount: minimumMemberCount,
     modelPool: [
       EffectiveGenerateModelPoolEntry(
         rank: 1,
         source: GenerateModelPoolEntry(
           id: 'claude-strong',
-          cli: CliTool.claude,
+          cli: AgentId('claude'),
           provider: 'official',
           model: 'model',
         ),
-        preset: preset('claude-strong', CliTool.claude),
+        preset: preset('claude-strong', const AgentId('claude')),
       ),
       EffectiveGenerateModelPoolEntry(
         rank: 2,
         source: GenerateModelPoolEntry(
           id: 'codex-fast',
-          cli: CliTool.codex,
+          cli: AgentId('codex'),
           provider: 'official',
           model: 'model',
         ),
-        preset: preset('codex-fast', CliTool.codex),
+        preset: preset('codex-fast', const AgentId('codex')),
       ),
     ],
   );
@@ -81,8 +80,10 @@ GeneratedTeamValidationInput input({
     stagedResourceIds: const {},
     existingExpertKeys: const {},
     presetDigests: {
-      'claude-strong': _digest(preset('claude-strong', CliTool.claude)),
-      'codex-fast': _digest(preset('codex-fast', CliTool.codex)),
+      'claude-strong': _digest(
+        preset('claude-strong', const AgentId('claude')),
+      ),
+      'codex-fast': _digest(preset('codex-fast', const AgentId('codex'))),
     },
     currentFolders: const [
       WorkspaceFolder(path: '/a', targetId: 'local'),
@@ -166,7 +167,7 @@ void main() {
     expect(result.roster.first.id, TeamMemberNaming.teamLeadName);
     final worker = result.roster.firstWhere((slot) => slot.id == 'worker-1');
     expect(worker.overridesPresetId, 'codex-fast');
-    expect(worker.cli, CliTool.codex);
+    expect(worker.cli, const AgentId('codex'));
     expect(result.destinationLaunch, isNotNull);
     expect(result.destinationLaunch!.leadTargetId, 'local');
   });

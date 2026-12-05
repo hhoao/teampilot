@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,9 +10,8 @@ import '../chat/session/session_open_request.dart';
 import '../chat/session/session_open_status.dart';
 import '../../models/app_session.dart';
 import '../../models/automation.dart';
-import '../../models/cli_preset.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../models/simple_launch_identity.dart';
-import '../../models/team_config.dart';
 import '../../models/workspace.dart';
 import '../../repositories/automation_repository.dart';
 import '../../repositories/session_repository.dart';
@@ -23,7 +23,7 @@ import 'automation_dispatch_result.dart';
 import 'automation_launch_session_binding.dart';
 import 'automation_run_accounting.dart';
 import 'automation_schedule_calculator.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
+import '../cli/agent_capability_catalog.dart';
 
 typedef AutomationWorkspaceResolver = Workspace? Function(String workspaceId);
 typedef AutomationTeamResolver = TeamProfile? Function(String teamId);
@@ -32,7 +32,7 @@ typedef AutomationSessionLookup =
 
 int _automationDefaultNowMs() => DateTime.now().millisecondsSinceEpoch;
 
-bool _defaultAcpDefaultFor(CliTool cli) => true;
+bool _defaultAcpDefaultFor(AgentId cli) => true;
 
 class AutomationDispatcher {
   AutomationDispatcher({
@@ -46,10 +46,11 @@ class AutomationDispatcher {
     requestCreateAndOpenSession,
     required AutomationWorkspaceResolver workspaceById,
     required AutomationTeamResolver teamById,
+    required AgentCapabilityCatalog registry,
     CliPreset? Function(String id)? resolveCliPreset,
     AutomationSessionLookup? sessionById,
     Future<void> Function(String sessionId, String title)? applySessionTitle,
-    bool Function(CliTool cli)? acpDefaultFor,
+    bool Function(AgentId cli)? acpDefaultFor,
     int Function()? nowMs,
     Duration memberReadyTimeout = const Duration(seconds: 60),
     Future<T> Function<T>(String sessionId, Future<T> Function() action)?
@@ -62,6 +63,7 @@ class AutomationDispatcher {
        _requestCreateAndOpenSession = requestCreateAndOpenSession,
        _workspaceById = workspaceById,
        _teamById = teamById,
+       _registry = registry,
        _resolveCliPreset = resolveCliPreset,
        _sessionById = sessionById,
        _applySessionTitle = applySessionTitle,
@@ -83,11 +85,12 @@ class AutomationDispatcher {
   _requestCreateAndOpenSession;
   final AutomationWorkspaceResolver _workspaceById;
   final AutomationTeamResolver _teamById;
+  final AgentCapabilityCatalog _registry;
   final CliPreset? Function(String id)? _resolveCliPreset;
   final AutomationSessionLookup? _sessionById;
   final Future<void> Function(String sessionId, String title)?
   _applySessionTitle;
-  final bool Function(CliTool cli) _acpDefaultFor;
+  final bool Function(AgentId cli) _acpDefaultFor;
   final int Function() _nowMs;
   final Duration _memberReadyTimeout;
   final Future<T> Function<T>(String sessionId, Future<T> Function() action)?
@@ -320,7 +323,9 @@ class AutomationDispatcher {
         preset: preset,
         presetId: presetId,
         expertKey: expertKey,
-        officialProviderId: CliToolRegistry.builtIn().defaultOfficialProviderId,
+        officialProviderId: (cli) => _registry
+            .capability<ProviderCapability>(cli)
+            ?.defaultOfficialProviderId,
       );
       final acp = _acpDefaultFor(simpleIdentity.cli);
       status = await _requestCreateAndOpenSession(
@@ -354,10 +359,7 @@ class AutomationDispatcher {
           workingDirectory: workingDirectory,
           emptyDisplayTitleFallback: resolvedTitle,
           fixedSessionId: plannedSessionId,
-          seedClaudeMemberAcp: _acpDefaultFor(CliTool.claude),
-          seedCodexMemberAcp: _acpDefaultFor(CliTool.codex),
-          seedCursorMemberAcp: _acpDefaultFor(CliTool.cursor),
-          seedOpencodeMemberAcp: _acpDefaultFor(CliTool.opencode),
+          memberAcpSeed: _acpDefaultFor,
           acpPermission: LaunchSecurityPolicy.fullAccess,
         ),
       );

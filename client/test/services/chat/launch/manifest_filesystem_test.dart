@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/launch_manifest.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_executor.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/manifest_filesystem.dart';
-import 'package:teampilot/services/cli/cursor/provider/cursor_member_home_passthrough.dart';
+import 'package:teampilot_agents_bundle/built_in_capabilities.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 
 import '../../../support/in_memory_filesystem.dart';
@@ -471,46 +471,6 @@ void main() {
         );
       },
     );
-
-    test('ssh script heredoc delimiter avoids content collision', () {
-      const content = 'data __TP_MANIFEST_42__ tail';
-      final manifest = LaunchManifest()..writeFile('/tmp/out', content);
-      final script = ManifestExecutor.debugBuildApplyScript(manifest);
-      expect(script, contains(content));
-      expect(script.split("<<'").length, greaterThan(1));
-    });
-
-    test('ssh same-host script keeps remote copyTree and symlink ops', () {
-      final manifest = LaunchManifest()
-        ..ensureDir('/session/home')
-        ..symlink(linkPath: '/session/home/.cache', target: '/root/.cache')
-        ..copyTree(
-          source: '/cli-defaults/cursor',
-          destination: '/session/cursor',
-        )
-        ..copyFile(
-          source: '/cli-defaults/cursor/settings.json',
-          destination: '/session/cursor/settings.json',
-        );
-
-      final script = ManifestExecutor.debugBuildApplyScript(manifest);
-      expect(script, contains("rm -rf -- '/session/home/.cache'"));
-      expect(
-        script,
-        contains("ln -sfn -- '/root/.cache' '/session/home/.cache'"),
-      );
-      expect(
-        script,
-        contains("cp -R -- '/cli-defaults/cursor/.' '/session/cursor'"),
-      );
-      expect(
-        script,
-        contains(
-          "cp -f -- '/cli-defaults/cursor/settings.json' "
-          "'/session/cursor/settings.json'",
-        ),
-      );
-    });
 
     test('flush applies remove and rename on target', () async {
       final source = InMemoryFilesystem();

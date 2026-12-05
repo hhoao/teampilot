@@ -1,7 +1,9 @@
+import 'package:teampilot/services/cli/remote_cli_locator.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
 
@@ -11,19 +13,12 @@ import '../../models/cli_binary_kind.dart';
 import '../../models/install_job/install_cancel_policy.dart';
 import '../../models/install_job/install_job_key.dart';
 import '../../models/install_job/install_job_spec.dart';
-import '../../models/runtime_target.dart';
-import '../../models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
-import '../../services/cli/installer_types.dart';
 import '../../services/cli/cli_executable_discovery.dart';
-import '../../services/cli/cli_version_probe.dart';
-import '../../services/cli/remote_cli_locator.dart';
-import '../../services/cli/registry/capabilities/acp_settings_capability.dart';
-import '../../services/cli/registry/capabilities/cli_transport_capability.dart';
-import '../../services/cli/registry/cli_tool_registry.dart';
-import '../../services/cli/registry/installer/acp_adapter_installer.dart';
-import '../../services/cli/registry/installer/npm_installer_capability.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_keys.dart';
 import '../../services/install/install_job_registry.dart';
@@ -73,7 +68,7 @@ class CliReadinessCard extends StatefulWidget {
     super.key,
   });
 
-  final CliTool cli;
+  final AgentId cli;
   final SessionPreferencesCubit cubit;
   final CliVersionProbe? versionProbe;
 
@@ -92,7 +87,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   String _remoteAdapterPath = '';
   bool _installingRemoteAdapter = false;
 
-  CliToolRegistry get _registry => CliToolRegistry.builtIn();
+  AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
   CliExecutableCapability? get _executable =>
       _registry.capability<CliExecutableCapability>(widget.cli);
@@ -102,11 +97,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   bool get _separateAdapter => _settings?.usesSeparateAdapter == true;
 
-  bool get _canChooseTransport =>
-      _registry
-          .capability<CliTransportCapability>(widget.cli)
-          ?.canChooseTransport ??
-      false;
+  bool get _canChooseTransport => _registry.canChooseProtocol(widget.cli);
 
   String? _remoteTargetId;
   bool _localRefreshStarted = false;
@@ -176,10 +167,12 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
+    final fromInstaller = await adapter.latestVersion();
+    if (fromInstaller != null && fromInstaller.isNotEmpty) return fromInstaller;
     if (adapter is NpmInstallerCapability) {
       return _probe.latestNpm(adapter.npmPackage);
     }
-    return adapter.latestVersion();
+    return null;
   }
 
   Future<void> _probeInstalled(CliBinaryKind kind, String path) async {
@@ -191,6 +184,24 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       kind: kind,
       installed: version,
     );
+  }
+
+  /// Prefers the installer's own version (registry-pinned binary layouts)
+  /// and falls back to probing `<binary> --version`.
+  Future<void> _probeAdapterVersion(String path) async {
+    if (!mounted) return;
+    final adapter = _settings?.adapterInstaller;
+    final reported = await adapter?.installedVersion();
+    if (!mounted) return;
+    if (reported != null && reported.isNotEmpty) {
+      widget.cubit.mergeBinaryVersion(
+        cli: widget.cli,
+        kind: CliBinaryKind.adapter,
+        installed: reported,
+      );
+      return;
+    }
+    await _probeInstalled(CliBinaryKind.adapter, path);
   }
 
   static bool _looksAbsolute(String value) =>
@@ -251,19 +262,17 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final picked = (await FilePicker.pickFile(type: FileType.any))?.path;
     if (picked == null || !mounted) return;
     await widget.cubit.setCliExecutablePathFor(widget.cli, picked);
     await _probeInstalled(CliBinaryKind.cli, picked);
   }
 
   Future<void> _pickAdapterFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
+    final picked = (await FilePicker.pickFile(type: FileType.any))?.path;
     if (picked == null || !mounted) return;
     await widget.cubit.setAcpAdapterPathFor(widget.cli, picked);
-    await _probeInstalled(CliBinaryKind.adapter, picked);
+    await _probeAdapterVersion(picked);
   }
 
   Future<void> _resetCliPath() async {
@@ -292,7 +301,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     final jobs = context.read<InstallJobRegistry>();
     if (_locatingCli || jobs.isRunning(_cliJobKey(context))) return;
     setState(() => _locatingCli = true);
-    final title = _executable?.label(context.l10n) ?? widget.cli.value;
+    final title = _executable == null
+        ? widget.cli.value
+        : context.l10n.appProviderToolLabel(_executable!.labelKey);
     try {
       final path = (await _resolveCliLocatePath())?.trim() ?? '';
       if (!mounted) return;
@@ -338,12 +349,14 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       if (profile == null) return null;
       final factory = context.read<SshClientFactory>();
       await factory.ensureStorageConnected(profile);
-      return CliExecutableDiscovery().locateRemoteCli(
+      return CliExecutableDiscovery(registry: _registry).locateRemoteCli(
         cli: widget.cli,
         run: RemoteCliLocator.runnerForStorage(factory, profile),
       );
     }
-    return CliExecutableDiscovery().locateLocalCli(widget.cli);
+    return CliExecutableDiscovery(
+      registry: _registry,
+    ).locateLocalCli(widget.cli);
   }
 
   Future<void> _installOrUpgradeCli({required bool upgrading}) async {
@@ -430,7 +443,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       }
       widget.cubit.mergeLocatedAcpAdapters({widget.cli: path});
       await widget.cubit.setAcpAdapterPathFor(widget.cli, path);
-      await _probeInstalled(CliBinaryKind.adapter, path);
+      await _probeAdapterVersion(path);
     } finally {
       if (mounted) setState(() => _locatingAdapter = false);
     }
@@ -491,7 +504,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         if (path.isEmpty || !_looksAbsolute(path)) return;
         widget.cubit.mergeLocatedAcpAdapters({widget.cli: path});
         await widget.cubit.setAcpAdapterPathFor(widget.cli, path);
-        await _probeInstalled(CliBinaryKind.adapter, path);
+        await _probeAdapterVersion(path);
       }
 
       final result = installer == null
@@ -526,7 +539,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   /// label itself is the generic "install"; the row label carries the noun).
   String _adapterJobTitle(AppLocalizations l10n) =>
       l10n.remote.cliMachineReadinessAdapterLabel(
-        cli: _executable?.label(l10n) ?? widget.cli.value,
+        cli: _executable == null
+            ? widget.cli.value
+            : l10n.appProviderToolLabel(_executable!.labelKey),
       );
 
   @override
@@ -597,12 +612,17 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             children: [
               CliBrandIcon(
                 cli: widget.cli,
-                label: exec.label(l10n),
+                label: l10n.appProviderToolLabel(exec.labelKey),
                 size: 28,
                 borderRadius: 7,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(exec.label(l10n), style: styles.mdSemibold)),
+              Expanded(
+                child: Text(
+                  l10n.appProviderToolLabel(exec.labelKey),
+                  style: styles.mdSemibold,
+                ),
+              ),
               TpStatusBadge(
                 label: chipLabel,
                 tone: kind == CliReadinessChipKind.ready

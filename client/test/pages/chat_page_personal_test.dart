@@ -1,6 +1,7 @@
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
@@ -38,6 +39,7 @@ import '../support/desktop_app_harness.dart';
 import '../support/idle_run_platform.dart';
 import '../support/in_memory_filesystem.dart';
 import '../support/post_frame_test_harness.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 String _executable() => 'flashskyai';
 
@@ -66,11 +68,13 @@ void main() {
     });
 
     final teamCubit = LaunchProfileCubit(
+      cliToolRegistry: AgentCatalog.instance,
       repository: LaunchProfileRepository(
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
       sessionRepository: SessionRepository(
+        registry: AgentCatalog.instance,
         rootDir: appData.path,
         storage: testHomeStorage,
       ),
@@ -78,6 +82,7 @@ void main() {
       executableResolver: _executable,
       appDataBasePath: appData.path,
       configProfileService: ConfigProfileService(
+        cliRegistry: AgentCatalog.instance,
         basePath: appData.path,
         storage: testHomeStorage,
       ),
@@ -87,10 +92,13 @@ void main() {
     await tester.runAsync(() => teamCubit.load());
 
     final sessionRepo = SessionRepository(
+      registry: AgentCatalog.instance,
       rootDir: appData.path,
       storage: testHomeStorage,
     );
     final chatCubit = ChatCubit(
+      cliToolRegistry: AgentCatalog.instance,
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
       storage: testHomeStorage,
       executableResolver: _executable,
       automationRepository: testAutomationRepository(),
@@ -131,7 +139,10 @@ void main() {
     final worktreeCubit = WorktreeCubit(storage: testHomeStorage);
     addTearDown(() => worktreeCubit.close());
 
-    final presenceCubit = MemberPresenceCubit(storage: testHomeStorage);
+    final presenceCubit = MemberPresenceCubit(
+      executionCapabilities: AgentCatalog.instance.executionCapabilities,
+      storage: testHomeStorage,
+    );
     chatCubit.bindPresenceCubit(presenceCubit);
     addTearDown(() => presenceCubit.close());
 
@@ -168,7 +179,9 @@ void main() {
         supportedLocales: appLocalizationsSupportedLocales,
         home: MultiRepositoryProvider(
           providers: [
-            RepositoryProvider<GitRepoStore>(create: (_) => GitRepoStore()),
+            RepositoryProvider<GitRepoStore>(
+              create: (_) => GitRepoStore(registry: AgentCatalog.instance),
+            ),
             RepositoryProvider<WorkspaceFileTreeStore>(
               create: (_) => WorkspaceFileTreeStore(),
             ),

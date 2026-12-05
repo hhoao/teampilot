@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -6,11 +6,12 @@ import 'package:teampilot/cubits/session_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/session_usage_dashboard.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/usage/widgets/usage_date_range_picker.dart';
 import 'package:teampilot/services/usage/session_usage_sync_service.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
+import 'package:teampilot/l10n/l10n_compat.dart';
 
 Widget _wrap(SessionUsageCubit cubit) {
   return MaterialApp(

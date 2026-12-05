@@ -2,16 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/mcp_server.dart';
-import 'package:teampilot/models/plugin.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/resource/assemblers/mcp_assembler.dart';
-import 'package:teampilot/services/resource/contribution/resource_assembly_error.dart';
 import 'package:teampilot/services/resource/providers/catalog_mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/extra_mcp_contribution_provider.dart';
-import 'package:teampilot/services/resource/providers/mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/plugin_mcp_contribution_provider.dart';
 import 'package:teampilot/services/resource/providers/smithery_mcp_contribution_provider.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   test('MCP provider context snapshots extra entry maps', () {
@@ -19,7 +17,7 @@ void main() {
       'extra': {'type': 'stdio', 'command': 'before'},
     };
     final context = McpProviderContext(
-      cli: CliTool.claude,
+      cli: const AgentId('claude'),
       extraServerEntries: entries,
     );
 
@@ -41,7 +39,7 @@ void main() {
   test('extra contribution origin identifies its entry source', () async {
     final contributions = await ExtraMcpContributionProvider().provide(
       McpProviderContext(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         extraServerEntries: const {
           'team-bus': {'type': 'stdio', 'command': 'bus'},
         },
@@ -76,7 +74,7 @@ void main() {
 
       final result = await const McpAssembler().assemble(
         context: McpProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           mcpServerIds: const ['vscode-mcp', 'fetch'],
         ),
         providers: [provider],
@@ -94,7 +92,7 @@ void main() {
 
     final result = await const McpAssembler().assemble(
       context: McpProviderContext(
-        cli: CliTool.claude,
+        cli: const AgentId('claude'),
         mcpServerIds: const ['vscode-mcp'],
       ),
       providers: [provider],
@@ -118,7 +116,7 @@ void main() {
     );
 
     final result = await provider.provide(
-      McpProviderContext(cli: CliTool.claude),
+      McpProviderContext(cli: const AgentId('claude')),
     );
 
     expect(result, isEmpty);
@@ -133,7 +131,7 @@ void main() {
     expect(
       () => const McpAssembler().assemble(
         context: McpProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           mcpServerIds: ['catalog-a'],
         ),
         providers: [provider],
@@ -176,7 +174,7 @@ void main() {
 
     expect(
       () => const McpAssembler().assemble(
-        context: McpProviderContext(cli: CliTool.claude),
+        context: McpProviderContext(cli: const AgentId('claude')),
         providers: [provider],
       ),
       throwsA(
@@ -198,7 +196,7 @@ void main() {
 
     expect(
       () => const McpAssembler().assemble(
-        context: McpProviderContext(cli: CliTool.claude),
+        context: McpProviderContext(cli: const AgentId('claude')),
         providers: [provider],
       ),
       throwsA(
@@ -221,7 +219,7 @@ void main() {
     expect(
       () => const McpAssembler().assemble(
         context: McpProviderContext(
-          cli: CliTool.claude,
+          cli: const AgentId('claude'),
           sourceId: 'wrong-wrapper-context',
         ),
         providers: [provider],

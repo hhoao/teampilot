@@ -1,22 +1,21 @@
 import 'dart:io';
 
+import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/chat_cubit.dart';
-import 'package:teampilot/models/team_config.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
-import 'package:teampilot/services/cli/registry/built_in_cli_tools.dart';
-import 'package:teampilot/services/cli/registry/cli_bootstrap.dart';
-import 'package:teampilot/services/cli/registry/capabilities/cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/capabilities/noop_cli_session_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_capability.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_definition.dart';
-import 'package:teampilot/services/cli/registry/cli_tool_registry.dart';
+import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import '../../support/in_memory_filesystem.dart';
+import '../../support/test_agent_catalog.dart';
+import 'package:teampilot/services/chat/launch/connect/launch_command_builder.dart';
+import 'package:teampilot/services/chat/team_bus/bus_user_line_capture.dart';
 
 final class _DenyGateLifecycle extends NoopCliSessionCapability {
   var initializeCalls = 0;
@@ -35,44 +34,31 @@ final class _DenyGateLifecycle extends NoopCliSessionCapability {
       const CliSessionGateDecision(allowed: false, reason: 'test-deny');
 }
 
-class _ToolWithExtraCapability implements CliToolDefinition {
-  const _ToolWithExtraCapability(this._inner, this._extra);
-
-  final CliToolDefinition _inner;
-  final CliCapability _extra;
-
-  @override
-  CliTool get id => _inner.id;
-
-  @override
-  bool get isLaunchSupported => _inner.isLaunchSupported;
-
-  @override
-  Iterable<CliCapability> get capabilities => [
-    for (final cap in _inner.capabilities)
-      if (cap is! CliSessionCapability) cap,
-    _extra,
-  ];
-}
-
-CliToolRegistry _registryWithLifecycle(
-  CliTool cli,
+AgentCapabilityCatalog _registryWithLifecycle(
+  AgentId cli,
   CliSessionCapability lifecycle,
 ) {
-  final registry = CliToolRegistry();
+  final registry = TestAgentCatalog();
   registerBuiltInCliTools(
     registry,
     bootstrap: CliBootstrap(const {}, storage: testHomeStorage),
   );
-  final inner = registry.tryGet(cli);
-  expect(inner, isNotNull);
-  registry.register(_ToolWithExtraCapability(inner!, lifecycle));
+  final existing = registry.capabilitiesOf<AgentCapability>(cli).toList();
+  expect(existing, isNotEmpty);
+  registry.registerCapabilities(cli, [
+    for (final cap in existing)
+      if (cap is! CliSessionCapability) cap,
+    lifecycle,
+  ]);
   return registry;
 }
 
 class _SpyTerminalSession extends TerminalSession {
   _SpyTerminalSession({required super.executable})
-    : super(fs: InMemoryFilesystem());
+    : super(
+        executionCapabilities: AgentCatalog.instance.executionCapabilities,
+        fs: InMemoryFilesystem(),
+      );
 
   var connectCalls = 0;
 
@@ -82,19 +68,16 @@ class _SpyTerminalSession extends TerminalSession {
   @override
   void connect({
     required String workingDirectory,
-    List<String> additionalDirectories = const [],
-    String? fixedSessionId,
-    String? resumeSessionId,
-    shellLaunch,
+    TuiLaunchCommand? launchCommand,
     Map<String, String>? extraEnvironment,
     void Function()? onProcessStarted,
     void Function(String message)? onProcessFailed,
     void Function()? onProcessExited,
     void Function(String line)? onFirstUserLineSubmitted,
     void Function(String line)? onEveryUserLineSubmitted,
-    busUserInputRouting,
+    BusUserInputRouting? busUserInputRouting,
     String? executableOverride,
-    observation,
+    TerminalObservationAttach? observation,
   }) {
     connectCalls++;
   }
@@ -104,6 +87,7 @@ class _SpyTerminalSession extends TerminalSession {
 }
 
 void main() {
+  setUp(() => AgentCatalog.instance.configureForTestWithNoopPorts());
   setUp(setUpTestAppStorage);
   tearDown(tearDownTestAppStorage);
 
@@ -118,26 +102,33 @@ void main() {
     const team = TeamProfile(
       id: 'team-gate',
       name: 'Gate Team',
-      cli: CliTool.claude,
+      cli: AgentId('claude'),
       teamMode: TeamMode.mixed,
       members: [TeamMemberConfig(id: 'team-lead', name: 'Team Lead')],
     );
 
     setUp(() async {
       tmp = await Directory.systemTemp.createTemp('launch_lifecycle_gate_');
-      repo = SessionRepository(rootDir: tmp.path, storage: testHomeStorage);
+      repo = SessionRepository(
+        registry: AgentCatalog.instance,
+        rootDir: tmp.path,
+        storage: testHomeStorage,
+      );
       denyLifecycle = _DenyGateLifecycle();
+      final registry = _registryWithLifecycle(
+        const AgentId('claude'),
+        denyLifecycle,
+      );
       postFrame = PostFrameTestHarness();
       shells.clear();
       cubit = ChatCubit(
+        cliToolRegistry: registry,
+        executionCapabilities: registry.executionCapabilities,
         executableResolver: () => 'true',
         automationRepository: testAutomationRepository(),
         sessionRepository: repo,
         lifecycleService: SessionLifecycleService(
-          cliToolRegistry: _registryWithLifecycle(
-            CliTool.claude,
-            denyLifecycle,
-          ),
+          cliToolRegistry: registry,
           storage: testHomeStorage,
         ),
         postFrameScheduler: postFrame.scheduler,
@@ -168,7 +159,9 @@ void main() {
         sessionTeam: team.id,
         rosterMembers: team.members,
 
-        memberClis: {for (final m in team.members) m.id: CliTool.claude},
+        memberClis: {
+          for (final m in team.members) m.id: const AgentId('claude'),
+        },
       )).session;
       await cubit.loadWorkspaceData(repo);
 
