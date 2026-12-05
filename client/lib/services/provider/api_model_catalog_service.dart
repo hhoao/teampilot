@@ -7,8 +7,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 
-/// Supported provider API model-list response formats.
-enum ApiModelCatalogProtocol { openAi, anthropic }
+export 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show ApiModelCatalogProtocol;
 
 /// Disk-cache payload for a provider's model IDs.
 class ApiModelCatalogCacheEntry {
@@ -154,7 +154,7 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
     try {
       final response = await _httpClient
           .get(
-            _modelsUri(provider.baseUrl),
+            apiModelCatalogModelsUri(provider.baseUrl, protocol),
             headers: _headers(provider, accessToken: accessToken),
           )
           .timeout(const Duration(seconds: 10));
@@ -195,23 +195,6 @@ class ApiModelCatalogService implements AgentApiModelCatalog {
         'anthropic-version': '2023-06-01',
       },
     };
-  }
-
-  Uri _modelsUri(String rawBaseUrl) {
-    final baseUrl = rawBaseUrl.trim();
-    if (baseUrl.isEmpty) {
-      return Uri.parse(
-        protocol == ApiModelCatalogProtocol.openAi
-            ? 'https://api.openai.com/v1/models'
-            : 'https://api.anthropic.com/v1/models',
-      );
-    }
-
-    final parsed = Uri.parse(baseUrl);
-    final path = parsed.path.replaceFirst(RegExp(r'/+$'), '');
-    if (path.endsWith('/models')) return parsed;
-    final suffix = path.endsWith('/v1') ? '/models' : '/v1/models';
-    return parsed.replace(path: '${path.isEmpty ? '' : path}$suffix');
   }
 
   Future<_ResolvedStorage> _resolveStorage() async {

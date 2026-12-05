@@ -91,6 +91,12 @@ abstract base class CatalogModelCapability implements ProviderCapability {
       currentModel: currentModel,
     );
   }
+
+  @override
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
 }
 
 /// Launch precedence: member → team → provider config → capability default.
@@ -244,6 +250,13 @@ abstract interface class ProviderCapability implements AgentCapability {
     String? executable,
     bool forceRefresh = false,
   }) async {}
+
+  /// Identity of the model catalog this provider reads. Providers that return
+  /// the same key share one cache entry, one in-flight fetch, and one refresh.
+  String modelCatalogSourceKey({
+    required AppProviderConfig? provider,
+    required String providerId,
+  }) => providerId.trim();
 
   // ---- ProviderCredentialCapability + CredentialBindingCapability ----
   /// Whether [provider] participates in credential concepts (OAuth actions or
