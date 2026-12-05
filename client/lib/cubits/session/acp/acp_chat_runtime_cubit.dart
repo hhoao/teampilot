@@ -2534,8 +2534,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     final aText = _textOf(a);
     final bText = _textOf(b);
     if (a.role != AiRole.assistant) return aText == bText;
+    // A compacted replay is a *truncated view* of the local turn: it carries
+    // the post-compaction continuation, which the live message already holds
+    // as a suffix (the local message spans the whole turn, the replay restarts
+    // at the compaction boundary). Prefix-only matching misses that, so the
+    // continuation is appended a second time. Containment also catches the
+    // ordinary "replay extends the local message" case.
     if (aText.isNotEmpty && bText.isNotEmpty) {
-      return aText.startsWith(bText) || bText.startsWith(aText);
+      return aText.contains(bText) || bText.contains(aText);
     }
     final aTools = _toolIdsOf(a);
     final bTools = _toolIdsOf(b);
@@ -2544,8 +2550,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
     final aReasoning = _reasoningOf(a);
     final bReasoning = _reasoningOf(b);
-    return aReasoning.startsWith(bReasoning) ||
-        bReasoning.startsWith(aReasoning);
+    return aReasoning.contains(bReasoning) ||
+        bReasoning.contains(aReasoning);
   }
 
   bool _messagesMatch(AiMessage current, AiMessage replayed) {
