@@ -717,7 +717,17 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       final mountOverscan =
           widget.allowFill && !_pinnedAtEnd ? widget.overscan : 0;
       final aboveOverscan = _chunked ? 0 : mountOverscan;
-      final belowOverscan = mountOverscan;
+      // Chunked mode with a retained buffer does not stack the host overscan on
+      // top of it. The host overscan counts whole turns; a slice is a fraction
+      // of one, so `overscan` slices below the window are several viewports of
+      // live markdown that is neither visible nor about to be — and each mounted
+      // slice costs layout and paint on every frame (measured: ~0.45 ms per
+      // slice per frame in debug). [_retainUnion] already keeps a viewport of
+      // measured slices on that side, and mounting a slice one frame before it
+      // enters the viewport only moves the same build into an equally busy
+      // frame (measured: no change in mount count, ~20% more total scroll cost).
+      final belowOverscan =
+          _chunked && widget.retainMountedTurns ? 0 : mountOverscan;
       // Viewport-visible range is independent of overscan / retain / fill.
       // Report it from current scroll pixels before widening the mount window.
       _notifyVisibleRange(

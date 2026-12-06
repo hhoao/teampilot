@@ -672,4 +672,48 @@ void main() {
           'up: retention is unbounded again',
     );
   });
+
+  testWidgets('chunked retention does not stack the host overscan', (
+    tester,
+  ) async {
+    // `overscan` counts whole turns; in chunked mode one turn is several
+    // slices, so mounting `overscan` slices below the window keeps multiple
+    // viewports of live markdown around. Retention already holds a viewport on
+    // that side, so the two must not add up: every mounted slice costs layout
+    // and paint on every frame even when nothing changes.
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+    await tester.pumpWidget(
+      _harness(
+        messages: [
+          for (var i = 0; i < 16; i++) ...[
+            _user('u$i'),
+            _bigAssistant('a$i', 36),
+          ],
+        ],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        retainMountedTurns: true,
+        stickToEnd: false,
+        // Host value: five whole turns of lookahead in legacy mode.
+        viewportHeight: 400,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    for (var i = 1; i <= 6; i++) {
+      controller.jumpTo(controller.position.maxScrollExtent - 400.0 * i);
+      await tester.pump();
+    }
+    // One 400px slice fills the 400px viewport; retention keeps one either
+    // side. Anything above four means the overscan ring was added on top.
+    expect(
+      virtualThreadViewportDebugStats.mountedSlices,
+      lessThanOrEqualTo(4),
+      reason: 'overscan stacked on the retained window',
+    );
+  });
 }
