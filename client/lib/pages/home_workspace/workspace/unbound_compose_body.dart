@@ -69,6 +69,7 @@ import '../../expert_hub/expert_landing_preflight_feedback.dart';
 import '../../team_hub/team_landing_chip_menu.dart';
 import '../../team_hub/team_landing_picker_sheet.dart';
 import 'acp_compose_permission.dart';
+import '../../chat/session_mode_menu.dart';
 import 'acp_launch_defaults.dart';
 import 'config/cli_preset_edit_dialog.dart';
 import 'config/cli_preset_provider_navigation.dart';
@@ -150,6 +151,9 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   String? _selectedProvider;
   String? _selectedModel;
   String? _selectedEffort;
+
+  /// ACP mode picked on landing; empty means "use the first declared mode".
+  String? _selectedAcpMode;
   String? _selectedTeamId;
   String? _selectedExpertKey;
 
@@ -829,6 +833,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     _selectedProvider = draft.provider;
     _selectedModel = draft.model;
     _selectedEffort = draft.effort;
+    _selectedAcpMode = draft.acpMode;
     _selectedExpertKey = draft.expertKey?.trim().isNotEmpty == true
         ? draft.expertKey!.trim()
         : null;
@@ -1027,14 +1032,15 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       home: homeTarget,
       usesPosixPaths: _homeStorage.usesPosixPaths,
     );
+    final acpLaunch = willLaunchAcp(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: launchCli,
+      requested: readAcpDefault(context, launchCli),
+      targetId: projectTarget?.id ?? homeTarget.id,
+    );
     return LandingLaunchContext(
       isPersonal: isSimple,
-      acp: willLaunchAcp(
-        executionCapabilities: _registry.executionCapabilities,
-        cli: launchCli,
-        requested: readAcpDefault(context, launchCli),
-        targetId: projectTarget?.id ?? homeTarget.id,
-      ),
+      acp: acpLaunch,
       generateLaunch: !isSimple && _generateLaunch,
       presetId: _selectedPresetId,
       teamId: _selectedTeamId,
@@ -1050,8 +1056,41 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       provider: _selectedProvider,
       model: _selectedModel,
       effort: _selectedEffort,
+      // Only an explicit pick is persisted: an untouched landing must not
+      // override the agent's own configured default mode.
+      acpMode: acpLaunch
+          ? _pickedAcpMode(
+              landingAcpModes(
+                registry: _registry,
+                cli: launchCli,
+                policy: readAcpPermissionDefault(context),
+              ),
+            )
+          : null,
       autoCreateWorktree: _autoCreateWorktree,
     );
+  }
+
+  /// The mode the operator actually picked, or null when the chip was never
+  /// touched. A pick the current policy no longer offers is dropped.
+  String? _pickedAcpMode(List<AcpModeDescriptor> modes) {
+    final picked = _selectedAcpMode;
+    if (picked == null) return null;
+    for (final mode in modes) {
+      if (mode.id == picked) return picked;
+    }
+    return null;
+  }
+
+  /// The declared mode landing displays: the pick when it is still declared,
+  /// else the agent package's first entry (a preview, replaced by the agent's
+  /// real `currentModeId` once the session opens).
+  AcpModeDescriptor? _currentAcpMode(List<AcpModeDescriptor> modes) {
+    if (modes.isEmpty) return null;
+    for (final mode in modes) {
+      if (mode.id == _selectedAcpMode) return mode;
+    }
+    return modes.first;
   }
 
   void _persistDraft() {
@@ -1872,6 +1911,20 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       hubState: hubState,
       teams: teams,
     );
+    // PTY launches have no session modes; the chip is ACP-only.
+    final acpModes = willLaunchAcp(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: cli,
+      requested: readAcpDefault(context, cli),
+      targetId: _homeTargetForLaunch().id,
+    )
+        ? landingAcpModes(
+            registry: _registry,
+            cli: cli,
+            policy: watchAcpPermissionDefault(context),
+          )
+        : const <AcpModeDescriptor>[];
+    final acpMode = _currentAcpMode(acpModes);
 
     WorkspaceComposeCard buildCard(BuildContext context) =>
         WorkspaceComposeCard(
@@ -1905,6 +1958,29 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
                 : const [],
         moreOptions: moreOptions,
         securityModeLabel: l10n.securityMode,
+        modeChipLabel: acpMode == null
+            ? null
+            : l10n.translationText(acpMode.nameKey),
+        modeChipSpecs: acpMode == null
+            ? null
+            : [
+                for (final mode in acpModes)
+                  TpActionMenuSpec.item(
+                    value: AcpModePick(mode.id),
+                    label: l10n.translationText(mode.nameKey),
+                    trailingSubtitle: mode.descriptionKey == null
+                        ? null
+                        : l10n.translationText(mode.descriptionKey!),
+                    selected: mode.id == _selectedAcpMode,
+                  ),
+              ],
+        onModeSelected: acpModes.length < 2
+            ? null
+            : (value) {
+                if (value is! AcpModePick) return;
+                setState(() => _selectedAcpMode = value.modeId);
+                _persistDraft();
+              },
             selectionTag: _selectionTag(l10n, hubState, selectedTeam),
         onAutoChipSelected: (value) async {
           if (value == ComposeModelPresetChipAction.manage) {

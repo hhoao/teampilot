@@ -84,6 +84,9 @@ final class UnboundComposeChrome extends ComposeChrome {
     this.autoChipLeading,
     required this.autoChipSpecs,
     required this.onAutoChipSelected,
+    this.modeChipLabel,
+    this.modeChipSpecs,
+    this.onModeSelected,
     this.permissionControl,
     this.moreOptions,
     this.securityModeLabel = 'Security mode',
@@ -98,6 +101,15 @@ final class UnboundComposeChrome extends ComposeChrome {
   final Widget? autoChipLeading;
   final List<TpActionMenuSpec> autoChipSpecs;
   final ValueChanged<Object?> onAutoChipSelected;
+
+  /// ACP session mode the agent package declares for this CLI.
+  ///
+  /// Landing has no `session/new` yet, so the label comes from the package's
+  /// static table; the runtime re-resolves the pick against the modes the
+  /// agent actually advertises once the session opens.
+  final String? modeChipLabel;
+  final List<TpActionMenuSpec>? modeChipSpecs;
+  final ValueChanged<Object?>? onModeSelected;
   final ComposePermissionControl? permissionControl;
   final ComposeMoreOptions? moreOptions;
   final String securityModeLabel;

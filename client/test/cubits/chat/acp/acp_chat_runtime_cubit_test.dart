@@ -441,6 +441,7 @@ void main() {
     Duration chunkCoalesceWindow = Duration.zero,
     String launchProvider = '',
     String launchModel = '',
+    String launchMode = '',
     void Function(String sessionId)? onUserActivity,
     AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
@@ -455,6 +456,7 @@ void main() {
       tool: const AgentId('gemini'),
       launchProvider: launchProvider,
       launchModel: launchModel,
+      launchMode: launchMode,
       chunkCoalesceWindow: chunkCoalesceWindow,
       computeEditHunks: computeEditHunks ?? acpEditHunksOffIsolate,
       onUserActivity: onUserActivity,
@@ -732,6 +734,43 @@ void main() {
     );
 
     expect(await cubit.setMode('plan'), isFalse);
+    expect(cubit.state.modeState!.currentId, 'default');
+    await cubit.close();
+  });
+
+  test('start applies the landing mode before the first prompt', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Manual'),
+        AcpModeOption(id: 'plan', name: 'Plan'),
+      ],
+    );
+    final cubit = bootCubit(launchMode: 'plan');
+    await cubit.start(
+      executable: 'claude-agent-acp',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(runtime.setModes, ['plan']);
+    expect(cubit.state.modeState!.currentId, 'plan');
+    await cubit.close();
+  });
+
+  test('start leaves a landing mode the agent does not advertise', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [AcpModeOption(id: 'default', name: 'Manual')],
+    );
+    final cubit = bootCubit(launchMode: 'bypassPermissions');
+    await cubit.start(
+      executable: 'claude-agent-acp',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(runtime.setModes, isEmpty);
     expect(cubit.state.modeState!.currentId, 'default');
     await cubit.close();
   });

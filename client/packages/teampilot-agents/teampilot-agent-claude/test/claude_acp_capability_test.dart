@@ -219,6 +219,28 @@ void main() {
     });
   });
 
+  test('declares the modes claude-agent-acp advertises', () {
+    const cap = ClaudeAcpCapability();
+    expect(cap, isA<AcpModeCatalogCapability>());
+    expect(cap.declaredModes.map((mode) => mode.id), [
+      'default',
+      'acceptEdits',
+      'plan',
+      'auto',
+      'bypassPermissions',
+    ]);
+    expect(
+      cap.declaredModes.where((mode) => mode.requiresFullAccess).map(
+        (mode) => mode.id,
+      ),
+      ['bypassPermissions'],
+    );
+    expect(
+      cap.declaredModes.every((mode) => mode.nameKey.startsWith('claude.')),
+      isTrue,
+    );
+  });
+
   test('translator formats RpcError without abort mapping', () {
     const cap = ClaudeAcpCapability();
     expect(cap.translator, isA<ClaudeAcpTranslator>());

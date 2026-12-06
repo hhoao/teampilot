@@ -382,6 +382,52 @@ void main() {
     );
   });
 
+  group('landingAcpModes', () {
+    final registry = AgentCatalog.instance;
+
+    test('reads the declared modes for an ACP CLI', () {
+      final modes = landingAcpModes(
+        registry: registry,
+        cli: const AgentId('claude'),
+        policy: LaunchSecurityPolicy.ask,
+      );
+      expect(modes.map((mode) => mode.id), [
+        'default',
+        'acceptEdits',
+        'plan',
+        'auto',
+      ]);
+    });
+
+    test('full access adds the modes the adapter gates on its bypass flag', () {
+      final modes = landingAcpModes(
+        registry: registry,
+        cli: const AgentId('claude'),
+        policy: LaunchSecurityPolicy.fullAccess,
+      );
+      expect(modes.last.id, 'bypassPermissions');
+    });
+
+    test('a CLI without a declared catalog stays empty', () {
+      expect(
+        landingAcpModes(
+          registry: registry,
+          cli: const AgentId('gemini'),
+          policy: LaunchSecurityPolicy.fullAccess,
+        ),
+        isEmpty,
+      );
+      expect(
+        landingAcpModes(
+          registry: registry,
+          cli: null,
+          policy: LaunchSecurityPolicy.fullAccess,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('buildSessionAcpComposePermissionControl', () {
     final l10n = AppLocalizationsEn();
     final registry = AgentCatalog.instance;

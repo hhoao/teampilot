@@ -900,6 +900,16 @@ class _AppLocalizations$claude$zh extends AppLocalizations$claude$en {
 	@override String get memberPresetAgentTypeHint => '例如 Explore、Plan 或自定义类型';
 	@override String get rootSandboxEnvSubtitle => 'root 启动 Claude 时保留 skip-permissions。';
 	@override String rootSandboxEnvConfirmBody({required String host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。';
+	@override String get modeManual => '手动';
+	@override String get modeManualHint => '改动前总是询问';
+	@override String get modeAcceptEdits => '接受编辑';
+	@override String get modeAcceptEditsHint => '自动接受所有文件编辑';
+	@override String get modePlan => '计划';
+	@override String get modePlanHint => '改动前先给出计划';
+	@override String get modeAuto => '自动';
+	@override String get modeAutoHint => '由 Claude 自行决定权限';
+	@override String get modeBypass => '跳过权限';
+	@override String get modeBypassHint => '接受所有权限请求';
 }
 
 // Path: cli
@@ -4722,6 +4732,16 @@ extension on AppLocalizationsZh {
 			'claude.memberPresetAgentTypeHint' => '例如 Explore、Plan 或自定义类型',
 			'claude.rootSandboxEnvSubtitle' => 'root 启动 Claude 时保留 skip-permissions。',
 			'claude.rootSandboxEnvConfirmBody' => ({required String host}) => '在 ${host} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。',
+			'claude.modeManual' => '手动',
+			'claude.modeManualHint' => '改动前总是询问',
+			'claude.modeAcceptEdits' => '接受编辑',
+			'claude.modeAcceptEditsHint' => '自动接受所有文件编辑',
+			'claude.modePlan' => '计划',
+			'claude.modePlanHint' => '改动前先给出计划',
+			'claude.modeAuto' => '自动',
+			'claude.modeAutoHint' => '由 Claude 自行决定权限',
+			'claude.modeBypass' => '跳过权限',
+			'claude.modeBypassHint' => '接受所有权限请求',
 			'cli.config' => 'CLI',
 			'cli.configAiCliGroup' => 'AI CLI',
 			'cli.configPageSubtitle' => '配置 AI 代理 CLI 可执行文件路径，并安装缺失的工具。',
@@ -5087,6 +5107,8 @@ extension on AppLocalizationsZh {
 			'file.indentGuidesDescription' => '在文件树和源代码管理变更列表中显示层级缩进线。',
 			'file.indentGuidesTitle' => '树缩进线',
 			'file.previewHostCenter' => '中间',
+			_ => null,
+		} ?? switch (path) {
 			'file.previewHostDescription' => '在浮动工作区或中间工作台打开文件。',
 			'file.previewHostFloating' => '浮动',
 			'file.previewHostTitle' => '文件预览位置',
@@ -5097,8 +5119,6 @@ extension on AppLocalizationsZh {
 			'fileTree.createNameHint' => '名称',
 			'fileTree.cut' => '剪切',
 			'fileTree.deleteDone' => '已删除',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.deleteItemConfirm' => ({required String name}) => '删除「${name}」？',
 			'fileTree.deleteItemTitle' => '删除',
 			'fileTree.fileCreated' => '已创建文件',
@@ -5601,6 +5621,8 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialNone' => '未配置凭据',
 			'managedProviders.credentialPlacement' => '凭据位置',
 			'managedProviders.credentialPlacementHelper' => 'header 或 query。',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialPlacementHint' => 'header 或 query',
 			'managedProviders.credentialRef' => '凭据引用',
 			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
@@ -5611,8 +5633,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialSecretHint' => '填入 Provider 的 API Key 或 Token',
 			'managedProviders.credentialSource' => '凭据来源',
 			'managedProviders.credentialSourceHelper' => 'secret 读表单；cli:… 读 CLI 登录。',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialSourceHint' => 'secret 或 cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => '凭据拼接模板',
 			'managedProviders.credentialTemplateHelper' => '拼成最终凭据值，常用于 Cookie；用花括号填变量。',
@@ -6115,6 +6135,8 @@ extension on AppLocalizationsZh {
 			'remote.directoryBrowserTypePathLabel' => '或手动输入路径',
 			'remote.directoryBrowserUpOneLevel' => '上一级',
 			'remote.directoryBrowserUseThisDirectory' => '使用此目录',
+			_ => null,
+		} ?? switch (path) {
 			'remote.directoryBrowserUseTypedPath' => '使用路径',
 			'resource.managerAppProcess' => '应用',
 			'resource.managerColumnCpu' => 'CPU',
@@ -6125,8 +6147,6 @@ extension on AppLocalizationsZh {
 			'resource.managerKillAll' => '全部结束',
 			'resource.managerKillAllConfirmBody' => '将断开列表中的全部运行中会话与终端。',
 			'resource.managerKillAllConfirmTitle' => '结束全部运行中会话？',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerKillFailed' => '无法结束会话。',
 			'resource.managerMetricsError' => '无法刷新进程指标。',
 			'resource.managerPanelTitle' => '资源管理器 - 会话',
@@ -6629,6 +6649,8 @@ extension on AppLocalizationsZh {
 			'ssh.defaultWorkingDirectorySubtitle' => 'SSH 启动没有工作区路径时使用的远端工作目录；留空则不切换目录。',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH 默认工作目录',
 			'ssh.homeDisconnectedBannerMessage' => '远程 SSH 工作环境已断开。请重新连接后再使用 Shell、Git 和 Agent 会话。',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.homeDisconnectedReconnect' => '重新连接',
 			'ssh.hostKeyFingerprintLabel' => '指纹',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
@@ -6639,8 +6661,6 @@ extension on AppLocalizationsZh {
 			'ssh.hostKeyTrust' => '信任并继续',
 			'ssh.hostKeyUnknownBody' => ({required String host}) => 'TeamPilot 尚未见过 ${host}。请确认指纹与该机器一致后再信任。',
 			'ssh.hostKeyUnknownTitle' => '验证 SSH 主机密钥',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostsManage' => '管理远程主机',
 			'ssh.hostsOpenTerminal' => '打开终端',
 			'ssh.hostsOpenTerminalNoWorkspace' => '请先打开一个工作区再启动终端。',
@@ -7143,6 +7163,8 @@ extension on AppLocalizationsZh {
 			'workspace.searchEmptyHint' => '输入以搜索文件内容',
 			'workspace.searchError' => '搜索失败——请检查正则',
 			'workspace.searchExcludeHint' => '排除 (glob，逗号分隔)',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchFilesEmptyHint' => '输入关键词搜索文件',
 			'workspace.searchFilesSection' => '文件',
 			'workspace.searchFilesToExclude' => '排除的文件：',
@@ -7153,8 +7175,6 @@ extension on AppLocalizationsZh {
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => '搜索会话、文件和会话内容',
 			'workspace.searchIncludeHint' => '包含 (glob，逗号分隔)',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchIndexing' => '正在索引…',
 			'workspace.searchNoResults' => '没有匹配结果',
 			'workspace.searchPanel' => '搜索',

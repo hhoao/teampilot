@@ -243,6 +243,12 @@ class AcpRuntimeAttach {
       remoteAdapterPath: remoteAdapterPath,
       launchProvider: session.provider,
       launchModel: session.model,
+      // The landing pick belongs to the launch that created the session: a
+      // reconnect or restore must keep whatever mode the operator switched to
+      // inside the session instead of re-imposing the original choice.
+      launchMode: session.launchState == AppSessionLaunchState.created
+          ? session.acpMode
+          : '',
       onTurnCheckpoint: _turnCheckpointCallback(
         session: session,
         cli: cli,
@@ -585,6 +591,8 @@ class AcpRuntimeAttach {
       remoteAdapterPath: remoteAdapterPath,
       launchProvider: member.provider,
       launchModel: member.model,
+      // Team seats have no landing mode: each member's agent keeps its own.
+      launchMode: '',
       onTurnCheckpoint: _turnCheckpointCallback(
         session: session,
         cli: cli,
@@ -713,6 +721,7 @@ class AcpRuntimeAttach {
     required RuntimeTarget launchTarget,
     String launchProvider = '',
     String launchModel = '',
+    String launchMode = '',
     AcpSshLaunch? sshLaunch,
     AcpProxyRouteProbe? probeProxy,
     AcpProxyForwardOpener? openForward,
@@ -773,6 +782,7 @@ class AcpRuntimeAttach {
       seatMemberId: personal ? AcpChatRuntimeCubit.acpMemberId : memberId!,
       launchProvider: launchProvider,
       launchModel: launchModel,
+      launchMode: launchMode,
       onUserActivity: touchUserActivity,
       attention: _host.agentAttentionCubit,
       seatLeases: switch (_host.seatLeaseCubit) {

@@ -36,6 +36,68 @@ abstract interface class RootSandboxEnvCopyCapability
   String get rootSandboxEnvConfirmBodyKey;
 }
 
+/// One session mode the agent package expects its adapter to advertise.
+///
+/// ACP only reports modes in the `session/new|load|resume` response, so the
+/// landing surface cannot show the agent's own list before the session opens.
+/// Packages declare the list here instead; the runtime resolves a pick against
+/// the real `availableModes` after the session opens and drops it when absent,
+/// so a stale entry never blocks a launch.
+final class AcpModeDescriptor {
+  const AcpModeDescriptor({
+    required this.id,
+    required this.nameKey,
+    this.descriptionKey,
+    this.requiresFullAccess = false,
+  });
+
+  /// Mode id sent to `session/set_mode`.
+  final String id;
+
+  /// Agent-owned translation key (`<agent>.<key>`) resolved by `l10n`.
+  final String nameKey;
+
+  /// Optional agent-owned key for the one-line description.
+  final String? descriptionKey;
+
+  /// Only offered when the launch security policy is full access.
+  ///
+  /// Claude's adapter hides `bypassPermissions` unless it was launched with
+  /// its own bypass flag, which is exactly what full access passes.
+  final bool requiresFullAccess;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpModeDescriptor &&
+          id == other.id &&
+          nameKey == other.nameKey &&
+          descriptionKey == other.descriptionKey &&
+          requiresFullAccess == other.requiresFullAccess;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, nameKey, descriptionKey, requiresFullAccess);
+}
+
+/// Static mode table for the landing surface, before `session/new` exists.
+///
+/// Optional: agents that do not implement this keep the client-side
+/// `LaunchSecurityPolicy` control on landing until the session opens.
+abstract interface class AcpModeCatalogCapability implements AgentCapability {
+  /// Declared modes in display order.
+  List<AcpModeDescriptor> get declaredModes;
+}
+
+/// [declared] minus the entries the current launch policy cannot reach.
+List<AcpModeDescriptor> visibleDeclaredModes(
+  List<AcpModeDescriptor> declared, {
+  required bool fullAccess,
+}) => [
+  for (final mode in declared)
+    if (fullAccess || !mode.requiresFullAccess) mode,
+];
+
 abstract interface class AcpCapability implements AgentCapability {
   /// Maximum time allowed for the ACP startup handshake.
   Duration get startupTimeout => const Duration(seconds: 30);

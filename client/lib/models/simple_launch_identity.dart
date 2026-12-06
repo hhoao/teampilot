@@ -17,6 +17,7 @@ class SimpleLaunchIdentity {
     this.provider = '',
     this.model = '',
     this.effort = '',
+    this.acpMode = '',
     this.expertKey = '',
     this.presetId = '',
   });
@@ -25,6 +26,10 @@ class SimpleLaunchIdentity {
   final String provider;
   final String model;
   final String effort;
+
+  /// ACP session mode picked before the session opens; empty means the agent
+  /// package's first declared mode (or the agent's own default).
+  final String acpMode;
   final String expertKey;
 
   /// Follow switch and provenance. Non-empty: reconnect expands this preset.
@@ -41,6 +46,7 @@ class SimpleLaunchIdentity {
     String? provider,
     String? model,
     String? effort,
+    String? acpMode,
     String? expertKey,
     String? presetId,
     String? Function(AgentId cli)? officialProviderId,
@@ -70,6 +76,7 @@ class SimpleLaunchIdentity {
       provider: resolvedProvider,
       model: resolvedModel,
       effort: resolvedEffort,
+      acpMode: acpMode?.trim() ?? '',
       expertKey: expertKey?.trim() ?? '',
       presetId: resolvedPresetId,
     );
@@ -80,6 +87,7 @@ class SimpleLaunchIdentity {
     String? provider,
     String? model,
     String? effort,
+    String? acpMode,
     String? expertKey,
     String? presetId,
   }) {
@@ -88,6 +96,7 @@ class SimpleLaunchIdentity {
       provider: provider ?? this.provider,
       model: model ?? this.model,
       effort: effort ?? this.effort,
+      acpMode: acpMode ?? this.acpMode,
       expertKey: expertKey ?? this.expertKey,
       presetId: presetId ?? this.presetId,
     );
@@ -119,6 +128,7 @@ class SimpleLaunchIdentity {
     if (provider.isNotEmpty) 'provider': provider,
     if (model.isNotEmpty) 'model': model,
     if (effort.isNotEmpty) 'effort': effort,
+    if (acpMode.isNotEmpty) 'acpMode': acpMode,
     if (expertKey.isNotEmpty) 'expertKey': expertKey,
     if (presetId.isNotEmpty) 'presetId': presetId,
   };
@@ -131,11 +141,12 @@ class SimpleLaunchIdentity {
             provider == other.provider &&
             model == other.model &&
             effort == other.effort &&
+            acpMode == other.acpMode &&
             expertKey == other.expertKey &&
             presetId == other.presetId;
   }
 
   @override
   int get hashCode =>
-      Object.hash(cli, provider, model, effort, expertKey, presetId);
+      Object.hash(cli, provider, model, effort, acpMode, expertKey, presetId);
 }

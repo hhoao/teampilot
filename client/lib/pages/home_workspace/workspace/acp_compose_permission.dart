@@ -65,6 +65,26 @@ bool showLandingAcpPermissionChip({
 bool showAcpSecurityControl(AcpModeState? modeState) =>
     modeState == null || modeState.options.length < 2;
 
+/// Modes the agent package declares for the landing surface.
+///
+/// ACP only reports modes in the `session/new|load|resume` response, so landing
+/// reads the package's static table instead. Empty when the CLI declares none
+/// (the security submenu stays in charge) or when the launch policy hides a
+/// mode the adapter only offers behind its bypass flag.
+List<AcpModeDescriptor> landingAcpModes({
+  required AgentCapabilityCatalog registry,
+  required AgentId? cli,
+  required LaunchSecurityPolicy policy,
+}) {
+  if (cli == null) return const [];
+  final catalog = registry.capability<AcpModeCatalogCapability>(cli);
+  if (catalog == null) return const [];
+  return visibleDeclaredModes(
+    catalog.declaredModes,
+    fullAccess: policy == LaunchSecurityPolicy.fullAccess,
+  );
+}
+
 /// Compose chrome for ACP Ask vs Full access, or null when the pair is incomplete.
 ComposePermissionControl? acpComposePermissionControl({
   required LaunchSecurityPolicy current,

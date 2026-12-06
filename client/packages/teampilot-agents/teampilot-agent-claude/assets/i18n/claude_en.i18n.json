@@ -10,5 +10,15 @@
   "memberPresetSubtitle": "Written to the Claude team roster as agentType; leave empty to use the member id.",
   "memberPresetAgentTypeHint": "e.g. Explore, Plan, or a custom type",
   "rootSandboxEnvSubtitle": "Keep skip-permissions when Claude runs as root.",
-  "rootSandboxEnvConfirmBody": "TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host: String}, keeping --dangerously-skip-permissions. Only enable on machines you trust."
+  "rootSandboxEnvConfirmBody": "TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host: String}, keeping --dangerously-skip-permissions. Only enable on machines you trust.",
+  "modeManual": "Manual",
+  "modeManualHint": "Always ask before making changes",
+  "modeAcceptEdits": "Accept edits",
+  "modeAcceptEditsHint": "Automatically accept all file edits",
+  "modePlan": "Plan",
+  "modePlanHint": "Create a plan before making changes",
+  "modeAuto": "Auto",
+  "modeAutoHint": "Claude handles permission decisions",
+  "modeBypass": "Bypass permissions",
+  "modeBypassHint": "Accepts all permissions"
 }

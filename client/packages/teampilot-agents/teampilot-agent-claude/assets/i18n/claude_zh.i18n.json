@@ -10,5 +10,15 @@
   "memberPresetSubtitle": "写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。",
   "memberPresetAgentTypeHint": "例如 Explore、Plan 或自定义类型",
   "rootSandboxEnvSubtitle": "root 启动 Claude 时保留 skip-permissions。",
-  "rootSandboxEnvConfirmBody": "在 {host: String} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。"
+  "rootSandboxEnvConfirmBody": "在 {host: String} 上以 root 启动 Claude 时，TeamPilot 将设置 IS_SANDBOX=1 并保留 --dangerously-skip-permissions。请仅对你信任的机器开启。",
+  "modeManual": "手动",
+  "modeManualHint": "改动前总是询问",
+  "modeAcceptEdits": "接受编辑",
+  "modeAcceptEditsHint": "自动接受所有文件编辑",
+  "modePlan": "计划",
+  "modePlanHint": "改动前先给出计划",
+  "modeAuto": "自动",
+  "modeAutoHint": "由 Claude 自行决定权限",
+  "modeBypass": "跳过权限",
+  "modeBypassHint": "接受所有权限请求"
 }

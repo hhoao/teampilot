@@ -20,6 +20,31 @@ void main() {
     expect(AppSession.fromJson(s.toJson()).isAcp, isFalse);
   });
 
+  test('acp mode survives a JSON round-trip only on acp sessions', () {
+    final acp = AppSession(
+      sessionId: 's1',
+      workspaceId: 'w1',
+      createdAt: 1,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.acp,
+      acpMode: 'plan',
+    );
+    expect(acp.toJson()['acpMode'], 'plan');
+    expect(AppSession.fromJson(acp.toJson()).acpMode, 'plan');
+    expect(acp.simpleIdentity.acpMode, 'plan');
+
+    final pty = AppSession(
+      sessionId: 's2',
+      workspaceId: 'w1',
+      createdAt: 1,
+      cli: AgentId('claude'),
+      protocol: AgentProtocol.tui,
+      acpMode: 'plan',
+    );
+    expect(pty.acpMode, isEmpty);
+    expect(pty.toJson().containsKey('acpMode'), isFalse);
+  });
+
   test('gemini simple defaults to tui without an explicit protocol', () {
     final s = AppSession(
       sessionId: 's1',

@@ -70,6 +70,7 @@ final class ClaudeAcpCapability
         AcpCopyStyleCapability,
         RootSandboxEnvCopyCapability,
         PackageAcpExecutionCapability,
+        AcpModeCatalogCapability,
         AcpBackgroundTranscriptCapability {
   const ClaudeAcpCapability({
     ClaudeAcpAuthSource? authSource,
@@ -93,6 +94,43 @@ final class ClaudeAcpCapability
 
   @override
   String get rootSandboxEnvConfirmBodyKey => 'claude.rootSandboxEnvConfirmBody';
+
+  /// What `claude-agent-acp` 0.90 puts in `session/new`'s `modes`.
+  ///
+  /// The adapter builds this list itself (`session-mode.js`
+  /// `buildAvailableModes`), so the ids are the adapter's, not the CLI's. It
+  /// appends `bypassPermissions` only when launched with its own bypass flag,
+  /// which is what `LaunchSecurityPolicy.fullAccess` passes — hence
+  /// [AcpModeDescriptor.requiresFullAccess].
+  @override
+  List<AcpModeDescriptor> get declaredModes => const [
+    AcpModeDescriptor(
+      id: 'default',
+      nameKey: 'claude.modeManual',
+      descriptionKey: 'claude.modeManualHint',
+    ),
+    AcpModeDescriptor(
+      id: 'acceptEdits',
+      nameKey: 'claude.modeAcceptEdits',
+      descriptionKey: 'claude.modeAcceptEditsHint',
+    ),
+    AcpModeDescriptor(
+      id: 'plan',
+      nameKey: 'claude.modePlan',
+      descriptionKey: 'claude.modePlanHint',
+    ),
+    AcpModeDescriptor(
+      id: 'auto',
+      nameKey: 'claude.modeAuto',
+      descriptionKey: 'claude.modeAutoHint',
+    ),
+    AcpModeDescriptor(
+      id: 'bypassPermissions',
+      nameKey: 'claude.modeBypass',
+      descriptionKey: 'claude.modeBypassHint',
+      requiresFullAccess: true,
+    ),
+  ];
 
   @override
   String agentExecutable(String cliExecutable) =>

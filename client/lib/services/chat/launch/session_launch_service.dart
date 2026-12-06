@@ -320,6 +320,7 @@ class SessionLaunchService
       provider: params.simpleIdentity?.provider,
       model: params.simpleIdentity?.model,
       effort: params.simpleIdentity?.effort,
+      acpMode: params.simpleIdentity?.acpMode,
       presetId: params.simpleIdentity?.presetId,
       workingDirectory: params.workingDirectory,
       fixedSessionId: session.sessionId,

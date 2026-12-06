@@ -215,6 +215,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     this.seatMemberId = acpMemberId,
     this.launchProvider = '',
     this.launchModel = '',
+    this.launchMode = '',
     this.onUserActivity,
     AgentAttentionPort? attention,
     AcpChatTranscriptWriter? transcript,
@@ -281,6 +282,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   /// silently falls back to the agent's default model.
   final String launchProvider;
   final String launchModel;
+
+  /// ACP session mode picked on landing before the session existed.
+  ///
+  /// Applied once after [start] when the agent advertises it; a mode the agent
+  /// does not offer is dropped so a stale landing pick never blocks the launch.
+  final String launchMode;
+
+  /// Whether [launchMode] was already offered to the agent (once per cubit).
+  var _launchModeApplied = false;
 
   /// Bumps the session's `updatedAt` when the operator submits a prompt, so
   /// the conversation list's relative time and `recentlyUpdated` order move
@@ -678,6 +688,47 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
+  /// Aligns the just-opened agent with the mode picked on landing.
+  ///
+  /// ACP only reports modes after `session/new`, so landing cannot call
+  /// `session/set_mode` itself; the pick is persisted with the session and
+  /// applied here, before the first prompt. A mode the agent does not
+  /// advertise is dropped — the seat keeps the agent's own choice rather than
+  /// failing the launch. Runs once per cubit: a later restart must not clobber
+  /// the mode the operator switched to inside the session.
+  Future<void> _applyLaunchMode() async {
+    if (_launchModeApplied) return;
+    final target = launchMode.trim();
+    if (target.isEmpty) {
+      _launchModeApplied = true;
+      return;
+    }
+    final modeRuntime = _runtime is AcpModeSwitchApi
+        ? _runtime as AcpModeSwitchApi
+        : null;
+    final current = modeRuntime?.modeState;
+    // No advertised list yet: leave the flag unset so a later start retries
+    // instead of dropping the pick for the life of this cubit.
+    if (current == null || current.options.isEmpty) return;
+    _launchModeApplied = true;
+    final advertised = current.options.any((option) => option.id == target);
+    if (!advertised) {
+      appLogger.d(
+        '[acp-chat] session $sessionId launch mode $target not advertised',
+      );
+      return;
+    }
+    if (current.currentId == target) return;
+    try {
+      await modeRuntime!.setMode(target);
+      appLogger.d('[acp-chat] session $sessionId applied launch mode $target');
+    } on Object catch (error) {
+      appLogger.w(
+        '[acp-chat] session $sessionId launch mode $target failed: $error',
+      );
+    }
+  }
+
   /// Aligns the just-opened agent with the session's persisted launch model.
   ///
   /// The CLI config is not authoritative for every agent (OpenCode v2 ignores
@@ -892,6 +943,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       unawaited(_agentSession?.write(liveId, cwd: effectiveWorkingDirectory));
       _bindBackgroundProbes(sessionToolDir: sessionToolDir, agentId: liveId);
     }
+    await _applyLaunchMode();
     await _applyLaunchModel();
     emit(
       state.copyWith(

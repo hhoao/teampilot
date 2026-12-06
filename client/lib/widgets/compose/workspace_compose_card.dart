@@ -409,6 +409,19 @@ class WorkspaceComposeCard extends StatelessWidget {
         ),
         SizedBox(width: spacing.sm),
       ],
+      if (chrome.onModeSelected != null &&
+          chrome.modeChipSpecs != null &&
+          chrome.modeChipLabel != null) ...[
+        ComposeMenuChip(
+          palette: palette,
+          icon: Icons.tune,
+          label: chrome.modeChipLabel!,
+          minWidth: 160,
+          specs: chrome.modeChipSpecs!,
+          onSelected: chrome.onModeSelected!,
+        ),
+        SizedBox(width: spacing.sm),
+      ],
       if (tag != null)
         ComposeSelectionTag(
           palette: palette,

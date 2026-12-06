@@ -78,6 +78,7 @@ AppSession buildProvisionalSession({
     provider: identity?.provider ?? '',
     model: identity?.model ?? '',
     effort: identity?.effort ?? '',
+    acpMode: identity?.acpMode ?? '',
     presetId: identity?.presetId ?? '',
     members: const [],
     memberTargets: const {},

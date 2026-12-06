@@ -21,6 +21,7 @@ class LandingPrefs {
     this.provider,
     this.model,
     this.effort,
+    this.acpMode,
   });
 
   final bool isPersonal;
@@ -41,6 +42,9 @@ class LandingPrefs {
   final String? model;
   final String? effort;
 
+  /// ACP session mode picked before `session/new` exists.
+  final String? acpMode;
+
   Map<String, Object?> toJson() => {
     'isPersonal': isPersonal,
     if (generateLaunch) 'generateLaunch': generateLaunch,
@@ -56,6 +60,7 @@ class LandingPrefs {
     if (provider != null && provider!.isNotEmpty) 'provider': provider,
     if (model != null && model!.isNotEmpty) 'model': model,
     if (effort != null && effort!.isNotEmpty) 'effort': effort,
+    if (acpMode != null && acpMode!.isNotEmpty) 'acpMode': acpMode,
   };
 }
 
@@ -102,6 +107,7 @@ class LandingPrefsStore {
           provider: m['provider'] as String?,
           model: m['model'] as String?,
           effort: m['effort'] as String?,
+          acpMode: m['acpMode'] as String?,
         );
       }
       return out;

@@ -311,6 +311,7 @@ class _MaterializeRepo extends Fake implements SessionRepository {
     String? provider,
     String? model,
     String? effort,
+    String? acpMode,
     String? presetId,
     String? workingDirectory,
     String? fixedSessionId,

@@ -2199,6 +2199,36 @@ class AppLocalizations$claude$en {
 
 	/// en: 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on {host: String}, keeping --dangerously-skip-permissions. Only enable on machines you trust.'
 	String rootSandboxEnvConfirmBody({required String host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.';
+
+	/// en: 'Manual'
+	String get modeManual => 'Manual';
+
+	/// en: 'Always ask before making changes'
+	String get modeManualHint => 'Always ask before making changes';
+
+	/// en: 'Accept edits'
+	String get modeAcceptEdits => 'Accept edits';
+
+	/// en: 'Automatically accept all file edits'
+	String get modeAcceptEditsHint => 'Automatically accept all file edits';
+
+	/// en: 'Plan'
+	String get modePlan => 'Plan';
+
+	/// en: 'Create a plan before making changes'
+	String get modePlanHint => 'Create a plan before making changes';
+
+	/// en: 'Auto'
+	String get modeAuto => 'Auto';
+
+	/// en: 'Claude handles permission decisions'
+	String get modeAutoHint => 'Claude handles permission decisions';
+
+	/// en: 'Bypass permissions'
+	String get modeBypass => 'Bypass permissions';
+
+	/// en: 'Accepts all permissions'
+	String get modeBypassHint => 'Accepts all permissions';
 }
 
 // Path: cli
@@ -11020,6 +11050,16 @@ extension on AppLocalizations {
 			'claude.memberPresetAgentTypeHint' => 'e.g. Explore, Plan, or a custom type',
 			'claude.rootSandboxEnvSubtitle' => 'Keep skip-permissions when Claude runs as root.',
 			'claude.rootSandboxEnvConfirmBody' => ({required String host}) => 'TeamPilot will set IS_SANDBOX=1 when launching Claude as root on ${host}, keeping --dangerously-skip-permissions. Only enable on machines you trust.',
+			'claude.modeManual' => 'Manual',
+			'claude.modeManualHint' => 'Always ask before making changes',
+			'claude.modeAcceptEdits' => 'Accept edits',
+			'claude.modeAcceptEditsHint' => 'Automatically accept all file edits',
+			'claude.modePlan' => 'Plan',
+			'claude.modePlanHint' => 'Create a plan before making changes',
+			'claude.modeAuto' => 'Auto',
+			'claude.modeAutoHint' => 'Claude handles permission decisions',
+			'claude.modeBypass' => 'Bypass permissions',
+			'claude.modeBypassHint' => 'Accepts all permissions',
 			'cli.config' => 'CLI',
 			'cli.configAiCliGroup' => 'AI CLI',
 			'cli.configPageSubtitle' => 'Configure AI agent CLI executable paths and install missing tools.',
@@ -11385,6 +11425,8 @@ extension on AppLocalizations {
 			'file.indentGuidesDescription' => 'Show vertical guide lines in file trees and source control changes.',
 			'file.indentGuidesTitle' => 'Tree indent guides',
 			'file.previewHostCenter' => 'Center',
+			_ => null,
+		} ?? switch (path) {
 			'file.previewHostDescription' => 'Open files in the floating workspace or the center workbench.',
 			'file.previewHostFloating' => 'Floating',
 			'file.previewHostTitle' => 'File preview',
@@ -11395,8 +11437,6 @@ extension on AppLocalizations {
 			'fileTree.createNameHint' => 'Name',
 			'fileTree.cut' => 'Cut',
 			'fileTree.deleteDone' => 'Deleted',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.deleteItemConfirm' => ({required String name}) => 'Delete "${name}"?',
 			'fileTree.deleteItemTitle' => 'Delete',
 			'fileTree.fileCreated' => 'File created',
@@ -11899,6 +11939,8 @@ extension on AppLocalizations {
 			'managedProviders.credentialNone' => 'No credential configured',
 			'managedProviders.credentialPlacement' => 'Credential placement',
 			'managedProviders.credentialPlacementHelper' => 'header or query.',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialPlacementHint' => 'header or query',
 			'managedProviders.credentialRef' => 'Credential reference',
 			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
@@ -11909,8 +11951,6 @@ extension on AppLocalizations {
 			'managedProviders.credentialSecretHint' => 'Paste the provider API key or token',
 			'managedProviders.credentialSource' => 'Credential source',
 			'managedProviders.credentialSourceHelper' => 'secret reads the form; cli:… reads CLI login.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialSourceHint' => 'secret or cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => 'Credential template',
 			'managedProviders.credentialTemplateHelper' => 'Builds the final credential; often a Cookie with brace variables.',
@@ -12413,6 +12453,8 @@ extension on AppLocalizations {
 			'remote.directoryBrowserTypePathLabel' => 'Or type a path',
 			'remote.directoryBrowserUpOneLevel' => 'Up one level',
 			'remote.directoryBrowserUseThisDirectory' => 'Use this directory',
+			_ => null,
+		} ?? switch (path) {
 			'remote.directoryBrowserUseTypedPath' => 'Use path',
 			'resource.managerAppProcess' => 'App',
 			'resource.managerColumnCpu' => 'CPU',
@@ -12423,8 +12465,6 @@ extension on AppLocalizations {
 			'resource.managerKillAll' => 'Kill all',
 			'resource.managerKillAllConfirmBody' => 'This disconnects every running session and shell in the list.',
 			'resource.managerKillAllConfirmTitle' => 'Kill all running sessions?',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerKillFailed' => 'Could not kill session.',
 			'resource.managerMetricsError' => 'Could not refresh process metrics.',
 			'resource.managerPanelTitle' => 'Resource Manager - Sessions',
@@ -12927,6 +12967,8 @@ extension on AppLocalizations {
 			'ssh.defaultWorkingDirectorySubtitle' => 'Remote working directory used when the SSH launch has no workspace path; leave empty to skip changing directory.',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH default working directory',
 			'ssh.homeDisconnectedBannerMessage' => 'Remote SSH work home is disconnected. Shell, Git, and agent sessions are paused until you reconnect.',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.homeDisconnectedReconnect' => 'Reconnect',
 			'ssh.hostKeyFingerprintLabel' => 'Fingerprint',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
@@ -12937,8 +12979,6 @@ extension on AppLocalizations {
 			'ssh.hostKeyTrust' => 'Trust and continue',
 			'ssh.hostKeyUnknownBody' => ({required String host}) => 'TeamPilot has not seen ${host} before. Confirm the fingerprint matches this machine before trusting it.',
 			'ssh.hostKeyUnknownTitle' => 'Verify SSH host key',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostsManage' => 'Manage Remote Hosts…',
 			'ssh.hostsOpenTerminal' => 'Open Terminal',
 			'ssh.hostsOpenTerminalNoWorkspace' => 'Open a workspace first to start a terminal.',
@@ -13441,6 +13481,8 @@ extension on AppLocalizations {
 			'workspace.searchEmptyHint' => 'Type to search file contents',
 			'workspace.searchError' => 'Search failed — check the pattern',
 			'workspace.searchExcludeHint' => 'Exclude (glob, comma-separated)',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchFilesEmptyHint' => 'Type to search files',
 			'workspace.searchFilesSection' => 'Files',
 			'workspace.searchFilesToExclude' => 'Files to exclude:',
@@ -13451,8 +13493,6 @@ extension on AppLocalizations {
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => 'Search sessions, files and transcript content',
 			'workspace.searchIncludeHint' => 'Include (glob, comma-separated)',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchIndexing' => 'Indexing…',
 			'workspace.searchNoResults' => 'No matches',
 			'workspace.searchPanel' => 'Search',

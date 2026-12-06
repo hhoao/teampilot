@@ -18,6 +18,7 @@ class LandingLaunchContext {
     this.provider,
     this.model,
     this.effort,
+    this.acpMode,
     this.acp = false,
     this.autoCreateWorktree = false,
   }) : generateLaunch = !isPersonal && generateLaunch;
@@ -55,6 +56,12 @@ class LandingLaunchContext {
   /// Custom Simple launch effort tier.
   final String? effort;
 
+  /// ACP session mode picked on landing before `session/new` exists.
+  ///
+  /// Resolved against the agent's advertised modes once the session opens and
+  /// dropped when absent, so a stale id never blocks the launch.
+  final String? acpMode;
+
   /// Start this personal Claude session as ACP chat. Seeded from CLI settings
   /// at submit time; not persisted with the landing draft.
   final bool acp;
@@ -74,6 +81,7 @@ class LandingLaunchContext {
     Object? provider = _unset,
     Object? model = _unset,
     Object? effort = _unset,
+    Object? acpMode = _unset,
     bool? acp,
     bool? autoCreateWorktree,
   }) {
@@ -94,6 +102,7 @@ class LandingLaunchContext {
       provider: provider == _unset ? this.provider : provider as String?,
       model: model == _unset ? this.model : model as String?,
       effort: effort == _unset ? this.effort : effort as String?,
+      acpMode: acpMode == _unset ? this.acpMode : acpMode as String?,
       acp: acp ?? this.acp,
       autoCreateWorktree: autoCreateWorktree ?? this.autoCreateWorktree,
     );
@@ -114,6 +123,7 @@ class LandingLaunchContext {
           provider == other.provider &&
           model == other.model &&
           effort == other.effort &&
+          acpMode == other.acpMode &&
           acp == other.acp &&
           autoCreateWorktree == other.autoCreateWorktree;
 
@@ -130,6 +140,7 @@ class LandingLaunchContext {
     provider,
     model,
     effort,
+    acpMode,
     acp,
     autoCreateWorktree,
   );

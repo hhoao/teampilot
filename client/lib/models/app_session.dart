@@ -128,6 +128,7 @@ class AppSession {
     this.provider = '',
     this.model = '',
     this.effort = '',
+    this.acpMode = '',
     this.presetId = '',
     this.members = const [],
     this.nativeSessionIds = const {},
@@ -158,6 +159,7 @@ class AppSession {
     String provider = '',
     String model = '',
     String effort = '',
+    String acpMode = '',
     String presetId = '',
     List<SessionMemberBinding> members = const [],
     Map<String, String> nativeSessionIds = const {},
@@ -193,6 +195,7 @@ class AppSession {
       provider: provider.trim(),
       model: model.trim(),
       effort: effort.trim(),
+      acpMode: resolvedProtocol == AgentProtocol.acp ? acpMode.trim() : '',
       presetId: presetId.trim(),
       members: members,
       nativeSessionIds: nativeSessionIds,
@@ -258,6 +261,7 @@ class AppSession {
       provider: json['provider'] as String? ?? '',
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
+      acpMode: json['acpMode'] as String? ?? '',
       presetId: json['presetId'] as String? ?? '',
       members: members,
       nativeSessionIds: native,
@@ -332,6 +336,10 @@ class AppSession {
   final String model;
   final String effort;
 
+  /// ACP session mode picked before `session/new` existed. Applied once on
+  /// open and dropped when the agent does not advertise it.
+  final String acpMode;
+
   /// Simple launch: provenance of the global CLI preset chosen at create.
   final String presetId;
 
@@ -392,6 +400,7 @@ class AppSession {
       provider: provider.trim(),
       model: model.trim(),
       effort: effort.trim(),
+      acpMode: acpMode.trim(),
       expertKey: expertKey.trim(),
       presetId: presetId.trim(),
     );
@@ -424,6 +433,7 @@ class AppSession {
     String? provider,
     String? model,
     String? effort,
+    String? acpMode,
     String? presetId,
     List<SessionMemberBinding>? members,
     Map<String, String>? nativeSessionIds,
@@ -454,6 +464,7 @@ class AppSession {
       provider: provider ?? this.provider,
       model: model ?? this.model,
       effort: effort ?? this.effort,
+      acpMode: acpMode ?? this.acpMode,
       presetId: presetId ?? this.presetId,
       members: members ?? this.members,
       nativeSessionIds: nativeSessionIds ?? this.nativeSessionIds,
@@ -489,6 +500,7 @@ class AppSession {
       if (provider.isNotEmpty) 'provider': provider,
       if (model.isNotEmpty) 'model': model,
       if (effort.isNotEmpty) 'effort': effort,
+      if (acpMode.isNotEmpty) 'acpMode': acpMode,
       if (presetId.isNotEmpty) 'presetId': presetId,
       if (members.isNotEmpty)
         'members': members.map((m) => m.toJson()).toList(),
@@ -531,6 +543,7 @@ class AppSession {
             provider == other.provider &&
             model == other.model &&
             effort == other.effort &&
+            acpMode == other.acpMode &&
             presetId == other.presetId &&
             listEquals(members, other.members) &&
             mapEquals(nativeSessionIds, other.nativeSessionIds) &&
@@ -562,6 +575,7 @@ class AppSession {
     provider,
     model,
     effort,
+    acpMode,
     presetId,
     Object.hashAll(members),
     Object.hashAll(
