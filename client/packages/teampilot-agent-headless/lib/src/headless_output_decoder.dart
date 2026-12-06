@@ -139,6 +139,7 @@ ToolCallSnapshot _tool(Object? raw) {
     title: _optionalText(json, 'title'),
     inputText: _optionalText(json, 'inputText'),
     outputText: _optionalText(json, 'outputText'),
+    kind: ToolCallKind.parse(json['kind']),
   );
 }
 

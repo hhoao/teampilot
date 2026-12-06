@@ -631,6 +631,8 @@ final class PackageAcpSessionRuntime
         result: _decodeResult(result),
         background: _isBackground(snapshot?.inputText, snapshot?.outputText),
         subagentSessionId: snapshot?.subagentSessionId,
+        kind: _toolKind(snapshot?.kind),
+        locations: _toolLocations(snapshot?.locations),
         diffs: [
           for (final diff in snapshot?.diffs ?? const <ToolDiffSnapshot>[])
             AcpToolDiff(
@@ -801,6 +803,8 @@ final class PackageAcpSessionRuntime
     result: _decodeResult(tool.outputText),
     background: _isBackground(tool.inputText, tool.outputText),
     subagentSessionId: tool.subagentSessionId,
+    kind: _toolKind(tool.kind),
+    locations: _toolLocations(tool.locations),
     diffs: [
       for (final diff in tool.diffs)
         AcpToolDiff(
@@ -810,6 +814,28 @@ final class PackageAcpSessionRuntime
         ),
     ],
   );
+
+  AcpToolKind? _toolKind(ToolCallKind? kind) => switch (kind) {
+    ToolCallKind.read => AcpToolKind.read,
+    ToolCallKind.edit => AcpToolKind.edit,
+    ToolCallKind.delete => AcpToolKind.delete,
+    ToolCallKind.move => AcpToolKind.move,
+    ToolCallKind.search => AcpToolKind.search,
+    ToolCallKind.execute => AcpToolKind.execute,
+    ToolCallKind.think => AcpToolKind.think,
+    ToolCallKind.fetch => AcpToolKind.fetch,
+    ToolCallKind.switchMode => AcpToolKind.switchMode,
+    ToolCallKind.other => AcpToolKind.other,
+    null => null,
+  };
+
+  List<AcpToolLocation> _toolLocations(List<ToolLocationSnapshot>? locations) {
+    if (locations == null || locations.isEmpty) return const [];
+    return [
+      for (final location in locations)
+        AcpToolLocation(path: location.path, line: location.line),
+    ];
+  }
 
   Map<String, Object?>? _decodeObject(String? text) {
     if (text == null) return null;

@@ -157,4 +157,40 @@ void main() {
     expect(opened?.startLine, 5);
     expect(opened?.endLine, 7);
   });
+
+  testWidgets('an unknown tool opens the file it reports', (tester) async {
+    AiToolFileTarget? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolFileActionsScope(
+          actions: AiToolFileActions(
+            fileResolver: const _TestFileResolver(),
+            editResolver: const _TestEditResolver(),
+            shellResolver: const _TestShellResolver(),
+            onOpenFile: (t) async => opened = t,
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: '1',
+                toolName: 'mcp__repo__lookup',
+                locations: [AiToolLocation(path: 'lib/lookup.dart', line: 12)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // The name resolvers know nothing about this tool; the reported location
+    // is enough for the summary row and its link.
+    expect(find.textContaining('Used tool:'), findsNothing);
+    expect(find.textContaining('lookup.dart'), findsOneWidget);
+    expect(find.textContaining('L12'), findsOneWidget);
+
+    await tester.tap(find.textContaining('lookup.dart'));
+    await tester.pumpAndSettle();
+    expect(opened?.path, 'lib/lookup.dart');
+    expect(opened?.startLine, 12);
+  });
 }

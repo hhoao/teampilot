@@ -2,6 +2,7 @@ import 'package:acpd/acpd.dart' as acpd;
 import 'package:collection/collection.dart';
 
 part 'acp_mode_state.dart';
+part 'acp_tool_kind.dart';
 
 /// The sender of a streamed message chunk.
 enum AcpRole { assistant, user }
@@ -168,6 +169,8 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     this.result,
     this.background = false,
     this.subagentSessionId,
+    this.kind,
+    this.locations = const [],
     this.diffs = const [],
   });
 
@@ -206,6 +209,13 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
   /// (`_meta.subagent_session_info`). Null until the agent reports it.
   final String? subagentSessionId;
 
+  /// Semantic class reported by the agent. Null on patches that omit it.
+  final AcpToolKind? kind;
+
+  /// Files the call touched, in wire order. Empty when the agent reported
+  /// none (the chat keeps what the card already shows).
+  final List<AcpToolLocation> locations;
+
   /// File replacements in wire order; empty on status-only patches.
   final List<AcpToolDiff> diffs;
 
@@ -219,6 +229,8 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
           status == other.status &&
           background == other.background &&
           subagentSessionId == other.subagentSessionId &&
+          kind == other.kind &&
+          _sameLocations(locations, other.locations) &&
           _sameDiffs(diffs, other.diffs) &&
           const DeepCollectionEquality().equals(result, other.result) &&
           const DeepCollectionEquality().equals(args, other.args);
@@ -231,10 +243,20 @@ final class AcpToolCallUpdate extends AcpSessionUpdate {
     status,
     background,
     subagentSessionId,
+    kind,
+    Object.hashAll(locations),
     Object.hashAll(diffs),
     result == null ? null : const DeepCollectionEquality().hash(result),
     args == null ? null : DeepCollectionEquality().hash(args),
   );
+
+  static bool _sameLocations(List<AcpToolLocation> a, List<AcpToolLocation> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   static bool _sameDiffs(List<AcpToolDiff> a, List<AcpToolDiff> b) {
     if (a.length != b.length) return false;

@@ -94,15 +94,31 @@ String _partDigest(AiMessagePart part) {
       :final status,
       :final isError,
       :final result,
+      :final locations,
       :final editHunk,
       :final editHunks,
     ) =>
       'c:$toolCallId:$toolName:${_payloadDigest(argsText)}:${_argsDigest(args)}:'
           '${status.name}:$isError:${_payloadDigest(_toolResultText(result))}:'
+          '${_locationsDigest(locations)}:'
           '${_editHunksDigest(editHunk, editHunks)}',
   };
   _partDigestCache[part] = digest;
   return digest;
+}
+
+/// Fingerprint of the files a tool call touched, in wire order.
+String _locationsDigest(List<AiToolLocation> locations) {
+  if (locations.isEmpty) return '-';
+  final buf = StringBuffer('${locations.length}');
+  for (final location in locations) {
+    buf
+      ..write('#')
+      ..write(location.path)
+      ..write(':')
+      ..write(location.line);
+  }
+  return buf.toString();
 }
 
 /// Fingerprint of every hunk a tool card renders, in order.

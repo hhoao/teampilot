@@ -451,6 +451,56 @@ void main() {
   });
 
   test(
+    'tool updates carry the kind and the locations the agent reports',
+    () async {
+      final agent = MockAgent();
+      _initialize(agent);
+      agent.connection.onRequest(
+        'session/new',
+        (params) async => {'sessionId': 'native-1'},
+      );
+      agent.connection.onRequest('session/prompt', (params) async {
+        acpd.AgentContext(agent.connection).sessionUpdate(
+          sessionId: 'native-1',
+          update: acpd.ToolCallUpdateSession(
+            toolCall: const acpd.ToolCall(
+              toolCallId: 'read-1',
+              title: 'Read a.txt',
+              kind: acpd.ToolKind.read,
+              status: acpd.ToolCallStatus.completed,
+              locations: [acpd.ToolCallLocation(path: '/w/a.txt', line: 42)],
+            ),
+          ),
+        );
+        return {'stopReason': 'end_turn'};
+      });
+
+      final harness = _Harness(directory.path, agent);
+      final runtime = harness.sessionRuntime;
+      await runtime.start(
+        tool: const AgentId('claude'),
+        executable: 'fake',
+        sessionToolDir: directory.path,
+        workingDirectory: directory.path,
+      );
+      final updates = <AcpSessionUpdate>[];
+      final sub = runtime.updates.listen(updates.add);
+      await runtime.prompt('read it').timeout(const Duration(seconds: 2));
+      await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
+
+      final tool = updates.whereType<AcpToolCallUpdate>().single;
+      expect(tool.kind, AcpToolKind.read);
+      expect(tool.locations, const [
+        AcpToolLocation(path: '/w/a.txt', line: 42),
+      ]);
+
+      await sub.cancel();
+      await runtime.close();
+      await agent.close();
+    },
+  );
+
+  test(
     'maps Cursor notifications through the existing transcript updates',
     () async {
       final agent = MockAgent();

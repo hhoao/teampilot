@@ -109,6 +109,9 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
             grepTarget != null
         ? null
         : fileActions.fileResolver.resolve(part);
+    // A tool whose name the resolvers do not know can still report the file it
+    // touched; that location is enough for the read-style row and its link.
+    final summaryTarget = target ?? _firstLocationTarget(part);
 
     final card = Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -161,7 +164,7 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
             )
           else
             SelectionContainer.disabled(
-              child: target == null
+              child: summaryTarget == null
                   ? _LegacyToolTrigger(
                       part: part,
                       cancelled: cancelled,
@@ -174,7 +177,7 @@ class _AiToolCallPartViewState extends State<AiToolCallPartView> {
                     )
                   : _SummaryToolTrigger(
                       part: part,
-                      target: target,
+                      target: summaryTarget,
                       cancelled: cancelled,
                       triggerColor: triggerColor,
                       markdown: markdown,
@@ -604,6 +607,14 @@ class _ExpandChevron extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The first file the agent reported, when the name resolvers know nothing
+/// about the tool. A location carries one line, not a range.
+AiToolFileTarget? _firstLocationTarget(AiToolCallPart part) {
+  if (part.locations.isEmpty) return null;
+  final location = part.locations.first;
+  return AiToolFileTarget(path: location.path, startLine: location.line);
 }
 
 String _pathBasename(String path) {

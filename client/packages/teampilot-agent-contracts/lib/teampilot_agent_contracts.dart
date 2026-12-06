@@ -23,6 +23,7 @@ export 'src/events/event_envelope.dart';
 export 'src/events/event_ports.dart';
 export 'src/events/hook_event_codec.dart';
 export 'src/events/seat_content_event.dart';
+export 'src/events/tool_call_kind.dart';
 export 'src/history/history_contracts.dart';
 export 'src/host_service_ports.dart';
 export 'src/launch_intent.dart';

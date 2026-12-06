@@ -1237,6 +1237,44 @@ void main() {
     await cubit.close();
   });
 
+  test('ACP tool kind and locations reach the tool part', () async {
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.sendPrompt('hello'), isTrue);
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        title: 'Read a.txt',
+        kind: AcpToolKind.read,
+        status: AcpToolCallStatus.inProgress,
+        locations: [AcpToolLocation(path: '/w/a.txt', line: 42)],
+      ),
+    );
+    await pumpEventQueue();
+
+    var part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    // No agent mapper is installed here, so the protocol kind decides.
+    expect(part.category, AiToolCallCategory.read);
+    expect(part.locations, const [AiToolLocation(path: '/w/a.txt', line: 42)]);
+
+    runtime.emit(
+      const AcpToolCallUpdate(
+        toolCallId: 't1',
+        status: AcpToolCallStatus.completed,
+      ),
+    );
+    await pumpEventQueue();
+
+    part = cubit.state.messages.last.parts.last as AiToolCallPart;
+    expect(part.category, AiToolCallCategory.read);
+    expect(part.locations, const [AiToolLocation(path: '/w/a.txt', line: 42)]);
+    await cubit.close();
+  });
+
   test('a multi-file update keeps every file hunk', () async {
     final cubit = bootCubit();
     await cubit.start(

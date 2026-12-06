@@ -1063,4 +1063,35 @@ void main() {
       '/w/b.txt',
     ]);
   });
+
+  test('tool locations survive a transcript round-trip', () async {
+    final fs = InMemoryFilesystem();
+    const path = '/tp/acp-transcript.jsonl';
+    final writer = AcpChatTranscriptWriter(fs: fs, path: path);
+
+    await writer.saveMessages([
+      const AiMessage(
+        id: 'acp-a-1',
+        role: AiRole.assistant,
+        parts: [
+          AiToolCallPart(
+            toolCallId: 't1',
+            toolName: 'Read',
+            locations: [
+              AiToolLocation(path: '/w/a.txt', line: 42),
+              AiToolLocation(path: '/w/b.txt'),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    final loaded = await writer.loadMessages();
+    final part = loaded.single.parts.single as AiToolCallPart;
+
+    expect(part.locations, const [
+      AiToolLocation(path: '/w/a.txt', line: 42),
+      AiToolLocation(path: '/w/b.txt'),
+    ]);
+  });
 }

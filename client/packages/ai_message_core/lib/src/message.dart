@@ -30,6 +30,27 @@ class AiTextPart implements AiMessagePart {
 /// assistant-ui ToolCallMessagePartStatus subset.
 enum AiToolCallStatus { running, complete, incomplete, cancelled }
 
+/// A file the tool call touched, as the agent reported it.
+///
+/// Unlike an [AiToolFileTarget] this is wire data, not a resolver result: the
+/// agent may report several, and a line is optional and single.
+class AiToolLocation {
+  const AiToolLocation({required this.path, this.line});
+
+  final String path;
+
+  /// 1-based line number, when the agent reported one.
+  final int? line;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AiToolLocation && path == other.path && line == other.line;
+
+  @override
+  int get hashCode => Object.hash(path, line);
+}
+
 class AiToolCallPart implements AiMessagePart {
   const AiToolCallPart({
     required this.toolCallId,
@@ -41,6 +62,7 @@ class AiToolCallPart implements AiMessagePart {
     this.isError = false,
     this.category = AiToolCallCategory.other,
     this.subagentSessionId,
+    this.locations = const [],
     this.editHunk,
     this.editHunks = const [],
   });
@@ -64,6 +86,10 @@ class AiToolCallPart implements AiMessagePart {
 
   /// Agent-native child session id when the parent tool call is bound to one.
   final String? subagentSessionId;
+
+  /// Files the call touched, in wire order. Empty when the agent reported
+  /// none, in which case the card falls back to its args.
+  final List<AiToolLocation> locations;
 
   /// Edit card derived from an ACP `ToolCallContent::Diff`.
   ///
@@ -96,6 +122,7 @@ class AiToolCallPart implements AiMessagePart {
     bool? isError,
     AiToolCallCategory? category,
     String? subagentSessionId,
+    List<AiToolLocation>? locations,
     AiEditHunk? editHunk,
     List<AiEditHunk>? editHunks,
   }) {
@@ -109,6 +136,7 @@ class AiToolCallPart implements AiMessagePart {
       isError: isError ?? this.isError,
       category: category ?? this.category,
       subagentSessionId: subagentSessionId ?? this.subagentSessionId,
+      locations: locations ?? this.locations,
       editHunk: editHunk ?? this.editHunk,
       editHunks: editHunks ?? this.editHunks,
     );

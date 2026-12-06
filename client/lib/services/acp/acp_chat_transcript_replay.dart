@@ -655,6 +655,14 @@ Map<String, Object?>? _encodePart(AiMessagePart part) {
           'category': part.category.name,
         if (part.subagentSessionId != null)
           'subagentSessionId': part.subagentSessionId,
+        if (part.locations.isNotEmpty)
+          'locations': [
+            for (final location in part.locations)
+              {
+                'path': location.path,
+                if (location.line != null) 'line': location.line,
+              },
+          ],
         if (part.editHunk != null) 'editHunk': _encodeHunk(part.editHunk!),
         if (part.editHunks.length > 1)
           'editHunks': [for (final hunk in part.editHunks) _encodeHunk(hunk)],
@@ -754,12 +762,28 @@ AiMessagePart? _decodePart(Map<String, Object?> entry) {
         result: _normalizeJson(entry['result']),
         category: _category(entry['category']),
         subagentSessionId: _string(entry['subagentSessionId']),
+        locations: _decodeLocations(entry['locations']),
         editHunk: _decodeHunk(entry['editHunk']),
         editHunks: _decodeHunks(entry['editHunks']),
       );
     default:
       return null;
   }
+}
+
+List<AiToolLocation> _decodeLocations(Object? raw) {
+  if (raw is! List) return const [];
+  final locations = <AiToolLocation>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final path = item['path'];
+    if (path is! String || path.isEmpty) continue;
+    final line = item['line'];
+    locations.add(
+      AiToolLocation(path: path, line: line is int && line >= 1 ? line : null),
+    );
+  }
+  return locations;
 }
 
 List<AiEditHunk> _decodeHunks(Object? raw) {

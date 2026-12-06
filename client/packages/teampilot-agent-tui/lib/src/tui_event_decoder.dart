@@ -97,6 +97,7 @@ ToolCallSnapshot _tool(Map<String, Object?> raw) {
     title: _optionalString(json['title'], 'tool.title'),
     inputText: _optionalString(json['inputText'], 'tool.inputText'),
     outputText: _optionalString(json['outputText'], 'tool.outputText'),
+    kind: ToolCallKind.parse(json['kind']),
   );
 }
 

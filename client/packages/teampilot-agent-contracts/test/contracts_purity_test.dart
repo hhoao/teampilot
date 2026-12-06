@@ -62,6 +62,7 @@ void main() {
       const rawMapBoundaries = {
         'event_codec.dart',
         'event_codec_payload.dart',
+        'event_codec_tool.dart',
         'hook_event_codec.dart',
         'agent_event.dart',
       };

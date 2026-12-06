@@ -1,6 +1,7 @@
 import 'agent_event.dart';
 import 'event_envelope.dart';
 import 'seat_content_event.dart';
+import 'tool_call_kind.dart';
 
 /// Decodes explicitly structured hook content without inferring terminal text.
 List<SeatContentEvent> decodeHookEvent(
@@ -64,6 +65,7 @@ ToolCallSnapshot _tool(Map<String, Object?> raw) {
     title: _optionalString(json['title'], 'tool.title'),
     inputText: _optionalString(json['inputText'], 'tool.inputText'),
     outputText: _optionalString(json['outputText'], 'tool.outputText'),
+    kind: ToolCallKind.parse(json['kind']),
   );
 }
 

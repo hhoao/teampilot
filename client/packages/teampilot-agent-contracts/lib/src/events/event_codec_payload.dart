@@ -362,65 +362,6 @@ ConfigChoiceSnapshot _decodeConfigChoice(Object? raw) {
   );
 }
 
-Map<String, Object?> _tool(ToolCallSnapshot tool) => {
-  'id': tool.id,
-  'name': tool.name,
-  'title': tool.title,
-  'status': tool.status.name,
-  'inputText': tool.inputText,
-  'outputText': tool.outputText,
-  if (tool.diffs.isNotEmpty)
-    'diffs': [
-      for (final diff in tool.diffs)
-        {
-          'path': diff.path,
-          'newText': diff.newText,
-          'oldText': diff.oldText,
-        },
-    ],
-};
-
-ToolCallSnapshot _decodeTool(Object? raw) {
-  final json = _object(raw, 'ToolCallSnapshot');
-  _expectKeys(json, {
-    'id',
-    'name',
-    'title',
-    'status',
-    'inputText',
-    'outputText',
-  }, {'diffs'});
-  return ToolCallSnapshot(
-    id: _text(json, 'id'),
-    name: _text(json, 'name'),
-    title: _optionalText(json, 'title'),
-    status: _enum(ToolCallStatus.values, json['status'], 'tool.status'),
-    inputText: _optionalText(json, 'inputText'),
-    outputText: _optionalText(json, 'outputText'),
-    diffs: json['diffs'] == null
-        ? const []
-        : List.unmodifiable(_list(json['diffs'], _decodeToolDiff)),
-  );
-}
-
-ToolDiffSnapshot _decodeToolDiff(Object? raw) {
-  final json = _object(raw, 'ToolDiffSnapshot');
-  _expectKeys(json, {'path', 'newText'}, {'oldText'});
-  return ToolDiffSnapshot(
-    path: _diffText(json, 'path'),
-    newText: _diffText(json, 'newText'),
-    oldText: _optionalText(json, 'oldText'),
-  );
-}
-
-/// Reads a required string that may legitimately be empty (a diff can delete
-/// all file content, so [newText] has no non-empty guarantee).
-String _diffText(Map<String, Object?> json, String key) {
-  final value = _optionalText(json, key);
-  if (value == null) throw FormatException('Expected string: $key');
-  return value;
-}
-
 Map<String, Object?> _usage(UsageSnapshot usage) => {
   'inputTokens': usage.inputTokens,
   'outputTokens': usage.outputTokens,

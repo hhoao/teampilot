@@ -6,8 +6,10 @@ import '../seat_interaction.dart';
 import '../seat_signal.dart';
 import 'agent_event.dart';
 import 'event_envelope.dart';
+import 'tool_call_kind.dart';
 
 part 'event_codec_payload.dart';
+part 'event_codec_tool.dart';
 
 /// Strict schema-1 JSON boundary for typed events.
 ///

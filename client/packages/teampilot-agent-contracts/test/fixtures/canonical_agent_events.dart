@@ -8,6 +8,7 @@ const canonicalAgentEventRecords = <Map<String, Object?>>[
     'tool': {
       'id': 'tool-1',
       'name': 'execute',
+      'kind': 'execute',
       'title': 'Run tests',
       'status': 'pending',
       'inputText': 'dart test',
@@ -19,6 +20,7 @@ const canonicalAgentEventRecords = <Map<String, Object?>>[
     'tool': {
       'id': 'tool-1',
       'name': 'execute',
+      'kind': 'execute',
       'title': 'Run tests',
       'status': 'running',
       'inputText': 'dart test',
@@ -47,6 +49,7 @@ final expectedCanonicalAgentEvents = <AgentEvent>[
       title: 'Run tests',
       status: ToolCallStatus.pending,
       inputText: 'dart test',
+      kind: ToolCallKind.execute,
     ),
   ),
   ToolUpdated(
@@ -57,6 +60,7 @@ final expectedCanonicalAgentEvents = <AgentEvent>[
       status: ToolCallStatus.running,
       inputText: 'dart test',
       outputText: 'partial',
+      kind: ToolCallKind.execute,
     ),
   ),
   ToolCompleted(toolCallId: 'tool-1', result: 'done'),

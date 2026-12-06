@@ -255,6 +255,8 @@ ToolCallSnapshot _startedTool(acpd.ToolCall call, Object? notificationMeta) =>
           : _toolTextOnly(call.content),
       subagentSessionId:
           _subagentSessionId(call.meta) ?? _subagentSessionId(notificationMeta),
+      kind: _toolKind(call.kind),
+      locations: _toolLocations(call.locations),
       diffs: _toolDiffs(call.content),
     );
 
@@ -282,7 +284,9 @@ AgentEvent _updatedTool(
         previous.name != tool.name ||
         previous.title != tool.title ||
         previous.inputText != tool.inputText ||
-        !_sameDiffs(previous.diffs, tool.diffs);
+        previous.kind != tool.kind ||
+        !_sameList(previous.locations, tool.locations) ||
+        !_sameList(previous.diffs, tool.diffs);
     return ToolCompleted(
       toolCallId: tool.id,
       result: tool.outputText,
@@ -317,6 +321,10 @@ ToolCallSnapshot mergeAcpToolCallUpdate(
         : previous?.outputText,
     subagentSessionId:
         _subagentSessionId(update.meta) ?? previous?.subagentSessionId,
+    kind: _toolKind(update.kind) ?? previous?.kind,
+    locations: update.locations == null
+        ? previous?.locations ?? const []
+        : _toolLocations(update.locations!),
     diffs: update.content != null
         ? _toolDiffs(update.content!)
         : previous?.diffs ?? const [],
@@ -369,7 +377,34 @@ List<ToolDiffSnapshot> _toolDiffs(List<acpd.ToolCallContent> content) => [
       ),
 ];
 
-bool _sameDiffs(List<ToolDiffSnapshot> a, List<ToolDiffSnapshot> b) {
+ToolCallKind? _toolKind(acpd.ToolKind? kind) => switch (kind) {
+  acpd.ToolKind.read => ToolCallKind.read,
+  acpd.ToolKind.edit => ToolCallKind.edit,
+  acpd.ToolKind.delete => ToolCallKind.delete,
+  acpd.ToolKind.move => ToolCallKind.move,
+  acpd.ToolKind.search => ToolCallKind.search,
+  acpd.ToolKind.execute => ToolCallKind.execute,
+  acpd.ToolKind.think => ToolCallKind.think,
+  acpd.ToolKind.fetch => ToolCallKind.fetch,
+  acpd.ToolKind.switchMode => ToolCallKind.switchMode,
+  acpd.ToolKind.other => ToolCallKind.other,
+  null => null,
+};
+
+/// Locations with an empty path are dropped: the UI cannot open them, and the
+/// codec requires a non-empty path.
+List<ToolLocationSnapshot> _toolLocations(
+  List<acpd.ToolCallLocation> locations,
+) => [
+  for (final location in locations)
+    if (location.path.trim().isNotEmpty)
+      ToolLocationSnapshot(
+        path: location.path,
+        line: (location.line ?? 0) >= 1 ? location.line : null,
+      ),
+];
+
+bool _sameList<T>(List<T> a, List<T> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;

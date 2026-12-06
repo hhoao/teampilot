@@ -1646,7 +1646,8 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
             isError: update.status == AcpToolCallStatus.failed || part.isError,
             args: bubble != null ? bubble.args : (update.args ?? part.args),
             result: update.result ?? part.result,
-            category: bubble?.category,
+            category: _categoryFor(update, bubble, part.category),
+            locations: _locationsFor(update, part.locations),
             editHunk: hunks.isEmpty ? null : hunks.first,
             editHunks: hunks,
           );
@@ -1677,7 +1678,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
                   _mapToolStatus(update.status) ?? AiToolCallStatus.incomplete,
               args: bubble != null ? bubble.args : update.args,
               result: update.result,
-              category: bubble?.category ?? AiToolCallCategory.other,
+              category:
+                  _categoryFor(update, bubble) ?? AiToolCallCategory.other,
+              locations: _locationsFor(update, const []),
               editHunk: hunks.isEmpty ? null : hunks.first,
               editHunks: hunks,
             ),
@@ -1703,9 +1706,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         args: bubble != null ? bubble.args : update.args,
         result: update.result,
         category: childId == null
-            ? (bubble?.category ?? AiToolCallCategory.other)
+            ? (_categoryFor(update, bubble) ?? AiToolCallCategory.other)
             : AiToolCallCategory.subagent,
         subagentSessionId: childId,
+        locations: _locationsFor(update, const []),
         editHunk: hunks.isEmpty ? null : hunks.first,
         editHunks: hunks,
       ),
@@ -1793,6 +1797,55 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       title: update.title,
       args: update.args ?? existing?.args,
     );
+  }
+
+  /// Resolves a tool card's category.
+  ///
+  /// The agent's mapper wins; the protocol `kind` fills in when the mapper
+  /// declines (or no mapper is installed); and a patch carrying neither keeps
+  /// the category the card already shows.
+  AiToolCallCategory? _categoryFor(
+    AcpToolCallUpdate update,
+    AcpToolBubble? bubble, [
+    AiToolCallCategory? previous,
+  ]) {
+    final mapped = bubble?.category;
+    if (mapped != null && mapped != AiToolCallCategory.other) return mapped;
+    final fromKind = _categoryFromKind(update.kind);
+    if (fromKind != AiToolCallCategory.other) return fromKind;
+    return previous ?? mapped;
+  }
+
+  /// ACP's `kind` says what the call does; [AiToolCallCategory] is the client's
+  /// coarser vocabulary for the same thing.
+  ///
+  /// File search maps to read (that category covers glob/grep/list) while
+  /// fetch maps to search (web search/fetch), matching the enum's comments.
+  static AiToolCallCategory _categoryFromKind(AcpToolKind? kind) =>
+      switch (kind) {
+        AcpToolKind.read || AcpToolKind.search => AiToolCallCategory.read,
+        AcpToolKind.edit ||
+        AcpToolKind.delete ||
+        AcpToolKind.move => AiToolCallCategory.edit,
+        AcpToolKind.execute => AiToolCallCategory.command,
+        AcpToolKind.fetch => AiToolCallCategory.search,
+        AcpToolKind.think ||
+        AcpToolKind.switchMode ||
+        AcpToolKind.other ||
+        null => AiToolCallCategory.other,
+      };
+
+  /// Files reported by this update; an empty list keeps what the card shows,
+  /// because a status-only patch says nothing about them.
+  static List<AiToolLocation> _locationsFor(
+    AcpToolCallUpdate update,
+    List<AiToolLocation> existing,
+  ) {
+    if (update.locations.isEmpty) return existing;
+    return [
+      for (final location in update.locations)
+        AiToolLocation(path: location.path, line: location.line),
+    ];
   }
 
   void _emitToolCallMessages(

@@ -129,6 +129,7 @@ void main() {
             status: ToolCallStatus.running,
             inputText: '{"command":"dart"}',
             outputText: 'started',
+            kind: ToolCallKind.execute,
           ),
         ),
       );
@@ -287,6 +288,7 @@ void main() {
             status: ToolCallStatus.completed,
             inputText: '{"command":"dart test"}',
             outputText: 'done',
+            kind: ToolCallKind.execute,
           ),
         ),
       );
@@ -321,6 +323,7 @@ void main() {
             status: ToolCallStatus.completed,
             inputText: '{"command":"dart test"}',
             outputText: 'done',
+            kind: ToolCallKind.execute,
           ),
         ),
       );

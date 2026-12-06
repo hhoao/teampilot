@@ -112,6 +112,7 @@ void main() {
           status: ToolCallStatus.running,
           inputText: '{"command":"dart test"}',
           outputText: '',
+          kind: ToolCallKind.execute,
         ),
       );
       expect((events[3].payload as ToolCompleted).result, 'All tests passed');
@@ -270,6 +271,7 @@ void main() {
           title: 'Renamed',
           status: ToolCallStatus.running,
           inputText: 'dart test',
+          kind: ToolCallKind.execute,
         ),
       );
 

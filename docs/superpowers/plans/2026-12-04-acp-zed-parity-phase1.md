@@ -1044,7 +1044,7 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 对照 `zed` 的 `crates/acp_thread` + `crates/agent_ui` 逐项比对后的剩余项（不含本计划已完成的部分）：
 
 1. ~~**Session modes**~~：已修。`session/new|load|resume` 的 `modes` 进入 channel，`current_mode_update` 刷新当前 id，`session/set_mode` 由 compose 的模式 chip 调用；少于两个模式时 chip 隐藏。
-2. **工具调用的 `kind` + `locations`**：acpd 已解析（`tool_call.dart`），但 `ToolCallSnapshot`（`agent_event.dart`）没有这两个字段，所以只有 edit 卡片能点开文件。补上后 read/grep/search 也能渲染「打开 xxx:42」，并按 `kind` 选图标/卡片形态。跨 contracts codec + journal + projection，属中等改动。
+2. ~~**工具调用的 `kind` + `locations`**~~：已修。`ToolCallSnapshot` 新增 `kind`（`ToolCallKind`，未知值降级 `other`）与 `locations`，journal codec 往返、状态补丁保留上一份、显式空列表清空；`AcpToolCallUpdate` / `AiToolCallPart` 透传到卡片。mapper 没认出的工具按 `kind` 兜底分类（read/search→read、edit/delete/move→edit、execute→command、fetch→search），卡片用第一个 location 渲染「打开 basename L42」。多 location 目前只展示第一个。
 3. **生成中排队消息 + Steer**：`AcpChatRuntimeCubit.sendPrompt` 在 `inTurn` 时直接返回 false，生成中发的消息会丢。Zed 的 `message_queue.rs` 支持排队、逐条 Steer、生成结束自动发送。纯客户端改动。
 4. **model 之外的 config options**：`AcpModelState` 只承载 `category: model` 的 select；thought level / speed / 布尔开关被丢弃（`config_options.rs` 在 Zed 里按 category 渲染）。
 5. **认证方式选择**：`acp_protocol_driver.dart` 只按 agent 配置的单个 method id 调 `authenticate`，id 不在 `authMethods` 里就静默跳过；terminal 类型的登录方式不支持。Zed 列出全部 method 并支持「起终端跑登录命令」。

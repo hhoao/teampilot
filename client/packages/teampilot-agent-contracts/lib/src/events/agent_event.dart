@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../seat_interaction.dart';
 import '../seat_signal.dart';
+import 'tool_call_kind.dart';
 
 /// Lifecycle of one native tool call.
 enum ToolCallStatus { pending, running, completed, failed, cancelled }
@@ -38,6 +39,8 @@ final class ToolCallSnapshot with Equatable {
     this.inputText,
     this.outputText,
     this.subagentSessionId,
+    this.kind,
+    this.locations = const [],
     this.diffs = const [],
   }) : assert(id.length > 0),
        assert(name.length > 0);
@@ -48,6 +51,12 @@ final class ToolCallSnapshot with Equatable {
   final ToolCallStatus status;
   final String? inputText;
   final String? outputText;
+
+  /// Semantic class reported by the agent. Null when it reported none.
+  final ToolCallKind? kind;
+
+  /// Files the call touched, in wire order. Empty for tools without paths.
+  final List<ToolLocationSnapshot> locations;
 
   /// Child ACP session announced by the subagents RFD through the tool call's
   /// `_meta.subagent_session_info`. Null for ordinary tool calls.
@@ -65,6 +74,8 @@ final class ToolCallSnapshot with Equatable {
     inputText,
     outputText,
     subagentSessionId,
+    kind,
+    locations,
     diffs,
   ];
 }
