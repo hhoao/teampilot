@@ -1045,7 +1045,7 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 
 1. ~~**Session modes**~~：已修。`session/new|load|resume` 的 `modes` 进入 channel，`current_mode_update` 刷新当前 id，`session/set_mode` 由 compose 的模式 chip 调用；少于两个模式时 chip 隐藏。
 2. ~~**工具调用的 `kind` + `locations`**~~：已修。`ToolCallSnapshot` 新增 `kind`（`ToolCallKind`，未知值降级 `other`）与 `locations`，journal codec 往返、状态补丁保留上一份、显式空列表清空；`AcpToolCallUpdate` / `AiToolCallPart` 透传到卡片。mapper 没认出的工具按 `kind` 兜底分类（read/search→read、edit/delete/move→edit、execute→command、fetch→search），卡片用第一个 location 渲染「打开 basename L42」。多 location 目前只展示第一个。
-3. **生成中排队消息 + Steer**：`AcpChatRuntimeCubit.sendPrompt` 在 `inTurn` 时直接返回 false，生成中发的消息会丢。Zed 的 `message_queue.rs` 支持排队、逐条 Steer、生成结束自动发送。纯客户端改动。
+3. **生成中排队 + Steer**：排队已实现（`0cf5f0eef`，2026-10-28）——`isMemberWorking` 读 ACP cubit 的 `inTurn`，生成中提交进 `followUpQueue`，队列条可编辑/删除/上移/暂停，回合结束由 drainer 投递到 `sendPrompt`，消息不会丢。**剩下的只有 Steer**：把队列里的一条立刻送进正在跑的回合。ACP v1 没有 mid-turn 注入帧（只有 `session/prompt` / `session/cancel`），所以只能 (a) 保持排队（现状），(b) cancel + 合并文本重发（打断当前回合），或 (c) 等 agent 提供注入通道。Zed 的 Steer 走它自己的 agent API，不是 ACP 能力。
 4. **model 之外的 config options**：`AcpModelState` 只承载 `category: model` 的 select；thought level / speed / 布尔开关被丢弃（`config_options.rs` 在 Zed 里按 category 渲染）。
 5. **认证方式选择**：`acp_protocol_driver.dart` 只按 agent 配置的单个 method id 调 `authenticate`，id 不在 `authMethods` 里就静默跳过；terminal 类型的登录方式不支持。Zed 列出全部 method 并支持「起终端跑登录命令」。
 6. **客户端 fs / terminal 能力**：我们 `initialize` 里 `fs` 和 `terminal` 都是 false，Zed 都实现并声明 true。注意 TeamPilot 的 SSH 场景下客户端文件系统与 agent 所在主机不一致，只能在本地执行时声明。
