@@ -12,12 +12,18 @@ final class TuiProtocolDriver implements ProtocolDriver {
     required this.surfaceFactory,
     required this.eventsFactory,
     required this.eventDecoder,
+    this.now,
   });
 
   final TuiProtocolConfig config;
   final TuiSurface Function(ByteChannel channel) surfaceFactory;
   final Stream<TuiProtocolEvent> Function(ByteChannel channel) eventsFactory;
   final TuiEventDecoder eventDecoder;
+
+  /// Time source for readiness dwell and boot-quiet windows. Defaults to wall
+  /// `DateTime.now` in production; tests inject a FakeAsync clock so the timers
+  /// and the elapsed checks share one deterministic source.
+  final DateTime Function()? now;
 
   bool get supportsStructuredContent => eventDecoder.supportsStructuredContent;
 
@@ -39,6 +45,7 @@ final class TuiProtocolDriver implements ProtocolDriver {
       protocolEvents: eventsFactory(channel),
       eventDecoder: eventDecoder,
       config: config,
+      now: now,
     );
   }
 }

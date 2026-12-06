@@ -23,6 +23,7 @@ final class TuiSeatChannel implements SeatChannel {
     required Stream<TuiProtocolEvent> protocolEvents,
     required TuiEventDecoder eventDecoder,
     required TuiProtocolConfig config,
+    DateTime Function()? now,
   }) : _byteChannel = byteChannel,
        _surface = surface,
        _eventDecoder = eventDecoder,
@@ -50,11 +51,12 @@ final class TuiSeatChannel implements SeatChannel {
       onCancel: _onEventsCancel,
     );
     _writer = TuiBracketedPasteWriter(byteChannel);
-    _surfaceWatch = TuiInputSurfaceWatch();
+    _surfaceWatch = TuiInputSurfaceWatch(now: now);
     _activity = TuiActivityTracker(
       idleAfter: config.idleAfter,
       bootQuietAfter: config.bootQuietAfter,
       bootMaxWait: config.bootMaxWait,
+      now: now,
       onBootFrameChanged: (_) {
         unawaited(_evaluateReadiness());
       },

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:teampilot_agent_tui/teampilot_agent_tui.dart';
 import 'package:test/test.dart';
@@ -107,38 +108,50 @@ void main() {
     },
   );
 
-  test('readiness dwell restarts when the probe window changes', () async {
-    final channel = InMemoryByteChannel();
-    final surface = ScriptedTuiSurface.fromRows(['> one'], cursorRow: 0);
-    final events = ControlledTuiProtocolEvents();
-    final config = TuiProtocolConfig(
-      timing: TuiAutomationTiming.controlledTiming,
-      bootQuietAfter: Duration.zero,
-      readinessPollInterval: const Duration(milliseconds: 1),
-      readiness: const TuiInputReadiness(
-        readyNeedles: ['> '],
-        readyDwell: Duration(milliseconds: 30),
-      ),
-    );
-    final seat = await _driver(
-      config: config,
-      surface: surface,
-      events: events.stream,
-    ).attach(channel, _context);
-    final signals = <SeatSignal>[];
-    final sub = seat.signals.listen(signals.add);
+  // Drives the readiness dwell through FakeAsync so the periodic poll timer and
+  // the elapsed-time check share one clock. With wall-clock `Future.delayed`
+  // the dwell could fire while the window was still "> one" on a slow or
+  // starved isolate (Windows CI), so the first `isEmpty` assertion raced.
+  test('readiness dwell restarts when the probe window changes', () {
+    fakeAsync((async) {
+      final now = async.getClock(DateTime.utc(2026, 1, 1)).now;
+      final channel = InMemoryByteChannel();
+      final surface = ScriptedTuiSurface.fromRows(['> one'], cursorRow: 0);
+      final events = ControlledTuiProtocolEvents();
+      final config = TuiProtocolConfig(
+        timing: TuiAutomationTiming.controlledTiming,
+        bootQuietAfter: Duration.zero,
+        readinessPollInterval: const Duration(milliseconds: 1),
+        readiness: const TuiInputReadiness(
+          readyNeedles: ['> '],
+          readyDwell: Duration(milliseconds: 30),
+        ),
+      );
+      late SeatChannel seat;
+      _driver(
+        config: config,
+        surface: surface,
+        events: events.stream,
+        now: now,
+      ).attach(channel, _context).then((value) => seat = value);
+      async.flushMicrotasks();
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      async.flushMicrotasks();
 
-    channel.emitStdout(utf8.encode('ready\n'));
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    surface.show(['> two'], cursorRow: 0);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(signals.whereType<SeatReadySignal>(), isEmpty);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(signals.whereType<SeatReadySignal>(), hasLength(1));
+      channel.emitStdout(utf8.encode('ready\n'));
+      async.elapse(const Duration(milliseconds: 10));
+      surface.show(['> two'], cursorRow: 0);
+      async.elapse(const Duration(milliseconds: 20));
+      expect(signals.whereType<SeatReadySignal>(), isEmpty);
+      async.elapse(const Duration(milliseconds: 20));
+      expect(signals.whereType<SeatReadySignal>(), hasLength(1));
 
-    await sub.cancel();
-    await seat.close();
-    await events.close();
+      sub.cancel();
+      seat.close();
+      events.close();
+      async.flushMicrotasks();
+    });
   });
 }
 
@@ -157,11 +170,13 @@ TuiProtocolDriver _driver({
   ScriptedTuiSurface? surface,
   Stream<TuiProtocolEvent>? events,
   TuiEventDecoder eventDecoder = const ConservativeTuiEventDecoder(),
+  DateTime Function()? now,
 }) => TuiProtocolDriver(
   config: config,
   surfaceFactory: (_) => surface ?? ScriptedTuiSurface.fromRows(['> ready']),
   eventsFactory: (_) => events ?? const Stream<TuiProtocolEvent>.empty(),
   eventDecoder: eventDecoder,
+  now: now,
 );
 
 final class _RecordingEventDecoder implements TuiEventDecoder {
