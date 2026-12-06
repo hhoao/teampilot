@@ -11,6 +11,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/pages/home_workspace/workspace/acp_compose_permission.dart';
+import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/repositories/session_preferences_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
@@ -353,6 +354,32 @@ void main() {
         isNull,
       );
     });
+  });
+
+  test('the security control hides once the agent offers a mode choice', () {
+    expect(showAcpSecurityControl(null), isTrue);
+    expect(
+      showAcpSecurityControl(
+        const AcpModeState(
+          currentId: 'a',
+          options: [AcpModeOption(id: 'a', name: 'A')],
+        ),
+      ),
+      isTrue,
+      reason: 'a single mode is not a choice',
+    );
+    expect(
+      showAcpSecurityControl(
+        const AcpModeState(
+          currentId: 'a',
+          options: [
+            AcpModeOption(id: 'a', name: 'A'),
+            AcpModeOption(id: 'b', name: 'B'),
+          ],
+        ),
+      ),
+      isFalse,
+    );
   });
 
   group('buildSessionAcpComposePermissionControl', () {

@@ -157,6 +157,14 @@ final class AcpPermissionManager {
        _encodeResponse = encodeResponse;
 
   LaunchSecurityPolicy _securityPolicy;
+
+  /// True once the agent advertises a real mode choice (two or more modes).
+  ///
+  /// The mode list makes the agent the authority on whether a tool asks at
+  /// all. Auto-approving behind an "ask" mode would silently override it, so
+  /// the client gate stops granting non-host requests on its own.
+  bool _deferToAgentModes = false;
+
   final Duration _timeout;
   final String Function() _sessionId;
   final bool Function() _isClosed;
@@ -168,6 +176,11 @@ final class AcpPermissionManager {
     _securityPolicy = policy;
   }
 
+  /// Hands non-host permission decisions to the agent's mode list.
+  void setDeferToAgentModes(bool defer) {
+    _deferToAgentModes = defer;
+  }
+
   Future<Object?> handle(Object? params) async {
     final sessionId = _sessionId();
     final cancelled = _encodeResponse(const acpd.PermissionCancelled());
@@ -176,7 +189,8 @@ final class AcpPermissionManager {
     // the host-bus allowlist first, but never hold an unbound ask interaction.
     final autoOptionId = autoAllowAcpPermissionOptionId(
       params,
-      allowNonHost: _securityPolicy != LaunchSecurityPolicy.ask,
+      allowNonHost:
+          !_deferToAgentModes && _securityPolicy != LaunchSecurityPolicy.ask,
     );
     if (autoOptionId != null) {
       return _encodeResponse(acpd.PermissionSelected(optionId: autoOptionId));

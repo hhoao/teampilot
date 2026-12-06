@@ -742,13 +742,16 @@ class SessionChatComposeSection extends StatelessWidget {
                                   value: v,
                                 ),
                               ),
-                              permissionControl: sessionAcpPermissionControl(
-                                context: context,
-                                session: liveSession,
-                                selectedMemberId: selectedMemberId,
-                                l10n: l10n,
-                                runtime: acpRuntime,
-                              ),
+                              permissionControl:
+                                  showAcpSecurityControl(acpModeState)
+                                  ? sessionAcpPermissionControl(
+                                      context: context,
+                                      session: liveSession,
+                                      selectedMemberId: selectedMemberId,
+                                      l10n: l10n,
+                                      runtime: acpRuntime,
+                                    )
+                                  : null,
                               teamSettingsTooltip: showTeamSettings
                                   ? l10n.team.settings
                                   : null,

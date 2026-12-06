@@ -17,6 +17,7 @@ import '../../../services/chat/launch/session/launch_acp_policy.dart';
 import '../../../services/chat/launch/session/session_member_cli_locks.dart';
 import '../../../services/chat/launch/session/team_session_member_plan.dart';
 import '../../../services/chat/session/chat_tab.dart';
+import '../../../services/acp/acp_session.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../../widgets/compose/compose_chrome.dart';
@@ -54,6 +55,15 @@ bool showLandingAcpPermissionChip({
   }
   return stampedMembers.any((member) => member.isAcp);
 }
+
+/// Whether the live session still needs the security-mode control.
+///
+/// A real mode list (two or more entries) is the agent's own permission
+/// authority — Claude lists its permission modes there. The mode chip becomes
+/// the single control; showing the security submenu too would duplicate it and
+/// the two would drift out of sync.
+bool showAcpSecurityControl(AcpModeState? modeState) =>
+    modeState == null || modeState.options.length < 2;
 
 /// Compose chrome for ACP Ask vs Full access, or null when the pair is incomplete.
 ComposePermissionControl? acpComposePermissionControl({

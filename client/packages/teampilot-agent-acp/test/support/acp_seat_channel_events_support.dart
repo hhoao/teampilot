@@ -54,14 +54,15 @@ void registerHandshake(MockAgent agent) {
 Future<AcpSeatChannel> attach(
   MockAgent agent, {
   AcpProtocolConfig config = const AcpProtocolConfig(sessionCwd: '/work'),
+  LaunchSecurityPolicy securityPolicy = LaunchSecurityPolicy.ask,
 }) async {
   final seat =
       await AcpProtocolDriver(config).attach(
             PairByteChannel(agent.clientTransport),
-            const ProtocolSessionContext(
+            ProtocolSessionContext(
               protocol: AgentProtocol.acp,
               launchPlanDigest: 'digest',
-              securityPolicy: LaunchSecurityPolicy.ask,
+              securityPolicy: securityPolicy,
             ),
           )
           as AcpSeatChannel;

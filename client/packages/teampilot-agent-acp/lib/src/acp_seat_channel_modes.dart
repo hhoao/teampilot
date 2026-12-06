@@ -33,7 +33,12 @@ extension AcpSeatChannelModes on AcpSeatChannel {
   /// Null keeps the last known state: a response that omits `modes` says
   /// nothing about them, and some agents only advertise the list once.
   void _applyModes(acpd.SessionModeState? modes) {
-    if (modes != null) _modeState = modes;
+    if (modes == null) return;
+    _modeState = modes;
+    // Two or more modes mean the agent owns the permission decision (Claude
+    // lists its permission modes here). A single mode is not a choice, so the
+    // launch security policy stays in charge of the client-side gate.
+    _permissions.setDeferToAgentModes(modes.availableModes.length >= 2);
   }
 
   /// Records a `current_mode_update` for the next [modeState] read.
