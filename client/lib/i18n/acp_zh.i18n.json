@@ -13,6 +13,7 @@
   "modelSectionAgent": "Agent 模型",
   "modelSectionLaunch": "启动配置",
   "modelSwitchFailed": "无法切换 ACP 模型，请重试。",
+  "modeSwitchFailed": "无法切换 ACP 模式，请重试。",
   "permissionAskLabel": "询问",
   "permissionFullAccessLabel": "完全访问"
 }

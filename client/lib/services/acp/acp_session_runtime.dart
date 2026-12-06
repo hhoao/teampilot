@@ -162,6 +162,19 @@ abstract interface class AcpModelSwitchApi {
   Future<void> setModel(String modelId);
 }
 
+/// Optional ACP capability: operating-mode selection on an open session.
+///
+/// Separate from [AcpSessionRuntimeApi] so existing all-stub fakes stay valid,
+/// mirroring [AcpModelSwitchApi]. Agents without `modes` report a null
+/// [modeState] through this interface, and the compose chip stays hidden.
+abstract interface class AcpModeSwitchApi {
+  /// The agent's current mode list, or null when it advertises none.
+  AcpModeState? get modeState;
+
+  /// Switches the open session to [modeId] via `session/set_mode`.
+  Future<void> setMode(String modeId);
+}
+
 /// Optional ACP capability: commands advertised by the agent.
 ///
 /// Separate from [AcpSessionRuntimeApi] so existing all-stub fakes stay valid,

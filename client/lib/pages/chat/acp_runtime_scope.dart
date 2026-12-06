@@ -7,7 +7,7 @@ import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-/// The four ACP bits the compose section renders.
+/// The five ACP bits the compose section renders.
 ///
 /// Keeping them in one value object lets an inherited scope notify compose
 /// without rebuilding the whole chat subtree on every streaming token.
@@ -17,18 +17,21 @@ final class AcpRuntimeUiState {
     required this.pendingClient,
     required this.inTurn,
     required this.modelState,
+    required this.modeState,
     required this.availableCommands,
   });
 
   final AcpPendingClientRequest? pendingClient;
   final bool inTurn;
   final AcpModelState? modelState;
+  final AcpModeState? modeState;
   final List<NativeCommand> availableCommands;
 
   static AcpRuntimeUiState of(AcpChatRuntimeState state) => AcpRuntimeUiState(
     pendingClient: state.pendingClient,
     inTurn: state.inTurn,
     modelState: state.modelState,
+    modeState: state.modeState,
     availableCommands: state.availableCommands,
   );
 
@@ -38,11 +41,17 @@ final class AcpRuntimeUiState {
       other.pendingClient == pendingClient &&
       other.inTurn == inTurn &&
       other.modelState == modelState &&
+      other.modeState == modeState &&
       other.availableCommands == availableCommands;
 
   @override
-  int get hashCode =>
-      Object.hash(pendingClient, inTurn, modelState, availableCommands);
+  int get hashCode => Object.hash(
+    pendingClient,
+    inTurn,
+    modelState,
+    modeState,
+    availableCommands,
+  );
 }
 
 /// Always-present ACP runtime scope.

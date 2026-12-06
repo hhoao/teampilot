@@ -158,7 +158,11 @@ final class AcpProtocolDriver implements ProtocolDriver {
         );
       }
       final opened = await _openSession(connection.client, init, context);
-      seat.markReady(opened.sessionId, configOptions: opened.configOptions);
+      seat.markReady(
+        opened.sessionId,
+        configOptions: opened.configOptions,
+        modes: opened.modes,
+      );
       return seat;
     } on acpd.RpcError catch (error, stackTrace) {
       if (_isAuthRequired(error)) {
@@ -191,7 +195,11 @@ final class AcpProtocolDriver implements ProtocolDriver {
         ),
         timeout: _config.requestTimeout,
       );
-      return _OpenedSession(response.sessionId, response.configOptions);
+      return _OpenedSession(
+        response.sessionId,
+        response.configOptions,
+        response.modes,
+      );
     }
 
     final capabilities = init.agentCapabilities;
@@ -209,7 +217,11 @@ final class AcpProtocolDriver implements ProtocolDriver {
         ),
         timeout: _config.requestTimeout,
       );
-      return _OpenedSession(handle.value, response.configOptions);
+      return _OpenedSession(
+        handle.value,
+        response.configOptions,
+        response.modes,
+      );
     }
     if (capabilities?.sessionCapabilities?.resume != null) {
       final response = await client.resumeSession(
@@ -222,7 +234,11 @@ final class AcpProtocolDriver implements ProtocolDriver {
         ),
         timeout: _config.requestTimeout,
       );
-      return _OpenedSession(handle.value, response.configOptions);
+      return _OpenedSession(
+        handle.value,
+        response.configOptions,
+        response.modes,
+      );
     }
     throw const AcpProtocolException(
       'agent supports neither session/load nor session/resume',
@@ -284,8 +300,9 @@ final class AcpProtocolDriver implements ProtocolDriver {
 }
 
 final class _OpenedSession {
-  const _OpenedSession(this.sessionId, this.configOptions);
+  const _OpenedSession(this.sessionId, this.configOptions, this.modes);
 
   final String sessionId;
   final List<acpd.SessionConfigOption> configOptions;
+  final acpd.SessionModeState? modes;
 }

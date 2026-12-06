@@ -448,6 +448,19 @@ class WorkspaceComposeCard extends StatelessWidget {
         ),
         SizedBox(width: spacing.sm),
       ],
+      if (chrome.onModeSelected != null &&
+          chrome.modeChipSpecs != null &&
+          chrome.modeChipLabel != null) ...[
+        ComposeMenuChip(
+          palette: palette,
+          icon: Icons.tune,
+          label: chrome.modeChipLabel!,
+          minWidth: 160,
+          specs: chrome.modeChipSpecs!,
+          onSelected: chrome.onModeSelected!,
+        ),
+        SizedBox(width: spacing.sm),
+      ],
       if (chrome.onTeamSettings != null) ...[
         SizedBox(width: spacing.xs),
         _TeamSettingsButton(
@@ -510,6 +523,7 @@ class WorkspaceComposeCard extends StatelessWidget {
   bool _hasBoundToolbar(BoundComposeChrome chrome) =>
       chrome.identityLabel != null ||
       chrome.onModelCascadeSelected != null ||
+      chrome.onModeSelected != null ||
       chrome.onTeamSettings != null;
 
   ComposeMoreOptions? _moreOptionsOf(ComposeChrome chrome) => switch (chrome) {

@@ -103,6 +103,9 @@ final class BoundComposeChrome extends ComposeChrome {
     this.modelPresetLabel,
     this.modelChipLeading,
     this.modelCascadeSpecs,
+    this.modeChipLabel,
+    this.modeChipSpecs,
+    this.onModeSelected,
     this.moreOptions,
     this.securityModeLabel = 'Security mode',
     this.onModelCascadeSelected,
@@ -129,6 +132,9 @@ final class BoundComposeChrome extends ComposeChrome {
   final String? modelPresetLabel;
   final Widget? modelChipLeading;
   final List<TpActionMenuSpec>? modelCascadeSpecs;
+  final String? modeChipLabel;
+  final List<TpActionMenuSpec>? modeChipSpecs;
+  final ValueChanged<Object?>? onModeSelected;
   final ComposeMoreOptions? moreOptions;
   final String securityModeLabel;
   final ValueChanged<Object?>? onModelCascadeSelected;

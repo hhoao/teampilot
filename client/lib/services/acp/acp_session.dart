@@ -1,6 +1,8 @@
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:collection/collection.dart';
 
+part 'acp_mode_state.dart';
+
 /// The sender of a streamed message chunk.
 enum AcpRole { assistant, user }
 

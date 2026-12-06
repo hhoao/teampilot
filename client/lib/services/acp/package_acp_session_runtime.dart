@@ -34,6 +34,7 @@ final class PackageAcpSessionRuntime
         AcpHistorySyncApi,
         AcpSessionReloadApi,
         AcpModelSwitchApi,
+        AcpModeSwitchApi,
         AcpAvailableCommandsApi,
         AcpAgentProcessPidApi {
   PackageAcpSessionRuntime({
@@ -147,6 +148,32 @@ final class PackageAcpSessionRuntime
       description: texts.description,
       creditMultiplier: texts.creditMultiplier,
     );
+  }
+
+  @override
+  AcpModeState? get modeState {
+    final modes = _channel?.modeState;
+    if (modes == null || modes.availableModes.isEmpty) return null;
+    return AcpModeState(
+      currentId: modes.currentModeId,
+      options: [
+        for (final mode in modes.availableModes)
+          AcpModeOption(
+            id: mode.id,
+            name: mode.name,
+            description: mode.description,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> setMode(String modeId) async {
+    final channel = _channel;
+    if (channel == null) {
+      throw StateError('Cannot switch mode before the ACP session is open.');
+    }
+    await channel.setMode(modeId);
   }
 
   @override
@@ -660,6 +687,7 @@ final class PackageAcpSessionRuntime
         ]),
     ],
     ConfigOptionsUpdated() => [AcpModelStateUpdate(state: modelState)],
+    CurrentModeUpdated() => [AcpModeStateUpdate(state: modeState)],
     TurnCompleted(:final stopReason) => [AcpStop(kind: _stopKind(stopReason))],
     TurnCancelled() => [const AcpStop(kind: AcpStopKind.cancelled)],
     TurnFailed(:final message) => _failedStop(message),

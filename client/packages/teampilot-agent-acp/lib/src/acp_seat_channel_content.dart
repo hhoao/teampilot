@@ -97,6 +97,7 @@ extension AcpSeatChannelContent on AcpSeatChannel {
       if (payload is AvailableCommandsUpdated && payload.commands.isNotEmpty) {
         _availableCommands = payload.commands;
       }
+      if (payload is CurrentModeUpdated) _setCurrentMode(payload.modeId);
     }
     _publishDecoded(decoded, collecting: collecting);
   }

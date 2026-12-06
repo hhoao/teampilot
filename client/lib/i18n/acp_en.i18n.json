@@ -13,6 +13,7 @@
   "modelSectionAgent": "Agent model",
   "modelSectionLaunch": "Launch config",
   "modelSwitchFailed": "Couldn't switch the ACP model. Try again.",
+  "modeSwitchFailed": "Couldn't switch the ACP mode. Try again.",
   "permissionAskLabel": "Ask",
   "permissionFullAccessLabel": "Full access"
 }

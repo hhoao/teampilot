@@ -143,6 +143,7 @@ class _FakeAcpRuntime
         AcpSessionRuntimeApi,
         AcpHistorySyncApi,
         AcpModelSwitchApi,
+        AcpModeSwitchApi,
         AcpAvailableCommandsApi {
   final updatesController = StreamController<AcpSessionUpdate>.broadcast();
   final permissionsController =
@@ -175,6 +176,23 @@ class _FakeAcpRuntime
   AcpModelState? modelState;
   final List<String> setModels = [];
   Object? setModelError;
+
+  /// Mode list exposed through [AcpModeSwitchApi].
+  @override
+  AcpModeState? modeState;
+  final List<String> setModes = [];
+  Object? setModeError;
+
+  @override
+  Future<void> setMode(String modeId) async {
+    final error = setModeError;
+    if (error != null) throw error;
+    setModes.add(modeId);
+    final current = modeState;
+    if (current != null) {
+      modeState = AcpModeState(currentId: modeId, options: current.options);
+    }
+  }
 
   /// Commands retained by the session, exposed through
   /// [AcpAvailableCommandsApi].
@@ -598,6 +616,103 @@ void main() {
 
     expect(await cubit.setModel('opus'), isFalse);
     expect(cubit.state.modelState!.currentId, 'sonnet');
+    await cubit.close();
+  });
+
+  test('start lifts the agent mode list into chat state', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Default'),
+        AcpModeOption(id: 'plan', name: 'Plan'),
+      ],
+    );
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(cubit.state.modeState, runtime.modeState);
+    expect(cubit.supportsModeSwitch, isTrue);
+    await cubit.close();
+  });
+
+  test(
+    'setMode delegates to the runtime and adopts its current value',
+    () async {
+      runtime.modeState = const AcpModeState(
+        currentId: 'default',
+        options: [
+          AcpModeOption(id: 'default', name: 'Default'),
+          AcpModeOption(id: 'plan', name: 'Plan'),
+        ],
+      );
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+
+      expect(await cubit.setMode('plan'), isTrue);
+      expect(runtime.setModes, ['plan']);
+      expect(cubit.state.modeState!.currentId, 'plan');
+      await cubit.close();
+    },
+  );
+
+  test('setMode failure keeps the old mode and returns false', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Default'),
+        AcpModeOption(id: 'plan', name: 'Plan'),
+      ],
+    );
+    runtime.setModeError = StateError('agent rejected');
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(await cubit.setMode('plan'), isFalse);
+    expect(cubit.state.modeState!.currentId, 'default');
+    await cubit.close();
+  });
+
+  test('a current_mode_update refreshes the mode state', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Default'),
+        AcpModeOption(id: 'plan', name: 'Plan'),
+      ],
+    );
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    runtime.emit(
+      const AcpModeStateUpdate(
+        state: AcpModeState(
+          currentId: 'plan',
+          options: [
+            AcpModeOption(id: 'default', name: 'Default'),
+            AcpModeOption(id: 'plan', name: 'Plan'),
+          ],
+        ),
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(cubit.state.modeState!.currentId, 'plan');
     await cubit.close();
   });
 

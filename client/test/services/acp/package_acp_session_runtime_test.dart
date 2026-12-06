@@ -863,6 +863,70 @@ void main() {
     await runtime.close();
     await agent.close();
   });
+
+  test('exposes session modes and switches them through set_mode', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    Object? setModeParams;
+    agent.connection.onRequest('session/new', (params) async {
+      return {
+        'sessionId': 'native-1',
+        'modes': {
+          'currentModeId': 'default',
+          'availableModes': [
+            {'id': 'default', 'name': 'Default'},
+            {'id': 'plan', 'name': 'Plan', 'description': 'Read-only'},
+          ],
+        },
+      };
+    });
+    agent.connection.onRequest('session/set_mode', (params) async {
+      setModeParams = params;
+      return <String, Object?>{};
+    });
+    agent.connection.onRequest('session/prompt', (params) async {
+      acpd.AgentContext(agent.connection).sessionUpdate(
+        sessionId: 'native-1',
+        update: acpd.CurrentModeSessionUpdate(currentModeId: 'default'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      return {'stopReason': 'end_turn'};
+    });
+
+    final harness = _Harness(directory.path, agent);
+    final runtime = harness.sessionRuntime;
+    await runtime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+    );
+
+    expect(runtime.modeState?.currentId, 'default');
+    expect(
+      runtime.modeState?.options.map((option) => option.id),
+      ['default', 'plan'],
+    );
+    expect(runtime.modeState?.options.last.description, 'Read-only');
+
+    await runtime.setMode('plan');
+    expect((setModeParams! as Map<String, Object?>)['modeId'], 'plan');
+    expect(runtime.modeState?.currentId, 'plan');
+
+    final updates = <AcpSessionUpdate>[];
+    final sub = runtime.updates.listen(updates.add);
+    await runtime.prompt('go');
+    await _waitFor(() => updates.whereType<AcpStop>().isNotEmpty);
+
+    final modeUpdates = updates.whereType<AcpModeStateUpdate>().toList();
+    expect(modeUpdates, hasLength(1));
+    expect(modeUpdates.single.state?.currentId, 'default');
+    expect(runtime.modeState?.currentId, 'default');
+
+    await sub.cancel();
+    await runtime.close();
+    await agent.close();
+  });
 }
 
 void _initialize(MockAgent agent, {bool loadSession = false}) {

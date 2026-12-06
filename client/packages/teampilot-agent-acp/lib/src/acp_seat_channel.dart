@@ -12,6 +12,7 @@ import 'acp_protocol_config.dart';
 
 part 'acp_seat_channel_content.dart';
 part 'acp_seat_channel_interaction.dart';
+part 'acp_seat_channel_modes.dart';
 part 'acp_seat_channel_subagent_rfd.dart';
 part 'acp_seat_channel_switch.dart';
 
@@ -74,6 +75,7 @@ final class AcpSeatChannel implements SeatChannel {
   List<SeatContentEvent>? _historyBuffer;
   List<ConfigOptionSnapshot> _configOptions = const [];
   List<AvailableCommandSnapshot> _availableCommands = const [];
+  acpd.SessionModeState? _modeState;
   AcpAuthStatus? _authStatus;
   String? _activeDeliveryId;
   bool _discardContentAfterCancel = false;
@@ -90,6 +92,9 @@ final class AcpSeatChannel implements SeatChannel {
 
   /// Last non-empty command list advertised by the agent.
   List<AvailableCommandSnapshot> get availableCommands => _availableCommands;
+
+  /// The agent's advertised operating modes, or null when it has none.
+  acpd.SessionModeState? get modeState => _modeState;
 
   /// Applies [policy] to permission requests that arrive after this call.
   void setPermissionPolicy(LaunchSecurityPolicy policy) {
@@ -158,9 +163,11 @@ final class AcpSeatChannel implements SeatChannel {
   void markReady(
     String sessionId, {
     List<acpd.SessionConfigOption> configOptions = const [],
+    acpd.SessionModeState? modes,
   }) {
     _sessionId = sessionId;
     _applyConfigOptions(configOptions);
+    _applyModes(modes);
     emit(SeatReadySignal(nativeSessionId: sessionId));
     final early = List<acpd.SessionUpdateNotification>.of(_bootstrapUpdates);
     _bootstrapUpdates.clear();
@@ -248,7 +255,10 @@ final class AcpSeatChannel implements SeatChannel {
         ),
         timeout: timeout,
       );
-      if (!_closed) _applyConfigOptions(response.configOptions);
+      if (!_closed) {
+        _applyConfigOptions(response.configOptions);
+        _applyModes(response.modes);
+      }
       return List<SeatContentEvent>.unmodifiable(buffer);
     } finally {
       _historyBuffer = null;

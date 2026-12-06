@@ -105,6 +105,7 @@ class AcpChatRuntimeState {
     this.activity = AcpChatActivity.none,
     this.historyHydrated = false,
     this.modelState,
+    this.modeState,
     this.availableCommands = const [],
   });
 
@@ -137,6 +138,9 @@ class AcpChatRuntimeState {
   /// The agent's model selector, when it advertises one.
   final AcpModelState? modelState;
 
+  /// The agent's operating modes, when it advertises them.
+  final AcpModeState? modeState;
+
   /// Commands the agent advertised for this session (empty = fall back to the
   /// CLI's static table).
   final List<NativeCommand> availableCommands;
@@ -151,6 +155,7 @@ class AcpChatRuntimeState {
     AcpChatActivity? activity,
     bool? historyHydrated,
     Object? modelState = _unset,
+    Object? modeState = _unset,
     List<NativeCommand>? availableCommands,
   }) => AcpChatRuntimeState(
     phase: phase ?? this.phase,
@@ -165,6 +170,9 @@ class AcpChatRuntimeState {
     modelState: identical(modelState, _unset)
         ? this.modelState
         : modelState as AcpModelState?,
+    modeState: identical(modeState, _unset)
+        ? this.modeState
+        : modeState as AcpModeState?,
     availableCommands: availableCommands ?? this.availableCommands,
   );
 
@@ -514,6 +522,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return (runtime as AcpModelSwitchApi).modelState;
   }
 
+  /// Reads the runtime's mode list through the optional ACP capability.
+  AcpModeState? _readModeState() {
+    final runtime = _runtime;
+    if (runtime is! AcpModeSwitchApi) return null;
+    return (runtime as AcpModeSwitchApi).modeState;
+  }
+
   /// Reads commands the agent advertised during the handshake, through the
   /// optional ACP capability (the update stream is not subscribed yet).
   ///
@@ -561,6 +576,34 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     } on Object catch (error, stackTrace) {
       appLogger.w(
         '[acp-chat] session $sessionId model switch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  /// Whether this runtime can switch modes without restarting the agent.
+  bool get supportsModeSwitch => _runtime is AcpModeSwitchApi;
+
+  /// Switches the open session's operating mode via `session/set_mode`.
+  ///
+  /// Returns false when the runtime does not support modes, the session has
+  /// ended, or the agent rejects the request. A successful call updates
+  /// [AcpChatRuntimeState.modeState] from the agent's new state.
+  Future<bool> setMode(String modeId) async {
+    final modeRuntime = _runtime is AcpModeSwitchApi
+        ? _runtime as AcpModeSwitchApi
+        : null;
+    if (modeRuntime == null) return false;
+    if (_closing || isClosed || state.phase == AcpChatPhase.ended) return false;
+    try {
+      await modeRuntime.setMode(modeId);
+      if (!isClosed) emit(state.copyWith(modeState: modeRuntime.modeState));
+      return true;
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId mode switch failed: $error',
         error: error,
         stackTrace: stackTrace,
       );
@@ -787,6 +830,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       state.copyWith(
         phase: AcpChatPhase.ready,
         modelState: _readModelState(),
+        modeState: _readModeState(),
         availableCommands: _readAvailableCommands(),
       ),
     );
@@ -1286,6 +1330,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       case AcpModelStateUpdate():
         if (isClosed) return;
         emit(state.copyWith(modelState: update.state));
+      case AcpModeStateUpdate():
+        if (isClosed) return;
+        emit(state.copyWith(modeState: update.state));
       case AcpAvailableCommandsUpdate():
         if (isClosed || update.commands.isEmpty) return;
         emit(
@@ -1325,12 +1372,13 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   }
 
   /// Whether [update] carries turn content that must not leak out of a
-  /// cancelled turn. Stops, auth notices and model state remain live.
+  /// cancelled turn. Stops, auth notices and model/mode state remain live.
   static bool _isTurnContentUpdate(AcpSessionUpdate update) => switch (update) {
     AcpStop() ||
     AcpOutOfTurnStop() ||
     AcpAuthNotice() ||
     AcpModelStateUpdate() ||
+    AcpModeStateUpdate() ||
     AcpAvailableCommandsUpdate() => false,
     _ => true,
   };
@@ -2180,6 +2228,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       state.copyWith(
         messages: rekeyed,
         modelState: _readModelState(),
+        modeState: _readModeState(),
         availableCommands: _readAvailableCommands(),
       ),
     );

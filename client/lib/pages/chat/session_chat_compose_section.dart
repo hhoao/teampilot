@@ -69,6 +69,7 @@ import 'session_seat_working.dart';
 import 'history_continue_delivery.dart';
 import 'history_mailbox_queued_strip.dart';
 import 'session_model_menu.dart';
+import 'session_mode_menu.dart';
 import 'session_chat_voice_controller.dart';
 import 'session_launch_error_banner.dart';
 import 'session_launch_error_visibility.dart';
@@ -200,6 +201,7 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpPermissionWaiting = acpPending != null;
     final acpTurnInFlight = acpRuntime != null && (acpUi?.inTurn ?? false);
     final acpModelState = acpRuntime == null ? null : acpUi?.modelState;
+    final acpModeState = acpRuntime == null ? null : acpUi?.modeState;
 
     final registry = AgentCatalogScope.of(context);
 
@@ -590,6 +592,18 @@ class SessionChatComposeSection extends StatelessWidget {
                               launchSectionLabel: l10n.acp.modelSectionLaunch,
                               modelContextWindowLabel: agentContextWindowLabel,
                             );
+                      // A mode list with a single entry is not a choice; the
+                      // agent still reports it, so hide the chip instead of
+                      // showing a menu that cannot change anything.
+                      final modeSpecs =
+                          acpModeState == null ||
+                              acpModeState.options.length < 2
+                          ? null
+                          : buildSessionModeMenuSpecs(modeState: acpModeState);
+                      final modeChipLabel =
+                          acpModeState?.currentOption?.name ??
+                          acpModeState?.currentId;
+                      final modeRuntime = acpRuntime;
                       return ListenableBuilder(
                         listenable: Listenable.merge([
                           composeController,
@@ -668,6 +682,18 @@ class SessionChatComposeSection extends StatelessWidget {
                                 showBorder: false,
                               ),
                               modelCascadeSpecs: cascadeSpecs,
+                              modeChipLabel: modeChipLabel,
+                              modeChipSpecs: modeSpecs,
+                              onModeSelected:
+                                  modeSpecs == null || modeRuntime == null
+                                  ? null
+                                  : (value) => unawaited(
+                                      _switchAcpMode(
+                                        context: context,
+                                        runtime: modeRuntime,
+                                        value: value,
+                                      ),
+                                    ),
                               moreOptions: moreOptions,
                                                     securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
@@ -1251,6 +1277,21 @@ class SessionChatComposeSection extends StatelessWidget {
       runtime: runtime,
       sessionId: sessionId,
       modelId: modelId,
+    );
+  }
+
+  static Future<void> _switchAcpMode({
+    required BuildContext context,
+    required AcpChatRuntimeCubit runtime,
+    required Object? value,
+  }) async {
+    if (value is! AcpModePick) return;
+    final ok = await runtime.setMode(value.modeId);
+    if (ok || !context.mounted) return;
+    AppToast.show(
+      context,
+      message: context.l10n.acp.modeSwitchFailed,
+      variant: TpToastVariant.warning,
     );
   }
 

@@ -447,6 +447,7 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	@override String get modelSectionAgent => 'Agent 模型';
 	@override String get modelSectionLaunch => '启动配置';
 	@override String get modelSwitchFailed => '无法切换 ACP 模型，请重试。';
+	@override String get modeSwitchFailed => '无法切换 ACP 模式，请重试。';
 	@override String get permissionAskLabel => '询问';
 	@override String get permissionFullAccessLabel => '完全访问';
 }
@@ -4374,6 +4375,7 @@ extension on AppLocalizationsZh {
 			'acp.modelSectionAgent' => 'Agent 模型',
 			'acp.modelSectionLaunch' => '启动配置',
 			'acp.modelSwitchFailed' => '无法切换 ACP 模型，请重试。',
+			'acp.modeSwitchFailed' => '无法切换 ACP 模式，请重试。',
 			'acp.permissionAskLabel' => '询问',
 			'acp.permissionFullAccessLabel' => '完全访问',
 			'agent.agent' => 'Agent 预设',
@@ -4578,9 +4580,9 @@ extension on AppLocalizationsZh {
 			'automations.launchProject' => '项目',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => '管理全部定时任务',
-			'automations.manageSessionContextMenu' => '管理定时消息',
 			_ => null,
 		} ?? switch (path) {
+			'automations.manageSessionContextMenu' => '管理定时消息',
 			'automations.maxRunCount' => '运行次数上限',
 			'automations.maxRunCountHint' => '留空表示无限制',
 			'automations.message' => '消息',
@@ -5092,9 +5094,9 @@ extension on AppLocalizationsZh {
 			'fileTree.deleteItemConfirm' => ({required String name}) => '删除「${name}」？',
 			'fileTree.deleteItemTitle' => '删除',
 			'fileTree.fileCreated' => '已创建文件',
-			'fileTree.folderCreated' => '已创建文件夹',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.folderCreated' => '已创建文件夹',
 			'fileTree.hideFilter' => '隐藏筛选',
 			'fileTree.importApplyRemaining' => '应用于剩余冲突',
 			'fileTree.importCancelAll' => '全部取消',
@@ -5606,9 +5608,9 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialSourceHint' => 'secret 或 cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => '凭据拼接模板',
 			'managedProviders.credentialTemplateHelper' => '拼成最终凭据值，常用于 Cookie；用花括号填变量。',
-			'managedProviders.credentials' => '凭据',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentials' => '凭据',
 			'managedProviders.credentialsSectionSubtitle' => '凭据来源及写入请求的方式。',
 			'managedProviders.credentialsSectionTitle' => '凭据来源与请求写入',
 			'managedProviders.currency' => '货币',
@@ -6120,9 +6122,9 @@ extension on AppLocalizationsZh {
 			'resource.managerKillFailed' => '无法结束会话。',
 			'resource.managerMetricsError' => '无法刷新进程指标。',
 			'resource.managerPanelTitle' => '资源管理器 - 会话',
-			'resource.managerRefresh' => '刷新',
 			_ => null,
 		} ?? switch (path) {
+			'resource.managerRefresh' => '刷新',
 			'resource.managerSpace' => '空间',
 			'resource.managerSpaceBeta' => 'Beta',
 			'resource.managerSpaceNotScanned' => '不会扫描工作区磁盘占用。',
@@ -6634,9 +6636,9 @@ extension on AppLocalizationsZh {
 			'ssh.hostsManage' => '管理远程主机',
 			'ssh.hostsOpenTerminal' => '打开终端',
 			'ssh.hostsOpenTerminalNoWorkspace' => '请先打开一个工作区再启动终端。',
-			'ssh.hostsPanelTitle' => '远程主机',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostsPanelTitle' => '远程主机',
 			'ssh.hostsPillConnecting' => '连接中…',
 			'ssh.hostsRowKind' => 'SSH 主机',
 			'ssh.migrateToVault' => '迁移到保险库',
@@ -7148,9 +7150,9 @@ extension on AppLocalizationsZh {
 			'workspace.searchIndexing' => '正在索引…',
 			'workspace.searchNoResults' => '没有匹配结果',
 			'workspace.searchPanel' => '搜索',
-			'workspace.searchQueryHint' => '搜索文件',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchQueryHint' => '搜索文件',
 			'workspace.searchRecentSessions' => '最近会话',
 			'workspace.searchRegex' => '正则',
 			'workspace.searchReplace' => '替换',

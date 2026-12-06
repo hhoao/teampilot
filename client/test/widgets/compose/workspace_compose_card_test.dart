@@ -6,6 +6,7 @@ import 'package:teampilot/services/chat/conversation/compose/compose_text_contro
 import 'package:teampilot/services/chat/conversation/compose/compose_token_document.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/chat/session_model_menu.dart';
+import 'package:teampilot/pages/chat/session_mode_menu.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_clip.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_file_drop_ingestor.dart';
@@ -196,6 +197,41 @@ void main() {
     await tester.tap(find.text('Opus'));
     await tester.pumpAndSettle();
     expect(selected, const AcpModelPick('opus'));
+  });
+
+  testWidgets('bound compose renders the ACP mode chip and switches', (
+    tester,
+  ) async {
+    Object? selected;
+    final specs = buildSessionModeMenuSpecs(
+      modeState: const AcpModeState(
+        currentId: 'plan',
+        options: [
+          AcpModeOption(id: 'default', name: 'Default'),
+          AcpModeOption(id: 'plan', name: 'Plan', description: 'Read-only'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: BoundComposeChrome(
+            modeChipLabel: 'Plan',
+            modeChipSpecs: specs,
+            onModeSelected: (value) => selected = value,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Plan'), findsOneWidget);
+    await tester.tap(find.text('Plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Default'));
+    await tester.pumpAndSettle();
+    expect(selected, const AcpModePick('default'));
   });
 
   testWidgets('explicit permission control remains reusable in bound compose', (

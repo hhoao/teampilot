@@ -1067,6 +1067,9 @@ class AppLocalizations$acp$en {
 	/// en: 'Couldn't switch the ACP model. Try again.'
 	String get modelSwitchFailed => 'Couldn\'t switch the ACP model. Try again.';
 
+	/// en: 'Couldn't switch the ACP mode. Try again.'
+	String get modeSwitchFailed => 'Couldn\'t switch the ACP mode. Try again.';
+
 	/// en: 'Ask'
 	String get permissionAskLabel => 'Ask';
 
@@ -10664,6 +10667,7 @@ extension on AppLocalizations {
 			'acp.modelSectionAgent' => 'Agent model',
 			'acp.modelSectionLaunch' => 'Launch config',
 			'acp.modelSwitchFailed' => 'Couldn\'t switch the ACP model. Try again.',
+			'acp.modeSwitchFailed' => 'Couldn\'t switch the ACP mode. Try again.',
 			'acp.permissionAskLabel' => 'Ask',
 			'acp.permissionFullAccessLabel' => 'Full access',
 			'agent.agent' => 'Agent preset',
@@ -10868,9 +10872,9 @@ extension on AppLocalizations {
 			'automations.launchProject' => 'Project',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => 'Manage all scheduled tasks',
-			'automations.manageSessionContextMenu' => 'Manage scheduled messages',
 			_ => null,
 		} ?? switch (path) {
+			'automations.manageSessionContextMenu' => 'Manage scheduled messages',
 			'automations.maxRunCount' => 'Run limit',
 			'automations.maxRunCountHint' => 'Leave empty for unlimited',
 			'automations.message' => 'Message',
@@ -11382,9 +11386,9 @@ extension on AppLocalizations {
 			'fileTree.deleteItemConfirm' => ({required String name}) => 'Delete "${name}"?',
 			'fileTree.deleteItemTitle' => 'Delete',
 			'fileTree.fileCreated' => 'File created',
-			'fileTree.folderCreated' => 'Folder created',
 			_ => null,
 		} ?? switch (path) {
+			'fileTree.folderCreated' => 'Folder created',
 			'fileTree.hideFilter' => 'Hide file filter',
 			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
 			'fileTree.importCancelAll' => 'Cancel all',
@@ -11896,9 +11900,9 @@ extension on AppLocalizations {
 			'managedProviders.credentialSourceHint' => 'secret or cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => 'Credential template',
 			'managedProviders.credentialTemplateHelper' => 'Builds the final credential; often a Cookie with brace variables.',
-			'managedProviders.credentials' => 'Credentials',
 			_ => null,
 		} ?? switch (path) {
+			'managedProviders.credentials' => 'Credentials',
 			'managedProviders.credentialsSectionSubtitle' => 'Credential source and how it is sent.',
 			'managedProviders.credentialsSectionTitle' => 'Credential source and delivery',
 			'managedProviders.currency' => 'Currency',
@@ -12410,9 +12414,9 @@ extension on AppLocalizations {
 			'resource.managerKillFailed' => 'Could not kill session.',
 			'resource.managerMetricsError' => 'Could not refresh process metrics.',
 			'resource.managerPanelTitle' => 'Resource Manager - Sessions',
-			'resource.managerRefresh' => 'Refresh',
 			_ => null,
 		} ?? switch (path) {
+			'resource.managerRefresh' => 'Refresh',
 			'resource.managerSpace' => 'Space',
 			'resource.managerSpaceBeta' => 'Beta',
 			'resource.managerSpaceNotScanned' => 'Does not scan workspace disk usage.',
@@ -12924,9 +12928,9 @@ extension on AppLocalizations {
 			'ssh.hostsManage' => 'Manage Remote Hosts…',
 			'ssh.hostsOpenTerminal' => 'Open Terminal',
 			'ssh.hostsOpenTerminalNoWorkspace' => 'Open a workspace first to start a terminal.',
-			'ssh.hostsPanelTitle' => 'Remote Hosts',
 			_ => null,
 		} ?? switch (path) {
+			'ssh.hostsPanelTitle' => 'Remote Hosts',
 			'ssh.hostsPillConnecting' => 'Connecting…',
 			'ssh.hostsPillCount' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 host', other: '${count} hosts', ), 
 			'ssh.hostsRowKind' => 'SSH Host',
@@ -13438,9 +13442,9 @@ extension on AppLocalizations {
 			'workspace.searchIndexing' => 'Indexing…',
 			'workspace.searchNoResults' => 'No matches',
 			'workspace.searchPanel' => 'Search',
-			'workspace.searchQueryHint' => 'Search files',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.searchQueryHint' => 'Search files',
 			'workspace.searchRecentSessions' => 'Recent sessions',
 			'workspace.searchRegex' => 'Regex',
 			'workspace.searchReplace' => 'Replace',
