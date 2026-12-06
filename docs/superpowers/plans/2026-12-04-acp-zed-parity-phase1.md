@@ -1038,3 +1038,16 @@ git commit -m "fix(acp): fail initialize with a readable unsupported-version err
 5. ~~**版本错误仅入日志**~~：已修（`1d305d972`），新增 `AcpChatErrorKind.unsupportedProtocolVersion` + l10n 文案，用户看到「请更新 TeamPilot」。
 6. **小项**：Task 3 测试未真正覆盖「竞争 codec」；Task 4 round-trip 未断言 `kind`/`lineNumber`，也无畸形 `editHunk` 降级测试。~~Task 5 守卫硬编码 `1`~~：已改为 `_config.protocolVersion`（`1010b501e`）。
 
+
+## Zed 对照：还没做的能力
+
+对照 `zed` 的 `crates/acp_thread` + `crates/agent_ui` 逐项比对后的剩余项（不含本计划已完成的部分）：
+
+1. ~~**Session modes**~~：已修。`session/new|load|resume` 的 `modes` 进入 channel，`current_mode_update` 刷新当前 id，`session/set_mode` 由 compose 的模式 chip 调用；少于两个模式时 chip 隐藏。
+2. **工具调用的 `kind` + `locations`**：acpd 已解析（`tool_call.dart`），但 `ToolCallSnapshot`（`agent_event.dart`）没有这两个字段，所以只有 edit 卡片能点开文件。补上后 read/grep/search 也能渲染「打开 xxx:42」，并按 `kind` 选图标/卡片形态。跨 contracts codec + journal + projection，属中等改动。
+3. **生成中排队消息 + Steer**：`AcpChatRuntimeCubit.sendPrompt` 在 `inTurn` 时直接返回 false，生成中发的消息会丢。Zed 的 `message_queue.rs` 支持排队、逐条 Steer、生成结束自动发送。纯客户端改动。
+4. **model 之外的 config options**：`AcpModelState` 只承载 `category: model` 的 select；thought level / speed / 布尔开关被丢弃（`config_options.rs` 在 Zed 里按 category 渲染）。
+5. **认证方式选择**：`acp_protocol_driver.dart` 只按 agent 配置的单个 method id 调 `authenticate`，id 不在 `authMethods` 里就静默跳过；terminal 类型的登录方式不支持。Zed 列出全部 method 并支持「起终端跑登录命令」。
+6. **客户端 fs / terminal 能力**：我们 `initialize` 里 `fs` 和 `terminal` 都是 false，Zed 都实现并声明 true。注意 TeamPilot 的 SSH 场景下客户端文件系统与 agent 所在主机不一致，只能在本地执行时声明。
+
+不适用：Zed 的 Keep/Reject 逐 hunk 审阅（其 agent 只发 diff、由客户端落盘；我们的 agent 直接写盘）、ACP v2 全套、`Notice`/`Retry`（acpd 的 v1 schema 里没有）。
