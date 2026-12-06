@@ -16,6 +16,34 @@ void main() {
     );
   });
 
+  test('messageContentIdentity is memoised per instance', () {
+    // Non-const so the two AiMessage objects are distinct instances.
+    final m = AiMessage(
+      id: 'm',
+      role: AiRole.assistant,
+      parts: const [AiTextPart(text: 'hello')],
+    );
+    final a = messageContentIdentity(m);
+    final b = messageContentIdentity(m);
+    expect(
+      identical(a, b),
+      isTrue,
+      reason: 'the same instance must reuse its cached digest',
+    );
+
+    // A different instance with the same content is a separate cache entry:
+    // built fresh (not the cached object) but still an equal digest.
+    final same = AiMessage(
+      id: 'm',
+      role: AiRole.assistant,
+      parts: const [AiTextPart(text: 'hello')],
+    );
+    expect(identical(m, same), isFalse);
+    final c = messageContentIdentity(same);
+    expect(identical(a, c), isFalse);
+    expect(c, a);
+  });
+
   test('category is excluded from content identity', () {
     const base = AiToolCallPart(toolCallId: '1', toolName: 'bash');
     final other = base.copyWith(category: AiToolCallCategory.command);

@@ -411,7 +411,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         }
         if (allEntriesSame) continue;
       }
-      final identity = turnContentIdentity(turn, widget.entries);
+      final identity = turnContentIdentity(
+        turn,
+        widget.entries,
+        entryById: _entryById,
+      );
       final previousIdentity = _identityByTurnId[turn.id];
       if (previousIdentity != null && previousIdentity != identity) {
         staleTurnIds.add(turn.id);
@@ -1261,8 +1265,9 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   /// compare against to detect content changes.
   String _rememberTurnIdentity(String turnId) {
     final turn = _turnById[turnId];
-    final identity =
-        turn == null ? '' : turnContentIdentity(turn, widget.entries);
+    final identity = turn == null
+        ? ''
+        : turnContentIdentity(turn, widget.entries, entryById: _entryById);
     _identityByTurnId[turnId] = identity;
     return identity;
   }

@@ -37,7 +37,20 @@ String _payloadDigest(String? text) =>
 /// The result is a fixed-size digest, never the payload itself: hosts recompute
 /// it on every streaming chunk (see `ExternalStoreAiThreadRuntime.setMessages`),
 /// so embedding text/tool output would make each chunk O(turn size).
+///
+/// Memoised per instance: [AiMessage] is immutable (final fields, `copyWith`
+/// allocates a new instance) and its parts are treated as deep-immutable, so a
+/// digest computed once stays valid. Unchanged messages are asked for their
+/// identity repeatedly (merge, turn identity, list equality); this turns those
+/// repeats into a map lookup. The streaming tip is a fresh instance each token,
+/// so it still pays one build — but no longer one per call site.
+final Expando<String> _messageIdentityCache = Expando<String>(
+  'aiMessageContentIdentity',
+);
+
 String messageContentIdentity(AiMessage m) {
+  final cached = _messageIdentityCache[m];
+  if (cached != null) return cached;
   final buf = StringBuffer(
     '${m.id}|${m.role.name}|${m.status.name}|${m.deliveryChannel ?? ''}',
   );
@@ -45,7 +58,9 @@ String messageContentIdentity(AiMessage m) {
     buf.write('|');
     buf.write(_partDigest(p));
   }
-  return buf.toString();
+  final identity = buf.toString();
+  _messageIdentityCache[m] = identity;
+  return identity;
 }
 
 /// Content fingerprint for a single part.

@@ -47,9 +47,13 @@ String entryContentIdentity(TranscriptEntry entry) => switch (entry) {
 
 String turnContentIdentity(
   ThreadTurn turn,
-  List<TranscriptEntry> entries,
-) {
-  final byId = {for (final e in entries) e.id: e};
+  List<TranscriptEntry> entries, {
+  /// Entry lookup the caller already holds (the viewport keeps `_entryById`).
+  /// Passing it skips an O(entries) map rebuild here; this runs per changed
+  /// turn — the streaming tip — on every token.
+  Map<String, TranscriptEntry>? entryById,
+}) {
+  final byId = entryById ?? {for (final e in entries) e.id: e};
   final buf = StringBuffer(turn.id);
   for (final id in turn.entryIds) {
     final entry = byId[id];

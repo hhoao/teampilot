@@ -80,6 +80,16 @@ void main() {
     expect(turnContentIdentity(t, es), turnContentIdentity(t, es));
   });
 
+  test('turnContentIdentity accepts a precomputed entry map', () {
+    final es = entries([user('u1', 'hi'), asst('a1', 'yo')]);
+    final t = buildTurns(es).single;
+    final byId = {for (final e in es) e.id: e};
+    expect(
+      turnContentIdentity(t, es, entryById: byId),
+      turnContentIdentity(t, es),
+    );
+  });
+
   test('reuseTurnsIfSameMembership returns previous when ids unchanged', () {
     final es = entries([user('u1', 'hi'), asst('a1', 'yo')]);
     final first = buildTurns(es);
