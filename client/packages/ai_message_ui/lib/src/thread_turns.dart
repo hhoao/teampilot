@@ -82,6 +82,19 @@ const double kChunkTargetHeight = 800;
 /// part still fits one slice.
 const double kChunkTextFragmentHeight = 500;
 
+/// How far the streaming tail text may grow (in characters) before the message
+/// is re-split.
+///
+/// Streaming appends one token at a time to the tip message. Re-splitting it on
+/// every token re-scans the whole text (fragment boundaries, height estimate),
+/// which is O(text) per token and O(text²) over one streamed message — the
+/// regression that made long agent output feel heavier than before chunking.
+/// Instead the previous partition is reused while the tail only grows; the tail
+/// slice's content keeps growing, and a fresh split (which re-fragments it) runs
+/// only once every this many appended characters. Kept near one fragment so the
+/// reused tail slice stays about one screen tall and its estimate stays close.
+const int kChunkTailResplitChars = 2048;
+
 /// Virtual viewport item: a whole turn (legacy) or a node-aligned slice of one
 /// assistant message. Extends [ThreadTurn] so height/keep-alive utilities keep
 /// working on `List<ThreadChunk>` (Dart generic covariance).
@@ -198,12 +211,26 @@ class MessageChunkCache {
   }) {
     final prev = _byMessageId[message.id];
     if (prev != null &&
-        identical(prev.message, message) &&
         prev.turnId == turn.id &&
         prev.turnIndex == turnIndex &&
         prev.targetNodes == targetNodes &&
         identical(prev.shouldFold, shouldFold)) {
-      return prev.chunks;
+      if (identical(prev.message, message)) return prev.chunks;
+      // Streaming appends grow only the tip text part. Reuse the previous
+      // partition instead of re-splitting the whole (possibly huge) message on
+      // every token; see [kChunkTailResplitChars].
+      if (_reuseGrowingTail(prev, message)) {
+        _byMessageId[message.id] = _MessageChunks(
+          message: message,
+          turnId: turn.id,
+          turnIndex: turnIndex,
+          targetNodes: targetNodes,
+          shouldFold: shouldFold,
+          chunks: prev.chunks,
+          splitTailLength: prev.splitTailLength,
+        );
+        return prev.chunks;
+      }
     }
     final chunks = _chunksForMessage(
       turn,
@@ -219,8 +246,45 @@ class MessageChunkCache {
       targetNodes: targetNodes,
       shouldFold: shouldFold,
       chunks: chunks,
+      splitTailLength: _tailTextLength(message),
     );
     return chunks;
+  }
+
+  /// Whether [message] is [prev]'s message grown by appending to its trailing
+  /// text part, and not yet far enough past the last split to need re-fragmenting.
+  ///
+  /// Every part before the last must be unchanged by content (hosts re-parse the
+  /// live turn, so unchanged parts come back as new instances), and the last
+  /// text part must extend the previous one by a prefix append. Under those
+  /// conditions the previous partition is still valid — it tiles the same parts
+  /// and the tail slice's start offset is still a markdown boundary — so it can
+  /// be reused verbatim while only the tail slice's content grows.
+  bool _reuseGrowingTail(_MessageChunks prev, AiMessage message) {
+    final oldParts = prev.message.parts;
+    final newParts = message.parts;
+    final n = newParts.length;
+    if (n == 0 || oldParts.length != n) return false;
+    for (var i = 0; i < n - 1; i++) {
+      final a = oldParts[i];
+      final b = newParts[i];
+      if (identical(a, b)) continue;
+      if (messagePartIdentity(a) != messagePartIdentity(b)) return false;
+    }
+    final oldLast = oldParts[n - 1];
+    final newLast = newParts[n - 1];
+    if (oldLast is! AiTextPart || newLast is! AiTextPart) return false;
+    if (newLast.text.length < oldLast.text.length) return false;
+    if (newLast.text.length - prev.splitTailLength > kChunkTailResplitChars) {
+      return false;
+    }
+    return newLast.text.startsWith(oldLast.text);
+  }
+
+  int _tailTextLength(AiMessage message) {
+    if (message.parts.isEmpty) return 0;
+    final last = message.parts.last;
+    return last is AiTextPart ? last.text.length : 0;
   }
 
   void retainOnly(Iterable<String> entryIds) {
@@ -239,6 +303,7 @@ class _MessageChunks {
     required this.targetNodes,
     required this.shouldFold,
     required this.chunks,
+    required this.splitTailLength,
   });
 
   final AiMessage message;
@@ -251,6 +316,11 @@ class _MessageChunks {
   /// longer groups that way.
   final AiToolCallFoldPredicate? shouldFold;
   final List<ThreadChunk> chunks;
+
+  /// Length of the trailing text part when [chunks] was last computed. Bounds
+  /// how far the streaming tail may grow before a fresh split (see
+  /// [kChunkTailResplitChars]).
+  final int splitTailLength;
 }
 
 /// One cuttable unit of a message: a render node, or a fragment of an
@@ -389,6 +459,18 @@ List<_ChunkUnit> _messageUnits(
         }
         continue;
       }
+      // One fragment: reuse the height `_textFragments` already computed rather
+      // than re-estimating the whole text through [estimateNodeHeight], which
+      // would scan the text a second time on every streamed token.
+      units.add(
+        _ChunkUnit(
+          partStart: partStart,
+          partEnd: partCursor,
+          estimate: fragments.single.height,
+          canStartChunk: true,
+        ),
+      );
+      continue;
     }
     units.add(
       _ChunkUnit(
@@ -484,7 +566,10 @@ bool _hasReferenceDefinition(String text) =>
 ///   fragmented at all: a definition in one fragment is invisible to a use in
 ///   another, so the link would render as literal text.
 List<_TextFragment> _computeTextFragments(String text) {
-  if (text.isEmpty) return const [_TextFragment(0, 0, 0)];
+  // Empty text still renders a paragraph slot, so keep the real estimate
+  // ([_estimateTextHeight] returns 60) rather than 0 — a single-fragment text
+  // unit takes its height straight from here.
+  if (text.isEmpty) return [_TextFragment(0, 0, _estimateTextHeight(text))];
   final wholeHeight = _estimateTextHeight(text);
   if (wholeHeight <= kChunkTextFragmentHeight) {
     return [_TextFragment(0, text.length, wholeHeight)];

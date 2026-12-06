@@ -236,11 +236,142 @@ void main() {
     expect(chunks.single.turnIndex, 0);
   });
 
+  // Streaming appends one token at a time to the tip message. Re-splitting it on
+  // every token re-scans the whole text (O(text) per token, O(text²) over one
+  // message), which regressed streaming after chunked rendering landed. The
+  // cache must reuse the previous partition while the tail only grows, and
+  // re-split only when the tail passes its bound or the structure changes.
+  group('streaming tail reuse', () {
+    List<ThreadChunk> slices(MessageChunkCache cache, String text) => [
+      for (final c in _chunks([
+        const AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'hi')],
+        ),
+        _assistant('a0', [AiTextPart(text: text)]),
+      ], cache: cache))
+        if (c.messageId == 'a0') c,
+    ];
+
+    String paragraphs(int n) =>
+        [for (var i = 0; i < n; i++) 'Paragraph $i: ${'x' * 180}'].join('\n\n');
+
+    /// Rebuilds the covered text from the slices; proves a reused partition
+    /// still tiles the (grown) source with no gap or overlap.
+    String rebuild(List<ThreadChunk> chunks, String text) {
+      final buffer = StringBuffer();
+      for (final chunk in chunks) {
+        final to = chunk.endOffset < 0 ? text.length : chunk.endOffset;
+        buffer.write(text.substring(chunk.startOffset, to));
+      }
+      return buffer.toString();
+    }
+
+    test('append growth below the bound reuses the partition verbatim', () {
+      final cache = MessageChunkCache();
+      final base = paragraphs(60); // > 10 KB, already fragmented
+      final first = slices(cache, base);
+      expect(first.length, greaterThan(1));
+
+      var text = base;
+      // Many small appends that together stay under the resplit bound: every
+      // one must reuse the exact same chunk instances (no re-scan, no re-split).
+      for (var i = 0; i < 20; i++) {
+        text = '$text tok$i ';
+        final next = slices(cache, text);
+        expect(next.length, first.length);
+        for (var k = 0; k < first.length; k++) {
+          expect(
+            identical(next[k], first[k]),
+            isTrue,
+            reason: 'append #$i re-split the message instead of reusing it',
+          );
+        }
+      }
+      expect(rebuild(first, text), text);
+    });
+
+    test('the tail is re-fragmented once it grows past the bound', () {
+      final cache = MessageChunkCache();
+      final base = paragraphs(60);
+      final first = slices(cache, base);
+
+      final grown = '$base\n\n${paragraphs(40)}';
+      expect(
+        grown.length - base.length,
+        greaterThan(kChunkTailResplitChars),
+      );
+      final second = slices(cache, grown);
+      expect(
+        second.length,
+        greaterThan(first.length),
+        reason: 'the grown tail was never re-fragmented',
+      );
+      expect(rebuild(second, grown), grown);
+    });
+
+    test('a non-append edit re-splits', () {
+      final cache = MessageChunkCache();
+      final first = slices(cache, paragraphs(60));
+      // A prefix that is not an append: the old tail is no longer a prefix.
+      final edited = 'PREFIX\n\n${paragraphs(60)}';
+      final second = slices(cache, edited);
+      expect(identical(second.first, first.first), isFalse);
+      expect(rebuild(second, edited), edited);
+    });
+
+    test('appending a new part re-splits', () {
+      final cache = MessageChunkCache();
+      const user = AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      );
+      final base = paragraphs(60);
+      final first = _chunks(
+        [user, _assistant('a0', [AiTextPart(text: base)])],
+        cache: cache,
+      );
+      // A trailing tool call is a structural change: the text part is no longer
+      // the tail, so the reuse fast path must not fire. The last slice must now
+      // cover both parts instead of claiming to end at the old text tail.
+      final second = _chunks(
+        [
+          user,
+          _assistant('a0', [
+            AiTextPart(text: base),
+            const AiToolCallPart(toolCallId: 't', toolName: 'Read'),
+          ]),
+        ],
+        cache: cache,
+      );
+      expect(first.last.partEnd, 1);
+      expect(second.last.partEnd, 2);
+      expect(identical(second.last, first.last), isFalse);
+    });
+  });
+
   test('estimateNodeHeight scales text and flattens chains', () {
     expect(estimateNodeHeight(const AiRenderChainOfThought([])), 34);
     expect(estimateNodeHeight(const AiRenderPart(AiTextPart(text: 'x'))), 60);
     final long = estimateNodeHeight(AiRenderPart(AiTextPart(text: 'x' * 2000)));
     expect(long, greaterThan(500));
+  });
+
+  test('an empty text part keeps its estimated height', () {
+    // A single text part takes its slice height from the fragment estimate; an
+    // empty part must still reserve the paragraph slot, not collapse to 0.
+    final chunks = _chunks([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
+      _assistant('a0', [const AiTextPart(text: '')]),
+    ]);
+    final a0 = chunks.firstWhere((c) => c.messageId == 'a0');
+    expect(a0.estimate, 60);
   });
 
   test('estimateNodeHeight treats CJK text as double-width', () {
