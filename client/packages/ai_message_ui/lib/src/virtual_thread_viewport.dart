@@ -43,6 +43,11 @@ class VirtualThreadViewportDebugStats {
   /// only the streaming tail grows means earlier slices of the tip message are
   /// being rebuilt needlessly.
   int bodyBuilds = 0;
+
+  /// Slices in the mounted window as of the last [VirtualThreadViewport.build].
+  /// A value that keeps climbing while the reader scrolls one direction means
+  /// retention (or fill) is growing without bound.
+  int mountedSlices = 0;
 }
 
 final VirtualThreadViewportDebugStats virtualThreadViewportDebugStats =
@@ -76,11 +81,17 @@ class VirtualThreadViewport extends StatefulWidget {
     /// Cap on offstage cached turns (does not widen the scroll Column).
     this.keepAliveMaxExtra = 12,
 
-    /// Never shrink the mounted index range (Claude-like residency while scrolling).
-    this.retainMountedTurns = false,
+  /// Keep recently scrolled-off turns mounted (Claude-like residency while
+  /// scrolling), bounded to about one viewport either side of the visible
+  /// window. [Duration.zero] disables the offstage freeze cache, not this.
+  this.retainMountedTurns = false,
 
     /// After the first mount window, grow in chunks until every turn in
     /// [entries] is mounted (pagination already bounds the data window).
+    ///
+    /// Whole-turn mode only. Chunked mode keeps a bounded window instead (see
+    /// [retainMountedTurns]) and prefetches at most one cold slice below the
+    /// viewport per frame, so it never fills the whole data window.
     this.fillDataWindow = false,
 
     /// When set, oversized assistant messages are mounted as node-aligned slices
@@ -237,20 +248,18 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   /// at a shifted offset and snap back on the next one (visible bouncing).
   bool get _pinnedAtEnd => _chunked && widget.suppressMeasureScrollCorrection;
 
-  /// The user is dragging or flinging the thread. Growth at rest is what paints
-  /// a displaced frame: offscreen measurements change the document height above
-  /// the viewport while no scroll is moving the pixels.
-  bool get _scrollActive =>
-      widget.scrollController.hasClients &&
-      widget.scrollController.position.isScrollingNotifier.value;
-
-  /// Background fill is only allowed while the list is actually moving and the
-  /// offset is not pinned to the end.
+  /// Whether the whole data window may be filled in the background.
+  ///
+  /// Whole-turn mode only. Chunked mode never fills: its mount window is a
+  /// bounded buffer around the visible one ([_retainUnion]) plus at most one
+  /// cold slice of prefetch per frame ([_extendDownBudgeted]). Growing it to
+  /// the whole data window is what made every frame pay for the distance the
+  /// reader had travelled (measured: 3 ms → 10 ms per frame over a 300-frame
+  /// upward scroll), and the overscan ring already covers "mount ahead".
   bool get _fillAllowed {
     if (!widget.allowFill) return false;
     if (!widget.fillDataWindow || !widget.mountTurns) return false;
-    if (!_chunked) return true;
-    return _scrollActive && !_pinnedAtEnd;
+    return !_chunked;
   }
 
   @override
@@ -266,7 +275,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     );
     _rebuildTurns(previous: const []);
     _syncVisibleRange();
-    if (widget.fillDataWindow) {
+    if (widget.fillDataWindow && !_chunked) {
       (_timingSampler = FrameTimingSampler(_frameBudget)).start();
     }
     widget.scrollController.addListener(_onScroll);
@@ -925,10 +934,31 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         _firstIndex - ideal.lastIndex > kRetainJumpGap) {
       return ideal;
     }
-    final first = ideal.firstIndex < _firstIndex
-        ? ideal.firstIndex
-        : _firstIndex;
-    final last = ideal.lastIndex > _lastIndex ? ideal.lastIndex : _lastIndex;
+    // Bounded residency. An unbounded union keeps every slice the reader has
+    // passed mounted, so each frame pays for the whole distance travelled: a
+    // 300-frame upward scroll grew from ~3 ms to ~10 ms per frame (measured),
+    // and the retained set never shrinks again for the session. Extending only
+    // within a pixel budget keeps the scroll-back hit rate without the growth.
+    // Walk outward from the ideal window, not from the retained edge: that is
+    // O(buffer), not O(distance scrolled).
+    final extra = _retainExtraPixels;
+    var first = ideal.firstIndex;
+    var span = 0.0;
+    while (first > _firstIndex) {
+      final h = _cache.heightOf(_chunks[first - 1].id);
+      if (span + h > extra) break;
+      span += h;
+      first--;
+    }
+    var last = ideal.lastIndex;
+    span = 0.0;
+    while (last < _lastIndex && last + 1 < _chunks.length) {
+      final h = _cache.heightOf(_chunks[last + 1].id);
+      if (span + h > extra) break;
+      span += h;
+      last++;
+    }
+    if (first == ideal.firstIndex && last == ideal.lastIndex) return ideal;
     return TurnVisibleRange(
       firstIndex: first,
       lastIndex: last,
@@ -936,6 +966,25 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       paddingBottom:
           _cache.totalExtent(_chunks) - _cache.offsetBefore(_chunks, last + 1),
     );
+  }
+
+  /// Pixels of already-mounted content retained outside the ideal window on
+  /// each side (see [_retainUnion]).
+  ///
+  /// Only chunked mode bounds the buffer. There the retained slices are full
+  /// markdown bodies that lay out per frame, so an unbounded union makes every
+  /// frame pay for the whole distance travelled (measured: 3 ms → 10 ms per
+  /// frame over a 300-frame upward scroll). Legacy whole-turn retention keeps
+  /// the previous unbounded union: those hosts mount the pagination window
+  /// deliberately and rely on it surviving a jump, and a whole turn is not
+  /// sliced, so there is no per-frame slice layout to compound.
+  double get _retainExtraPixels {
+    if (!_chunked) return double.infinity;
+    final controller = widget.scrollController;
+    if (controller.hasClients && controller.position.hasViewportDimension) {
+      return controller.position.viewportDimension;
+    }
+    return widget.estimateHeight * 4;
   }
 
   void _scheduleFillDataWindow() {
@@ -1295,6 +1344,12 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      virtualThreadViewportDebugStats.mountedSlices = _lastIndex >= _firstIndex
+          ? _lastIndex - _firstIndex + 1
+          : 0;
+      return true;
+    }());
     final idealIds = <String>{};
     if (_lastIndex >= _firstIndex && _chunks.isNotEmpty) {
       for (var i = _firstIndex; i <= _lastIndex; i++) {

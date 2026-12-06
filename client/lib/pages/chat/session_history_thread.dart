@@ -1741,8 +1741,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             header: header,
                             anchorEnd: true,
                             overscan: 5,
-                            // Desktop keeps the loaded pagination window mounted while
-                            // scrolling; mobile stays bounded to visible/overscan turns.
+                            // Desktop keeps a bounded buffer of recently passed
+                            // slices mounted while scrolling (one viewport either
+                            // side); mobile stays bounded to visible/overscan
+                            // turns and parks departed slices offstage.
                             retainMountedTurns: !mobile,
                             fillDataWindow: !mobile,
                             // Offstage hosts never lay out or paint, so growing the

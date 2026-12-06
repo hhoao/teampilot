@@ -3,7 +3,7 @@
 ///
 /// This test is a *structural* acceptance test: it asserts how much the
 /// viewport mounts on the open frame and that the rest arrives incrementally
-/// after the fill gate opens. It deliberately makes no wall-clock assertions —
+/// as the reader scrolls. It deliberately makes no wall-clock assertions —
 /// frame timing is machine dependent and is verified manually with the
 /// profiling procedure below.
 ///
@@ -82,8 +82,9 @@ AiMessage _tailReasoningBigMessage() {
 /// tuning. Deliberately *not* derived from `buildMessageChunks`.
 const int _minExpectedSlices = 20;
 
-/// The fill mounts one slice per frame (with measurement / budget backoff
-/// slack) and has to walk the whole message from the opened window.
+/// Scrolling mounts at most one cold slice of prefetch per frame on top of the
+/// visible window, so walking the whole message from the opened window takes
+/// roughly one frame per slice.
 const int _maxFillFrames = 400;
 
 /// Every distinct part `[start, end)` the recorded ranges cover.
@@ -213,10 +214,12 @@ Future<List<AiPartRange>> _pumpOpenHarness(
   return assistantRanges;
 }
 
-/// Holds a drag — the only regime in which the fill may advance — until
-/// [ranges] tile the whole message. The pointer moves just enough to start the
-/// drag activity and then rests: the fill walks one slice per frame, while a
-/// moving scroll would keep moving the visible window away from it.
+/// Scrolls through the message until [ranges] tile it.
+///
+/// Chunked mode mounts the visible window plus at most one cold slice of
+/// prefetch per frame; it deliberately does not fill the whole data window in
+/// the background, so the rest of an oversized turn arrives as the reader
+/// scrolls.
 Future<void> _fillByScrolling(
   WidgetTester tester, {
   required List<AiPartRange> ranges,
@@ -226,6 +229,7 @@ Future<void> _fillByScrolling(
   await gesture.moveBy(const Offset(0, -40));
   await tester.pump();
   for (var frame = 0; frame < _maxFillFrames; frame++) {
+    await gesture.moveBy(const Offset(0, -200));
     await tester.pump(const Duration(milliseconds: 16));
     if (_partitionsExactly(ranges, partsLength)) break;
   }

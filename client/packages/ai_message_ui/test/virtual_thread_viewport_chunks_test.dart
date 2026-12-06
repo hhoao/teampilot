@@ -26,6 +26,7 @@ Widget _harness({
   required ValueNotifier<bool> allowFill,
   bool anchorEnd = false,
   bool mountTurns = true,
+  bool retainMountedTurns = false,
   bool? stickToEnd,
   int? chunkTargetNodes,
   AiToolCallFoldPredicate? shouldFold,
@@ -56,6 +57,7 @@ Widget _harness({
               estimateHeight: estimateHeight,
               mountTurns: mountTurns,
               fillDataWindow: true,
+              retainMountedTurns: retainMountedTurns,
               allowFill: allow,
               chunkTargetNodes: chunkTargetNodes ?? kChunkTargetNodes,
               shouldFold: shouldFold,
@@ -619,5 +621,55 @@ void main() {
         reason: 'token $t rebuilt $rebuilt (expected only the tail slice)',
       );
     }
+  });
+
+  testWidgets('retained window stays bounded while scrolling up', (
+    tester,
+  ) async {
+    // Retention keeps recently passed slices mounted, but an unbounded union
+    // makes every frame pay for the whole distance travelled: the mounted set
+    // only ever grows, so a long upward scroll gets steadily slower (measured
+    // 3 ms → 10 ms per frame over 300 frames). The buffer must stay about one
+    // viewport either side of the visible window instead.
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+    await tester.pumpWidget(
+      _harness(
+        messages: [
+          for (var i = 0; i < 16; i++) ...[
+            _user('u$i'),
+            _bigAssistant('a$i', 36),
+          ],
+        ],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        retainMountedTurns: true,
+        stickToEnd: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    Future<int> scrollUp(int slices) async {
+      for (var i = 1; i <= slices; i++) {
+        controller.jumpTo(controller.position.maxScrollExtent - 400.0 * i);
+        await tester.pump();
+      }
+      return virtualThreadViewportDebugStats.mountedSlices;
+    }
+
+    final near = await scrollUp(3);
+    final far = await scrollUp(21);
+    expect(near, greaterThan(2), reason: 'nothing mounted at all');
+    expect(
+      far,
+      lessThanOrEqualTo(near + 2),
+      reason:
+          'the retained window grew from $near to $far slices while scrolling '
+          'up: retention is unbounded again',
+    );
   });
 }
