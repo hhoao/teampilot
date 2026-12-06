@@ -708,6 +708,126 @@ void main() {
       );
     },
   );
+
+  // Re-measuring every mounted slice on every rebuild is the churn the
+  // streaming path paid per token. A rebuild whose slice bodies are unchanged
+  // must not schedule a single measure.
+  testWidgets('a no-op rebuild does not re-measure mounted slices', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final entries = [
+      for (final m in _soloUserMessages(20)) MessageEntry(m),
+    ];
+    final rebuild = ValueNotifier<int>(0);
+    addTearDown(rebuild.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          height: 400,
+          child: SingleChildScrollView(
+            controller: controller,
+            child: ValueListenableBuilder<int>(
+              valueListenable: rebuild,
+              builder: (_, __, ___) => VirtualThreadViewport(
+                entries: entries, // same list instance on every rebuild
+                scrollController: controller,
+                overscan: 2,
+                estimateHeight: 100,
+                keepAliveDuration: Duration.zero,
+                entryBuilder: (context, entry) {
+                  final id = (entry as MessageEntry).message.id;
+                  return SizedBox(
+                    height: 100,
+                    width: double.infinity,
+                    child: Text(id, key: ValueKey('msg-$id')),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final before = virtualThreadViewportDebugStats.measures;
+    rebuild.value++;
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      virtualThreadViewportDebugStats.measures - before,
+      0,
+      reason: 'an unchanged rebuild re-measured mounted slices',
+    );
+  });
+
+  testWidgets('changing a mounted message re-measures it', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final versions = ValueNotifier<List<AiMessage>>(_soloUserMessages(20));
+    addTearDown(versions.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          height: 400,
+          child: SingleChildScrollView(
+            controller: controller,
+            child: ValueListenableBuilder<List<AiMessage>>(
+              valueListenable: versions,
+              builder: (_, messages, ___) => VirtualThreadViewport(
+                entries: [for (final m in messages) MessageEntry(m)],
+                scrollController: controller,
+                overscan: 2,
+                estimateHeight: 100,
+                keepAliveDuration: Duration.zero,
+                entryBuilder: (context, entry) {
+                  final id = (entry as MessageEntry).message.id;
+                  return SizedBox(
+                    height: 100,
+                    width: double.infinity,
+                    child: Text(id, key: ValueKey('msg-$id')),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final before = virtualThreadViewportDebugStats.measures;
+    // Replace one mounted message with a new instance: its body changes, so it
+    // must re-measure (the skip above must not swallow real changes).
+    final next = _soloUserMessages(20);
+    next[0] = const AiMessage(
+      id: 'm0',
+      role: AiRole.user,
+      parts: [AiTextPart(text: 'changed')],
+    );
+    versions.value = next;
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      virtualThreadViewportDebugStats.measures - before,
+      greaterThanOrEqualTo(1),
+      reason: 'a changed mounted message was not re-measured',
+    );
+  });
 }
 
 class _MountCountingBox extends StatefulWidget {

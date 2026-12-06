@@ -29,6 +29,20 @@ typedef ChunkMessageBuilder =
 /// mounting repopulate afterwards.
 const int kRetainJumpGap = 6;
 
+/// Debug-only counters for the viewport's per-frame measure / resync churn.
+///
+/// `measures` climbing on a rebuild that changed nothing means every mounted
+/// slice is being re-measured again (the streaming regression this guards
+/// against); `syncs` climbing faster than measures means the O(chunks) window
+/// recompute is running more than once per batch of measurements.
+class VirtualThreadViewportDebugStats {
+  int measures = 0;
+  int syncs = 0;
+}
+
+final VirtualThreadViewportDebugStats virtualThreadViewportDebugStats =
+    VirtualThreadViewportDebugStats();
+
 class VirtualThreadViewport extends StatefulWidget {
   const VirtualThreadViewport({
     required this.entries,
@@ -163,7 +177,7 @@ class VirtualThreadViewport extends StatefulWidget {
 
 class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   late List<ThreadTurn> _turns;
-  late List<ThreadChunk> _chunks;
+  List<ThreadChunk> _chunks = const [];
   late TurnHeightCache _cache;
   Map<String, ThreadChunk> _chunkById = const {};
   Map<String, int> _chunkIndexById = const {};
@@ -424,7 +438,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   /// ([VirtualThreadViewport.chunkMessageBuilder] == null), otherwise
   /// node-aligned slices of every message.
   void _rebuildChunks() {
-    _chunks = widget.chunkMessageBuilder == null
+    final next = widget.chunkMessageBuilder == null
         ? buildTurnChunks(_turns)
         : buildEntryChunks(
             widget.entries,
@@ -432,6 +446,14 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
             cache: _messageChunks,
             shouldFold: widget.shouldFold,
           );
+    // Streaming reuses the tip message's chunks, so `next` often holds the same
+    // chunk instances in the same order. Rebuilding the three lookup maps over
+    // every chunk on every token is pure churn in that case; skip it.
+    final same =
+        _chunks.length == next.length &&
+        _sameChunkInstances(_chunks, next);
+    _chunks = next;
+    if (same) return;
     _chunkById = {for (final c in _chunks) c.id: c};
     // Measurement asks for a chunk's index on every laid-out slice; scanning
     // the list there is O(chunks) per slice, i.e. O(chunks²) over a full fill.
@@ -446,6 +468,16 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     _keepAliveUntil.removeWhere((id, _) => !liveIds.contains(id));
     _turnKeys.removeWhere((id, _) => !liveIds.contains(id));
     _builtTurnBody.removeWhere((id, _) => !liveIds.contains(id));
+  }
+
+  static bool _sameChunkInstances(
+    List<ThreadChunk> a,
+    List<ThreadChunk> b,
+  ) {
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 
   /// Removes cached chunk bodies whose turn membership changed, plus the tip
@@ -597,6 +629,10 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   void _syncVisibleRange() {
     if (!mounted) return;
+    assert(() {
+      virtualThreadViewportDebugStats.syncs++;
+      return true;
+    }());
     TurnVisibleRange range;
     final controller = widget.scrollController;
     var offstageChanged = false;
@@ -1017,10 +1053,15 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   void _onTurnMeasured(String chunkId, double height) {
     if (!mounted) return;
     if (height <= 0) return;
+    final wasMeasured = _cache.isMeasured(chunkId);
     final before = _cache.heightOf(chunkId);
     _cache.setMeasured(chunkId, height);
     final after = _cache.heightOf(chunkId);
     final delta = after - before;
+    // A re-measure of an already-measured slice at (nearly) the same height
+    // changes neither its height nor its measured flag, so the window the
+    // O(chunks) resync would compute is identical — skip it.
+    if (wasMeasured && delta.abs() < 0.5) return;
 
     if (delta.abs() >= 0.5) {
       final turnIndex = _chunkIndexById[chunkId] ?? -1;
@@ -1222,6 +1263,12 @@ class _MeasuredBoxState extends State<_MeasuredBox> {
   @override
   void didUpdateWidget(covariant _MeasuredBox oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The child is the cached body widget; when it is the same instance the
+    // subtree cannot have changed size, so a re-measure would only re-run the
+    // same `onMeasured` with the same height. Any real size change (window
+    // resize, a slice growing) is reported by the SizeChangedLayoutNotifier
+    // below, so skipping the redundant measure here is safe.
+    if (identical(oldWidget.child, widget.child)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _measure();
@@ -1230,6 +1277,10 @@ class _MeasuredBoxState extends State<_MeasuredBox> {
 
   void _measure() {
     if (!mounted) return;
+    assert(() {
+      virtualThreadViewportDebugStats.measures++;
+      return true;
+    }());
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     widget.onMeasured(box.size.height);
