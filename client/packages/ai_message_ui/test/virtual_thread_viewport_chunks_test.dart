@@ -560,4 +560,64 @@ void main() {
     final rebuilt = log.built.where((k) => k.startsWith('a0#')).toSet();
     expect(rebuilt, containsAll(mounted));
   });
+
+  // Regression guard for the streaming rebuild count: with every slice of a
+  // long tip message mounted, each streamed token must rebuild exactly the one
+  // growing tail slice — not every mounted slice (the per-turn-key regression
+  // rebuilt all of them, which is what made streaming feel heavier).
+  testWidgets('each streamed token rebuilds exactly the tail slice', (
+    tester,
+  ) async {
+    // Tall surface so the whole 10-slice message fits and every slice mounts;
+    // this makes the assertion independent of windowing.
+    tester.view.physicalSize = const Size(900, 9000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+    addTearDown(allowFill.dispose);
+
+    const parts = 120; // 10 slices at the default 12 nodes per slice
+    AiMessage assistant(int extra) => AiMessage(
+      id: 'a0',
+      role: AiRole.assistant,
+      status: AiMessageStatus.incomplete,
+      parts: [
+        for (var i = 0; i < parts - 1; i++) AiTextPart(text: 't$i'),
+        AiTextPart(text: 'tail${'x' * extra}'),
+      ],
+    );
+
+    Widget build(int extra) => _harness(
+      messages: [_user('u0'), assistant(extra)],
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkHeight: 288,
+      estimateHeight: 288,
+      viewportHeight: 9000,
+    );
+
+    await tester.pumpWidget(build(0));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final mounted = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(mounted.length, 10, reason: 'mounted $mounted');
+
+    for (var t = 1; t <= 10; t++) {
+      log.built.clear();
+      await tester.pumpWidget(build(t));
+      await tester.pump();
+      final rebuilt = log.built.where((k) => k.startsWith('a0#')).toList();
+      expect(
+        rebuilt,
+        ['a0#108'],
+        reason: 'token $t rebuilt $rebuilt (expected only the tail slice)',
+      );
+    }
+  });
 }

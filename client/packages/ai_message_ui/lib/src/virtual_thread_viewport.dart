@@ -420,8 +420,13 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     }
     _identityByTurnId.removeWhere((id, _) => !liveIds.contains(id));
     _turnById = {for (final t in _turns) t.id: t};
-    _rebuildChunks();
+    final chunksUnchanged = _rebuildChunks();
     if (staleTurnIds.isEmpty) return;
+    // When the chunk list is instance-identical (the streaming tail reused its
+    // partition), no chunk's range moved, so the range-move invalidation below
+    // can only be a no-op — skip the O(all chunks) map build and scan it would
+    // otherwise pay on every streamed token.
+    if (chunksUnchanged) return;
     // Streaming appends grow the last slice's range but leave earlier slices
     // untouched. Invalidate only chunks whose range moved; pure content edits
     // re-measure through _MeasuredBox's size-change notification.
@@ -442,7 +447,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   /// Rebuilds the virtualized item list: one chunk per turn in legacy mode
   /// ([VirtualThreadViewport.chunkMessageBuilder] == null), otherwise
   /// node-aligned slices of every message.
-  void _rebuildChunks() {
+  ///
+  /// Returns true when the new list is instance-identical to the previous one
+  /// (the streaming tail reused its partition), so callers can skip work that
+  /// only depends on a chunk's range changing.
+  bool _rebuildChunks() {
     final next = widget.chunkMessageBuilder == null
         ? buildTurnChunks(_turns)
         : buildEntryChunks(
@@ -462,7 +471,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         _chunks.length == next.length &&
         _sameChunkInstances(_chunks, next);
     _chunks = next;
-    if (same) return;
+    if (same) return true;
     _chunkById = {for (final c in _chunks) c.id: c};
     // Measurement asks for a chunk's index on every laid-out slice; scanning
     // the list there is O(chunks) per slice, i.e. O(chunks²) over a full fill.
@@ -477,6 +486,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     _keepAliveUntil.removeWhere((id, _) => !liveIds.contains(id));
     _turnKeys.removeWhere((id, _) => !liveIds.contains(id));
     _builtTurnBody.removeWhere((id, _) => !liveIds.contains(id));
+    return false;
   }
 
   static bool _sameChunkInstances(
