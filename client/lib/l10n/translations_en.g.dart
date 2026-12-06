@@ -1075,6 +1075,15 @@ class AppLocalizations$acp$en {
 
 	/// en: 'Full access'
 	String get permissionFullAccessLabel => 'Full access';
+
+	/// en: 'On'
+	String get configOn => 'On';
+
+	/// en: 'Off'
+	String get configOff => 'Off';
+
+	/// en: 'Couldn't change the ACP option. Try again.'
+	String get configSwitchFailed => 'Couldn\'t change the ACP option. Try again.';
 }
 
 // Path: agent
@@ -10670,6 +10679,9 @@ extension on AppLocalizations {
 			'acp.modeSwitchFailed' => 'Couldn\'t switch the ACP mode. Try again.',
 			'acp.permissionAskLabel' => 'Ask',
 			'acp.permissionFullAccessLabel' => 'Full access',
+			'acp.configOn' => 'On',
+			'acp.configOff' => 'Off',
+			'acp.configSwitchFailed' => 'Couldn\'t change the ACP option. Try again.',
 			'agent.agent' => 'Agent preset',
 			'agent.askAnswerFailed' => 'Couldn\'t submit your answer. Try again or answer in the Terminal.',
 			'agent.askAnswerInTerminal' => 'Answer in terminal',
@@ -10869,11 +10881,11 @@ extension on AppLocalizations {
 			'automations.invalidTime' => 'Time must be HH:mm',
 			'automations.launchMode' => 'Conversation mode',
 			'automations.launchProfile' => 'Launch identity',
+			_ => null,
+		} ?? switch (path) {
 			'automations.launchProject' => 'Project',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => 'Manage all scheduled tasks',
-			_ => null,
-		} ?? switch (path) {
 			'automations.manageSessionContextMenu' => 'Manage scheduled messages',
 			'automations.maxRunCount' => 'Run limit',
 			'automations.maxRunCountHint' => 'Leave empty for unlimited',
@@ -11383,11 +11395,11 @@ extension on AppLocalizations {
 			'fileTree.createNameHint' => 'Name',
 			'fileTree.cut' => 'Cut',
 			'fileTree.deleteDone' => 'Deleted',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.deleteItemConfirm' => ({required String name}) => 'Delete "${name}"?',
 			'fileTree.deleteItemTitle' => 'Delete',
 			'fileTree.fileCreated' => 'File created',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.folderCreated' => 'Folder created',
 			'fileTree.hideFilter' => 'Hide file filter',
 			'fileTree.importApplyRemaining' => 'Apply to remaining conflicts',
@@ -11897,11 +11909,11 @@ extension on AppLocalizations {
 			'managedProviders.credentialSecretHint' => 'Paste the provider API key or token',
 			'managedProviders.credentialSource' => 'Credential source',
 			'managedProviders.credentialSourceHelper' => 'secret reads the form; cli:… reads CLI login.',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialSourceHint' => 'secret or cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => 'Credential template',
 			'managedProviders.credentialTemplateHelper' => 'Builds the final credential; often a Cookie with brace variables.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentials' => 'Credentials',
 			'managedProviders.credentialsSectionSubtitle' => 'Credential source and how it is sent.',
 			'managedProviders.credentialsSectionTitle' => 'Credential source and delivery',
@@ -12411,11 +12423,11 @@ extension on AppLocalizations {
 			'resource.managerKillAll' => 'Kill all',
 			'resource.managerKillAllConfirmBody' => 'This disconnects every running session and shell in the list.',
 			'resource.managerKillAllConfirmTitle' => 'Kill all running sessions?',
+			_ => null,
+		} ?? switch (path) {
 			'resource.managerKillFailed' => 'Could not kill session.',
 			'resource.managerMetricsError' => 'Could not refresh process metrics.',
 			'resource.managerPanelTitle' => 'Resource Manager - Sessions',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerRefresh' => 'Refresh',
 			'resource.managerSpace' => 'Space',
 			'resource.managerSpaceBeta' => 'Beta',
@@ -12925,11 +12937,11 @@ extension on AppLocalizations {
 			'ssh.hostKeyTrust' => 'Trust and continue',
 			'ssh.hostKeyUnknownBody' => ({required String host}) => 'TeamPilot has not seen ${host} before. Confirm the fingerprint matches this machine before trusting it.',
 			'ssh.hostKeyUnknownTitle' => 'Verify SSH host key',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.hostsManage' => 'Manage Remote Hosts…',
 			'ssh.hostsOpenTerminal' => 'Open Terminal',
 			'ssh.hostsOpenTerminalNoWorkspace' => 'Open a workspace first to start a terminal.',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostsPanelTitle' => 'Remote Hosts',
 			'ssh.hostsPillConnecting' => 'Connecting…',
 			'ssh.hostsPillCount' => ({required int count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 host', other: '${count} hosts', ), 
@@ -13439,11 +13451,11 @@ extension on AppLocalizations {
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => 'Search sessions, files and transcript content',
 			'workspace.searchIncludeHint' => 'Include (glob, comma-separated)',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchIndexing' => 'Indexing…',
 			'workspace.searchNoResults' => 'No matches',
 			'workspace.searchPanel' => 'Search',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchQueryHint' => 'Search files',
 			'workspace.searchRecentSessions' => 'Recent sessions',
 			'workspace.searchRegex' => 'Regex',

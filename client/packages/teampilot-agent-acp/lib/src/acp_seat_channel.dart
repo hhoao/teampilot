@@ -10,6 +10,7 @@ import 'acp_event_decoder.dart';
 import 'acp_permission.dart';
 import 'acp_protocol_config.dart';
 
+part 'acp_seat_channel_config.dart';
 part 'acp_seat_channel_content.dart';
 part 'acp_seat_channel_interaction.dart';
 part 'acp_seat_channel_modes.dart';
@@ -80,6 +81,7 @@ final class AcpSeatChannel implements SeatChannel {
   String? _activeDeliveryId;
   bool _discardContentAfterCancel = false;
   bool _suppressBootstrapUpdates = false;
+
   /// Replay markers: null before any, true inside the window, false after end.
   bool? _replayMarkerWindow;
   bool _loadHistorySupported = false;

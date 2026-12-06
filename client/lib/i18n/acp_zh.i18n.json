@@ -15,5 +15,8 @@
   "modelSwitchFailed": "无法切换 ACP 模型，请重试。",
   "modeSwitchFailed": "无法切换 ACP 模式，请重试。",
   "permissionAskLabel": "询问",
-  "permissionFullAccessLabel": "完全访问"
+  "permissionFullAccessLabel": "完全访问",
+  "configOn": "开",
+  "configOff": "关",
+  "configSwitchFailed": "无法修改 ACP 选项，请重试。"
 }

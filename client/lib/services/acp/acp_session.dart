@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 
 part 'acp_mode_state.dart';
 part 'acp_tool_kind.dart';
+part 'acp_config_option.dart';
 
 /// The sender of a streamed message chunk.
 enum AcpRole { assistant, user }
@@ -136,11 +137,7 @@ final class AcpCompactionUpdate extends AcpSessionUpdate {
 
 /// One file replacement reported by an ACP tool call.
 final class AcpToolDiff {
-  const AcpToolDiff({
-    required this.path,
-    required this.newText,
-    this.oldText,
-  });
+  const AcpToolDiff({required this.path, required this.newText, this.oldText});
 
   final String path;
   final String newText;

@@ -106,6 +106,7 @@ class AcpChatRuntimeState {
     this.historyHydrated = false,
     this.modelState,
     this.modeState,
+    this.configOptions = const [],
     this.availableCommands = const [],
   });
 
@@ -141,6 +142,9 @@ class AcpChatRuntimeState {
   /// The agent's operating modes, when it advertises them.
   final AcpModeState? modeState;
 
+  /// The agent's non-model config options (thought level, speed, toggles).
+  final List<AcpConfigOption> configOptions;
+
   /// Commands the agent advertised for this session (empty = fall back to the
   /// CLI's static table).
   final List<NativeCommand> availableCommands;
@@ -156,6 +160,7 @@ class AcpChatRuntimeState {
     bool? historyHydrated,
     Object? modelState = _unset,
     Object? modeState = _unset,
+    List<AcpConfigOption>? configOptions,
     List<NativeCommand>? availableCommands,
   }) => AcpChatRuntimeState(
     phase: phase ?? this.phase,
@@ -173,6 +178,7 @@ class AcpChatRuntimeState {
     modeState: identical(modeState, _unset)
         ? this.modeState
         : modeState as AcpModeState?,
+    configOptions: configOptions ?? this.configOptions,
     availableCommands: availableCommands ?? this.availableCommands,
   );
 
@@ -529,6 +535,14 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     return (runtime as AcpModeSwitchApi).modeState;
   }
 
+  /// Reads the runtime's non-model config options through the optional ACP
+  /// capability (empty when the runtime advertises none).
+  List<AcpConfigOption> _readConfigOptions() {
+    final runtime = _runtime;
+    if (runtime is! AcpConfigOptionApi) return const [];
+    return (runtime as AcpConfigOptionApi).configOptions;
+  }
+
   /// Reads commands the agent advertised during the handshake, through the
   /// optional ACP capability (the update stream is not subscribed yet).
   ///
@@ -604,6 +618,59 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     } on Object catch (error, stackTrace) {
       appLogger.w(
         '[acp-chat] session $sessionId mode switch failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  /// Whether this runtime advertises non-model config options.
+  bool get supportsConfigOptions => _runtime is AcpConfigOptionApi;
+
+  /// Sets a select config option on the open session.
+  ///
+  /// Returns false when the runtime does not support config options, the
+  /// session has ended, or the agent rejects the request. A successful call
+  /// updates [AcpChatRuntimeState.configOptions] from the agent's response.
+  Future<bool> setConfigOption(String configId, String value) async {
+    final optionRuntime = _runtime is AcpConfigOptionApi
+        ? _runtime as AcpConfigOptionApi
+        : null;
+    if (optionRuntime == null) return false;
+    if (_closing || isClosed || state.phase == AcpChatPhase.ended) return false;
+    try {
+      await optionRuntime.setConfigOption(configId, value);
+      if (!isClosed) {
+        emit(state.copyWith(configOptions: optionRuntime.configOptions));
+      }
+      return true;
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId config option $configId failed: $error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  /// Sets a boolean config option on the open session.
+  Future<bool> setBooleanConfigOption(String configId, bool value) async {
+    final optionRuntime = _runtime is AcpConfigOptionApi
+        ? _runtime as AcpConfigOptionApi
+        : null;
+    if (optionRuntime == null) return false;
+    if (_closing || isClosed || state.phase == AcpChatPhase.ended) return false;
+    try {
+      await optionRuntime.setBooleanConfigOption(configId, value);
+      if (!isClosed) {
+        emit(state.copyWith(configOptions: optionRuntime.configOptions));
+      }
+      return true;
+    } on Object catch (error, stackTrace) {
+      appLogger.w(
+        '[acp-chat] session $sessionId config option $configId failed: $error',
         error: error,
         stackTrace: stackTrace,
       );
@@ -831,6 +898,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         phase: AcpChatPhase.ready,
         modelState: _readModelState(),
         modeState: _readModeState(),
+        configOptions: _readConfigOptions(),
         availableCommands: _readAvailableCommands(),
       ),
     );
@@ -1333,6 +1401,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       case AcpModeStateUpdate():
         if (isClosed) return;
         emit(state.copyWith(modeState: update.state));
+      case AcpConfigOptionsUpdate():
+        if (isClosed) return;
+        emit(state.copyWith(configOptions: update.options));
       case AcpAvailableCommandsUpdate():
         if (isClosed || update.commands.isEmpty) return;
         emit(
@@ -1372,13 +1443,15 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   }
 
   /// Whether [update] carries turn content that must not leak out of a
-  /// cancelled turn. Stops, auth notices and model/mode state remain live.
+  /// cancelled turn. Stops, auth notices and model/mode/config state remain
+  /// live.
   static bool _isTurnContentUpdate(AcpSessionUpdate update) => switch (update) {
     AcpStop() ||
     AcpOutOfTurnStop() ||
     AcpAuthNotice() ||
     AcpModelStateUpdate() ||
     AcpModeStateUpdate() ||
+    AcpConfigOptionsUpdate() ||
     AcpAvailableCommandsUpdate() => false,
     _ => true,
   };
@@ -2282,6 +2355,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
         messages: rekeyed,
         modelState: _readModelState(),
         modeState: _readModeState(),
+        configOptions: _readConfigOptions(),
         availableCommands: _readAvailableCommands(),
       ),
     );

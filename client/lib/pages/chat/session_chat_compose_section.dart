@@ -64,12 +64,14 @@ import 'acp_plan_card.dart';
 import 'acp_runtime_scope.dart';
 import 'agent_permission_attention_banner.dart';
 import '../../services/session_sync/session_protocol_controller.dart';
+import '../../services/acp/acp_session.dart';
 import 'compose_stop_visibility.dart';
 import 'session_seat_working.dart';
 import 'history_continue_delivery.dart';
 import 'history_mailbox_queued_strip.dart';
 import 'session_model_menu.dart';
 import 'session_mode_menu.dart';
+import 'session_config_menu.dart';
 import 'session_chat_voice_controller.dart';
 import 'session_launch_error_banner.dart';
 import 'session_launch_error_visibility.dart';
@@ -202,6 +204,9 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpTurnInFlight = acpRuntime != null && (acpUi?.inTurn ?? false);
     final acpModelState = acpRuntime == null ? null : acpUi?.modelState;
     final acpModeState = acpRuntime == null ? null : acpUi?.modeState;
+    final acpConfigOptions = acpRuntime == null
+        ? const <AcpConfigOption>[]
+        : acpUi?.configOptions ?? const <AcpConfigOption>[];
 
     final registry = AgentCatalogScope.of(context);
 
@@ -604,6 +609,34 @@ class SessionChatComposeSection extends StatelessWidget {
                           acpModeState?.currentOption?.name ??
                           acpModeState?.currentId;
                       final modeRuntime = acpRuntime;
+                      // One chip per non-model config option the agent
+                      // advertises; a select with a single choice has nothing
+                      // to pick, so its builder returns null and it is skipped.
+                      final configChips = <ComposeConfigChip>[];
+                      final configRuntime = acpRuntime;
+                      for (final option in acpConfigOptions) {
+                        final menu = buildAcpConfigChipMenu(
+                          option: option,
+                          onLabel: l10n.acp.configOn,
+                          offLabel: l10n.acp.configOff,
+                        );
+                        if (menu == null) continue;
+                        configChips.add(
+                          ComposeConfigChip(
+                            label: menu.label,
+                            specs: menu.specs,
+                            onSelected: configRuntime == null
+                                ? (_) {}
+                                : (value) => unawaited(
+                                    _switchAcpConfig(
+                                      context: context,
+                                      runtime: configRuntime,
+                                      value: value,
+                                    ),
+                                  ),
+                          ),
+                        );
+                      }
                       return ListenableBuilder(
                         listenable: Listenable.merge([
                           composeController,
@@ -694,6 +727,7 @@ class SessionChatComposeSection extends StatelessWidget {
                                         value: value,
                                       ),
                                     ),
+                              configChips: configChips,
                               moreOptions: moreOptions,
                                                     securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
@@ -1291,6 +1325,26 @@ class SessionChatComposeSection extends StatelessWidget {
     AppToast.show(
       context,
       message: context.l10n.acp.modeSwitchFailed,
+      variant: TpToastVariant.warning,
+    );
+  }
+
+  static Future<void> _switchAcpConfig({
+    required BuildContext context,
+    required AcpChatRuntimeCubit runtime,
+    required Object? value,
+  }) async {
+    final ok = switch (value) {
+      AcpConfigPick(:final optionId, :final value) =>
+        await runtime.setConfigOption(optionId, value),
+      AcpConfigTogglePick(:final optionId, :final value) =>
+        await runtime.setBooleanConfigOption(optionId, value),
+      _ => true,
+    };
+    if (ok || !context.mounted) return;
+    AppToast.show(
+      context,
+      message: context.l10n.acp.configSwitchFailed,
       variant: TpToastVariant.warning,
     );
   }

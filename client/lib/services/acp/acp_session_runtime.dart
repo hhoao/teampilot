@@ -175,6 +175,24 @@ abstract interface class AcpModeSwitchApi {
   Future<void> setMode(String modeId);
 }
 
+/// Optional ACP capability: the agent's non-model config options.
+///
+/// Thought level, speed, and boolean toggles travel as `configOptions` next to
+/// the model selector. Separate from [AcpSessionRuntimeApi] so existing
+/// all-stub fakes stay valid; the compose chip row checks the runtime against
+/// this interface before rendering anything. Agents that advertise none report
+/// an empty list.
+abstract interface class AcpConfigOptionApi {
+  /// Advertised options excluding the model selector, in the agent's order.
+  List<AcpConfigOption> get configOptions;
+
+  /// Sets a select option to [value] via `session/set_config_option`.
+  Future<void> setConfigOption(String configId, String value);
+
+  /// Sets a boolean option to [value] via `session/set_config_option`.
+  Future<void> setBooleanConfigOption(String configId, bool value);
+}
+
 /// Optional ACP capability: commands advertised by the agent.
 ///
 /// Separate from [AcpSessionRuntimeApi] so existing all-stub fakes stay valid,

@@ -977,6 +977,89 @@ void main() {
     await runtime.close();
     await agent.close();
   });
+
+  test(
+    'non-model config options skip the model and drive set_config_option',
+    () async {
+      final agent = MockAgent();
+      final switches = <acpd.SetSessionConfigOptionRequest>[];
+      var thought = 'medium';
+      var fast = false;
+      _initialize(agent);
+      agent.connection.onRequest('session/new', (params) async {
+        return {
+          'sessionId': 'native-1',
+          'configOptions': _config('sonnet', includeExtras: true),
+        };
+      });
+      agent.connection.onRequest('session/set_config_option', (params) async {
+        final request = acpd.SetSessionConfigOptionRequest.fromJson(
+          Map<String, Object?>.from(params as Map),
+        );
+        switches.add(request);
+        if (request is acpd.SetValueIdConfigOption) thought = request.value;
+        if (request is acpd.SetBooleanConfigOption) fast = request.value;
+        return {
+          'configOptions': _config(
+            'sonnet',
+            includeExtras: true,
+            thought: thought,
+            fast: fast,
+          ),
+        };
+      });
+
+      final harness = _Harness(directory.path, agent);
+      final runtime = harness.sessionRuntime;
+      await runtime.start(
+        tool: const AgentId('claude'),
+        executable: 'fake',
+        sessionToolDir: directory.path,
+        workingDirectory: directory.path,
+      );
+      final updates = <AcpSessionUpdate>[];
+      final sub = runtime.updates.listen(updates.add);
+
+      // The model keeps its own state; the other options are generic. A select
+      // with a single choice has nothing to render and is dropped.
+      expect(runtime.configOptions.map((option) => option.id), [
+        'thought_level',
+        'fast_mode',
+      ]);
+      final thoughtOption = runtime.configOptions.first;
+      expect(thoughtOption.isBoolean, isFalse);
+      expect(thoughtOption.currentValue, 'medium');
+      expect(thoughtOption.choices.map((choice) => choice.value), [
+        'low',
+        'medium',
+        'high',
+      ]);
+      expect(thoughtOption.currentChoice?.name, 'Medium');
+      expect(runtime.configOptions.last.isBoolean, isTrue);
+      expect(runtime.configOptions.last.currentBoolean, isFalse);
+
+      await runtime.setConfigOption('thought_level', 'high');
+      await runtime.setBooleanConfigOption('fast_mode', true);
+      expect(switches, hasLength(2));
+      expect((switches.first as acpd.SetValueIdConfigOption).value, 'high');
+      expect((switches.last as acpd.SetBooleanConfigOption).value, isTrue);
+      expect(runtime.configOptions.first.currentValue, 'high');
+      expect(runtime.configOptions.last.currentBoolean, isTrue);
+      await _waitFor(
+        () => updates.whereType<AcpConfigOptionsUpdate>().isNotEmpty,
+      );
+      final emitted = updates
+          .whereType<AcpConfigOptionsUpdate>()
+          .last
+          .options
+          .first;
+      expect(emitted.currentValue, 'high');
+
+      await sub.cancel();
+      await runtime.close();
+      await agent.close();
+    },
+  );
 }
 
 void _initialize(MockAgent agent, {bool loadSession = false}) {
@@ -989,7 +1072,12 @@ void _initialize(MockAgent agent, {bool loadSession = false}) {
   );
 }
 
-List<Object?> _config(String current) => [
+List<Object?> _config(
+  String current, {
+  bool includeExtras = false,
+  String thought = 'medium',
+  bool fast = false,
+}) => [
   {
     'id': 'model',
     'name': 'Model',
@@ -1006,6 +1094,35 @@ List<Object?> _config(String current) => [
       {'value': 'opus', 'name': 'Opus'},
     ],
   },
+  if (includeExtras) ...[
+    {
+      'id': 'thought_level',
+      'name': 'Thought level',
+      'type': 'select',
+      'category': 'thought_level',
+      'currentValue': thought,
+      'options': [
+        {'value': 'low', 'name': 'Low'},
+        {'value': 'medium', 'name': 'Medium'},
+        {'value': 'high', 'name': 'High'},
+      ],
+    },
+    {
+      'id': 'fast_mode',
+      'name': 'Fast mode',
+      'type': 'boolean',
+      'currentValue': fast,
+    },
+    {
+      'id': 'verbosity',
+      'name': 'Verbosity',
+      'type': 'select',
+      'currentValue': 'normal',
+      'options': [
+        {'value': 'normal', 'name': 'Normal'},
+      ],
+    },
+  ],
 ];
 
 acpd.AvailableCommandsSessionUpdate _commandsUpdate() =>

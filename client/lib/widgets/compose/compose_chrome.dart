@@ -18,6 +18,24 @@ final class ComposeMoreOptions {
   final ValueChanged<Object?> onSelected;
 }
 
+/// One live ACP config-option chip in the compose toolbar.
+///
+/// Agent options such as thought level or speed change per session, so the
+/// chip carries its own label and menu instead of a fixed toolbar slot.
+final class ComposeConfigChip {
+  const ComposeConfigChip({
+    required this.label,
+    required this.specs,
+    required this.onSelected,
+    this.icon,
+  });
+
+  final String label;
+  final IconData? icon;
+  final List<TpActionMenuSpec> specs;
+  final ValueChanged<Object?> onSelected;
+}
+
 /// Toolbar identity tag for the active landing expert / team selection.
 final class ComposeSelectionTagSpec {
   const ComposeSelectionTagSpec({
@@ -106,6 +124,7 @@ final class BoundComposeChrome extends ComposeChrome {
     this.modeChipLabel,
     this.modeChipSpecs,
     this.onModeSelected,
+    this.configChips = const [],
     this.moreOptions,
     this.securityModeLabel = 'Security mode',
     this.onModelCascadeSelected,
@@ -135,6 +154,10 @@ final class BoundComposeChrome extends ComposeChrome {
   final String? modeChipLabel;
   final List<TpActionMenuSpec>? modeChipSpecs;
   final ValueChanged<Object?>? onModeSelected;
+
+  /// Live ACP config-option chips (thought level, speed, toggles), rendered
+  /// after the mode chip.
+  final List<ComposeConfigChip> configChips;
   final ComposeMoreOptions? moreOptions;
   final String securityModeLabel;
   final ValueChanged<Object?>? onModelCascadeSelected;

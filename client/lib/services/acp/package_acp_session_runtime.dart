@@ -35,6 +35,7 @@ final class PackageAcpSessionRuntime
         AcpSessionReloadApi,
         AcpModelSwitchApi,
         AcpModeSwitchApi,
+        AcpConfigOptionApi,
         AcpAvailableCommandsApi,
         AcpAgentProcessPidApi {
   PackageAcpSessionRuntime({
@@ -688,7 +689,10 @@ final class PackageAcpSessionRuntime
             ),
         ]),
     ],
-    ConfigOptionsUpdated() => [AcpModelStateUpdate(state: modelState)],
+    ConfigOptionsUpdated() => [
+      AcpModelStateUpdate(state: modelState),
+      AcpConfigOptionsUpdate(configOptions),
+    ],
     CurrentModeUpdated() => [AcpModeStateUpdate(state: modeState)],
     TurnCompleted(:final stopReason) => [AcpStop(kind: _stopKind(stopReason))],
     TurnCancelled() => [const AcpStop(kind: AcpStopKind.cancelled)],
@@ -1002,6 +1006,72 @@ final class PackageAcpSessionRuntime
       throw StateError('Cannot switch model before the ACP session is open.');
     }
     await channel.setModel(modelId);
+  }
+
+  @override
+  List<AcpConfigOption> get configOptions {
+    final options = _channel?.configOptions;
+    if (options == null) return const [];
+    // The model selector has its own chip; never duplicate it as a generic
+    // option. Comparing ids keeps the model predicate in one place.
+    final modelId = _channel?.modelState?.id;
+    return [
+      for (final option in options)
+        if (option.id != modelId && _isSupportedConfigOption(option))
+          _configOption(option),
+    ];
+  }
+
+  /// Selects with at least two choices and booleans are the only shapes the
+  /// composer can render; other types stay invisible instead of showing a dead
+  /// chip.
+  static bool _isSupportedConfigOption(ConfigOptionSnapshot option) =>
+      option.type == 'boolean' ||
+      (option.type == 'select' && option.options.length >= 2);
+
+  static AcpConfigOption _configOption(ConfigOptionSnapshot option) {
+    final isBoolean = option.type == 'boolean';
+    return AcpConfigOption(
+      id: option.id,
+      name: option.name,
+      description: option.description,
+      category: option.category,
+      isBoolean: isBoolean,
+      currentValue: isBoolean ? null : option.currentValue,
+      currentBoolean: isBoolean ? option.currentBoolean : null,
+      choices: isBoolean
+          ? const []
+          : [
+              for (final choice in option.options)
+                AcpConfigChoice(
+                  value: choice.value,
+                  name: choice.name,
+                  description: choice.description,
+                ),
+            ],
+    );
+  }
+
+  @override
+  Future<void> setConfigOption(String configId, String value) async {
+    final channel = _channel;
+    if (channel == null) {
+      throw StateError(
+        'Cannot set a config option before the ACP session is open.',
+      );
+    }
+    await channel.setConfigOption(configId, value);
+  }
+
+  @override
+  Future<void> setBooleanConfigOption(String configId, bool value) async {
+    final channel = _channel;
+    if (channel == null) {
+      throw StateError(
+        'Cannot set a config option before the ACP session is open.',
+      );
+    }
+    await channel.setBooleanConfigOption(configId, value);
   }
 
   @override

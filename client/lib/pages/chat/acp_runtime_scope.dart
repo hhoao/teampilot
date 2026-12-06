@@ -7,7 +7,7 @@ import '../../services/acp/acp_client_extensions.dart';
 import '../../services/acp/acp_session.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-/// The five ACP bits the compose section renders.
+/// The six ACP bits the compose section renders.
 ///
 /// Keeping them in one value object lets an inherited scope notify compose
 /// without rebuilding the whole chat subtree on every streaming token.
@@ -18,6 +18,7 @@ final class AcpRuntimeUiState {
     required this.inTurn,
     required this.modelState,
     required this.modeState,
+    required this.configOptions,
     required this.availableCommands,
   });
 
@@ -25,6 +26,7 @@ final class AcpRuntimeUiState {
   final bool inTurn;
   final AcpModelState? modelState;
   final AcpModeState? modeState;
+  final List<AcpConfigOption> configOptions;
   final List<NativeCommand> availableCommands;
 
   static AcpRuntimeUiState of(AcpChatRuntimeState state) => AcpRuntimeUiState(
@@ -32,6 +34,7 @@ final class AcpRuntimeUiState {
     inTurn: state.inTurn,
     modelState: state.modelState,
     modeState: state.modeState,
+    configOptions: state.configOptions,
     availableCommands: state.availableCommands,
   );
 
@@ -42,6 +45,7 @@ final class AcpRuntimeUiState {
       other.inTurn == inTurn &&
       other.modelState == modelState &&
       other.modeState == modeState &&
+      _sameOptions(other.configOptions, configOptions) &&
       other.availableCommands == availableCommands;
 
   @override
@@ -50,8 +54,17 @@ final class AcpRuntimeUiState {
     inTurn,
     modelState,
     modeState,
+    Object.hashAll(configOptions),
     availableCommands,
   );
+
+  static bool _sameOptions(List<AcpConfigOption> a, List<AcpConfigOption> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Always-present ACP runtime scope.

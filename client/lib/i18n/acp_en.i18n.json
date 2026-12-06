@@ -15,5 +15,8 @@
   "modelSwitchFailed": "Couldn't switch the ACP model. Try again.",
   "modeSwitchFailed": "Couldn't switch the ACP mode. Try again.",
   "permissionAskLabel": "Ask",
-  "permissionFullAccessLabel": "Full access"
+  "permissionFullAccessLabel": "Full access",
+  "configOn": "On",
+  "configOff": "Off",
+  "configSwitchFailed": "Couldn't change the ACP option. Try again."
 }

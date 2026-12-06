@@ -450,6 +450,9 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	@override String get modeSwitchFailed => '无法切换 ACP 模式，请重试。';
 	@override String get permissionAskLabel => '询问';
 	@override String get permissionFullAccessLabel => '完全访问';
+	@override String get configOn => '开';
+	@override String get configOff => '关';
+	@override String get configSwitchFailed => '无法修改 ACP 选项，请重试。';
 }
 
 // Path: agent
@@ -4378,6 +4381,9 @@ extension on AppLocalizationsZh {
 			'acp.modeSwitchFailed' => '无法切换 ACP 模式，请重试。',
 			'acp.permissionAskLabel' => '询问',
 			'acp.permissionFullAccessLabel' => '完全访问',
+			'acp.configOn' => '开',
+			'acp.configOff' => '关',
+			'acp.configSwitchFailed' => '无法修改 ACP 选项，请重试。',
 			'agent.agent' => 'Agent 预设',
 			'agent.askAnswerFailed' => '无法提交回答。请重试或在终端中回答。',
 			'agent.askAnswerInTerminal' => '在终端回答',
@@ -4577,11 +4583,11 @@ extension on AppLocalizationsZh {
 			'automations.invalidTime' => '时间格式须为 HH:mm',
 			'automations.launchMode' => '对话模式',
 			'automations.launchProfile' => '启动身份',
+			_ => null,
+		} ?? switch (path) {
 			'automations.launchProject' => '项目',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => '管理全部定时任务',
-			_ => null,
-		} ?? switch (path) {
 			'automations.manageSessionContextMenu' => '管理定时消息',
 			'automations.maxRunCount' => '运行次数上限',
 			'automations.maxRunCountHint' => '留空表示无限制',
@@ -5091,11 +5097,11 @@ extension on AppLocalizationsZh {
 			'fileTree.createNameHint' => '名称',
 			'fileTree.cut' => '剪切',
 			'fileTree.deleteDone' => '已删除',
+			_ => null,
+		} ?? switch (path) {
 			'fileTree.deleteItemConfirm' => ({required String name}) => '删除「${name}」？',
 			'fileTree.deleteItemTitle' => '删除',
 			'fileTree.fileCreated' => '已创建文件',
-			_ => null,
-		} ?? switch (path) {
 			'fileTree.folderCreated' => '已创建文件夹',
 			'fileTree.hideFilter' => '隐藏筛选',
 			'fileTree.importApplyRemaining' => '应用于剩余冲突',
@@ -5605,11 +5611,11 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialSecretHint' => '填入 Provider 的 API Key 或 Token',
 			'managedProviders.credentialSource' => '凭据来源',
 			'managedProviders.credentialSourceHelper' => 'secret 读表单；cli:… 读 CLI 登录。',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialSourceHint' => 'secret 或 cli:<agent>-mp-<entry>',
 			'managedProviders.credentialTemplate' => '凭据拼接模板',
 			'managedProviders.credentialTemplateHelper' => '拼成最终凭据值，常用于 Cookie；用花括号填变量。',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentials' => '凭据',
 			'managedProviders.credentialsSectionSubtitle' => '凭据来源及写入请求的方式。',
 			'managedProviders.credentialsSectionTitle' => '凭据来源与请求写入',
@@ -6119,11 +6125,11 @@ extension on AppLocalizationsZh {
 			'resource.managerKillAll' => '全部结束',
 			'resource.managerKillAllConfirmBody' => '将断开列表中的全部运行中会话与终端。',
 			'resource.managerKillAllConfirmTitle' => '结束全部运行中会话？',
+			_ => null,
+		} ?? switch (path) {
 			'resource.managerKillFailed' => '无法结束会话。',
 			'resource.managerMetricsError' => '无法刷新进程指标。',
 			'resource.managerPanelTitle' => '资源管理器 - 会话',
-			_ => null,
-		} ?? switch (path) {
 			'resource.managerRefresh' => '刷新',
 			'resource.managerSpace' => '空间',
 			'resource.managerSpaceBeta' => 'Beta',
@@ -6633,11 +6639,11 @@ extension on AppLocalizationsZh {
 			'ssh.hostKeyTrust' => '信任并继续',
 			'ssh.hostKeyUnknownBody' => ({required String host}) => 'TeamPilot 尚未见过 ${host}。请确认指纹与该机器一致后再信任。',
 			'ssh.hostKeyUnknownTitle' => '验证 SSH 主机密钥',
+			_ => null,
+		} ?? switch (path) {
 			'ssh.hostsManage' => '管理远程主机',
 			'ssh.hostsOpenTerminal' => '打开终端',
 			'ssh.hostsOpenTerminalNoWorkspace' => '请先打开一个工作区再启动终端。',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.hostsPanelTitle' => '远程主机',
 			'ssh.hostsPillConnecting' => '连接中…',
 			'ssh.hostsRowKind' => 'SSH 主机',
@@ -7147,11 +7153,11 @@ extension on AppLocalizationsZh {
 			'workspace.searchGitignore' => '.gitignore',
 			'workspace.searchHint' => '搜索会话、文件和会话内容',
 			'workspace.searchIncludeHint' => '包含 (glob，逗号分隔)',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.searchIndexing' => '正在索引…',
 			'workspace.searchNoResults' => '没有匹配结果',
 			'workspace.searchPanel' => '搜索',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchQueryHint' => '搜索文件',
 			'workspace.searchRecentSessions' => '最近会话',
 			'workspace.searchRegex' => '正则',

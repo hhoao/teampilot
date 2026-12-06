@@ -330,6 +330,58 @@ class _PidAcpRuntime extends _FakeAcpRuntime implements AcpAgentProcessPidApi {
   final int? agentPid;
 }
 
+/// [_FakeAcpRuntime] that advertises non-model config options.
+class _ConfigAcpRuntime extends _FakeAcpRuntime implements AcpConfigOptionApi {
+  @override
+  List<AcpConfigOption> configOptions = const [];
+
+  final List<(String, String)> configSets = [];
+  final List<(String, bool)> booleanSets = [];
+  Object? configOptionError;
+
+  @override
+  Future<void> setConfigOption(String configId, String value) async {
+    final error = configOptionError;
+    if (error != null) throw error;
+    configSets.add((configId, value));
+    configOptions = [
+      for (final option in configOptions)
+        if (option.id == configId && !option.isBoolean)
+          AcpConfigOption(
+            id: option.id,
+            name: option.name,
+            description: option.description,
+            category: option.category,
+            currentValue: value,
+            choices: option.choices,
+          )
+        else
+          option,
+    ];
+  }
+
+  @override
+  Future<void> setBooleanConfigOption(String configId, bool value) async {
+    final error = configOptionError;
+    if (error != null) throw error;
+    booleanSets.add((configId, value));
+    configOptions = [
+      for (final option in configOptions)
+        if (option.id == configId && option.isBoolean)
+          AcpConfigOption(
+            id: option.id,
+            name: option.name,
+            description: option.description,
+            category: option.category,
+            isBoolean: true,
+            currentBoolean: value,
+          )
+        else
+          option,
+    ];
+  }
+}
+
 /// [_FakeAcpRuntime] that can switch to another native session on the live
 /// process, like the package runtime does for a rewind version switch.
 class _SwitchableAcpRuntime extends _FakeAcpRuntime
@@ -713,6 +765,110 @@ void main() {
     await pumpEventQueue();
 
     expect(cubit.state.modeState!.currentId, 'plan');
+    await cubit.close();
+  });
+
+  test(
+    'config options surface from start and settle on the agent response',
+    () async {
+      final configRuntime = _ConfigAcpRuntime()
+        ..configOptions = const [
+          AcpConfigOption(
+            id: 'thought_level',
+            name: 'Thought level',
+            currentValue: 'medium',
+            choices: [
+              AcpConfigChoice(value: 'low', name: 'Low'),
+              AcpConfigChoice(value: 'medium', name: 'Medium'),
+              AcpConfigChoice(value: 'high', name: 'High'),
+            ],
+          ),
+          AcpConfigOption(
+            id: 'fast_mode',
+            name: 'Fast mode',
+            isBoolean: true,
+            currentBoolean: false,
+          ),
+        ];
+      runtime = configRuntime;
+      final cubit = bootCubit();
+      await cubit.start(
+        executable: 'gemini',
+        sessionToolDir: '/tmp/tool',
+        workingDirectory: '/w',
+      );
+
+      expect(cubit.state.configOptions.map((option) => option.id), [
+        'thought_level',
+        'fast_mode',
+      ]);
+      expect(cubit.supportsConfigOptions, isTrue);
+
+      expect(await cubit.setConfigOption('thought_level', 'high'), isTrue);
+      expect(configRuntime.configSets, [('thought_level', 'high')]);
+      expect(cubit.state.configOptions.first.currentValue, 'high');
+
+      expect(await cubit.setBooleanConfigOption('fast_mode', true), isTrue);
+      expect(configRuntime.booleanSets, [('fast_mode', true)]);
+      expect(cubit.state.configOptions.last.currentBoolean, isTrue);
+      await cubit.close();
+    },
+  );
+
+  test('a config_options update refreshes the chip state', () async {
+    final configRuntime = _ConfigAcpRuntime();
+    runtime = configRuntime;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    expect(cubit.state.configOptions, isEmpty);
+
+    configRuntime.emit(
+      const AcpConfigOptionsUpdate([
+        AcpConfigOption(
+          id: 'thought_level',
+          name: 'Thought level',
+          currentValue: 'high',
+          choices: [
+            AcpConfigChoice(value: 'low', name: 'Low'),
+            AcpConfigChoice(value: 'high', name: 'High'),
+          ],
+        ),
+      ]),
+    );
+    await pumpEventQueue();
+
+    expect(cubit.state.configOptions.single.currentValue, 'high');
+    await cubit.close();
+  });
+
+  test('a rejected config option keeps state and returns false', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..configOptions = const [
+        AcpConfigOption(
+          id: 'thought_level',
+          name: 'Thought level',
+          currentValue: 'medium',
+          choices: [
+            AcpConfigChoice(value: 'medium', name: 'Medium'),
+            AcpConfigChoice(value: 'high', name: 'High'),
+          ],
+        ),
+      ]
+      ..configOptionError = StateError('agent rejected');
+    runtime = configRuntime;
+    final cubit = bootCubit();
+    await cubit.start(
+      executable: 'gemini',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(await cubit.setConfigOption('thought_level', 'high'), isFalse);
+    expect(cubit.state.configOptions.single.currentValue, 'medium');
     await cubit.close();
   });
 
