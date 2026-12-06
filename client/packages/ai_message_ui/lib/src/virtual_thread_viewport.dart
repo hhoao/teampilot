@@ -38,6 +38,11 @@ const int kRetainJumpGap = 6;
 class VirtualThreadViewportDebugStats {
   int measures = 0;
   int syncs = 0;
+
+  /// Slice bodies rebuilt by `_turnBody` (the host builder ran). Climbing while
+  /// only the streaming tail grows means earlier slices of the tip message are
+  /// being rebuilt needlessly.
+  int bodyBuilds = 0;
 }
 
 final VirtualThreadViewportDebugStats virtualThreadViewportDebugStats =
@@ -1108,14 +1113,37 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   Widget _turnBody(ThreadChunk chunk) {
     final highlightInChunk =
         widget.buildKey != null && chunk.entryIds.contains(widget.buildKey);
-    final identity = Object.hash(
-      _identityByTurnId[chunk.turnId] ?? _rememberTurnIdentity(chunk.turnId),
+    final turnIdentity =
+        _identityByTurnId[chunk.turnId] ?? _rememberTurnIdentity(chunk.turnId);
+    final chrome = Object.hash(
       highlightInChunk ? widget.buildKey : null,
       widget.bodyCacheKey,
       widget.bodyCacheKeyForTurn?.call(chunk),
     );
     final cached = _builtTurnBody[chunk.id];
+    // Fast path: the whole turn is unchanged, so every slice in it is too. This
+    // keeps the non-tip turns O(1) per slice on every streamed token.
+    if (cached != null &&
+        cached.chrome == chrome &&
+        cached.turnIdentity == turnIdentity) {
+      return cached.child;
+    }
+    // The turn changed — normally the streaming tip. Rebuild only the slices
+    // whose own rendered content changed: the earlier slices of a growing
+    // message keep their parts, so their bodies stay cached. A slice that cuts
+    // through the growing text part compares its sliced substring, not the whole
+    // part, so its untouched fragments do not rebuild either.
+    final identity = Object.hash(
+      chrome,
+      _chunkContentHash(chunk, turnIdentity),
+    );
     if (cached != null && cached.identity == identity) {
+      _builtTurnBody[chunk.id] = _CachedTurnBody(
+        identity: identity,
+        turnIdentity: turnIdentity,
+        chrome: chrome,
+        child: cached.child,
+      );
       return cached.child;
     }
     final children = <Widget>[];
@@ -1137,11 +1165,78 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     );
+    assert(() {
+      virtualThreadViewportDebugStats.bodyBuilds++;
+      return true;
+    }());
     _builtTurnBody[chunk.id] = _CachedTurnBody(
       identity: identity,
+      turnIdentity: turnIdentity,
+      chrome: chrome,
       child: child,
     );
     return child;
+  }
+
+  /// Content hash of the parts a single chunk renders, plus the message
+  /// metadata that styles them.
+  ///
+  /// Keying bodies per chunk (instead of per turn) is what lets the earlier
+  /// slices of a streaming message keep their cached widget while only the
+  /// growing tail slice rebuilds. A slice renders `parts[partStart..partEnd)`
+  /// with the first/last part trimmed to `[startOffset, endOffset)`, so the hash
+  /// covers exactly those parts — a trimmed text part hashes the sliced
+  /// substring, so an earlier fragment of a long streaming text part stays
+  /// stable when the tail grows.
+  ///
+  /// Falls back to the turn identity for whole-turn (legacy) chunks and block
+  /// entries, whose body is not a single message slice.
+  int _chunkContentHash(ThreadChunk chunk, String turnIdentity) {
+    final messageId = chunk.messageId;
+    if (messageId == null) return turnIdentity.hashCode;
+    final entry = _entryById[messageId];
+    if (entry is! MessageEntry) return turnIdentity.hashCode;
+    final message = entry.message;
+    final parts = message.parts;
+    final start = chunk.partStart < parts.length ? chunk.partStart : parts.length;
+    final end = chunk.partEnd < parts.length ? chunk.partEnd : parts.length;
+    // A slice renders as a full message (action bar, bottom gap, `partRange`
+    // dropped) only when it is the message's last slice; that flag flips when a
+    // part is appended even though this chunk's own range is unchanged.
+    final isLastSlice = chunk.partEnd >= parts.length && chunk.endOffset < 0;
+    var hash = Object.hash(
+      message.id,
+      message.role,
+      message.status,
+      message.deliveryChannel,
+      chunk.startOffset,
+      chunk.endOffset,
+      isLastSlice,
+    );
+    for (var i = start; i < end; i++) {
+      final from = i == start ? chunk.startOffset : 0;
+      final to = i == end - 1 && chunk.endOffset >= 0 ? chunk.endOffset : -1;
+      hash = Object.hash(hash, _slicedPartDigest(parts[i], from, to));
+    }
+    return hash;
+  }
+
+  /// Digest of the part content a slice actually renders.
+  ///
+  /// Whole parts reuse [messagePartIdentity] (Expando-cached, so an unchanged
+  /// instance is a map lookup). A text part trimmed by a slice offset hashes
+  /// only its visible substring, so the untouched fragments of a text part that
+  /// is still streaming keep a stable digest while only the growing tail moves.
+  String _slicedPartDigest(AiMessagePart part, int from, int to) {
+    if (part is AiTextPart && (from > 0 || to >= 0)) {
+      final text = part.text;
+      final start = from < 0 ? 0 : (from > text.length ? text.length : from);
+      final stop = to < 0 ? text.length : (to > text.length ? text.length : to);
+      final slice =
+          start == 0 && stop == text.length ? text : text.substring(start, stop);
+      return 't:${slice.length}:${slice.hashCode}';
+    }
+    return messagePartIdentity(part);
   }
 
   /// Records and returns a turn's content identity on first use.
@@ -1232,9 +1327,25 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 }
 
 class _CachedTurnBody {
-  const _CachedTurnBody({required this.identity, required this.child});
+  const _CachedTurnBody({
+    required this.identity,
+    required this.turnIdentity,
+    required this.chrome,
+    required this.child,
+  });
 
+  /// Full identity of the rendered body (chrome + the slice's own content).
   final Object identity;
+
+  /// Content identity of the owning turn when this body was built. When it is
+  /// still current, nothing in the turn changed, so every slice is unchanged and
+  /// the body is reused without hashing the slice's parts.
+  final String turnIdentity;
+
+  /// Host chrome key (highlight, body cache key, per-turn key). A change here
+  /// restyles the body even when its content is identical.
+  final Object chrome;
+
   final Widget child;
 }
 

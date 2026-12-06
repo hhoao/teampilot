@@ -33,6 +33,9 @@ Widget _harness({
   String? revealMessageId,
   int revealEpoch = 0,
   void Function(double)? onRevealOffset,
+  double chunkHeight = 400,
+  double estimateHeight = 100,
+  double viewportHeight = 400,
 }) {
   return MaterialApp(
     // [Align] keeps the route's tight screen constraints from overriding the
@@ -40,7 +43,7 @@ Widget _harness({
     home: Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
-        height: 400,
+        height: viewportHeight,
         child: SingleChildScrollView(
           controller: controller,
           child: ValueListenableBuilder<bool>(
@@ -50,7 +53,7 @@ Widget _harness({
               scrollController: controller,
               anchorEnd: anchorEnd,
               overscan: 5,
-              estimateHeight: 100,
+              estimateHeight: estimateHeight,
               mountTurns: mountTurns,
               fillDataWindow: true,
               allowFill: allow,
@@ -69,7 +72,7 @@ Widget _harness({
                 final key = '${m.id}#${range.start}';
                 log.built.add(key);
                 return SizedBox(
-                  height: 400,
+                  height: chunkHeight,
                   width: double.infinity,
                   child: Text(key, key: ValueKey('chunk-$key')),
                 );
@@ -413,5 +416,148 @@ void main() {
       greaterThan(1),
       reason: 'the unfolded run mounted as one slice: ${log.built}',
     );
+  });
+
+  // A streaming message is re-parsed every token, so every slice of the tip
+  // turn sees a new turn identity. Keying bodies per turn rebuilt every mounted
+  // slice per token; keying them per slice content lets the untouched slices
+  // keep their widget and only the growing tail rebuild.
+  testWidgets('streaming growth rebuilds only the growing tail slice', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+
+    // 24 parts at the default 12 nodes per slice → two slices [0,12) and
+    // [12,24). A tall viewport keeps both mounted, so the window is stable.
+    AiMessage assistant(String tail) => AiMessage(
+      id: 'a0',
+      role: AiRole.assistant,
+      parts: [
+        for (var i = 0; i < 23; i++) AiTextPart(text: 't$i'),
+        AiTextPart(text: tail),
+      ],
+    );
+
+    Widget build(String tail) => _harness(
+      messages: [_user('u0'), assistant(tail)],
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkHeight: 40,
+      estimateHeight: 40,
+      viewportHeight: 2000,
+    );
+
+    await tester.pumpWidget(build('tail'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final mounted = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(
+      mounted,
+      containsAll(<String>['a0#0', 'a0#12']),
+      reason: 'mounted $mounted',
+    );
+
+    log.built.clear();
+    // Append to the trailing text part — the only content change.
+    await tester.pumpWidget(build('tail grows'));
+    await tester.pump();
+    await tester.pump();
+
+    final rebuilt = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(
+      rebuilt,
+      {'a0#12'},
+      reason: 'streaming growth rebuilt earlier slices too: $rebuilt',
+    );
+  });
+
+  testWidgets('editing a middle part rebuilds only that slice', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+
+    AiMessage assistant(String part6) => AiMessage(
+      id: 'a0',
+      role: AiRole.assistant,
+      parts: [
+        for (var i = 0; i < 24; i++)
+          AiTextPart(text: i == 6 ? part6 : 't$i'),
+      ],
+    );
+
+    Widget build(String part6) => _harness(
+      messages: [_user('u0'), assistant(part6)],
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkHeight: 40,
+      estimateHeight: 40,
+      viewportHeight: 2000,
+    );
+
+    await tester.pumpWidget(build('t6'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final mounted = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(mounted, containsAll(<String>['a0#0', 'a0#12']));
+
+    log.built.clear();
+    // A non-append edit re-splits the message, but only the edited slice's
+    // content changed; the tail keeps its body.
+    await tester.pumpWidget(build('t6 changed'));
+    await tester.pump();
+    await tester.pump();
+
+    final rebuilt = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(
+      rebuilt,
+      {'a0#0'},
+      reason: 'a middle edit rebuilt unrelated slices: $rebuilt',
+    );
+  });
+
+  testWidgets('a status change rebuilds the message slices', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(true);
+
+    AiMessage assistant(AiMessageStatus status) => AiMessage(
+      id: 'a0',
+      role: AiRole.assistant,
+      status: status,
+      parts: [for (var i = 0; i < 24; i++) AiTextPart(text: 't$i')],
+    );
+
+    Widget build(AiMessageStatus status) => _harness(
+      messages: [_user('u0'), assistant(status)],
+      controller: controller,
+      log: log,
+      allowFill: allowFill,
+      chunkHeight: 40,
+      estimateHeight: 40,
+      viewportHeight: 2000,
+    );
+
+    await tester.pumpWidget(build(AiMessageStatus.incomplete));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final mounted = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(mounted, containsAll(<String>['a0#0', 'a0#12']));
+
+    log.built.clear();
+    // The status styles every slice (streaming scope), so all mounted slices
+    // must rebuild — the per-slice key must still fold the message status in.
+    await tester.pumpWidget(build(AiMessageStatus.complete));
+    await tester.pump();
+    await tester.pump();
+
+    final rebuilt = log.built.where((k) => k.startsWith('a0#')).toSet();
+    expect(rebuilt, containsAll(mounted));
   });
 }
