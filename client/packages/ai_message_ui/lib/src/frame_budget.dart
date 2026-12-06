@@ -37,9 +37,6 @@ class FrameBudget {
     final index = ((sorted.length - 1) * 0.9).round();
     return sorted[index] <= softBudget.inMicroseconds;
   }
-
-  /// Forgets every sample, e.g. after a resync or a window reset.
-  void reset() => _samplesMicros.clear();
 }
 
 /// Feeds real frame costs from the engine into a [FrameBudget].

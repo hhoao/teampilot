@@ -1,5 +1,31 @@
 # Session 打开分段渲染 Implementation Plan
 
+> **⚠️ 本文档已被实际实现取代,仅作历史记录。** 实现已交付并合入
+> `worktree-session-open-chunked-rendering`,与下文描述有实质偏离。**不要按本文档
+> 的接口/常量/验收表来 review 或修改代码** —— 以 `thread_turns.dart` /
+> `virtual_thread_viewport.dart` / `ai_message_view.dart` 的现状为准。
+>
+> 主要偏离(截至 2026-12-06):
+>
+> | 本文档 | 实际实现 |
+> |---|---|
+> | `kChunkTargetNodes = 24` | `12`,另有 `kChunkTargetHeight = 800` 与 `kChunkTextFragmentHeight = 500` |
+> | `buildMessageChunks(messages)` | `buildEntryChunks(entries)` + `MessageChunkCache`(按 message 实例复用) |
+> | `ThreadChunk.messageIds` | `entryIds`(entries 模型,含 `BlockEntry`) |
+> | `AiPartRange({start, end})` | 另有 `startOffset` / `endOffset`(切进超大 text part 内部) |
+> | 无文本碎片化 | 完整 markdown 块级碎片器(`_computeTextFragments`) |
+> | 无保留上限 | `kRetainJumpGap = 6`(远跳丢弃保留窗口) |
+> | 补齐 = 500 ms 空闲**或**首次滚动 | 另需 `_scrollActive && !_pinnedAtEnd`;500 ms 武装后仍要真实滚动才推进 |
+> | 切点用 `shouldFold: null` | 透传宿主的 `AiToolCallFoldScope` 谓词(与渲染器一致) |
+> | 「视觉逐像素一致」 | 引用块 / setext 下划线 / 引用式定义已避开;表格与围栏代码块原已避开 |
+>
+> 后续 review 发现并已修复:切分器与渲染器折叠策略不一致(展开类目的 chain
+> 估算固定 34px 且不可切)、引用块与引用式定义的切分、memo 的
+> `length:hashCode` 摘要碰撞导致切点落在行中间。
+>
+> 历史合并过程见
+> [2026-12-05-merge-chunked-rendering-into-main.md](2026-12-05-merge-chunked-rendering-into-main.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让点击 session 打开时，首帧只构建视口附近的少量消息分段（chunk），把一条 1229-part 的超大 assistant 消息按渲染节点边界切成不可见的多段，消除 1–2 秒的整段 UI 阻塞。
@@ -12,7 +38,7 @@
 
 - 绝不直接 `flutter test`。统一：`cd /home/hhoa/git/hhoa/teampilot/client && dart run tool/run_tests.dart <path> [--plain-name "..."]`。
 - 分段只发生在 **assistant 消息内部**；user/system 消息整条成段。
-- 切点只落在 `groupMessageParts(parts)`（`shouldFold: null`，即最粗节点）的节点边界上；chain-of-thought 永不切开。
+- 切点只落在 `groupMessageParts(parts, shouldFold: 宿主谓词)` 的节点边界上——必须与渲染器 `AiMessageParts` 用同一个折叠策略,否则展开类目(subagent/askUser/plan/task)会被当成一个不可切的 chain 且估算成 34px;chain-of-thought 永不切开。
 - 不做折叠、不隐藏内容：分段是渲染粒度，视觉与今天逐像素一致（段间距、底部 messageSpacing 由首/末段承担）。
 - 未提供 `chunkMessageBuilder` 时保持现有行为（legacy 路径），现有 viewport/host 测试不得修改断言。
 - 首帧只挂载「视口 + 1 chunk」预算；后续补齐每帧 1 个 chunk；补齐只在窗口前台且 `allowFill` 开启后（首次用户滚动或打开约 500 ms 空闲）进行。

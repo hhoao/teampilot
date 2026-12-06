@@ -28,7 +28,5 @@ void main() {
       budget.record(const Duration(milliseconds: 3));
     }
     expect(budget.hasHeadroom, isTrue);
-    budget.reset();
-    expect(budget.hasHeadroom, isTrue);
   });
 }

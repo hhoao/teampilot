@@ -28,6 +28,7 @@ Widget _harness({
   bool mountTurns = true,
   bool? stickToEnd,
   int? chunkTargetNodes,
+  AiToolCallFoldPredicate? shouldFold,
   void Function(TurnVisibleRange)? onVisibleRange,
   String? revealMessageId,
   int revealEpoch = 0,
@@ -54,6 +55,7 @@ Widget _harness({
               fillDataWindow: true,
               allowFill: allow,
               chunkTargetNodes: chunkTargetNodes ?? kChunkTargetNodes,
+              shouldFold: shouldFold,
               // Same open regime as the host: keep the offset at the anchored
               // end until the first user scroll releases the stick.
               suppressMeasureScrollCorrection: stickToEnd ?? anchorEnd,
@@ -364,5 +366,52 @@ void main() {
     await tester.pump();
     expect(offsets, isNotEmpty);
     expect(offsets.last, greaterThan(0));
+  });
+
+  // The host renders unfolded categories as individual tool cards. Without the
+  // predicate the viewport would group them the way it folds everything and
+  // mount the whole run in one slice.
+  testWidgets('the host fold predicate reaches the chunker', (tester) async {
+    final controller = ScrollController();
+    final log = _ChunkLog();
+    final allowFill = ValueNotifier(false);
+    await tester.pumpWidget(
+      _harness(
+        messages: [
+          _user('u0'),
+          AiMessage(
+            id: 'a0',
+            role: AiRole.assistant,
+            parts: [
+              for (var i = 0; i < 120; i++)
+                AiToolCallPart(
+                  toolCallId: 't$i',
+                  toolName: 'Task',
+                  category: AiToolCallCategory.subagent,
+                ),
+            ],
+          ),
+        ],
+        controller: controller,
+        log: log,
+        allowFill: allowFill,
+        anchorEnd: true,
+        shouldFold: (part) => part.category != AiToolCallCategory.subagent,
+      ),
+    );
+    await tester.pump();
+
+    // Opening at the end mounts the tail slices; a folded run would be a single
+    // slice covering all 120 parts.
+    final a0Starts = {
+      for (final key in log.built)
+        if (key.startsWith('a0#'))
+          int.parse(key.split('#')[1]),
+    };
+    expect(
+      a0Starts.length,
+      greaterThan(1),
+      reason: 'the unfolded run mounted as one slice: ${log.built}',
+    );
   });
 }

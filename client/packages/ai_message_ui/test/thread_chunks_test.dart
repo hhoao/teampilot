@@ -18,8 +18,12 @@ List<AiMessagePart> _cycleParts(int cycles) => [
 List<ThreadChunk> _chunks(
   List<AiMessage> messages, {
   MessageChunkCache? cache,
-}) =>
-    buildEntryChunks([for (final m in messages) MessageEntry(m)], cache: cache);
+  AiToolCallFoldPredicate? shouldFold,
+}) => buildEntryChunks(
+  [for (final m in messages) MessageEntry(m)],
+  cache: cache,
+  shouldFold: shouldFold,
+);
 
 void main() {
   test('text-only assistant message splits every chunk target nodes', () {
@@ -330,5 +334,307 @@ void main() {
     final text = [for (var i = 0; i < 2000; i++) 'line $i'].join('\n');
     final estimate = estimateNodeHeight(AiRenderPart(AiTextPart(text: text)));
     expect(estimate, greaterThan(2000 * 24));
+  });
+
+  // The host renders unfolded categories (subagent / askUser / plan / task are
+  // not in defaultFoldToolCallCategories) as individual tool cards, so the
+  // chunker must group them the same way the renderer does. Folding everything
+  // here would promise 34 px for a run that lays out hundreds of cards.
+  group('host fold predicate', () {
+    /// Mirrors the host: only the listed categories fold.
+    bool foldsEverythingButSubagent(AiToolCallPart part) =>
+        part.category != AiToolCallCategory.subagent;
+
+    List<ThreadChunk> subagentChunks(int count) => _chunks(
+      [
+        const AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'hi')],
+        ),
+        _assistant('a0', [
+          for (var i = 0; i < count; i++)
+            AiToolCallPart(
+              toolCallId: 't$i',
+              toolName: 'Task',
+              category: AiToolCallCategory.subagent,
+            ),
+        ]),
+      ],
+      shouldFold: foldsEverythingButSubagent,
+    );
+
+    test('an unfolded tool run is cut into bounded slices', () {
+      final sliced = [
+        for (final c in subagentChunks(120))
+          if (c.messageId == 'a0') c,
+      ];
+      // Folding everything collapses the run into one uncuttable node.
+      expect(sliced.length, greaterThan(1));
+      for (final chunk in sliced) {
+        expect(
+          chunk.partEnd - chunk.partStart,
+          lessThanOrEqualTo(kChunkTargetNodes),
+          reason: 'slice ${chunk.id} mounts more nodes than one frame budgets',
+        );
+      }
+    });
+
+    test('an unfolded tool run is not estimated at one collapsed row', () {
+      final sliced = [
+        for (final c in subagentChunks(120))
+          if (c.messageId == 'a0') c,
+      ];
+      // 34 px per node, so a full slice is far above a single collapsed row.
+      expect(sliced.first.estimate, greaterThan(34));
+    });
+
+    test('a folded run still counts as one node and stays whole', () {
+      final sliced = [
+        for (final c in _chunks(
+          [
+            const AiMessage(
+              id: 'u0',
+              role: AiRole.user,
+              parts: [AiTextPart(text: 'hi')],
+            ),
+            _assistant('a0', [
+              for (var i = 0; i < 120; i++)
+                AiToolCallPart(
+                  toolCallId: 't$i',
+                  toolName: 'Read',
+                  category: AiToolCallCategory.read,
+                ),
+            ]),
+          ],
+          shouldFold: foldsEverythingButSubagent,
+        ))
+          if (c.messageId == 'a0') c,
+      ];
+      // The renderer folds these into one chain node, so no cut may land inside.
+      expect(sliced.length, 1);
+      expect(sliced.single.partStart, 0);
+      expect(sliced.single.partEnd, 120);
+    });
+
+    test('the cache does not reuse chunks across fold policies', () {
+      final cache = MessageChunkCache();
+      const user = AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      );
+      final message = _assistant('a0', [
+        for (var i = 0; i < 120; i++)
+          AiToolCallPart(
+            toolCallId: 't$i',
+            toolName: 'Task',
+            category: AiToolCallCategory.subagent,
+          ),
+      ]);
+      final entries = [const MessageEntry(user), MessageEntry(message)];
+
+      final folded = [
+        for (final c in buildEntryChunks(entries, cache: cache))
+          if (c.messageId == 'a0') c,
+      ];
+      final unfolded = [
+        for (final c in buildEntryChunks(
+          entries,
+          cache: cache,
+          shouldFold: foldsEverythingButSubagent,
+        ))
+          if (c.messageId == 'a0') c,
+      ];
+      expect(folded.length, 1);
+      expect(unfolded.length, greaterThan(1));
+    });
+  });
+
+  // A fragment renders as its own markdown document, so a cut has to land where
+  // both halves stay valid markdown *and* read the same as the source.
+  group('fragment cuts preserve markdown semantics', () {
+    List<ThreadChunk> sliceOf(String text) => [
+      for (final c in _chunks([
+        const AiMessage(
+          id: 'u0',
+          role: AiRole.user,
+          parts: [AiTextPart(text: 'hi')],
+        ),
+        _assistant('a0', [AiTextPart(text: text)]),
+      ]))
+        if (c.messageId == 'a0') c,
+    ];
+
+    String fragmentOf(ThreadChunk chunk, String text) {
+      final to = chunk.endOffset < 0 ? text.length : chunk.endOffset;
+      return text.substring(chunk.startOffset, to);
+    }
+
+    test('a cut never lands inside a blockquote run', () {
+      final quote = [
+        for (var i = 0; i < 400; i++) '> quoted line $i ${'q' * 60}',
+      ].join('\n');
+      final text = 'Intro\n\n$quote\n\nOutro';
+      final sliced = sliceOf(text);
+      expect(sliced.length, greaterThan(1));
+      for (final chunk in sliced) {
+        final fragment = fragmentOf(chunk, text);
+        final quoted = fragment
+            .split('\n')
+            .where((line) => line.trimLeft().startsWith('>'))
+            .length;
+        // Either the fragment carries no quote at all, or it carries whole
+        // runs: a fragment that starts or ends mid-quote renders two quote
+        // blocks with a gap where the source had one.
+        final startsMidQuote =
+            chunk.startOffset > 0 &&
+            text[chunk.startOffset - 1] != '\n' ||
+            (chunk.startOffset > 0 &&
+                text.substring(0, chunk.startOffset).trimRight().endsWith('>'));
+        expect(
+          startsMidQuote,
+          isFalse,
+          reason: 'fragment ${chunk.id} starts inside a blockquote',
+        );
+        expect(
+          quoted == 0 || quoted == 400,
+          isTrue,
+          reason:
+              'fragment ${chunk.id} split the blockquote into $quoted lines',
+        );
+      }
+    });
+
+    // A quote's lazy continuation carries no '>' prefix, so it reads like an
+    // ordinary top-level line. Cutting before it splits the quote block.
+    test('a cut never lands before a quote lazy continuation', () {
+      final quote = [
+        for (var i = 0; i < 400; i++) '> quoted line $i ${'q' * 60}',
+      ].join('\n');
+      final text = 'Intro\n\n$quote\nlazy continuation ${'c' * 60}\n\nOutro';
+      final sliced = sliceOf(text);
+      for (final chunk in sliced) {
+        if (chunk.startOffset == 0) continue;
+        final before = text.substring(0, chunk.startOffset).trimRight();
+        final fragment = fragmentOf(chunk, text);
+        if (!fragment.startsWith('lazy continuation')) continue;
+        expect(
+          before.endsWith('>') || before.endsWith('\n\n'),
+          isTrue,
+          reason:
+              'fragment ${chunk.id} starts at a lazy continuation of the '
+              'quote above it, splitting one quote block into two',
+        );
+      }
+    });
+
+    test('a cut never separates a setext heading from its underline', () {
+      final body = [
+        for (var i = 0; i < 400; i++) 'paragraph $i ${'p' * 60}',
+      ].join('\n\n');
+      final text = '$body\n\nHeading text\n=============\n\nMore';
+      final sliced = sliceOf(text);
+      expect(sliced.length, greaterThan(1));
+      for (final chunk in sliced) {
+        final fragment = fragmentOf(chunk, text);
+        final lines = fragment.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          final isUnderline =
+              RegExp(r'^(=+|-+)\s*$').hasMatch(lines[i]) && i == 0;
+          expect(
+            isUnderline,
+            isFalse,
+            reason:
+                'fragment ${chunk.id} starts with a setext underline, so the '
+                'heading above it became a paragraph and the underline a rule',
+          );
+        }
+      }
+    });
+
+    test('a text part with reference definitions is never fragmented', () {
+      final body = [
+        for (var i = 0; i < 400; i++) 'paragraph $i ${'p' * 60}',
+      ].join('\n\n');
+      // A definition in one fragment is invisible to a use in another, so the
+      // link would render as literal text.
+      final text = '[ref]: https://example.com\n\n$body\n\nSee [it][ref].';
+      final sliced = sliceOf(text);
+      expect(
+        sliced.length,
+        1,
+        reason: 'reference definitions were separated from their uses',
+      );
+    });
+
+    // `_textFragments` / `_estimatePartHeight` memoize on `messagePartIdentity`,
+    // which for a text part is only `length:hashCode`. Two different texts can
+    // share that digest, and the second text is then handed the first text's
+    // fragment boundaries.
+    //
+    // The damage is not lost content — neighbouring boundaries stay contiguous,
+    // so the slices still tile the text — but the cut lands mid-line instead of
+    // at a markdown block boundary, which is exactly what the cut rules exist
+    // to prevent.
+    test('colliding digests do not cut mid-line', () {
+      const total = 7000;
+      // Same-length texts whose newline positions vary, so the line structure
+      // differs: equal structure would give both texts identical boundaries and
+      // the test would pass even with a broken memo.
+      String build(int seed) {
+        final buffer = StringBuffer();
+        var state = seed * 2654435761 + 12345;
+        while (buffer.length < total) {
+          state = (state * 1103515245 + 12345) & 0x7fffffff;
+          final run = 40 + state % 120;
+          for (var k = 0; k < run && buffer.length < total; k++) {
+            buffer.write('x');
+          }
+          if (buffer.length < total) buffer.write('\n');
+        }
+        final text = buffer.toString();
+        return text.length > total ? text.substring(0, total) : text;
+      }
+
+      int newlinesOf(String s) => '\n'.allMatches(s).length;
+
+      // Find a colliding pair in-process: `String.hashCode` is not stable
+      // across runs, so a hard-coded pair would silently stop testing anything.
+      final byHash = <int, String>{};
+      String? a;
+      String? b;
+      for (var i = 0; i < 60000 && b == null; i++) {
+        final text = build(i);
+        final previous = byHash[text.hashCode];
+        if (previous != null &&
+            previous != text &&
+            newlinesOf(previous) != newlinesOf(text)) {
+          a = previous;
+          b = text;
+        } else {
+          byHash[text.hashCode] = text;
+        }
+      }
+      expect(b, isNotNull, reason: 'no colliding fixture found');
+      expect(
+        messagePartIdentity(AiTextPart(text: a!)),
+        messagePartIdentity(AiTextPart(text: b!)),
+        reason: 'fixture digests must collide',
+      );
+
+      // Slice A first so the process-global fragment memo holds A's boundaries
+      // under the shared digest, then slice B.
+      sliceOf(a!);
+      for (final chunk in sliceOf(b!)) {
+        if (chunk.startOffset == 0) continue;
+        expect(
+          b[chunk.startOffset - 1],
+          '\n',
+          reason: 'slice ${chunk.id} starts mid-line: the memo served '
+              'boundaries from a colliding text',
+        );
+      }
+    });
   });
 }

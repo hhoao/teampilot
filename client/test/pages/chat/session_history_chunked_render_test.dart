@@ -13,6 +13,7 @@ Widget _harness(
   bool foreground = true,
   String? scrollAnchorKey,
   Map<String, double>? scrollAnchors,
+  AiToolCallFoldPredicate? shouldFold,
 }) {
   final app = MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -23,16 +24,30 @@ Widget _harness(
       body: SizedBox(
         width: 600,
         height: 400,
-        child: SessionHistoryThread(
-          runtime: runtime,
-          hasOlder: false,
-          isLoadingOlder: false,
-          liveChrome: SessionHistoryLiveChrome.none,
-          visibleOwnerId: visibleOwnerId,
-          scrollAnchorKey: scrollAnchorKey,
-          scrollAnchors: scrollAnchors,
-          branches: const SeatBranches.empty(),
-        ),
+        child: shouldFold == null
+            ? SessionHistoryThread(
+                runtime: runtime,
+                hasOlder: false,
+                isLoadingOlder: false,
+                liveChrome: SessionHistoryLiveChrome.none,
+                visibleOwnerId: visibleOwnerId,
+                scrollAnchorKey: scrollAnchorKey,
+                scrollAnchors: scrollAnchors,
+                branches: const SeatBranches.empty(),
+              )
+            : AiToolCallFoldScope(
+                shouldFold: shouldFold,
+                child: SessionHistoryThread(
+                  runtime: runtime,
+                  hasOlder: false,
+                  isLoadingOlder: false,
+                  liveChrome: SessionHistoryLiveChrome.none,
+                  visibleOwnerId: visibleOwnerId,
+                  scrollAnchorKey: scrollAnchorKey,
+                  scrollAnchors: scrollAnchors,
+                  branches: const SeatBranches.empty(),
+                ),
+              ),
       ),
     ),
   );
@@ -113,6 +128,38 @@ void main() {
     final viewport = _viewport(tester);
     expect(viewport.chunkMessageBuilder, isNotNull);
     expect(find.byType(AiMessageView).evaluate().length, lessThanOrEqualTo(4));
+  });
+
+  // session_chat_message_area puts AiToolCallFoldScope above the thread, so the
+  // chunker has to slice with the same policy the renderer groups with.
+  testWidgets('the thread hands the host fold predicate to the viewport', (
+    tester,
+  ) async {
+    bool shouldFold(AiToolCallPart part) =>
+        part.category != AiToolCallCategory.subagent;
+    final store = ExternalStoreAiThreadRuntime()..setMessages([
+      const AiMessage(
+        id: 'u0',
+        role: AiRole.user,
+        parts: [AiTextPart(text: 'hi')],
+      ),
+      AiMessage(
+        id: 'a0',
+        role: AiRole.assistant,
+        parts: [
+          for (var i = 0; i < 120; i++)
+            AiToolCallPart(
+              toolCallId: 't$i',
+              toolName: 'Task',
+              category: AiToolCallCategory.subagent,
+            ),
+        ],
+      ),
+    ]);
+    await tester.pumpWidget(_harness(store, shouldFold: shouldFold));
+    await _pumpOpen(tester);
+
+    expect(_viewport(tester).shouldFold, same(shouldFold));
   });
 
   testWidgets('the armed fill never shifts content above the viewport', (

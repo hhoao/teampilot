@@ -185,6 +185,16 @@ class _AiMessageViewState extends State<AiMessageView> {
         : message.parts;
     final raw = widget.partRange;
     final total = allParts.length;
+    // [partRange] indexes `message.parts`, which only equals [allParts] for
+    // non-user roles (image parsing replaces the list for a user message).
+    // `buildEntryChunks` never slices a non-assistant message, so a range here
+    // is always index-compatible — assert it rather than let a future slicer
+    // silently mis-index.
+    assert(
+      raw == null || identical(allParts, message.parts),
+      'partRange was built against message.parts, which differs from the '
+      'rendered part list for this message',
+    );
     final start = (raw?.start ?? 0).clamp(0, total);
     final end = (raw?.end ?? total).clamp(start, total);
     final startOffset = raw?.startOffset ?? 0;

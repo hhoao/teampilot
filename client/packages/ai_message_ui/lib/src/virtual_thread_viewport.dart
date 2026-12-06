@@ -7,6 +7,7 @@ import 'frame_budget.dart';
 import 'frozen_size.dart';
 import 'part_range.dart';
 import 'thread_turns.dart';
+import 'tool_call_fold_scope.dart';
 import 'turn_height_cache.dart';
 import 'turn_mount_keep_alive.dart';
 
@@ -78,6 +79,12 @@ class VirtualThreadViewport extends StatefulWidget {
     /// Cut point for [buildEntryChunks] — nodes per slice.
     this.chunkTargetNodes = kChunkTargetNodes,
 
+    /// The host's [AiToolCallFoldScope] predicate. Slice boundaries, estimates
+    /// and cuttability all follow from how the renderer groups parts, so this
+    /// must be the same predicate the host puts in scope above the viewport.
+    /// Null folds every tool call (the renderer's historical default).
+    this.shouldFold,
+
 
     /// Injectable clock (tests); defaults to [DateTime.now].
     this.clock,
@@ -119,6 +126,9 @@ class VirtualThreadViewport extends StatefulWidget {
   final ChunkMessageBuilder? chunkMessageBuilder;
   final bool allowFill;
   final int chunkTargetNodes;
+
+  /// See constructor docs.
+  final AiToolCallFoldPredicate? shouldFold;
   final DateTime Function()? clock;
 
   /// See constructor docs.
@@ -263,8 +273,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     if (widget.header == null) {
       _headerHeight = 0;
     }
+    // A different fold policy moves node boundaries exactly like a different
+    // node budget does, so it needs the same measured-height / cached-body drop.
     final granularityChanged =
-        oldWidget.chunkTargetNodes != widget.chunkTargetNodes;
+        oldWidget.chunkTargetNodes != widget.chunkTargetNodes ||
+        !identical(oldWidget.shouldFold, widget.shouldFold);
     final chunkModeChanged =
         (oldWidget.chunkMessageBuilder == null) !=
             (widget.chunkMessageBuilder == null) ||
@@ -417,6 +430,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
             widget.entries,
             targetNodes: widget.chunkTargetNodes,
             cache: _messageChunks,
+            shouldFold: widget.shouldFold,
           );
     _chunkById = {for (final c in _chunks) c.id: c};
     // Measurement asks for a chunk's index on every laid-out slice; scanning

@@ -1749,6 +1749,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             // window there only makes the return frame bigger.
                             allowFill: _fillArmed && _foreground,
                             mountTurns: _mountTurns,
+                            // Slice with the same fold policy the renderer
+                            // groups with: session_chat_message_area puts
+                            // AiToolCallFoldScope above this thread, so unfolded
+                            // categories must not be chunked as one chain.
+                            shouldFold:
+                                AiToolCallFoldScope.maybeOf(context)
+                                    ?.shouldFold,
                             // Rebuild turn bodies when the highlight target changes
                             // so the ring moves even though the message list
                             // instance is unchanged (see VirtualThreadViewport.buildKey).

@@ -2,6 +2,7 @@ import 'package:ai_message_core/ai_message_core.dart';
 
 import 'part_grouping.dart';
 import 'part_range.dart';
+import 'tool_call_fold_scope.dart';
 
 export 'package:ai_message_core/ai_message_core.dart' show messageContentIdentity;
 
@@ -139,6 +140,7 @@ List<ThreadChunk> buildEntryChunks(
   List<TranscriptEntry> entries, {
   int targetNodes = kChunkTargetNodes,
   MessageChunkCache? cache,
+  AiToolCallFoldPredicate? shouldFold,
 }) {
   final turns = buildTurns(entries);
   final byId = {for (final e in entries) e.id: e};
@@ -149,7 +151,9 @@ List<ThreadChunk> buildEntryChunks(
       final entry = byId[id];
       if (entry == null) continue;
       if (entry is MessageEntry) {
-        out.addAll(active.chunksFor(turns[t], t, entry.message));
+        out.addAll(
+          active.chunksFor(turns[t], t, entry.message, shouldFold: shouldFold),
+        );
       } else {
         out.add(
           ThreadChunk(
@@ -189,22 +193,31 @@ class MessageChunkCache {
   List<ThreadChunk> chunksFor(
     ThreadTurn turn,
     int turnIndex,
-    AiMessage message,
-  ) {
+    AiMessage message, {
+    AiToolCallFoldPredicate? shouldFold,
+  }) {
     final prev = _byMessageId[message.id];
     if (prev != null &&
         identical(prev.message, message) &&
         prev.turnId == turn.id &&
         prev.turnIndex == turnIndex &&
-        prev.targetNodes == targetNodes) {
+        prev.targetNodes == targetNodes &&
+        identical(prev.shouldFold, shouldFold)) {
       return prev.chunks;
     }
-    final chunks = _chunksForMessage(turn, turnIndex, message, targetNodes);
+    final chunks = _chunksForMessage(
+      turn,
+      turnIndex,
+      message,
+      targetNodes,
+      shouldFold,
+    );
     _byMessageId[message.id] = _MessageChunks(
       message: message,
       turnId: turn.id,
       turnIndex: turnIndex,
       targetNodes: targetNodes,
+      shouldFold: shouldFold,
       chunks: chunks,
     );
     return chunks;
@@ -224,6 +237,7 @@ class _MessageChunks {
     required this.turnId,
     required this.turnIndex,
     required this.targetNodes,
+    required this.shouldFold,
     required this.chunks,
   });
 
@@ -231,6 +245,11 @@ class _MessageChunks {
   final String turnId;
   final int turnIndex;
   final int targetNodes;
+
+  /// The fold policy the chunks were built with. A policy change moves node
+  /// boundaries, so reuse across policies would serve chunks the renderer no
+  /// longer groups that way.
+  final AiToolCallFoldPredicate? shouldFold;
   final List<ThreadChunk> chunks;
 }
 
@@ -270,6 +289,7 @@ List<ThreadChunk> _chunksForMessage(
   int turnIndex,
   AiMessage message,
   int targetNodes,
+  AiToolCallFoldPredicate? shouldFold,
 ) {
   final parts = message.parts;
   ThreadChunk chunkOf(AiPartRange range, double estimate) {
@@ -295,7 +315,7 @@ List<ThreadChunk> _chunksForMessage(
   if (message.role != AiRole.assistant || parts.isEmpty) {
     return [chunkOf(AiPartRange(start: 0, end: parts.length), 0)];
   }
-  final units = _messageUnits(parts);
+  final units = _messageUnits(parts, shouldFold);
   if (units.length <= 1) {
     final height = units.fold<double>(0, (sum, u) => sum + u.estimate);
     return [chunkOf(_spanUnits(units.first, units.last), height)];
@@ -335,10 +355,19 @@ AiPartRange _spanUnits(_ChunkUnit first, _ChunkUnit last) => AiPartRange(
 
 /// Flattens render nodes into cuttable units, fragmenting oversized text parts
 /// at markdown block boundaries.
-List<_ChunkUnit> _messageUnits(List<AiMessagePart> parts) {
+///
+/// [shouldFold] must be the host's [AiToolCallFoldScope] predicate: node
+/// boundaries, estimates and cuttability all follow from how the renderer
+/// groups the parts, so grouping differently here would cut inside a node the
+/// renderer draws as one card and promise a collapsed-row height for a run it
+/// lays out as many.
+List<_ChunkUnit> _messageUnits(
+  List<AiMessagePart> parts,
+  AiToolCallFoldPredicate? shouldFold,
+) {
   final units = <_ChunkUnit>[];
   var partCursor = 0;
-  for (final node in groupMessageParts(parts)) {
+  for (final node in groupMessageParts(parts, shouldFold: shouldFold)) {
     final partStart = partCursor;
     partCursor += node.partCount;
     final part = node is AiRenderPart ? node.part : null;
@@ -379,20 +408,34 @@ List<_ChunkUnit> _messageUnits(List<AiMessagePart> parts) {
 /// The tip message is re-split on every streamed token; without the memo every
 /// unchanged text part of that message re-scans its whole text (and re-tallies
 /// every fragment) for each token.
+///
+/// The digest is only `length:hashCode`, so two different texts can share it
+/// (same-length `String.hashCode` collisions are cheap to find). A collision
+/// hands the second text the first text's boundaries, which cut it mid-line —
+/// exactly what the cut rules exist to prevent. The entry therefore keeps the
+/// text it was built from and recomputes on a mismatch.
 List<_TextFragment> _textFragments(AiTextPart part) {
   final key = messagePartIdentity(part);
   final cached = _textFragmentMemo[key];
-  if (cached != null) return cached;
+  if (cached != null && cached.text == part.text) return cached.fragments;
   final fragments = _computeTextFragments(part.text);
   if (_textFragmentMemo.length >= _textFragmentMemoLimit) {
     _textFragmentMemo.clear();
   }
-  _textFragmentMemo[key] = fragments;
+  _textFragmentMemo[key] = _MemoizedFragments(part.text, fragments);
   return fragments;
 }
 
-final Map<String, List<_TextFragment>> _textFragmentMemo = {};
+final Map<String, _MemoizedFragments> _textFragmentMemo = {};
 const int _textFragmentMemoLimit = 2048;
+
+/// Fragment boundaries together with the text they were computed from.
+class _MemoizedFragments {
+  const _MemoizedFragments(this.text, this.fragments);
+
+  final String text;
+  final List<_TextFragment> fragments;
+}
 
 class _TextFragment {
   const _TextFragment(this.from, this.to, this.height);
@@ -402,19 +445,53 @@ class _TextFragment {
   final double height;
 }
 
+/// A setext heading underline: only `=` or `-`, nothing else on the line.
+final RegExp _setextUnderline = RegExp(r'^\s{0,3}(=+|-+)\s*$');
+
+/// A link reference definition, e.g. `[ref]: https://example.com`.
+///
+/// Anchored to the line start with at most three leading spaces, matching
+/// CommonMark; a `[label]:` inside a paragraph or a code block is not one.
+final RegExp _referenceDefinition = RegExp(
+  r'^[ ]{0,3}\[[^\]\n]+\]:',
+  multiLine: true,
+);
+
+/// Whether [text] declares any link reference definition.
+///
+/// Definitions are document-scoped, so a fragment boundary anywhere in such a
+/// part can separate a definition from a use in another fragment.
+bool _hasReferenceDefinition(String text) =>
+    _referenceDefinition.hasMatch(text);
+
 /// Splits [text] into fragments of about [kChunkTextFragmentHeight].
 ///
 /// Cuts prefer blank lines (top-level markdown block boundaries) and fall back
 /// to unindented line starts when one block is taller than the target (long
-/// bullet lists, agents writing one paragraph per file). Lines inside fenced
-/// code blocks are never cut: both halves would end up with unbalanced
-/// delimiters. A single fence taller than the target therefore stays whole.
-/// Table rows are never fragment starts for the same reason: half a table
-/// degrades to paragraphs.
+/// bullet lists, agents writing one paragraph per file). A fragment renders as
+/// its own markdown document, so a cut may only land where both halves stay
+/// valid markdown *and* read the same as the source:
+///
+/// * Lines inside fenced code blocks are never cut: both halves would end up
+///   with unbalanced delimiters. A single fence taller than the target
+///   therefore stays whole.
+/// * Table rows are never fragment starts: half a table degrades to paragraphs.
+/// * Blockquote lines are never cut: one quote block would render as two with
+///   a gap between them.
+/// * A setext underline (`===` / `---`) is never a fragment start: separated
+///   from its heading text it becomes a rule under a paragraph.
+/// * A text part carrying reference definitions (`[id]: url`) is never
+///   fragmented at all: a definition in one fragment is invisible to a use in
+///   another, so the link would render as literal text.
 List<_TextFragment> _computeTextFragments(String text) {
   if (text.isEmpty) return const [_TextFragment(0, 0, 0)];
   final wholeHeight = _estimateTextHeight(text);
   if (wholeHeight <= kChunkTextFragmentHeight) {
+    return [_TextFragment(0, text.length, wholeHeight)];
+  }
+  // Reference definitions are document-scoped, so any cut can separate one
+  // from its uses. Keep the whole part rather than guess.
+  if (_hasReferenceDefinition(text)) {
     return [_TextFragment(0, text.length, wholeHeight)];
   }
   // Per-line metadata: height and whether a slice may start here.
@@ -424,6 +501,11 @@ List<_TextFragment> _computeTextFragments(String text) {
   final lineStrong = <bool>[];
   var inFence = false;
   var previousBlank = false;
+  // A quote's lazy continuation carries no '>' prefix, so it reads like an
+  // ordinary top-level line. Track the run: every line after a quote line up to
+  // the next blank line still belongs to the same blockquote, and cutting
+  // before one would split one quote block into two.
+  var inQuoteRun = false;
   var pos = 0;
   while (pos <= text.length) {
     final newline = text.indexOf('\n', pos);
@@ -433,7 +515,15 @@ List<_TextFragment> _computeTextFragments(String text) {
     final isFence = trimmed.startsWith('```') || trimmed.startsWith('~~~');
     final topLevel = !line.startsWith(' ') && !line.startsWith('\t');
     final isTableRow = trimmed.startsWith('|');
-    final cuttable = !inFence && (isFence || topLevel) && !isTableRow;
+    final isQuoteLine = trimmed.startsWith('>');
+    final isSetextUnderline = _setextUnderline.hasMatch(line);
+    final cuttable =
+        !inFence &&
+        (isFence || topLevel) &&
+        !isTableRow &&
+        !isQuoteLine &&
+        !isSetextUnderline &&
+        !inQuoteRun;
     lineStarts.add(pos);
     lineHeights.add(_estimateLineHeight(line));
     lineCuttable.add(cuttable);
@@ -445,6 +535,12 @@ List<_TextFragment> _computeTextFragments(String text) {
       previousBlank = trimmed.isEmpty;
     } else {
       previousBlank = false;
+    }
+    // A blank line ends the quote; a '>' line keeps it going.
+    if (isQuoteLine) {
+      inQuoteRun = true;
+    } else if (trimmed.isEmpty || inFence) {
+      inQuoteRun = false;
     }
     if (newline < 0) break;
     pos = newline + 1;
@@ -535,20 +631,38 @@ double estimateNodeHeight(AiRenderNode node) => switch (node) {
 /// The tip message is re-split on every streamed token. Keying on the part
 /// digest (not the instance) keeps unchanged parts from re-scanning their text
 /// even when the host hands back fresh instances.
-final Map<String, double> _partHeightMemo = {};
+///
+/// As in [_textFragments], the digest is only `length:hashCode`, so a collision
+/// would serve another text's height and shift the layout. Only text parts
+/// depend on content, so the entry records the text and recomputes on a
+/// mismatch.
+final Map<String, _MemoizedHeight> _partHeightMemo = {};
 const int _partHeightMemoLimit = 4096;
 
 double _estimatePartHeight(AiMessagePart part) {
   final key = messagePartIdentity(part);
   final cached = _partHeightMemo[key];
-  if (cached != null) return cached;
+  if (cached != null && cached.text == _heightKeyText(part)) return cached.height;
   final height = switch (part) {
     AiTextPart(:final text) => _estimateTextHeight(text),
     _ => 34.0,
   };
   if (_partHeightMemo.length >= _partHeightMemoLimit) _partHeightMemo.clear();
-  _partHeightMemo[key] = height;
+  _partHeightMemo[key] = _MemoizedHeight(_heightKeyText(part), height);
   return height;
+}
+
+/// The text a memoized height depends on; null for parts whose height is
+/// constant, so any collision between them is harmless.
+String? _heightKeyText(AiMessagePart part) =>
+    part is AiTextPart ? part.text : null;
+
+/// A memoized height together with the text it was computed from.
+class _MemoizedHeight {
+  const _MemoizedHeight(this.text, this.height);
+
+  final String? text;
+  final double height;
 }
 
 /// Rough rendered height of the node's text before it can be measured.
