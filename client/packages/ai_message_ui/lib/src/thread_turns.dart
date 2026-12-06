@@ -149,30 +149,41 @@ List<ThreadChunk> buildTurnChunks(List<ThreadTurn> turns) => [
 ///
 /// A [BlockEntry] is never sliced: it is its own turn, so it becomes exactly
 /// one chunk.
+///
+/// [turns] and [entryById] let a caller that already computed them (the
+/// viewport's `_rebuildTurns`) skip rebuilding them here — this runs on every
+/// streamed token, so the two O(entries) passes would otherwise be paid twice.
 List<ThreadChunk> buildEntryChunks(
   List<TranscriptEntry> entries, {
   int targetNodes = kChunkTargetNodes,
   MessageChunkCache? cache,
   AiToolCallFoldPredicate? shouldFold,
+  List<ThreadTurn>? turns,
+  Map<String, TranscriptEntry>? entryById,
 }) {
-  final turns = buildTurns(entries);
-  final byId = {for (final e in entries) e.id: e};
+  final resolvedTurns = turns ?? buildTurns(entries);
+  final byId = entryById ?? {for (final e in entries) e.id: e};
   final active = cache ?? MessageChunkCache(targetNodes: targetNodes);
   final out = <ThreadChunk>[];
-  for (var t = 0; t < turns.length; t++) {
-    for (final id in turns[t].entryIds) {
+  for (var t = 0; t < resolvedTurns.length; t++) {
+    for (final id in resolvedTurns[t].entryIds) {
       final entry = byId[id];
       if (entry == null) continue;
       if (entry is MessageEntry) {
         out.addAll(
-          active.chunksFor(turns[t], t, entry.message, shouldFold: shouldFold),
+          active.chunksFor(
+            resolvedTurns[t],
+            t,
+            entry.message,
+            shouldFold: shouldFold,
+          ),
         );
       } else {
         out.add(
           ThreadChunk(
             id: entry.id,
             entryIds: [entry.id],
-            turnId: turns[t].id,
+            turnId: resolvedTurns[t].id,
             turnIndex: t,
           ),
         );
@@ -180,7 +191,7 @@ List<ThreadChunk> buildEntryChunks(
     }
   }
   active.retainOnly(
-    entries.whereType<MessageEntry>().map((e) => e.id),
+    byId.values.whereType<MessageEntry>().map((e) => e.id),
   );
   return out;
 }

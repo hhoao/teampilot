@@ -768,4 +768,30 @@ void main() {
       }
     });
   });
+
+  // The viewport already built the turns and entry map this frame; passing them
+  // in must produce exactly the same chunks as letting the function rebuild
+  // them, or the optimization would change slicing.
+  test('precomputed turns and entry map produce identical chunks', () {
+    final entries = <TranscriptEntry>[
+      const MessageEntry(
+        AiMessage(id: 'u0', role: AiRole.user, parts: [AiTextPart(text: 'hi')]),
+      ),
+      MessageEntry(_assistant('a0', _cycleParts(8))),
+      const MessageEntry(
+        AiMessage(id: 'u1', role: AiRole.user, parts: [AiTextPart(text: 'yo')]),
+      ),
+      MessageEntry(_assistant('a1', [for (var i = 0; i < 40; i++) AiTextPart(text: 't$i')])),
+    ];
+    final expected = buildEntryChunks(entries);
+    final turns = buildTurns(entries);
+    final byId = {for (final e in entries) e.id: e};
+    final actual = buildEntryChunks(entries, turns: turns, entryById: byId);
+    expect(
+      actual.map((c) => '${c.id}:${c.partStart}-${c.partEnd}'
+          '@${c.startOffset},${c.endOffset}').toList(),
+      expected.map((c) => '${c.id}:${c.partStart}-${c.partEnd}'
+          '@${c.startOffset},${c.endOffset}').toList(),
+    );
+  });
 }

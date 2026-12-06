@@ -447,6 +447,10 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         ? buildTurnChunks(_turns)
         : buildEntryChunks(
             widget.entries,
+            // Reuse the turns and entry map _rebuildTurns already built this
+            // frame instead of re-running both O(entries) passes per token.
+            turns: _turns,
+            entryById: _entryById,
             targetNodes: widget.chunkTargetNodes,
             cache: _messageChunks,
             shouldFold: widget.shouldFold,
