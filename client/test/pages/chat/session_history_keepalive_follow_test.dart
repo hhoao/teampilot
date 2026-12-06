@@ -69,7 +69,11 @@ Widget _harness({
 /// Fixed-frame pump: the thread's stuck-to-end chain and the viewport's
 /// chunked fill both run off post-frame callbacks, so `pumpAndSettle` can
 /// stall (a bare chain does not schedule frames by itself).
-Future<void> _pumpFrames(WidgetTester tester, {int frames = 40}) async {
+///
+/// The default covers both the open fill-arm window (500 ms) and the
+/// background fill that follows it, one chunk per frame, so an assertion sees
+/// the settled extent rather than a mid-fill estimate.
+Future<void> _pumpFrames(WidgetTester tester, {int frames = 200}) async {
   for (var i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
@@ -77,6 +81,33 @@ Future<void> _pumpFrames(WidgetTester tester, {int frames = 40}) async {
 
 ScrollPosition _position(WidgetTester tester) {
   return tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+}
+
+/// The topmost fully-visible message (the chunk straddling the viewport top has
+/// a negative dy).
+String _topVisibleMessageId(WidgetTester tester) {
+  String? best;
+  var bestDy = double.infinity;
+  for (final element in find.byType(AiMessageView).evaluate()) {
+    final view = element.widget as AiMessageView;
+    final box = element.renderObject! as RenderBox;
+    final dy = box.localToGlobal(Offset.zero).dy;
+    if (dy >= 0 && dy < bestDy) {
+      bestDy = dy;
+      best = view.message.id;
+    }
+  }
+  expect(best, isNotNull, reason: 'no message is visible in the viewport');
+  return best!;
+}
+
+/// Vertical position of [messageId]'s top edge; the fixture renders each
+/// message as a single chunk, so the id identifies one mounted view.
+double _messageTop(WidgetTester tester, String messageId) {
+  final element = find.byType(AiMessageView).evaluate().firstWhere(
+    (e) => (e.widget as AiMessageView).message.id == messageId,
+  );
+  return (element.renderObject! as RenderBox).localToGlobal(Offset.zero).dy;
 }
 
 /// Messages currently mounted in the viewport, foreground or not.
@@ -173,7 +204,10 @@ void main() {
 
     // Read history: stick releases.
     _position(tester).jumpTo(1200);
-    await tester.pump();
+    await _pumpFrames(tester, frames: 3);
+
+    final anchorId = _topVisibleMessageId(tester);
+    final anchorYBefore = _messageTop(tester, anchorId);
 
     await tester.pumpWidget(_harness(runtime: runtime, active: false));
     await _pumpFrames(tester);
@@ -183,12 +217,15 @@ void main() {
     await tester.pumpWidget(_harness(runtime: runtime, active: true));
     await _pumpFrames(tester);
 
-    final position = _position(tester);
+    // The offset may shift while chunks above the viewport re-measure (the
+    // correction keeps the anchor in place), so the reading position is
+    // asserted on the anchor message, not on raw pixels.
     expect(
-      position.pixels,
-      closeTo(1200, 2),
-      reason: 'returning to a scrolled-up thread must not yank to the tip',
+      _messageTop(tester, anchorId),
+      closeTo(anchorYBefore, 2.0),
+      reason: 'returning to a scrolled-up thread must not move the reading',
     );
+    final position = _position(tester);
     expect(position.maxScrollExtent - position.pixels, greaterThan(2));
   });
 
@@ -232,26 +269,45 @@ void main() {
     );
   });
 
-  testWidgets('returning to the tab resumes growing the mounted window', (
+  testWidgets('returning to the tab resumes filling below the viewport', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()
-      ..setMessages(_turnMessages(40));
+      ..setMessages(_turnMessages(200));
     await tester.pumpWidget(_harness(runtime: runtime, active: true));
     await _pumpFrames(tester);
+
+    // Read history mid-thread: at the tip the tail is fully mounted, so the
+    // fill has nothing left to do there — the window has to sit above the tip
+    // for the return to have room to grow.
+    _position(tester).jumpTo(600);
+    await _pumpFrames(tester, frames: 5);
+
     await tester.pumpWidget(_harness(runtime: runtime, active: false));
     await _pumpFrames(tester);
     final away = _mountedMessages(tester);
 
-    runtime.setMessages(_turnMessages(200));
-    await _pumpFrames(tester);
-
     await tester.pumpWidget(_harness(runtime: runtime, active: true));
-    await _pumpFrames(tester, frames: 160);
+    await _pumpFrames(tester, frames: 5);
+
+    // Fill runs only while the list is moving — growth at rest lays out
+    // offscreen slices under a still picture — so the return is exercised with
+    // a slow drag. The tail behind the reader is what the fill walks, one
+    // slice per frame: a latched gate would stop at what actually became
+    // visible.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(Scrollable).first),
+    );
+    for (var i = 0; i < 100; i++) {
+      await gesture.moveBy(const Offset(0, 2));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await _pumpFrames(tester, frames: 10);
 
     expect(
       _mountedMessages(tester),
-      greaterThan(away + 20),
+      greaterThan(away + 40),
       reason: 'the gate must only defer while offstage',
     );
   });

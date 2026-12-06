@@ -387,6 +387,11 @@ void main() {
       ),
     );
     await pumpUntilSettled(tester, timeout: const Duration(seconds: 30));
+    // Opening gates the background fill behind a short idle window: let it
+    // arm and finish, so the baseline offset below is the settled extent (as
+    // before the gate) rather than a pre-measurement estimate.
+    await tester.pump(const Duration(milliseconds: 600));
+    await pumpUntilSettled(tester, timeout: const Duration(seconds: 30));
 
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
@@ -459,13 +464,21 @@ void main() {
     loadGate.complete();
     await pumpUntilSettled(tester, timeout: const Duration(seconds: 30));
 
-    expect(find.text('old msg 0'), findsOneWidget);
     final anchorYAfter = tester.getTopLeft(anchorFinder).dy;
     expect(
       anchorYAfter,
       closeTo(anchorYBefore, 2.0),
       reason: 'prepend must not jump the anchor message on screen',
     );
+    // Prepended turns above the viewport stay unmounted until the reader
+    // scrolls up to them (no background fill at rest).
+    expect(find.text('old msg 0'), findsNothing);
+    for (var i = 0; i < 30; i++) {
+      await tester.drag(scrollable, const Offset(0, 400));
+      await tester.pump();
+    }
+    await pumpUntilSettled(tester);
+    expect(find.text('old msg 0'), findsOneWidget);
   });
 
   testWidgets('load older page failure leaves current messages mounted', (

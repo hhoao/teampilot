@@ -112,9 +112,7 @@ void main() {
     expect(find.text('fatal: boom'), findsOneWidget);
   });
 
-  testWidgets('landed worktree stays above the conversation', (
-    tester,
-  ) async {
+  testWidgets('landed worktree stays above the conversation', (tester) async {
     final runtime = ExternalStoreAiThreadRuntime()
       ..setMessages([
         const AiMessage(
@@ -133,6 +131,10 @@ void main() {
       ),
     );
     await tester.pump();
+    // The gated open mounts only the visible tail; scroll up to mount the
+    // worktree row pinned above the conversation.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pump();
     expect(find.text('Worktree created'), findsOneWidget);
 
     await tester.pumpWidget(
@@ -144,6 +146,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
     await tester.pump();
 
     expect(find.byType(WorktreeLaunchRows), findsOneWidget);

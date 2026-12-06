@@ -5,30 +5,45 @@ import 'tool_call_fold_scope.dart';
 /// Render tree nodes after consecutive-part grouping (assistant-ui GroupedParts).
 sealed class AiRenderNode {
   const AiRenderNode();
+
+  /// Number of source parts this node spans, used to slice parts by node.
+  int get partCount;
 }
 
 final class AiRenderPart extends AiRenderNode {
   const AiRenderPart(this.part);
 
   final AiMessagePart part;
+
+  @override
+  int get partCount => 1;
 }
 
 final class AiRenderToolGroup extends AiRenderNode {
   const AiRenderToolGroup(this.tools);
 
   final List<AiToolCallPart> tools;
+
+  @override
+  int get partCount => tools.length;
 }
 
 final class AiRenderReasoningGroup extends AiRenderNode {
   const AiRenderReasoningGroup(this.parts);
 
   final List<AiReasoningPart> parts;
+
+  @override
+  int get partCount => parts.length;
 }
 
 final class AiRenderChainOfThought extends AiRenderNode {
   const AiRenderChainOfThought(this.parts);
 
   final List<AiMessagePart> parts;
+
+  @override
+  int get partCount => parts.length;
 }
 
 /// Groups reasoning/tool runs into chain-of-thought nodes; text stays outside.

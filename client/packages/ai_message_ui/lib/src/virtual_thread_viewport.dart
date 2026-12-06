@@ -3,10 +3,31 @@ import 'dart:async';
 import 'package:ai_message_core/ai_message_core.dart';
 import 'package:flutter/widgets.dart';
 
+import 'frame_budget.dart';
 import 'frozen_size.dart';
+import 'part_range.dart';
 import 'thread_turns.dart';
+import 'tool_call_fold_scope.dart';
 import 'turn_height_cache.dart';
 import 'turn_mount_keep_alive.dart';
+
+/// Builds one node-aligned slice of [message] (parts `[range.start, range.end)`).
+///
+/// Only [VirtualThreadViewport.chunkMessageBuilder] callers receive sliced
+/// messages; [VirtualThreadViewport.entryBuilder] always gets the whole entry.
+typedef ChunkMessageBuilder =
+    Widget Function(BuildContext context, AiMessage message, AiPartRange range);
+
+/// How many chunks the ideal window may be separated from the retained window
+/// and still keep it mounted.
+///
+/// Scrolling moves the window one chunk at a time, so retention only matters
+/// for contiguous/near windows. A jump further than this (scrollbar drag,
+/// chat-find reveal, anchor jump) drops retention: unioning the two windows
+/// would mount every chunk in between in a single frame, which is exactly the
+/// unbounded mount path chunking exists to remove. The fill and normal
+/// mounting repopulate afterwards.
+const int kRetainJumpGap = 6;
 
 class VirtualThreadViewport extends StatefulWidget {
   const VirtualThreadViewport({
@@ -40,20 +61,36 @@ class VirtualThreadViewport extends StatefulWidget {
     this.retainMountedTurns = false,
 
     /// After the first mount window, grow in chunks until every turn in
-    /// [messages] is mounted (pagination already bounds the data window).
+    /// [entries] is mounted (pagination already bounds the data window).
     this.fillDataWindow = false,
+
+    /// When set, oversized assistant messages are mounted as node-aligned slices
+    /// and rendered through this builder instead of [entryBuilder].
+    this.chunkMessageBuilder,
 
     /// When false, [fillDataWindow] stops growing the mount window. Hosts pass
     /// false while the viewport is offstage: it cannot lay out or paint there,
     /// so extra mounted turns are pure deferred work for the return frame.
-    /// Growth resumes on the next build with `allowFill: true`.
+    /// Growth resumes on the next build with `allowFill: true`. In chunked mode
+    /// an open gate still only fills while the list is being scrolled and is not
+    /// pinned to the end.
     this.allowFill = true,
+
+    /// Cut point for [buildEntryChunks] — nodes per slice.
+    this.chunkTargetNodes = kChunkTargetNodes,
+
+    /// The host's [AiToolCallFoldScope] predicate. Slice boundaries, estimates
+    /// and cuttability all follow from how the renderer groups parts, so this
+    /// must be the same predicate the host puts in scope above the viewport.
+    /// Null folds every tool call (the renderer's historical default).
+    this.shouldFold,
+
 
     /// Injectable clock (tests); defaults to [DateTime.now].
     this.clock,
 
     /// When [revealEpoch] changes and [revealMessageId] is non-null and present
-    /// in [messages], compute the pixel offset of its turn and call
+    /// in [entries], compute the pixel offset of its turn and call
     /// [onRevealOffset] post-frame (estimate-based until that turn is measured).
     /// Host jumps the scroll controller; the normal measurement-correction path
     /// then refines.
@@ -86,7 +123,12 @@ class VirtualThreadViewport extends StatefulWidget {
   final int keepAliveMaxExtra;
   final bool retainMountedTurns;
   final bool fillDataWindow;
+  final ChunkMessageBuilder? chunkMessageBuilder;
   final bool allowFill;
+  final int chunkTargetNodes;
+
+  /// See constructor docs.
+  final AiToolCallFoldPredicate? shouldFold;
   final DateTime Function()? clock;
 
   /// See constructor docs.
@@ -102,7 +144,7 @@ class VirtualThreadViewport extends StatefulWidget {
   final ValueChanged<TurnVisibleRange>? onVisibleRange;
 
   /// Host-controlled cache key. When it changes (with the same message list
-  /// instance), cached `messageBuilder` outputs are invalidated so the builder
+  /// instance), cached `entryBuilder` outputs are invalidated so the builder
   /// re-runs — needed when the host's builder depends on external state such as
   /// a highlight id.
   final Object? buildKey;
@@ -121,7 +163,12 @@ class VirtualThreadViewport extends StatefulWidget {
 
 class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   late List<ThreadTurn> _turns;
+  late List<ThreadChunk> _chunks;
   late TurnHeightCache _cache;
+  Map<String, ThreadChunk> _chunkById = const {};
+  Map<String, int> _chunkIndexById = const {};
+  Map<String, ThreadTurn> _turnById = const {};
+  Map<String, double> _estimateByChunkId = const {};
   final Map<String, String> _identityByTurnId = {};
   Map<String, TranscriptEntry> _entryById = const {};
 
@@ -138,11 +185,17 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   List<String> _offstageIds = const [];
   final Map<String, GlobalKey> _turnKeys = {};
 
-  /// Cached message column per turn — identical [Widget] instances skip Element
-  /// rebuild when softReload only changes another turn's content.
+  /// Cached message column per chunk — identical [Widget] instances skip
+  /// Element rebuild when softReload only changes another turn's content.
   final Map<String, _CachedTurnBody> _builtTurnBody = {};
+  final MessageChunkCache _messageChunks = MessageChunkCache();
   Timer? _keepAliveTimer;
   var _fillScheduled = false;
+
+  /// Rolling frame cost of the app; fill growth pauses while it has no headroom.
+  final FrameBudget _frameBudget = FrameBudget();
+  FrameTimingSampler? _timingSampler;
+  Timer? _fillRetryTimer;
 
   String? _lastRevealMessageId;
   int _lastRevealEpoch = 0;
@@ -150,7 +203,36 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   int _notifiedVisibleLast = -1;
   String? _notifiedVisibleTurnId;
 
-  static const _fillChunk = 2;
+  /// Chunks mounted per fill frame — one slice keeps a single layout spike
+  /// bounded now that slices are already small.
+  static const _fillChunk = 1;
+
+  /// Chunked rendering: oversized turns are sliced, so bodies can be mounted
+  /// beyond the visible window. A legacy whole-turn mount cannot grow the
+  /// document offscreen, so the guards below only apply in chunked mode.
+  bool get _chunked => widget.chunkMessageBuilder != null;
+
+  /// The host pins the offset to the end (stick-to-end / open anchor). While
+  /// pinned, the host can only re-pin in a post-frame callback — one painted
+  /// frame late — so mounting slices above the viewport would paint that frame
+  /// at a shifted offset and snap back on the next one (visible bouncing).
+  bool get _pinnedAtEnd => _chunked && widget.suppressMeasureScrollCorrection;
+
+  /// The user is dragging or flinging the thread. Growth at rest is what paints
+  /// a displaced frame: offscreen measurements change the document height above
+  /// the viewport while no scroll is moving the pixels.
+  bool get _scrollActive =>
+      widget.scrollController.hasClients &&
+      widget.scrollController.position.isScrollingNotifier.value;
+
+  /// Background fill is only allowed while the list is actually moving and the
+  /// offset is not pinned to the end.
+  bool get _fillAllowed {
+    if (!widget.allowFill) return false;
+    if (!widget.fillDataWindow || !widget.mountTurns) return false;
+    if (!_chunked) return true;
+    return _scrollActive && !_pinnedAtEnd;
+  }
 
   @override
   void initState() {
@@ -159,9 +241,15 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     // initial request) does not re-fire on the very first frame.
     _lastRevealMessageId = widget.revealMessageId;
     _lastRevealEpoch = widget.revealEpoch;
-    _cache = TurnHeightCache(estimate: widget.estimateHeight);
+    _cache = TurnHeightCache(
+      estimate: widget.estimateHeight,
+      estimateFor: (id) => _estimateByChunkId[id],
+    );
     _rebuildTurns(previous: const []);
     _syncVisibleRange();
+    if (widget.fillDataWindow) {
+      (_timingSampler = FrameTimingSampler(_frameBudget)).start();
+    }
     widget.scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -177,21 +265,42 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       widget.scrollController.addListener(_onScroll);
     }
     if (oldWidget.estimateHeight != widget.estimateHeight) {
-      _cache = TurnHeightCache(estimate: widget.estimateHeight);
+      _cache = TurnHeightCache(
+        estimate: widget.estimateHeight,
+        estimateFor: (id) => _estimateByChunkId[id],
+      );
     }
     if (widget.header == null) {
       _headerHeight = 0;
     }
-    if (!identical(oldWidget.entries, widget.entries)) {
+    // A different fold policy moves node boundaries exactly like a different
+    // node budget does, so it needs the same measured-height / cached-body drop.
+    final granularityChanged =
+        oldWidget.chunkTargetNodes != widget.chunkTargetNodes ||
+        !identical(oldWidget.shouldFold, widget.shouldFold);
+    final chunkModeChanged =
+        (oldWidget.chunkMessageBuilder == null) !=
+            (widget.chunkMessageBuilder == null) ||
+        granularityChanged;
+    if (!identical(oldWidget.entries, widget.entries) || chunkModeChanged) {
+      final previousChunks = _chunks;
       final previousTurns = _turns;
       final prevFirst = _firstIndex;
       final prevLast = _lastIndex;
-      _rebuildTurns(previous: previousTurns);
+      _rebuildTurns(previous: previousTurns, previousChunks: previousChunks);
+      // A new granularity moves ranges whose id stays the same (chunk 0 always
+      // starts at part 0), so both the measured height and the cached body
+      // would still describe the old slice. Drop them; the new ranges
+      // re-measure and re-run the builder.
+      if (granularityChanged) {
+        _cache.invalidateAll();
+        _builtTurnBody.clear();
+      }
       if ((widget.retainMountedTurns || widget.fillDataWindow) &&
           prevLast >= prevFirst &&
-          previousTurns.isNotEmpty) {
+          previousChunks.isNotEmpty) {
         _remapRetainWindow(
-          previousTurns: previousTurns,
+          previousChunks: previousChunks,
           prevFirst: prevFirst,
           prevLast: prevLast,
         );
@@ -211,11 +320,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       if (targetId != null && onOffset != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          final turnIndex = _turns.indexWhere(
-            (t) => t.entryIds.contains(targetId),
+          final turnIndex = _chunks.indexWhere(
+            (c) => c.entryIds.contains(targetId),
           );
           if (turnIndex < 0) return;
-          onOffset(_headerHeight + _cache.offsetBefore(_turns, turnIndex));
+          onOffset(_headerHeight + _cache.offsetBefore(_chunks, turnIndex));
         });
       }
     }
@@ -224,11 +333,16 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   @override
   void dispose() {
     _keepAliveTimer?.cancel();
+    _fillRetryTimer?.cancel();
+    _timingSampler?.dispose();
     widget.scrollController.removeListener(_onScroll);
     super.dispose();
   }
 
-  void _rebuildTurns({required List<ThreadTurn> previous}) {
+  void _rebuildTurns({
+    required List<ThreadTurn> previous,
+    List<ThreadChunk> previousChunks = const [],
+  }) {
     _turns = reuseTurnsIfSameMembership(
       previous: previous,
       entries: widget.entries,
@@ -236,7 +350,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     // Host builders often close over tip/lastId chrome. Membership changes
     // (append/prepend) can restyle neighbors without changing message content;
     // invalidate only the affected turns plus the tip boundary instead of the
-    // whole cache (clearing every cached body re-ran messageBuilder for all
+    // whole cache (clearing every cached body re-ran entryBuilder for all
     // mounted turns on each appended message).
     if (!identical(_turns, previous)) {
       _invalidateChangedTurnBodies(previous);
@@ -247,6 +361,9 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     final prevEntriesById = _entryById;
     _entryById = {for (final e in widget.entries) e.id: e};
     final liveIds = <String>{};
+    // Turns whose content identity changed; their chunk heights are invalidated
+    // once the new chunk list exists (only ranges that actually moved).
+    final staleTurnIds = <String>{};
     // Build a quick lookup of previous turns by id so we can skip identity
     // recomputation for turns that are unchanged (identical object + unchanged
     // message references + not the streaming tip).
@@ -254,6 +371,11 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     final tipId = _turns.isNotEmpty ? _turns.last.id : null;
     for (final turn in _turns) {
       liveIds.add(turn.id);
+      // Identities only detect *changes*. Populating them on the first build
+      // hashes every part payload of the whole transcript on the open frame;
+      // `_turnBody` computes one lazily for chunks that have no recorded
+      // identity yet.
+      if (previous.isEmpty) continue;
       final prev = prevById[turn.id];
       // Unchanged turn object with all messages still the same objects: skip the
       // O(messages-in-turn) identity recomputation. Always recompute the tip
@@ -273,19 +395,62 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       final identity = turnContentIdentity(turn, widget.entries);
       final previousIdentity = _identityByTurnId[turn.id];
       if (previousIdentity != null && previousIdentity != identity) {
-        _cache.invalidate(turn.id);
+        staleTurnIds.add(turn.id);
       }
       _identityByTurnId[turn.id] = identity;
     }
     _identityByTurnId.removeWhere((id, _) => !liveIds.contains(id));
+    _turnById = {for (final t in _turns) t.id: t};
+    _rebuildChunks();
+    if (staleTurnIds.isEmpty) return;
+    // Streaming appends grow the last slice's range but leave earlier slices
+    // untouched. Invalidate only chunks whose range moved; pure content edits
+    // re-measure through _MeasuredBox's size-change notification.
+    final previousChunkById = {for (final c in previousChunks) c.id: c};
+    for (final id in staleTurnIds) {
+      for (final chunk in _chunks) {
+        if (chunk.turnId != id) continue;
+        final prev = previousChunkById[chunk.id];
+        if (prev == null ||
+            prev.partEnd != chunk.partEnd ||
+            prev.endOffset != chunk.endOffset) {
+          _cache.invalidate(chunk.id);
+        }
+      }
+    }
+  }
+
+  /// Rebuilds the virtualized item list: one chunk per turn in legacy mode
+  /// ([VirtualThreadViewport.chunkMessageBuilder] == null), otherwise
+  /// node-aligned slices of every message.
+  void _rebuildChunks() {
+    _chunks = widget.chunkMessageBuilder == null
+        ? buildTurnChunks(_turns)
+        : buildEntryChunks(
+            widget.entries,
+            targetNodes: widget.chunkTargetNodes,
+            cache: _messageChunks,
+            shouldFold: widget.shouldFold,
+          );
+    _chunkById = {for (final c in _chunks) c.id: c};
+    // Measurement asks for a chunk's index on every laid-out slice; scanning
+    // the list there is O(chunks) per slice, i.e. O(chunks²) over a full fill.
+    _chunkIndexById = {
+      for (var i = 0; i < _chunks.length; i++) _chunks[i].id: i,
+    };
+    _estimateByChunkId = {
+      for (final c in _chunks)
+        if (c.estimate > 0) c.id: c.estimate,
+    };
+    final liveIds = _chunkById.keys.toSet();
     _keepAliveUntil.removeWhere((id, _) => !liveIds.contains(id));
     _turnKeys.removeWhere((id, _) => !liveIds.contains(id));
     _builtTurnBody.removeWhere((id, _) => !liveIds.contains(id));
   }
 
-  /// Removes cached turn bodies whose membership changed, plus the tip
+  /// Removes cached chunk bodies whose turn membership changed, plus the tip
   /// boundary. Unchanged turns keep their cached [Widget]s and skip
-  /// [VirtualThreadViewport.messageBuilder] entirely.
+  /// [VirtualThreadViewport.entryBuilder] entirely.
   void _invalidateChangedTurnBodies(List<ThreadTurn> previous) {
     final prevById = <String, ThreadTurn>{for (final t in previous) t.id: t};
     final stale = <String>{};
@@ -303,7 +468,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       }
     }
     if (_turns.isEmpty) return;
-    // Tip boundary: the host's messageBuilder closes over tip/lastId chrome
+    // Tip boundary: the host's entryBuilder closes over tip/lastId chrome
     // (action bar reveal, tighten-for-running), so the last two turns restyle
     // even when their membership is unchanged — e.g. a new user turn appended
     // after the previous tip.
@@ -312,7 +477,10 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       stale.add(_turns[_turns.length - 2].id);
     }
     if (stale.isEmpty) return;
-    _builtTurnBody.removeWhere((id, _) => stale.contains(id));
+    _builtTurnBody.removeWhere((id, _) {
+      final chunk = _chunkById[id];
+      return chunk != null && stale.contains(chunk.turnId);
+    });
   }
 
   void _onScroll() {
@@ -320,9 +488,10 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     _syncVisibleRange();
   }
 
-  void _notifyVisibleRange(TurnVisibleRange visible) {
+  void _notifyVisibleRange(TurnVisibleRange chunkRange) {
     final cb = widget.onVisibleRange;
     if (cb == null) return;
+    final visible = _logicalTurnRange(chunkRange);
     final turnId =
         visible.lastIndex < visible.firstIndex ||
             visible.firstIndex < 0 ||
@@ -338,6 +507,19 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     _notifiedVisibleLast = visible.lastIndex;
     _notifiedVisibleTurnId = turnId;
     cb(visible);
+  }
+
+  /// Maps a chunk-space range back to the logical turn indices hosts consume.
+  TurnVisibleRange _logicalTurnRange(TurnVisibleRange range) {
+    if (range.lastIndex < range.firstIndex || _chunks.isEmpty) return range;
+    final first = range.firstIndex.clamp(0, _chunks.length - 1);
+    final last = range.lastIndex.clamp(0, _chunks.length - 1);
+    return TurnVisibleRange(
+      firstIndex: _chunks[first].turnIndex,
+      lastIndex: _chunks[last].turnIndex,
+      paddingTop: range.paddingTop,
+      paddingBottom: range.paddingBottom,
+    );
   }
 
   /// Scroll offset in turn-space (turns start after the optional header).
@@ -360,20 +542,57 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   }
 
   Set<String> _idealIds(TurnVisibleRange range) {
-    if (range.lastIndex < range.firstIndex || _turns.isEmpty) {
+    if (range.lastIndex < range.firstIndex || _chunks.isEmpty) {
       return {};
     }
     // Streamed turns are replaced (not only appended) between the frame that
     // computed [range] and this update, so a stale index can point past the
     // current list. Clamp before indexing: an exception here blanks the whole
     // message viewport (red error box) instead of showing the assistant reply.
-    final first = range.firstIndex.clamp(0, _turns.length - 1).toInt();
-    final last = range.lastIndex.clamp(0, _turns.length - 1).toInt();
+    final first = range.firstIndex.clamp(0, _chunks.length - 1).toInt();
+    final last = range.lastIndex.clamp(0, _chunks.length - 1).toInt();
     final ids = <String>{};
     for (var i = first; i <= last; i++) {
-      ids.add(_turns[i].id);
+      ids.add(_chunks[i].id);
     }
     return ids;
+  }
+
+  /// Visible window derived from the document end instead of the document start.
+  ///
+  /// While the host pins the offset to the end, layout still reflects the
+  /// previous frame's paddings, so walking forward from an estimated prefix can
+  /// include one slice above the viewport. Walking back from the tail is exact
+  /// because the end is aligned with the viewport bottom.
+  TurnVisibleRange _tailVisibleRange(
+    double viewportHeight, {
+    int overscan = 0,
+  }) {
+    if (_chunks.isEmpty) {
+      return const TurnVisibleRange(
+        firstIndex: 0,
+        lastIndex: -1,
+        paddingTop: 0,
+        paddingBottom: 0,
+      );
+    }
+    final last = _chunks.length - 1;
+    var first = last;
+    var acc = 0.0;
+    for (var i = last; i >= 0; i--) {
+      first = i;
+      acc += _cache.heightOf(_chunks[i].id);
+      if (acc >= viewportHeight) break;
+    }
+    if (overscan > 0) {
+      first = (first - overscan).clamp(0, last);
+    }
+    return TurnVisibleRange(
+      firstIndex: first,
+      lastIndex: last,
+      paddingTop: _cache.offsetBefore(_chunks, first),
+      paddingBottom: 0,
+    );
   }
 
   void _syncVisibleRange() {
@@ -392,7 +611,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         firstIndex: 0,
         lastIndex: -1,
         paddingTop: 0,
-        paddingBottom: _cache.totalExtent(_turns),
+        paddingBottom: _cache.totalExtent(_chunks),
       );
       _notifyVisibleRange(range);
       offstageChanged = true;
@@ -404,34 +623,76 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       // the bottom. Do NOT remap pixels<=1 after the user scrolls to the top —
       // that mounts the suffix under a huge paddingTop and paints a blank frame.
       final stickToEnd = widget.suppressMeasureScrollCorrection;
-      if (stickToEnd &&
+      final pinnedToEnd =
+          stickToEnd &&
           widget.anchorEnd &&
           position.maxScrollExtent > 0 &&
-          scrollPixels <= 1.0) {
+          scrollPixels <= 1.0;
+      if (pinnedToEnd) {
         scrollPixels = position.maxScrollExtent;
       }
+      // While fill is gated (cold open), mount only what the viewport shows. The
+      // pre-layout window already carries the "viewport + 1 chunk" budget; any
+      // overscan here would grow with every measured slice even though the fill
+      // itself is blocked. While pinned at the end it stays off too: the
+      // overscan ring above the viewport is exactly the offscreen growth the
+      // post-paint re-pin cannot compensate.
+      //
+      // Slices above the viewport are never mounted ahead of the viewport in
+      // chunked mode. A slice's pre-measure estimate is only a guess; mounting
+      // it above the viewport replaces that guess with its real height, and the
+      // document above the offset changes after the frame was painted — the
+      // host can only compensate a frame later (a visible jump then snap). A
+      // slice above the viewport is therefore only ever mounted once it is
+      // actually visible; the tail side is safe because growth there never
+      // moves the content on screen.
+      final mountOverscan =
+          widget.allowFill && !_pinnedAtEnd ? widget.overscan : 0;
+      final aboveOverscan = _chunked ? 0 : mountOverscan;
+      final belowOverscan = mountOverscan;
       // Viewport-visible range is independent of overscan / retain / fill.
       // Report it from current scroll pixels before widening the mount window.
       _notifyVisibleRange(
-        _cache.visibleRange(
-          turns: _turns,
-          scrollPixels: _scrollPixelsInTurnSpace(scrollPixels),
-          viewportHeight: position.viewportDimension,
-          overscan: 0,
-        ),
+        pinnedToEnd
+            // End-aligned: walk back from the tail. Estimates in the unmounted
+            // prefix are much rougher than measured slices, and the layout is
+            // still one frame behind the cache while the host pins the offset,
+            // so a prefix walk reports a window one slice too wide.
+            ? _tailVisibleRange(position.viewportDimension)
+            : _cache.visibleRange(
+                turns: _chunks,
+                scrollPixels: _scrollPixelsInTurnSpace(scrollPixels),
+                viewportHeight: position.viewportDimension,
+                overscan: 0,
+              ),
       );
-      range = _cache.clampUnmeasuredMounts(
-        turns: _turns,
-        range: _cache.visibleRange(
-          turns: _turns,
-          scrollPixels: _scrollPixelsInTurnSpace(scrollPixels),
-          viewportHeight: position.viewportDimension,
-          overscan: widget.overscan,
-        ),
-        maxUnmeasured: _coldMountLimit,
-        preferEnd: stickToEnd || _scrolledNearEnd(scrollPixels),
-      );
-      if (widget.retainMountedTurns) {
+      // The cold-open budget only limits how many unmeasured slices may layout
+      // before the user is involved. Once fill is armed every visible slice has
+      // to mount: trimming a slice inside the viewport paints its estimate as
+      // blank padding instead, which shows as a jump when it later measures.
+      range = pinnedToEnd
+          ? _tailVisibleRange(
+              position.viewportDimension,
+              overscan: aboveOverscan,
+            )
+          : _cache.visibleRange(
+              turns: _chunks,
+              scrollPixels: _scrollPixelsInTurnSpace(scrollPixels),
+              viewportHeight: position.viewportDimension,
+              overscan: aboveOverscan,
+            );
+      if (!widget.allowFill || !_chunked) {
+        range = _cache.clampUnmeasuredMounts(
+          turns: _chunks,
+          range: range,
+          maxUnmeasured: _coldMountLimit,
+          preferEnd: stickToEnd || _scrolledNearEnd(scrollPixels),
+        );
+      }
+      range = _chunked && widget.allowFill
+          ? _extendDownBudgeted(range, belowOverscan)
+          : _extendDown(range, belowOverscan);
+      if (widget.retainMountedTurns || widget.fillDataWindow) {
         range = _retainUnion(range);
       }
       // Offstage TTL is redundant when we retain/fill the data window.
@@ -447,7 +708,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       if (widget.fillDataWindow) {
         _scheduleFillDataWindow();
       }
-    } else if (_turns.isEmpty) {
+    } else if (_chunks.isEmpty) {
       range = const TurnVisibleRange(
         firstIndex: 0,
         lastIndex: -1,
@@ -457,13 +718,13 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       _notifyVisibleRange(range);
     } else {
       // Until first layout: mount a small window at the anchored end.
-      final count = _coldMountLimit.clamp(1, _turns.length);
+      final count = _coldMountLimit.clamp(1, _chunks.length);
       if (widget.anchorEnd) {
-        final first = _turns.length - count;
+        final first = _chunks.length - count;
         range = TurnVisibleRange(
           firstIndex: first,
-          lastIndex: _turns.length - 1,
-          paddingTop: _cache.offsetBefore(_turns, first),
+          lastIndex: _chunks.length - 1,
+          paddingTop: _cache.offsetBefore(_chunks, first),
           paddingBottom: 0,
         );
       } else {
@@ -473,8 +734,8 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
           lastIndex: last,
           paddingTop: 0,
           paddingBottom:
-              _cache.totalExtent(_turns) -
-              _cache.offsetBefore(_turns, last + 1),
+              _cache.totalExtent(_chunks) -
+              _cache.offsetBefore(_chunks, last + 1),
         );
       }
     }
@@ -496,30 +757,30 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
 
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
 
-  /// Keep already-mounted turns pinned across list membership changes (e.g.
-  /// load-older prepend) by remapping turn ids to the new index range.
+  /// Keep already-mounted chunks pinned across list membership changes (e.g.
+  /// load-older prepend) by remapping chunk ids to the new index range.
   void _remapRetainWindow({
-    required List<ThreadTurn> previousTurns,
+    required List<ThreadChunk> previousChunks,
     required int prevFirst,
     required int prevLast,
   }) {
     final pinnedIds = <String>{};
     for (var i = prevFirst; i <= prevLast; i++) {
-      if (i >= 0 && i < previousTurns.length) {
-        pinnedIds.add(previousTurns[i].id);
+      if (i >= 0 && i < previousChunks.length) {
+        pinnedIds.add(previousChunks[i].id);
       }
     }
-    if (pinnedIds.isEmpty || _turns.isEmpty) {
+    if (pinnedIds.isEmpty || _chunks.isEmpty) {
       _firstIndex = 0;
       _lastIndex = -1;
       _fillScheduled = false;
       return;
     }
 
-    var first = _turns.length;
+    var first = _chunks.length;
     var last = -1;
-    for (var i = 0; i < _turns.length; i++) {
-      if (!pinnedIds.contains(_turns[i].id)) continue;
+    for (var i = 0; i < _chunks.length; i++) {
+      if (!pinnedIds.contains(_chunks[i].id)) continue;
       if (i < first) first = i;
       if (i > last) last = i;
     }
@@ -529,16 +790,82 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     } else {
       _firstIndex = first;
       _lastIndex = last;
-      _paddingTop = _cache.offsetBefore(_turns, first);
+      _paddingTop = _cache.offsetBefore(_chunks, first);
       _paddingBottom =
-          _cache.totalExtent(_turns) - _cache.offsetBefore(_turns, last + 1);
+          _cache.totalExtent(_chunks) - _cache.offsetBefore(_chunks, last + 1);
     }
     // Allow fill to grow into newly prepended turns only.
     _fillScheduled = false;
   }
 
+  /// Widens [range] towards the document end only.
+  ///
+  /// Growth below the viewport never moves content that is already on screen,
+  /// so prefetching in that direction is free; the opposite direction replaces
+  /// estimates above the offset and shifts the viewport (see
+  /// [_syncVisibleRange]).
+  TurnVisibleRange _extendDown(TurnVisibleRange range, int extra) {
+    if (extra <= 0 || _chunks.isEmpty) return range;
+    if (range.lastIndex < range.firstIndex) return range;
+    final last = (range.lastIndex + extra).clamp(
+      range.lastIndex,
+      _chunks.length - 1,
+    );
+    if (last == range.lastIndex) return range;
+    return TurnVisibleRange(
+      firstIndex: range.firstIndex,
+      lastIndex: last,
+      paddingTop: range.paddingTop,
+      paddingBottom:
+          _cache.totalExtent(_chunks) - _cache.offsetBefore(_chunks, last + 1),
+    );
+  }
+
+  /// Extends [range] downward by measured slices plus at most one cold slice.
+  ///
+  /// While fill is armed the mount window reaches [overscan] slices below the
+  /// viewport. Mounting every one of them cold in the same frame lays out
+  /// several unmeasured slices at once — the single-frame spike this feature
+  /// exists to avoid (it lands on the first scroll that arms the gate). Measured
+  /// slices only reuse cached heights, so only cold ones are budgeted; the fill
+  /// continues one slice per frame.
+  TurnVisibleRange _extendDownBudgeted(TurnVisibleRange range, int extra) {
+    if (extra <= 0 || _chunks.isEmpty) return range;
+    if (range.lastIndex < range.firstIndex) return range;
+    final stop = (range.lastIndex + extra).clamp(
+      range.lastIndex,
+      _chunks.length - 1,
+    );
+    var last = range.lastIndex;
+    var cold = 0;
+    while (last < stop) {
+      final next = last + 1;
+      if (!_cache.isMeasured(_chunks[next].id)) {
+        if (cold >= 1) break;
+        cold++;
+      }
+      last = next;
+    }
+    if (last == range.lastIndex) return range;
+    return TurnVisibleRange(
+      firstIndex: range.firstIndex,
+      lastIndex: last,
+      paddingTop: range.paddingTop,
+      paddingBottom:
+          _cache.totalExtent(_chunks) - _cache.offsetBefore(_chunks, last + 1),
+    );
+  }
+
   TurnVisibleRange _retainUnion(TurnVisibleRange ideal) {
-    if (_lastIndex < _firstIndex || _turns.isEmpty) return ideal;
+    if (_lastIndex < _firstIndex || _chunks.isEmpty) return ideal;
+    // A far jump is not adjacency: unioning the ideal window with the retained
+    // one would mount every chunk in between in this frame (see
+    // [kRetainJumpGap]). Drop retention and let fill / normal mounting
+    // repopulate; contiguous and near ranges keep the current behavior.
+    if (ideal.firstIndex - _lastIndex > kRetainJumpGap ||
+        _firstIndex - ideal.lastIndex > kRetainJumpGap) {
+      return ideal;
+    }
     final first = ideal.firstIndex < _firstIndex
         ? ideal.firstIndex
         : _firstIndex;
@@ -546,33 +873,38 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     return TurnVisibleRange(
       firstIndex: first,
       lastIndex: last,
-      paddingTop: _cache.offsetBefore(_turns, first),
+      paddingTop: _cache.offsetBefore(_chunks, first),
       paddingBottom:
-          _cache.totalExtent(_turns) - _cache.offsetBefore(_turns, last + 1),
+          _cache.totalExtent(_chunks) - _cache.offsetBefore(_chunks, last + 1),
     );
   }
 
   void _scheduleFillDataWindow() {
-    if (!widget.fillDataWindow || !widget.mountTurns || !widget.allowFill) {
-      return;
-    }
-    if (_turns.isEmpty) return;
+    if (!_fillAllowed) return;
+    if (_chunks.isEmpty) return;
     if (_lastIndex >= _firstIndex &&
         _firstIndex <= 0 &&
-        _lastIndex >= _turns.length - 1) {
+        _lastIndex >= _chunks.length - 1) {
       return;
     }
     if (_fillScheduled) return;
+    // No frame headroom: back off instead of compounding jank, then re-enter
+    // through the normal sync once the rolling p90 has recovered.
+    if (!_frameBudget.hasHeadroom) {
+      _fillRetryTimer?.cancel();
+      _fillRetryTimer = Timer(const Duration(milliseconds: 48), () {
+        if (!mounted) return;
+        _syncVisibleRange();
+      });
+      return;
+    }
     _fillScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fillScheduled = false;
-      if (!mounted ||
-          !widget.fillDataWindow ||
-          !widget.mountTurns ||
-          !widget.allowFill) {
-        return;
-      }
-      if (_turns.isEmpty) return;
+      // The scroll may have ended between scheduling and this callback: a fill
+      // step at rest is exactly the frame that paints displaced.
+      if (!mounted || !_fillAllowed) return;
+      if (_chunks.isEmpty) return;
 
       var first = _firstIndex;
       var last = _lastIndex;
@@ -582,28 +914,31 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       }
       final beforeFirst = first;
       final beforeLast = last;
-      // One edge per frame keeps fill spikes smaller (test62).
-      if (first > 0) {
+      // One edge per frame keeps fill spikes smaller (test62). Chunked mode
+      // grows the tail only: mounting slices above the viewport ahead of the
+      // user replaces their estimates with real heights and shifts the frame.
+      if (!_chunked && first > 0) {
         first = (first - _fillChunk).clamp(0, first);
-      } else if (last < _turns.length - 1) {
-        last = (last + _fillChunk).clamp(last, _turns.length - 1);
+      } else if (last < _chunks.length - 1) {
+        last = (last + _fillChunk).clamp(last, _chunks.length - 1);
       }
       if (first == beforeFirst && last == beforeLast) return;
 
       setState(() {
         _firstIndex = first;
         _lastIndex = last;
-        _paddingTop = _cache.offsetBefore(_turns, first);
+        _paddingTop = _cache.offsetBefore(_chunks, first);
         _paddingBottom =
-            _cache.totalExtent(_turns) - _cache.offsetBefore(_turns, last + 1);
+            _cache.totalExtent(_chunks) -
+            _cache.offsetBefore(_chunks, last + 1);
       });
-      if (first > 0 || last < _turns.length - 1) {
+      if (first > 0 || last < _chunks.length - 1) {
         _scheduleFillDataWindow();
       }
     });
   }
 
-  /// Parks departed turns in an offstage freeze cache; does not widen [ideal].
+  /// Parks departed chunks in an offstage freeze cache; does not widen [ideal].
   bool _syncOffstageCache(TurnVisibleRange ideal) {
     final previousIdeal = _idealIds(
       TurnVisibleRange(
@@ -615,7 +950,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     );
     final now = _now;
     final result = syncOffstageTurnCache(
-      turns: _turns,
+      turns: _chunks,
       idealIds: _idealIds(ideal),
       previousIdealIds: previousIdeal,
       keepAliveUntil: _keepAliveUntil,
@@ -628,7 +963,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
         result.offstageIds.length != _offstageIds.length ||
         !_listEquals(result.offstageIds, _offstageIds);
     if (idsChanged) {
-      // Drop keys for fully evicted turns so Elements dispose.
+      // Drop keys for fully evicted chunks so Elements dispose.
       final live = {..._idealIds(ideal), ...result.offstageIds};
       _turnKeys.removeWhere((id, _) => !live.contains(id));
       _offstageIds = result.offstageIds;
@@ -662,8 +997,14 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     });
   }
 
-  /// Max turns mounted while heights are still estimates.
-  int get _coldMountLimit => (widget.overscan < 1 ? 1 : widget.overscan);
+  /// Max chunks mounted while heights are still estimates.
+  ///
+  /// Sliced chunks are cheaper to measure than whole turns, so cold opens keep
+  /// the budget at "viewport + 1 chunk" instead of the overscan width.
+  int get _coldMountLimit {
+    if (widget.chunkMessageBuilder != null) return 2;
+    return widget.overscan < 1 ? 1 : widget.overscan;
+  }
 
   bool _scrolledNearEnd(double documentPixels) {
     final controller = widget.scrollController;
@@ -673,19 +1014,19 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
     return max - documentPixels <= controller.position.viewportDimension;
   }
 
-  void _onTurnMeasured(String turnId, double height) {
+  void _onTurnMeasured(String chunkId, double height) {
     if (!mounted) return;
     if (height <= 0) return;
-    final before = _cache.heightOf(turnId);
-    _cache.setMeasured(turnId, height);
-    final after = _cache.heightOf(turnId);
+    final before = _cache.heightOf(chunkId);
+    _cache.setMeasured(chunkId, height);
+    final after = _cache.heightOf(chunkId);
     final delta = after - before;
 
     if (delta.abs() >= 0.5) {
-      final turnIndex = _turns.indexWhere((t) => t.id == turnId);
+      final turnIndex = _chunkIndexById[chunkId] ?? -1;
       if (turnIndex >= 0) {
-        // Start of this turn (heights of turns before it); own height excluded.
-        final turnStart = _cache.offsetBefore(_turns, turnIndex);
+        // Start of this chunk (heights of chunks before it); own height excluded.
+        final turnStart = _cache.offsetBefore(_chunks, turnIndex);
         final scrollInTurn = widget.scrollController.hasClients
             ? _scrollPixelsInTurnSpace(widget.scrollController.position.pixels)
             : 0.0;
@@ -723,43 +1064,76 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   GlobalKey _keyFor(String turnId) =>
       _turnKeys.putIfAbsent(turnId, GlobalKey.new);
 
-  Widget _turnBody(ThreadTurn turn) {
-    final highlightInTurn =
-        widget.buildKey != null && turn.entryIds.contains(widget.buildKey);
+  Widget _turnBody(ThreadChunk chunk) {
+    final highlightInChunk =
+        widget.buildKey != null && chunk.entryIds.contains(widget.buildKey);
     final identity = Object.hash(
-      _identityByTurnId[turn.id] ?? turnContentIdentity(turn, widget.entries),
-      highlightInTurn ? widget.buildKey : null,
+      _identityByTurnId[chunk.turnId] ?? _rememberTurnIdentity(chunk.turnId),
+      highlightInChunk ? widget.buildKey : null,
       widget.bodyCacheKey,
-      widget.bodyCacheKeyForTurn?.call(turn),
+      widget.bodyCacheKeyForTurn?.call(chunk),
     );
-    final cached = _builtTurnBody[turn.id];
+    final cached = _builtTurnBody[chunk.id];
     if (cached != null && cached.identity == identity) {
       return cached.child;
+    }
+    final children = <Widget>[];
+    final chunkBuilder = widget.chunkMessageBuilder;
+    if (chunk.messageId != null && chunkBuilder != null) {
+      final entry = _entryById[chunk.entryIds.first];
+      if (entry is MessageEntry) {
+        children.add(chunkBuilder(context, entry.message, chunk.partRange));
+      }
+    } else {
+      for (final id in chunk.entryIds) {
+        if (_entryById[id] case final entry?) {
+          children.add(widget.entryBuilder(context, entry));
+        }
+      }
     }
     final child = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final id in turn.entryIds)
-          if (_entryById[id] case final entry?)
-            widget.entryBuilder(context, entry),
-      ],
+      children: children,
     );
-    _builtTurnBody[turn.id] = _CachedTurnBody(identity: identity, child: child);
+    _builtTurnBody[chunk.id] = _CachedTurnBody(
+      identity: identity,
+      child: child,
+    );
     return child;
   }
 
-  Widget _buildTurn({required ThreadTurn turn, required bool frozen}) {
-    final height = _cache.isMeasured(turn.id)
-        ? _cache.heightOf(turn.id)
-        : widget.estimateHeight;
+  /// Records and returns a turn's content identity on first use.
+  ///
+  /// [_rebuildTurns] leaves identities empty for the first build (hashing a
+  /// whole transcript on the open frame); a turn only needs one once one of its
+  /// slices is actually built, and the stored value is what later rebuilds
+  /// compare against to detect content changes.
+  String _rememberTurnIdentity(String turnId) {
+    final turn = _turnById[turnId];
+    final identity =
+        turn == null ? '' : turnContentIdentity(turn, widget.entries);
+    _identityByTurnId[turnId] = identity;
+    return identity;
+  }
+
+  Widget _buildChunk({required ThreadChunk chunk, required bool frozen}) {
+    final height = _cache.heightOf(chunk.id);
+    // Each slice paints into its own layer: scrolling then translates layers
+    // instead of re-recording every mounted slice, and a slice that appears
+    // mid-scroll does not dirty its neighbours' raster. The layer sits inside
+    // [FrozenSize] so the keyed widget stays the list-slot root: an unkeyed
+    // wrapper around it loses the key match and re-parents (hence rebuilds)
+    // the whole slot on every list change.
     return FrozenSize(
-      key: _keyFor(turn.id),
+      key: _keyFor(chunk.id),
       frozen: frozen,
       frozenHeight: height,
-      child: _MeasuredBox(
-        onMeasured: frozen ? (_) {} : (h) => _onTurnMeasured(turn.id, h),
-        child: _turnBody(turn),
+      child: RepaintBoundary(
+        child: _MeasuredBox(
+          onMeasured: frozen ? (_) {} : (h) => _onTurnMeasured(chunk.id, h),
+          child: _turnBody(chunk),
+        ),
       ),
     );
   }
@@ -767,17 +1141,17 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   @override
   Widget build(BuildContext context) {
     final idealIds = <String>{};
-    if (_lastIndex >= _firstIndex && _turns.isNotEmpty) {
+    if (_lastIndex >= _firstIndex && _chunks.isNotEmpty) {
       for (var i = _firstIndex; i <= _lastIndex; i++) {
-        idealIds.add(_turns[i].id);
+        idealIds.add(_chunks[i].id);
       }
     }
 
-    final offstageTurns = <ThreadTurn>[];
+    final offstageTurns = <ThreadChunk>[];
     for (final id in _offstageIds) {
       if (idealIds.contains(id)) continue;
-      final idx = _turns.indexWhere((t) => t.id == id);
-      if (idx >= 0) offstageTurns.add(_turns[idx]);
+      final idx = _chunkIndexById[id] ?? -1;
+      if (idx >= 0) offstageTurns.add(_chunks[idx]);
     }
 
     final children = <Widget>[
@@ -791,8 +1165,8 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final turn in offstageTurns)
-                  _buildTurn(turn: turn, frozen: true),
+                for (final chunk in offstageTurns)
+                  _buildChunk(chunk: chunk, frozen: true),
               ],
             ),
           ),
@@ -800,9 +1174,9 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       SizedBox(height: _paddingTop),
     ];
 
-    if (_lastIndex >= _firstIndex && _turns.isNotEmpty) {
+    if (_lastIndex >= _firstIndex && _chunks.isNotEmpty) {
       for (var i = _firstIndex; i <= _lastIndex; i++) {
-        children.add(_buildTurn(turn: _turns[i], frozen: false));
+        children.add(_buildChunk(chunk: _chunks[i], frozen: false));
       }
     }
 
