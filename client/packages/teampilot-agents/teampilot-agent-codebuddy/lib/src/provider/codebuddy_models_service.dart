@@ -308,7 +308,12 @@ class CodebuddyModelsService {
     bool forceRefresh = false,
   }) {
     final key = _cacheKey(providerId);
-    if (!forceRefresh && _isFresh(_memory[key])) return Future.value();
+    // A fresh entry written before config-option capture still misses the
+    // options, so it counts as stale: the probe must run once to fill them in.
+    final cached = _memory[key];
+    if (!forceRefresh && _isFresh(cached) && cached?.configOptions != null) {
+      return Future.value();
+    }
     final existing = _inFlight[key];
     if (existing != null) return existing;
     final task =
@@ -339,7 +344,9 @@ class CodebuddyModelsService {
         _catalogUpdates.bump();
       }
     }
-    if (!forceRefresh && _isFresh(entry)) return;
+    if (!forceRefresh && _isFresh(entry) && entry?.configOptions != null) {
+      return;
+    }
 
     final fetched = await _fetchLive(
       roots,

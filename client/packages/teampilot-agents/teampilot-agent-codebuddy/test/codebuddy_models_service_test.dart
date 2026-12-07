@@ -126,6 +126,54 @@ void main() {
     },
   );
 
+  test('a fresh entry without config options is refetched once', () async {
+    await writeProviderToken('work', 'tok-1');
+    await fs.ensureDir('/app/cache/codebuddy_models');
+    await fs.atomicWrite(
+      '/app/cache/codebuddy_models/work.json',
+      jsonEncode({
+        'fetchedAtMs': DateTime.now().millisecondsSinceEpoch,
+        'modelIds': <Object?>['hy3'],
+        'defaultModelId': 'hy3',
+      }),
+    );
+
+    var calls = 0;
+    final service = CodebuddyModelsService(
+      fs: fs,
+      basePath: '/app',
+      machineHome: '/home/me',
+      opener:
+          ({
+            required executable,
+            required configDir,
+            required environment,
+            required timeout,
+          }) async {
+            calls++;
+            return const CodebuddyModelsSnapshot(
+              modelIds: ['hy3'],
+              configOptions: [
+                CodebuddyConfigOptionSnapshot(
+                  id: 'sandbox',
+                  name: 'Sandbox',
+                  type: 'boolean',
+                  currentBoolean: false,
+                ),
+              ],
+            );
+          },
+    );
+
+    await service.ensureLoaded(providerId: 'work');
+    expect(calls, 1, reason: 'the entry predates config options');
+
+    expect(service.configOptionsFor(providerId: 'work'), hasLength(1));
+
+    await service.ensureLoaded(providerId: 'work');
+    expect(calls, 1, reason: 'options are captured now, so the cache is fresh');
+  });
+
   test('persists the catalog and reuses it from a new instance', () async {
     await writeProviderToken('work', 'tok-1');
     var firstCalls = 0;
