@@ -1831,11 +1831,9 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       providerId: providerId,
       provider: provider,
     );
-    if (model.isEmpty) {
-      return configRows.isEmpty
-          ? const []
-          : [const TpActionMenuSpec.divider(), ...configRows];
-    }
+    // No model yet: the effort/context rows have nothing to bind to, but the
+    // agent's own options do. The caller adds the separating divider.
+    if (model.isEmpty) return configRows;
     var configModelId = model;
     if (configModelId.contains('/') &&
         !capability.isApplicable(model: configModelId)) {
