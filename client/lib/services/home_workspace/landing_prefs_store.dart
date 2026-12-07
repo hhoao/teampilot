@@ -22,6 +22,7 @@ class LandingPrefs {
     this.model,
     this.effort,
     this.acpMode,
+    this.acpConfig = const {},
   });
 
   final bool isPersonal;
@@ -45,6 +46,9 @@ class LandingPrefs {
   /// ACP session mode picked before `session/new` exists.
   final String? acpMode;
 
+  /// ACP session config options picked before `session/new` exists.
+  final Map<String, String> acpConfig;
+
   Map<String, Object?> toJson() => {
     'isPersonal': isPersonal,
     if (generateLaunch) 'generateLaunch': generateLaunch,
@@ -61,6 +65,16 @@ class LandingPrefs {
     if (model != null && model!.isNotEmpty) 'model': model,
     if (effort != null && effort!.isNotEmpty) 'effort': effort,
     if (acpMode != null && acpMode!.isNotEmpty) 'acpMode': acpMode,
+    if (acpConfig.isNotEmpty) 'acpConfig': acpConfig,
+  };
+}
+
+Map<String, String> _stringMap(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final entry in raw.entries)
+      if (entry.value != null && '${entry.key}'.trim().isNotEmpty)
+        '${entry.key}'.trim(): '${entry.value}',
   };
 }
 
@@ -108,6 +122,7 @@ class LandingPrefsStore {
           model: m['model'] as String?,
           effort: m['effort'] as String?,
           acpMode: m['acpMode'] as String?,
+          acpConfig: _stringMap(m['acpConfig']),
         );
       }
       return out;

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show IconData;
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../services/acp/acp_session.dart';
 
@@ -40,6 +41,37 @@ final class AcpConfigTogglePick {
 
   @override
   int get hashCode => Object.hash(optionId, value);
+}
+
+/// Builds the landing row from the agent's cached descriptor.
+///
+/// A pending pick stands in for the current value, so the submenu marks the
+/// choice the operator already made before the session existed.
+AcpConfigOption acpConfigOptionFromDescriptor(
+  AcpConfigOptionDescriptor descriptor, {
+  String? pendingValue,
+}) {
+  final isBoolean = descriptor.isBoolean;
+  return AcpConfigOption(
+    id: descriptor.id,
+    name: descriptor.name,
+    category: acpConfigCategoryOf(descriptor.category),
+    isBoolean: isBoolean,
+    currentValue: isBoolean ? null : (pendingValue ?? descriptor.currentValue),
+    currentBoolean: isBoolean
+        ? (pendingValue == null
+              ? descriptor.currentBoolean
+              : pendingValue == 'true')
+        : null,
+    choices: [
+      for (final choice in descriptor.choices)
+        AcpConfigChoice(
+          value: choice.value,
+          name: choice.name,
+          description: choice.description,
+        ),
+    ],
+  );
 }
 
 /// Builds one "more options" submenu row for a non-model config option.

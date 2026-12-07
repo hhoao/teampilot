@@ -21,6 +21,76 @@ void main() {
       );
     });
 
+    test('declared config options follow the cached probe', () async {
+      final fs = InMemoryFilesystem();
+      final service = CodebuddyModelsService(
+        fs: fs,
+        basePath: '/app',
+        machineHome: '/home/me',
+        opener:
+            ({
+              required executable,
+              required configDir,
+              required environment,
+              required timeout,
+            }) async => const CodebuddyModelsSnapshot(
+              modelIds: ['hy3'],
+              configOptions: [
+                CodebuddyConfigOptionSnapshot(
+                  id: 'thought_level',
+                  name: 'Deep Thinking',
+                  type: 'select',
+                  category: 'thought_level',
+                  currentValue: 'enabled',
+                  choices: [
+                    CodebuddyConfigChoiceSnapshot(value: 'low', name: 'Low'),
+                    CodebuddyConfigChoiceSnapshot(value: 'high', name: 'High'),
+                  ],
+                ),
+                CodebuddyConfigOptionSnapshot(
+                  id: 'sandbox',
+                  name: 'Sandbox',
+                  type: 'boolean',
+                  currentBoolean: false,
+                ),
+              ],
+            ),
+      );
+      final cap = CodebuddyProviderCapability(modelsService: service);
+
+      expect(
+        cap.declaredConfigOptions('codebuddy'),
+        isNull,
+        reason: 'nothing probed yet is unknown, not empty',
+      );
+
+      await fs.ensureDir('/app/providers/codebuddy');
+      await fs.atomicWrite(
+        '/app/providers/codebuddy/codebuddy.auth.json',
+        jsonEncode({
+          'accessToken': 'tok-1',
+          'expiresAt': DateTime.now()
+              .add(const Duration(days: 1))
+              .millisecondsSinceEpoch,
+        }),
+      );
+      await service.ensureLoaded(providerId: 'codebuddy');
+
+      final declared = cap.declaredConfigOptions('codebuddy');
+      expect(declared, isNotNull);
+      expect(declared!.map((option) => option.id), [
+        'thought_level',
+        'sandbox',
+      ]);
+      expect(declared.first.category, 'thought_level');
+      expect(declared.first.choices.map((choice) => choice.value), [
+        'low',
+        'high',
+      ]);
+      expect(declared.last.isBoolean, isTrue);
+      expect(declared.last.currentBoolean, isFalse);
+    });
+
     test('model candidates come only from the current value', () {
       final models = cap.modelCandidates(
         provider: null,

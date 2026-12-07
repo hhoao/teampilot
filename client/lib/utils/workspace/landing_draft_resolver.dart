@@ -22,6 +22,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
   String? model,
   String? effort,
   String? acpMode,
+  Map<String, String> acpConfig = const {},
   String? expertKey,
 }) {
   final trimmedPresetId = presetId?.trim() ?? '';
@@ -33,6 +34,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
       preset: preset,
       presetId: presetId,
       acpMode: acpMode,
+      acpConfig: acpConfig,
       expertKey: expertKey,
       officialProviderId: (cli) => registry
           .capability<ProviderCapability>(cli)
@@ -45,6 +47,7 @@ SimpleLaunchIdentity resolveLandingSimpleLaunchIdentity({
     model: model,
     effort: effort,
     acpMode: acpMode,
+    acpConfig: acpConfig,
     presetId: '',
     expertKey: expertKey,
     officialProviderId: (cli) =>
@@ -77,7 +80,11 @@ SimpleLaunchIdentity enrichSimpleLaunchIdentityFromPreset({
         registry.capability<ProviderCapability>(cli)?.defaultOfficialProviderId,
   );
   // The preset carries no ACP mode; keep the one this session was launched in.
-  return resolved.copyWith(cli: identity.cli, acpMode: identity.acpMode);
+  return resolved.copyWith(
+    cli: identity.cli,
+    acpMode: identity.acpMode,
+    acpConfig: identity.acpConfig,
+  );
 }
 
 /// Select a global preset and clear any custom four-tuple.
@@ -152,6 +159,7 @@ Future<LandingLaunchContext> resolveLandingDraft({
     model: prefs.model,
     effort: prefs.effort,
     acpMode: prefs.acpMode,
+    acpConfig: prefs.acpConfig,
   );
 }
 
@@ -177,6 +185,7 @@ Future<void> persistLandingDraft(
       model: draft.model,
       effort: draft.effort,
       acpMode: draft.acpMode,
+      acpConfig: draft.acpConfig,
     ),
   );
 }

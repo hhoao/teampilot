@@ -19,6 +19,7 @@ class LandingLaunchContext {
     this.model,
     this.effort,
     this.acpMode,
+    this.acpConfig = const {},
     this.acp = false,
     this.autoCreateWorktree = false,
   }) : generateLaunch = !isPersonal && generateLaunch;
@@ -62,6 +63,13 @@ class LandingLaunchContext {
   /// dropped when absent, so a stale id never blocks the launch.
   final String? acpMode;
 
+  /// Session config options picked on landing, keyed by option id.
+  ///
+  /// Values are the wire value for a select and `'true'`/`'false'` for a
+  /// boolean. Applied after `session/new` and dropped when the agent does not
+  /// advertise the option.
+  final Map<String, String> acpConfig;
+
   /// Start this personal Claude session as ACP chat. Seeded from CLI settings
   /// at submit time; not persisted with the landing draft.
   final bool acp;
@@ -82,6 +90,7 @@ class LandingLaunchContext {
     Object? model = _unset,
     Object? effort = _unset,
     Object? acpMode = _unset,
+    Map<String, String>? acpConfig,
     bool? acp,
     bool? autoCreateWorktree,
   }) {
@@ -103,6 +112,7 @@ class LandingLaunchContext {
       model: model == _unset ? this.model : model as String?,
       effort: effort == _unset ? this.effort : effort as String?,
       acpMode: acpMode == _unset ? this.acpMode : acpMode as String?,
+      acpConfig: acpConfig ?? this.acpConfig,
       acp: acp ?? this.acp,
       autoCreateWorktree: autoCreateWorktree ?? this.autoCreateWorktree,
     );
@@ -124,6 +134,7 @@ class LandingLaunchContext {
           model == other.model &&
           effort == other.effort &&
           acpMode == other.acpMode &&
+          mapEquals(acpConfig, other.acpConfig) &&
           acp == other.acp &&
           autoCreateWorktree == other.autoCreateWorktree;
 
@@ -141,6 +152,7 @@ class LandingLaunchContext {
     model,
     effort,
     acpMode,
+    Object.hashAll(acpConfig.entries.map((e) => Object.hash(e.key, e.value))),
     acp,
     autoCreateWorktree,
   );

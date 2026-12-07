@@ -33,6 +33,13 @@ void main() {
     expect(AppSession.fromJson(acp.toJson()).acpMode, 'plan');
     expect(acp.simpleIdentity.acpMode, 'plan');
 
+    final configured = acp.copyWith(acpConfig: const {'sandbox': 'true'});
+    expect(configured.toJson()['acpConfig'], {'sandbox': 'true'});
+    expect(AppSession.fromJson(configured.toJson()).acpConfig, {
+      'sandbox': 'true',
+    });
+    expect(configured.simpleIdentity.acpConfig, {'sandbox': 'true'});
+
     final pty = AppSession(
       sessionId: 's2',
       workspaceId: 'w1',

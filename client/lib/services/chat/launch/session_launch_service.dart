@@ -321,6 +321,7 @@ class SessionLaunchService
       model: params.simpleIdentity?.model,
       effort: params.simpleIdentity?.effort,
       acpMode: params.simpleIdentity?.acpMode,
+      acpConfig: params.simpleIdentity?.acpConfig ?? const {},
       presetId: params.simpleIdentity?.presetId,
       workingDirectory: params.workingDirectory,
       fixedSessionId: session.sessionId,

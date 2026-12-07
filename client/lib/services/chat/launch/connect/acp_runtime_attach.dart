@@ -249,6 +249,9 @@ class AcpRuntimeAttach {
       launchMode: session.launchState == AppSessionLaunchState.created
           ? session.acpMode
           : '',
+      launchConfig: session.launchState == AppSessionLaunchState.created
+          ? session.acpConfig
+          : const {},
       onTurnCheckpoint: _turnCheckpointCallback(
         session: session,
         cli: cli,
@@ -722,6 +725,7 @@ class AcpRuntimeAttach {
     String launchProvider = '',
     String launchModel = '',
     String launchMode = '',
+    Map<String, String> launchConfig = const {},
     AcpSshLaunch? sshLaunch,
     AcpProxyRouteProbe? probeProxy,
     AcpProxyForwardOpener? openForward,
@@ -783,6 +787,7 @@ class AcpRuntimeAttach {
       launchProvider: launchProvider,
       launchModel: launchModel,
       launchMode: launchMode,
+      launchConfig: launchConfig,
       onUserActivity: touchUserActivity,
       attention: _host.agentAttentionCubit,
       seatLeases: switch (_host.seatLeaseCubit) {

@@ -76,6 +76,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
         ModelDescriptionCapability,
         ModelCreditCapability,
         SessionHomeMaterializer,
+        AcpConfigOptionCatalogCapability,
         ManagedProviderCliBindingCapability {
   const CodebuddyProviderCapability({
     this.sessionHomeHost,
@@ -156,6 +157,33 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
+
+  // ---- AcpConfigOptionCatalogCapability ----
+
+  @override
+  List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId) {
+    final cached = modelsService?.configOptionsFor(providerId: providerId);
+    if (cached == null) return null;
+    return [
+      for (final option in cached)
+        AcpConfigOptionDescriptor(
+          id: option.id,
+          name: option.name,
+          category: option.category,
+          isBoolean: option.isBoolean,
+          currentValue: option.currentValue,
+          currentBoolean: option.currentBoolean,
+          choices: [
+            for (final choice in option.choices)
+              AcpConfigChoiceDescriptor(
+                value: choice.value,
+                name: choice.name,
+                description: choice.description,
+              ),
+          ],
+        ),
+    ];
+  }
 
   /// Capability summary the account bills for [modelId], when reported.
   @override

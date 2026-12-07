@@ -216,6 +216,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     this.launchProvider = '',
     this.launchModel = '',
     this.launchMode = '',
+    this.launchConfig = const {},
     this.onUserActivity,
     AgentAttentionPort? attention,
     AcpChatTranscriptWriter? transcript,
@@ -291,6 +292,16 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
 
   /// Whether [launchMode] was already offered to the agent (once per cubit).
   var _launchModeApplied = false;
+
+  /// Session config picks made on landing, by option id.
+  ///
+  /// Values are the wire value for a select and `'true'`/`'false'` for a
+  /// boolean. Applied once after [start], dropping ids the agent does not
+  /// advertise.
+  final Map<String, String> launchConfig;
+
+  /// Whether [launchConfig] was already offered to the agent (once per cubit).
+  var _launchConfigApplied = false;
 
   /// Bumps the session's `updatedAt` when the operator submits a prompt, so
   /// the conversation list's relative time and `recentlyUpdated` order move
@@ -688,6 +699,57 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
+  /// Applies the config options picked on landing.
+  ///
+  /// Runs after the model so an effort pick is not clobbered by the model
+  /// switch, and before the first prompt so the turn already sees it. An id or
+  /// value the agent does not advertise is dropped: a stale landing pick must
+  /// never block the launch.
+  Future<void> _applyLaunchConfig() async {
+    if (_launchConfigApplied) return;
+    if (launchConfig.isEmpty) {
+      _launchConfigApplied = true;
+      return;
+    }
+    final options = _readConfigOptions();
+    // Nothing advertised yet: leave the flag unset so a later start retries.
+    if (options.isEmpty) return;
+    _launchConfigApplied = true;
+    for (final entry in launchConfig.entries) {
+      AcpConfigOption? option;
+      for (final candidate in options) {
+        if (candidate.id == entry.key) {
+          option = candidate;
+          break;
+        }
+      }
+      if (option == null) {
+        appLogger.d(
+          '[acp-chat] session $sessionId launch config ${entry.key} not advertised',
+        );
+        continue;
+      }
+      final applied = option.isBoolean
+          ? option.currentBoolean == (entry.value == 'true')
+                ? true
+                : await setBooleanConfigOption(
+                    entry.key,
+                    entry.value == 'true',
+                  )
+          : option.currentValue == entry.value
+          ? true
+          : option.choices.any((choice) => choice.value == entry.value)
+          ? await setConfigOption(entry.key, entry.value)
+          : false;
+      if (applied) {
+        appLogger.d(
+          '[acp-chat] session $sessionId applied launch config '
+          '${entry.key}=${entry.value}',
+        );
+      }
+    }
+  }
+
   /// Aligns the just-opened agent with the mode picked on landing.
   ///
   /// ACP only reports modes after `session/new`, so landing cannot call
@@ -943,8 +1005,9 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       unawaited(_agentSession?.write(liveId, cwd: effectiveWorkingDirectory));
       _bindBackgroundProbes(sessionToolDir: sessionToolDir, agentId: liveId);
     }
-    await _applyLaunchMode();
     await _applyLaunchModel();
+    await _applyLaunchConfig();
+    await _applyLaunchMode();
     emit(
       state.copyWith(
         phase: AcpChatPhase.ready,

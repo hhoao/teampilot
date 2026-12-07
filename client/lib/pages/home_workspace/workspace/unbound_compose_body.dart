@@ -69,6 +69,7 @@ import '../../expert_hub/expert_landing_preflight_feedback.dart';
 import '../../team_hub/team_landing_chip_menu.dart';
 import '../../team_hub/team_landing_picker_sheet.dart';
 import 'acp_compose_permission.dart';
+import '../../chat/session_config_menu.dart';
 import '../../chat/session_mode_menu.dart';
 import 'acp_launch_defaults.dart';
 import 'config/cli_preset_edit_dialog.dart';
@@ -154,6 +155,13 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
 
   /// ACP mode picked on landing; empty means "use the first declared mode".
   String? _selectedAcpMode;
+
+  /// ACP session config picks made on landing, keyed by option id.
+  Map<String, String> _selectedAcpConfig = const {};
+
+  /// `cli|provider` pairs whose config-option probe was already kicked, so a
+  /// rebuild cannot spawn another one.
+  final Set<String> _configProbeKicked = {};
   String? _selectedTeamId;
   String? _selectedExpertKey;
 
@@ -834,6 +842,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     _selectedModel = draft.model;
     _selectedEffort = draft.effort;
     _selectedAcpMode = draft.acpMode;
+    _selectedAcpConfig = draft.acpConfig;
     _selectedExpertKey = draft.expertKey?.trim().isNotEmpty == true
         ? draft.expertKey!.trim()
         : null;
@@ -1067,6 +1076,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
               ),
             )
           : null,
+      acpConfig: acpLaunch ? _selectedAcpConfig : const {},
       autoCreateWorktree: _autoCreateWorktree,
     );
   }
@@ -1754,6 +1764,26 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }
 
   void _onMoreOptionsSelected(Object? value) {
+    if (value is AcpConfigPick) {
+      setState(() {
+        _selectedAcpConfig = {
+          ..._selectedAcpConfig,
+          value.optionId: value.value,
+        };
+      });
+      _persistDraft();
+      return;
+    }
+    if (value is AcpConfigTogglePick) {
+      setState(() {
+        _selectedAcpConfig = {
+          ..._selectedAcpConfig,
+          value.optionId: value.value ? 'true' : 'false',
+        };
+      });
+      _persistDraft();
+      return;
+    }
     if (value is LandingExpertPick) {
       _onExpertChipSelected(value.value);
       return;
@@ -1783,7 +1813,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         _selectedCli ?? _cliForDraft(presets: presets, selectedTeam: null);
     final providerId = _selectedProvider?.trim() ?? '';
     final model = _selectedModel?.trim() ?? '';
-    if (cli == null || providerId.isEmpty || model.isEmpty) return const [];
+    if (cli == null || providerId.isEmpty) return const [];
     final registry = AgentCatalogScope.of(context);
     final capability = registry.capability<ProviderCapability>(cli);
     final provider = context
@@ -1793,6 +1823,19 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         .where((p) => p.id == providerId)
         .firstOrNull;
     if (capability == null || provider == null) return const [];
+    // Session config options the agent described in its probe: independent of
+    // the chosen model, so they render even before one is picked.
+    final configRows = _declaredAcpConfigRows(
+      l10n: l10n,
+      cli: cli,
+      providerId: providerId,
+      provider: provider,
+    );
+    if (model.isEmpty) {
+      return configRows.isEmpty
+          ? const []
+          : [const TpActionMenuSpec.divider(), ...configRows];
+    }
     var configModelId = model;
     if (configModelId.contains('/') &&
         !capability.isApplicable(model: configModelId)) {
@@ -1833,6 +1876,62 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
             formatTokens: compactTokenCount,
           ),
         ),
+        if (configRows.isNotEmpty) ...[
+          const TpActionMenuSpec.divider(),
+          ...configRows,
+        ],
+    ];
+  }
+
+  /// Agent-declared session config options for the landing menu.
+  ///
+  /// Empty when the launch is not ACP, when the package has no catalog
+  /// capability, or when the probe has not run yet. A missing cache kicks one
+  /// refresh per `cli|provider`; the menu fills in on the next rebuild.
+  List<TpActionMenuSpec> _declaredAcpConfigRows({
+    required AppLocalizations l10n,
+    required AgentId cli,
+    required String providerId,
+    required AppProviderConfig provider,
+  }) {
+    if (!willLaunchAcp(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: cli,
+      requested: readAcpDefault(context, cli),
+      targetId: _homeTargetForLaunch().id,
+    )) {
+      return const [];
+    }
+    final catalog = _registry.capability<AcpConfigOptionCatalogCapability>(cli);
+    if (catalog == null) return const [];
+    final declared = catalog.declaredConfigOptions(providerId);
+    if (declared == null) {
+      final key = '${cli.value}|$providerId';
+      if (_configProbeKicked.add(key)) {
+        unawaited(
+          refreshComposeCascadeCatalog(
+            context,
+            cli: cli,
+            providerId: providerId,
+            provider: provider,
+          ),
+        );
+      }
+      return const [];
+    }
+    return [
+      for (final descriptor in declared)
+        if (buildAcpConfigSubmenu(
+              option: acpConfigOptionFromDescriptor(
+                descriptor,
+                pendingValue: _selectedAcpConfig[descriptor.id],
+              ),
+              onLabel: l10n.acp.configOn,
+              offLabel: l10n.acp.configOff,
+              icon: Icons.tune,
+            )
+            case final submenu?)
+          submenu,
     ];
   }
 

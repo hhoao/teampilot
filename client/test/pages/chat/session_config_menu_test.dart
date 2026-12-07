@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/pages/chat/session_config_menu.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 
 void main() {
@@ -87,6 +88,37 @@ void main() {
 
     expect(menu.trailingSubtitle, 'Off');
     expect(menu.children!.last.selected, isTrue);
+  });
+
+  test('a landing descriptor keeps the pending pick as the current value', () {
+    final pending = acpConfigOptionFromDescriptor(
+      const AcpConfigOptionDescriptor(
+        id: 'thought_level',
+        name: 'Deep Thinking',
+        category: 'thought_level',
+        isBoolean: false,
+        currentValue: 'enabled',
+        choices: [
+          AcpConfigChoiceDescriptor(value: 'high', name: 'High'),
+          AcpConfigChoiceDescriptor(value: 'enabled', name: 'On (default)'),
+        ],
+      ),
+      pendingValue: 'high',
+    );
+    expect(pending.currentValue, 'high');
+    expect(pending.category, AcpConfigCategory.thoughtLevel);
+
+    final toggle = acpConfigOptionFromDescriptor(
+      const AcpConfigOptionDescriptor(
+        id: 'sandbox',
+        name: 'Sandbox',
+        isBoolean: true,
+        currentBoolean: false,
+      ),
+      pendingValue: 'true',
+    );
+    expect(toggle.isBoolean, isTrue);
+    expect(toggle.currentBoolean, isTrue);
   });
 
   test('only ACP\'s reserved categories are recognised', () {

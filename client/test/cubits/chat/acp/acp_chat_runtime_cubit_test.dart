@@ -442,6 +442,7 @@ void main() {
     String launchProvider = '',
     String launchModel = '',
     String launchMode = '',
+    Map<String, String> launchConfig = const {},
     void Function(String sessionId)? onUserActivity,
     AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
@@ -457,6 +458,7 @@ void main() {
       launchProvider: launchProvider,
       launchModel: launchModel,
       launchMode: launchMode,
+      launchConfig: launchConfig,
       chunkCoalesceWindow: chunkCoalesceWindow,
       computeEditHunks: computeEditHunks ?? acpEditHunksOffIsolate,
       onUserActivity: onUserActivity,
@@ -735,6 +737,79 @@ void main() {
 
     expect(await cubit.setMode('plan'), isFalse);
     expect(cubit.state.modeState!.currentId, 'default');
+    await cubit.close();
+  });
+
+  test('start applies the landing config options', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..configOptions = const [
+      AcpConfigOption(
+        id: 'thought_level',
+        name: 'Deep Thinking',
+        currentValue: 'medium',
+        choices: [
+          AcpConfigChoice(value: 'low', name: 'Low'),
+          AcpConfigChoice(value: 'medium', name: 'Medium'),
+          AcpConfigChoice(value: 'high', name: 'High'),
+        ],
+      ),
+      AcpConfigOption(
+        id: 'sandbox',
+        name: 'Sandbox',
+        isBoolean: true,
+        currentBoolean: false,
+      ),
+    ];
+    runtime = configRuntime;
+    final cubit = bootCubit(
+      launchConfig: const {'thought_level': 'high', 'sandbox': 'true'},
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(configRuntime.configSets, [('thought_level', 'high')]);
+    expect(configRuntime.booleanSets, [('sandbox', true)]);
+    expect(cubit.state.configOptions.first.currentValue, 'high');
+    expect(cubit.state.configOptions.last.currentBoolean, isTrue);
+    await cubit.close();
+  });
+
+  test('start drops landing config the agent does not advertise', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..configOptions = const [
+      AcpConfigOption(
+        id: 'thought_level',
+        name: 'Deep Thinking',
+        currentValue: 'medium',
+        choices: [
+          AcpConfigChoice(value: 'medium', name: 'Medium'),
+          AcpConfigChoice(value: 'high', name: 'High'),
+        ],
+      ),
+    ];
+    runtime = configRuntime;
+    final cubit = bootCubit(
+      launchConfig: const {
+        'sandbox': 'true',
+        'thought_level': 'ultra',
+      },
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(configRuntime.configSets, isEmpty, reason: 'ultra is not a choice');
+    expect(
+      configRuntime.booleanSets,
+      isEmpty,
+      reason: 'sandbox is not advertised',
+    );
+    expect(cubit.state.configOptions.single.currentValue, 'medium');
     await cubit.close();
   });
 

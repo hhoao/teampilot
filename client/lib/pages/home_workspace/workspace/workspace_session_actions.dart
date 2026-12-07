@@ -542,6 +542,7 @@ Future<bool> submitWorkspaceLandingMessage(
           model: launch.model,
           effort: launch.effort,
           acpMode: launch.acpMode,
+          acpConfig: launch.acpConfig,
           expertKey: trimmedExpert,
         )
       : null;
@@ -1023,6 +1024,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
   String? model,
   String? effort,
   String? acpMode,
+  Map<String, String> acpConfig = const {},
   String? expertKey,
 }) {
   return resolveLandingSimpleLaunchIdentity(
@@ -1034,6 +1036,7 @@ SimpleLaunchIdentity _resolveSimpleLaunchIdentity(
     model: model,
     effort: effort,
     acpMode: acpMode,
+    acpConfig: acpConfig,
     expertKey: expertKey,
   );
 }
@@ -1059,6 +1062,7 @@ Future<SimpleLaunchIdentity> _resolvePersonalLaunchIdentity(
     model: seeded.model,
     effort: seeded.effort,
     acpMode: seeded.acpMode,
+    acpConfig: seeded.acpConfig,
     expertKey: expertKey ?? seeded.expertKey,
   );
 }

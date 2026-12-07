@@ -129,6 +129,7 @@ class AppSession {
     this.model = '',
     this.effort = '',
     this.acpMode = '',
+    this.acpConfig = const {},
     this.presetId = '',
     this.members = const [],
     this.nativeSessionIds = const {},
@@ -160,6 +161,7 @@ class AppSession {
     String model = '',
     String effort = '',
     String acpMode = '',
+    Map<String, String> acpConfig = const {},
     String presetId = '',
     List<SessionMemberBinding> members = const [],
     Map<String, String> nativeSessionIds = const {},
@@ -196,6 +198,9 @@ class AppSession {
       model: model.trim(),
       effort: effort.trim(),
       acpMode: resolvedProtocol == AgentProtocol.acp ? acpMode.trim() : '',
+      acpConfig: resolvedProtocol == AgentProtocol.acp
+          ? Map.unmodifiable(acpConfig)
+          : const {},
       presetId: presetId.trim(),
       members: members,
       nativeSessionIds: nativeSessionIds,
@@ -262,6 +267,7 @@ class AppSession {
       model: json['model'] as String? ?? '',
       effort: json['effort'] as String? ?? '',
       acpMode: json['acpMode'] as String? ?? '',
+      acpConfig: _stringMap(json['acpConfig']),
       presetId: json['presetId'] as String? ?? '',
       members: members,
       nativeSessionIds: native,
@@ -340,6 +346,9 @@ class AppSession {
   /// open and dropped when the agent does not advertise it.
   final String acpMode;
 
+  /// ACP session config picks made before `session/new` existed, by option id.
+  final Map<String, String> acpConfig;
+
   /// Simple launch: provenance of the global CLI preset chosen at create.
   final String presetId;
 
@@ -401,6 +410,7 @@ class AppSession {
       model: model.trim(),
       effort: effort.trim(),
       acpMode: acpMode.trim(),
+      acpConfig: acpConfig,
       expertKey: expertKey.trim(),
       presetId: presetId.trim(),
     );
@@ -434,6 +444,7 @@ class AppSession {
     String? model,
     String? effort,
     String? acpMode,
+    Map<String, String>? acpConfig,
     String? presetId,
     List<SessionMemberBinding>? members,
     Map<String, String>? nativeSessionIds,
@@ -465,6 +476,7 @@ class AppSession {
       model: model ?? this.model,
       effort: effort ?? this.effort,
       acpMode: acpMode ?? this.acpMode,
+      acpConfig: acpConfig ?? this.acpConfig,
       presetId: presetId ?? this.presetId,
       members: members ?? this.members,
       nativeSessionIds: nativeSessionIds ?? this.nativeSessionIds,
@@ -501,6 +513,7 @@ class AppSession {
       if (model.isNotEmpty) 'model': model,
       if (effort.isNotEmpty) 'effort': effort,
       if (acpMode.isNotEmpty) 'acpMode': acpMode,
+      if (acpConfig.isNotEmpty) 'acpConfig': acpConfig,
       if (presetId.isNotEmpty) 'presetId': presetId,
       if (members.isNotEmpty)
         'members': members.map((m) => m.toJson()).toList(),
@@ -544,6 +557,7 @@ class AppSession {
             model == other.model &&
             effort == other.effort &&
             acpMode == other.acpMode &&
+            mapEquals(acpConfig, other.acpConfig) &&
             presetId == other.presetId &&
             listEquals(members, other.members) &&
             mapEquals(nativeSessionIds, other.nativeSessionIds) &&
@@ -576,6 +590,7 @@ class AppSession {
     model,
     effort,
     acpMode,
+    Object.hashAll(acpConfig.entries.map((e) => Object.hash(e.key, e.value))),
     presetId,
     Object.hashAll(members),
     Object.hashAll(
@@ -594,6 +609,15 @@ class AppSession {
     protocol,
     acpPermission,
   ]);
+}
+
+Map<String, String> _stringMap(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final entry in raw.entries)
+      if (entry.value != null && '${entry.key}'.trim().isNotEmpty)
+        '${entry.key}'.trim(): '${entry.value}',
+  };
 }
 
 AgentProtocol? _protocolOrNull(Object? value) => switch (value) {

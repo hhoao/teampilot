@@ -98,6 +98,109 @@ List<AcpModeDescriptor> visibleDeclaredModes(
     if (fullAccess || !mode.requiresFullAccess) mode,
 ];
 
+/// One choice inside an [AcpConfigOptionDescriptor] select.
+final class AcpConfigChoiceDescriptor {
+  const AcpConfigChoiceDescriptor({
+    required this.value,
+    required this.name,
+    this.description,
+  });
+
+  final String value;
+  final String name;
+  final String? description;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpConfigChoiceDescriptor &&
+          value == other.value &&
+          name == other.name &&
+          description == other.description;
+
+  @override
+  int get hashCode => Object.hash(value, name, description);
+}
+
+/// A session config option the agent can describe before a session exists.
+///
+/// ACP only reports `configOptions` in the `session/new` answer, so a landing
+/// surface has nothing to render. Agents that already probe a throwaway session
+/// (CodeBuddy fetches its model catalog that way) can cache the same answer and
+/// expose it here; the pick is applied with `session/set_config_option` once
+/// the real session opens, and dropped when the agent does not offer it.
+final class AcpConfigOptionDescriptor {
+  const AcpConfigOptionDescriptor({
+    required this.id,
+    required this.name,
+    required this.isBoolean,
+    this.category,
+    this.currentValue,
+    this.currentBoolean,
+    this.choices = const [],
+  });
+
+  /// `session/set_config_option` id.
+  final String id;
+  final String name;
+
+  /// ACP's semantic hint (`mode`, `model`, `thought_level`, or a custom name).
+  final String? category;
+
+  /// True for an on/off switch; false for a select.
+  final bool isBoolean;
+  final String? currentValue;
+  final bool? currentBoolean;
+  final List<AcpConfigChoiceDescriptor> choices;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcpConfigOptionDescriptor &&
+          id == other.id &&
+          name == other.name &&
+          category == other.category &&
+          isBoolean == other.isBoolean &&
+          currentValue == other.currentValue &&
+          currentBoolean == other.currentBoolean &&
+          _sameChoices(choices, other.choices);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    category,
+    isBoolean,
+    currentValue,
+    currentBoolean,
+    Object.hashAll(choices),
+  );
+
+  static bool _sameChoices(
+    List<AcpConfigChoiceDescriptor> a,
+    List<AcpConfigChoiceDescriptor> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// Cached session config options for a provider, available before a session.
+///
+/// Optional: an agent that cannot describe its options ahead of time returns
+/// null and the landing surface simply shows no rows.
+abstract interface class AcpConfigOptionCatalogCapability
+    implements AgentCapability {
+  /// Descriptors for [providerId], or null when the agent has not been probed.
+  ///
+  /// Null is distinct from an empty list: "not known yet" must not render as
+  /// "this agent offers nothing".
+  List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId);
+}
+
 abstract interface class AcpCapability implements AgentCapability {
   /// Maximum time allowed for the ACP startup handshake.
   Duration get startupTimeout => const Duration(seconds: 30);
