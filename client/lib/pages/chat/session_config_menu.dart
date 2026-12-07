@@ -92,19 +92,5 @@ TpActionMenuSpec? buildAcpConfigSubmenu({
   );
 }
 
-/// Config-option categories the composer menu also owns natively.
-///
-/// Reasoning effort and the context window are launch identity fields, so an
-/// agent that advertises a live option for the same thing would otherwise show
-/// two rows for one setting: the agent's value wins.
-const acpThoughtLevelCategory = 'thought_level';
-const acpContextCategory = 'context';
-
-/// True when the agent advertises a live option in [category].
-bool acpDeclaresConfigCategory(
-  List<AcpConfigOption> options,
-  String category,
-) => options.any((option) => option.category == category);
-
 String _selectLabel(AcpConfigOption option) =>
     option.currentChoice?.name ?? option.currentValue ?? '—';

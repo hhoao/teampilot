@@ -6,7 +6,7 @@ void main() {
   const thoughtLevel = AcpConfigOption(
     id: 'thought_level',
     name: 'Thought level',
-    category: 'thought_level',
+    category: AcpConfigCategory.thoughtLevel,
     currentValue: 'medium',
     choices: [
       AcpConfigChoice(value: 'low', name: 'Low'),
@@ -89,14 +89,16 @@ void main() {
     expect(menu.children!.last.selected, isTrue);
   });
 
-  test('the agent owning a category suppresses the app-owned row', () {
+  test('only ACP\'s reserved categories are recognised', () {
+    expect(thoughtLevel.isThoughtLevel, isTrue);
     expect(
-      acpDeclaresConfigCategory(const [thoughtLevel], acpThoughtLevelCategory),
-      isTrue,
+      const AcpConfigOption(id: 'sandbox', name: 'Sandbox').isThoughtLevel,
+      isFalse,
     );
     expect(
-      acpDeclaresConfigCategory(const [thoughtLevel], acpContextCategory),
-      isFalse,
+      acpConfigCategoryOf('sandbox'),
+      AcpConfigCategory.other,
+      reason: 'a custom category is the agent\'s own, not a protocol name',
     );
   });
 }

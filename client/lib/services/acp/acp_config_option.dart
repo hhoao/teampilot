@@ -25,6 +25,21 @@ class AcpConfigChoice {
   int get hashCode => Object.hash(value, name, description);
 }
 
+/// ACP's reserved config-option categories.
+///
+/// The schema reserves exactly these four names (`acpd`
+/// `SessionConfigOptionCategory`); every other value is defined by the agent,
+/// so shared code never matches a custom string.
+enum AcpConfigCategory { mode, model, modelConfig, thoughtLevel, other }
+
+AcpConfigCategory acpConfigCategoryOf(String? raw) => switch (raw) {
+  'mode' => AcpConfigCategory.mode,
+  'model' => AcpConfigCategory.model,
+  'model_config' => AcpConfigCategory.modelConfig,
+  'thought_level' => AcpConfigCategory.thoughtLevel,
+  _ => AcpConfigCategory.other,
+};
+
 /// One agent-advertised config option other than the model selector.
 ///
 /// Thought level, speed, and boolean toggles arrive as these. The model
@@ -35,7 +50,7 @@ class AcpConfigOption {
     required this.id,
     required this.name,
     this.description,
-    this.category,
+    this.category = AcpConfigCategory.other,
     this.isBoolean = false,
     this.currentValue,
     this.currentBoolean,
@@ -49,8 +64,12 @@ class AcpConfigOption {
   final String name;
   final String? description;
 
-  /// Semantic hint (`thought_level`, `model_config`, …), when reported.
-  final String? category;
+  /// ACP's semantic hint; custom agent categories arrive as
+  /// [AcpConfigCategory.other].
+  final AcpConfigCategory category;
+
+  /// True when the option is the agent's reasoning-effort selector.
+  bool get isThoughtLevel => category == AcpConfigCategory.thoughtLevel;
 
   /// True for an on/off switch; false for a select.
   final bool isBoolean;

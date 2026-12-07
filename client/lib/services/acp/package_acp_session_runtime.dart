@@ -1031,8 +1031,11 @@ final class PackageAcpSessionRuntime
   }
 
   /// True when [option] is the config-option twin of `sessionModeState`.
+  ///
+  /// `mode` is one of ACP's reserved categories, so this reads the protocol's
+  /// own label instead of guessing an agent's option id.
   static bool _isModeConfigOption(ConfigOptionSnapshot option) =>
-      option.id == 'mode' || option.category == 'mode';
+      acpConfigCategoryOf(option.category) == AcpConfigCategory.mode;
 
   /// Selects with at least two choices and booleans are the only shapes the
   /// composer can render; other types stay invisible instead of showing a dead
@@ -1047,7 +1050,7 @@ final class PackageAcpSessionRuntime
       id: option.id,
       name: option.name,
       description: option.description,
-      category: option.category,
+      category: acpConfigCategoryOf(option.category),
       isBoolean: isBoolean,
       currentValue: isBoolean ? null : option.currentValue,
       currentBoolean: isBoolean ? option.currentBoolean : null,

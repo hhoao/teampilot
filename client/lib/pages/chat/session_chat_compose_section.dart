@@ -358,8 +358,7 @@ class SessionChatComposeSection extends StatelessWidget {
 
     // Agent-declared live options land in the "more options" menu, never as
     // their own toolbar chips: a long agent list would otherwise push the row
-    // past the composer. Reasoning effort and the context window already have
-    // app-owned rows, so the agent's live value replaces them.
+    // past the composer.
     final configSubmenus = <TpActionMenuSpec>[
       for (final option in acpConfigOptions)
         if (buildAcpConfigSubmenu(
@@ -371,13 +370,10 @@ class SessionChatComposeSection extends StatelessWidget {
             case final submenu?)
           submenu,
     ];
-    final agentOwnsEffort = acpDeclaresConfigCategory(
-      acpConfigOptions,
-      acpThoughtLevelCategory,
-    );
-    final agentOwnsContext = acpDeclaresConfigCategory(
-      acpConfigOptions,
-      acpContextCategory,
+    // `thought_level` is ACP's reserved name for the reasoning-effort
+    // selector, so the agent's live row replaces the app-owned effort row.
+    final agentOwnsEffort = acpConfigOptions.any(
+      (option) => option.isThoughtLevel,
     );
     final moreOptions = session.isSimple || configSubmenus.isNotEmpty
         ? ComposeMoreOptions(
@@ -397,9 +393,7 @@ class SessionChatComposeSection extends StatelessWidget {
                     defaultLabel: l10n.compose.cascadeDefaultEffort,
                   ),
                 ),
-              if (activeProvider != null &&
-                  effortModelId.isNotEmpty &&
-                  !agentOwnsContext)
+              if (activeProvider != null && effortModelId.isNotEmpty)
                 TpActionMenuSpec.submenu(
                   label: l10n.modelContextWindowEdit,
                   icon: Icons.data_usage_rounded,
