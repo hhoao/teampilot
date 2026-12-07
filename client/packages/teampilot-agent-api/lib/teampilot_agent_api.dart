@@ -253,5 +253,6 @@ export 'src/host/terminal_color_scheme_report.dart';
 export 'src/provider/credential_lease_endpoint.dart';
 export 'src/host/agent_ssh_session.dart';
 export 'src/session_cleanup_capability.dart';
+export 'src/capabilities/rewind_exclude_capability.dart';
 export 'src/workspace_trust_capability.dart';
 export 'src/metadata_workspace_trust_capability.dart';

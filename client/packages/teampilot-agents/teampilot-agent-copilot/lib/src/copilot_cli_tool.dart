@@ -6,6 +6,7 @@ import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'hook_writer.dart';
 import 'mcp.dart';
@@ -37,6 +38,7 @@ final class CopilotCliTool implements CliToolDefinition {
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const CopilotAcpCapability(),
     this.usageLog = const CopilotAcpUsageLog(),
+    this.rewindExclude = const CopilotRewindExclude(),
   });
 
   final CliSessionCapability session;
@@ -58,6 +60,7 @@ final class CopilotCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
   final CopilotAcpUsageLog usageLog;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('copilot');
@@ -87,5 +90,6 @@ final class CopilotCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     usageLog,
+    rewindExclude,
   ];
 }

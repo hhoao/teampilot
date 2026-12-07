@@ -507,6 +507,7 @@ for (final def in AgentCatalog.instance.launchable)
 | `CliExecutableCapability` | `teampilot-agent-api/cli_executable_capability.dart` | 基础设施 | ✅ |
 | `HeadlessCapability` | `teampilot-agent-api/headless_capability.dart` | 基础设施 | - |
 | `AiHistoryCapability` | `teampilot-agent-api/ai_history_capability.dart` | 基础设施 | - |
+| `RewindExcludeCapability` | `teampilot-agent-api/capabilities/rewind_exclude_capability.dart` | 基础设施 | - |
 | `MemberConfigInspectionCapability` | `teampilot-agent-api/member_config_inspection_capability.dart` | 基础设施 | ✅ |
 | `AcpCapability` | `teampilot-agent-api/acp_capability.dart` | 基础设施 | - |
 | `AgentManifest` | `teampilot-agent-kernel/agent_manifest.dart` | 协议/传输声明 | ✅ |

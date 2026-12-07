@@ -6,6 +6,7 @@ import 'acp_tool_call_mapper.dart';
 import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'hook_writer.dart';
@@ -42,6 +43,7 @@ final class GeminiCliTool implements CliToolDefinition {
     this.workspaceBaseInfo = const GeminiWorkspaceBaseInfo(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const GeminiAcpCapability(),
+    this.rewindExclude = const GeminiRewindExclude(),
   });
 
   final TeamBehaviorCapability teamBehavior;
@@ -63,6 +65,7 @@ final class GeminiCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('gemini');
@@ -92,5 +95,6 @@ final class GeminiCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
+    rewindExclude,
   ];
 }

@@ -8,6 +8,7 @@ import 'capabilities/executable.dart';
 import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/skill.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -51,6 +52,7 @@ final class CursorCliTool implements CliToolDefinition {
     this.hookWriter = const CursorHookWriter(),
     this.prompt = const CursorPromptCapability(),
     CursorAcpCapability? acp,
+    this.rewindExclude = const CursorRewindExclude(),
   }) : plugin = plugin ?? CursorPluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? CursorAiHistoryCapability(environment: environment),
@@ -76,6 +78,7 @@ final class CursorCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final CursorAcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('cursor');
@@ -110,5 +113,6 @@ final class CursorCliTool implements CliToolDefinition {
     mcp,
     plugin,
     acp,
+    rewindExclude,
   ];
 }

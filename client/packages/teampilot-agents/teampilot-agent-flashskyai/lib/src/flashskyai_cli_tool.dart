@@ -7,6 +7,7 @@ import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/prompt_launch.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -49,6 +50,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
     this.nativeCommands = const FlashskyaiNativeCommands(),
     this.hookWriter = const FlashskyaiHookWriter(),
     this.prompt = const FlashskyaiPromptCapability(),
+    this.rewindExclude = const FlashskyaiRewindExclude(),
   }) : plugin = plugin ?? FlashskyaiPluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? FlashskyaiAiHistoryCapability(environment: environment);
@@ -74,6 +76,7 @@ final class FlashskyaiCliTool implements CliToolDefinition {
   final FlashskyaiAiHistoryCapability aiHistory;
   final SkillCapability skill;
   final NativeCommandCapability nativeCommands;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('flashskyai');
@@ -108,5 +111,6 @@ final class FlashskyaiCliTool implements CliToolDefinition {
       hookSupport: flashskyaiHookSupport,
     ),
     prompt,
+    rewindExclude,
   ];
 }

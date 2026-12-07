@@ -7,6 +7,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/acp_settings.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'hook_writer.dart';
@@ -38,6 +39,7 @@ final class DoubaoCliTool implements CliToolDefinition {
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const DoubaoAcpCapability(),
     this.acpSettings = const DoubaoAcpSettings(),
+    this.rewindExclude = const DoubaoRewindExclude(),
   });
 
   final TeamBehaviorCapability teamBehavior;
@@ -60,6 +62,7 @@ final class DoubaoCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
   final AcpSettingsCapability acpSettings;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('doubao');
@@ -90,5 +93,6 @@ final class DoubaoCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     acpSettings,
+    rewindExclude,
   ];
 }

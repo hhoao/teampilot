@@ -7,6 +7,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'capabilities/headless.dart';
@@ -44,6 +45,7 @@ final class GrokCliTool implements CliToolDefinition {
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.headless = const GrokHeadlessCapability(),
     GrokAcpCapability? acp,
+    this.rewindExclude = const GrokRewindExclude(),
   }) : acp = acp ?? const GrokAcpCapability();
 
   final TeamBehaviorCapability teamBehavior;
@@ -65,6 +67,7 @@ final class GrokCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final HeadlessCapability headless;
   final AcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('grok');
@@ -99,5 +102,6 @@ final class GrokCliTool implements CliToolDefinition {
     headless,
     acp,
     const GrokAcpUsageLog(),
+    rewindExclude,
   ];
 }

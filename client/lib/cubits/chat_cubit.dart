@@ -515,6 +515,7 @@ class ChatCubit extends Cubit<ChatState>
         (target.kind == RuntimeKind.local
             ? RewindCapability(available: _gitAvailableForRewind())
             : RewindCapability.unavailable),
+    excludeFor: (cli) => cliRegistry.capability<RewindExcludeCapability>(cli),
   );
 
   late final SeatRewindController _rewindController = SeatRewindController(

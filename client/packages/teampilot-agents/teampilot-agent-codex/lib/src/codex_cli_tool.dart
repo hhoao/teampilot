@@ -11,6 +11,7 @@ import 'capabilities/permission_launch.dart';
 import 'capabilities/session.dart';
 import 'capabilities/skill.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'capabilities/workspace_trust.dart';
@@ -60,6 +61,7 @@ final class CodexCliTool implements CliToolDefinition {
       adapterInstaller: CodexAcpAdapterInstaller(),
     ),
     this.headless,
+    this.rewindExclude = const CodexRewindExclude(),
   }) : plugin = plugin ?? CodexPluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? CodexAiHistoryCapability(environment: environment);
@@ -87,6 +89,7 @@ final class CodexCliTool implements CliToolDefinition {
   final CodexAcpCapability acp;
   final AcpSettingsCapability acpSettings;
   final HeadlessCapability? headless;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('codex');
@@ -125,6 +128,7 @@ final class CodexCliTool implements CliToolDefinition {
     acp,
     acpSettings,
     codexCacheLayout,
+    rewindExclude,
     if (headless != null) headless!,
   ];
 }

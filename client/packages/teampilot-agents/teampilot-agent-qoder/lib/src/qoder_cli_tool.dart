@@ -8,6 +8,7 @@ import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/executable_cn.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'hook_support.dart';
 import 'hook_writer.dart';
@@ -42,6 +43,7 @@ final class QoderCliTool implements CliToolDefinition {
     CliLaunchSecurityCapability launchSecurity =
         const AcpAskFullAccessCliLaunchSecurityCapability(),
     QoderAcpCapability? acp,
+    this.rewindExclude = const QoderRewindExclude(),
   }) : _flavor = flavor,
        teamBehavior = teamBehavior,
        executable = executable ?? qoderExecutableForFlavor(flavor),
@@ -90,6 +92,7 @@ final class QoderCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => _flavor.cli;
@@ -122,6 +125,7 @@ final class QoderCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
+    rewindExclude,
   ];
 }
 

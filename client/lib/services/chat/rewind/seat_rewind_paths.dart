@@ -6,13 +6,14 @@ const bool kMixedSeatRewindEnabled = false;
 
 enum SeatRewindKind { personalAcp, mixedAcp, personalPty, mixedPty }
 
-/// Directory names that never enter a rewind checkpoint.
+/// Directory names that never enter a rewind checkpoint when an agent does not
+/// declare its own [RewindExcludeCapability].
 ///
-/// `logs` / `traces` / `file-history` / `shell-snapshots` are agent-side
-/// telemetry and undo state, not the work a turn produced. CodeBuddy keeps tens
-/// of megabytes there, so tracking them would make every turn checkpoint the
-/// whole runtime dir instead of just the transcript and sidecars.
-const rewindExcludeNames = {
+/// Each built-in agent owns its exact list in its package; this is only the
+/// fallback for third-party agents. `logs` / `traces` / `file-history` /
+/// `shell-snapshots` are agent-side telemetry and undo state, not the work a
+/// turn produced.
+const defaultRewindExcludeNames = {
   'plugins',
   'skills',
   'node_modules',
@@ -30,6 +31,7 @@ SeatRewindTarget resolveSeatRewindTarget({
   required bool acp,
   required String tool,
   String? memberId,
+  Set<String> excludeNames = defaultRewindExcludeNames,
 }) {
   return SeatRewindTarget(
     kind: acp
@@ -37,6 +39,7 @@ SeatRewindTarget resolveSeatRewindTarget({
         : (personal ? SeatRewindKind.personalPty : SeatRewindKind.mixedPty),
     tool: tool,
     memberId: personal ? null : memberId,
+    excludeNames: excludeNames,
   );
 }
 
@@ -45,11 +48,16 @@ final class SeatRewindTarget {
     required this.kind,
     required this.tool,
     this.memberId,
+    this.excludeNames = defaultRewindExcludeNames,
   });
 
   final SeatRewindKind kind;
   final String tool;
   final String? memberId;
+
+  /// Path segments excluded for this seat, resolved from the agent's
+  /// [RewindExcludeCapability]. Falls back to [defaultRewindExcludeNames].
+  final Set<String> excludeNames;
 
   bool get _personal =>
       kind == SeatRewindKind.personalAcp || kind == SeatRewindKind.personalPty;
@@ -87,7 +95,7 @@ final class SeatRewindTarget {
 
   bool isExcluded(String repoRelativePath) {
     for (final segment in repoRelativePath.split('/')) {
-      if (rewindExcludeNames.contains(segment)) {
+      if (excludeNames.contains(segment)) {
         return true;
       }
     }

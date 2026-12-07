@@ -7,6 +7,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'headless.dart';
@@ -43,6 +44,7 @@ final class AntigravityCliTool implements CliToolDefinition {
     this.acp = const AntigravityAcpCapability(),
     this.aiHistory = const AntigravityAiHistoryCapability(),
     this.sessionUsage = const AntigravitySessionUsageCapability(),
+    this.rewindExclude = const AntigravityRewindExclude(),
   });
 
   final CliSessionCapability session;
@@ -64,6 +66,7 @@ final class AntigravityCliTool implements CliToolDefinition {
   final AcpCapability acp;
   final AiHistoryCapability aiHistory;
   final AntigravitySessionUsageCapability sessionUsage;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('antigravity');
@@ -93,5 +96,6 @@ final class AntigravityCliTool implements CliToolDefinition {
     aiHistory,
     const AntigravityAcpToolCallMapper(),
     sessionUsage,
+    rewindExclude,
   ];
 }

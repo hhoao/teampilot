@@ -34,6 +34,7 @@ void main() {
     RuntimeTarget? target,
     RuntimeContext? Function(RuntimeTarget)? contextFor,
     RewindCapability? capability,
+    RewindExcludeCapability? Function(AgentId)? excludeFor,
   }) {
     final workTarget = target ?? RuntimeTarget.local();
     final RuntimeContext? Function(RuntimeTarget) resolvedContext =
@@ -43,6 +44,7 @@ void main() {
       workTargetFor: (_, _) => workTarget,
       contextFor: resolvedContext,
       capabilityFor: (_) => cap,
+      excludeFor: excludeFor,
     );
   }
 
@@ -67,6 +69,20 @@ void main() {
       result.store!.gitDir.replaceAll('\\', '/'),
       contains('/rewind/personal'),
     );
+  });
+
+  test('the agent exclude capability flows into the seat target', () {
+    final result = policy(excludeFor: (_) => const _TestRewindExclude())
+        .evaluate(
+          session: session(),
+          memberId: null,
+          cli: const AgentId('codex'),
+          acp: false,
+        );
+
+    expect(result.allowed, isTrue);
+    expect(result.store!.target.excludeNames, const {'custom_segment'});
+    expect(result.store!.target.isExcluded('codex/custom_segment/x'), isTrue);
   });
 
   test('mixed seat is denied (mixedSeatsDisabled)', () {
@@ -157,4 +173,11 @@ void main() {
         );
     expect(result.allowed, isTrue);
   });
+}
+
+final class _TestRewindExclude implements RewindExcludeCapability {
+  const _TestRewindExclude();
+
+  @override
+  Set<String> get excludeNames => const {'custom_segment'};
 }

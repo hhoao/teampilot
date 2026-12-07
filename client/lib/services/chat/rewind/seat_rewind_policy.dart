@@ -41,12 +41,17 @@ final class SeatRewindPolicy {
     required this.workTargetFor,
     required this.contextFor,
     required this.capabilityFor,
+    this.excludeFor,
   });
 
   final RuntimeTarget Function(AppSession session, String? memberId)
   workTargetFor;
   final RuntimeContext? Function(RuntimeTarget target) contextFor;
   final RewindCapability Function(RuntimeTarget target) capabilityFor;
+
+  /// Resolves the agent-owned rewind exclude set, or null when the agent does
+  /// not declare one (falling back to [defaultRewindExcludeNames]).
+  final RewindExcludeCapability? Function(AgentId cli)? excludeFor;
 
   /// Resolves the work-plane context for a session/seat for callers that need
   /// the [RuntimeContext] itself (e.g. building a fork destination store).
@@ -89,6 +94,8 @@ final class SeatRewindPolicy {
           acp: acp,
           tool: cli.value,
           memberId: memberId,
+          excludeNames:
+              excludeFor?.call(cli)?.excludeNames ?? defaultRewindExcludeNames,
         ),
       ),
     );

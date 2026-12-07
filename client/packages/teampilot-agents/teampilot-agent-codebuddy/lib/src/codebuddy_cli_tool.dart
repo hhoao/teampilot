@@ -7,6 +7,7 @@ import 'ai_history_capability.dart';
 import 'capabilities/defaults.dart';
 import 'capabilities/executable.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'hook_writer.dart';
 import 'hook_support.dart';
@@ -39,6 +40,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
     this.workspaceBaseInfo = const CodebuddyWorkspaceBaseInfo(),
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const CodebuddyAcpCapability(),
+    this.rewindExclude = const CodebuddyRewindExclude(),
   });
 
   final CliSessionCapability session;
@@ -59,6 +61,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final WorkspaceBaseInfoCapability workspaceBaseInfo;
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('codebuddy');
@@ -91,5 +94,6 @@ final class CodebuddyCliTool implements CliToolDefinition {
     workspaceBaseInfo,
     launchSecurity,
     acp,
+    rewindExclude,
   ];
 }

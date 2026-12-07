@@ -323,6 +323,7 @@ final class SeatRewindController {
       personal: true,
       acp: acp,
       tool: cli.value,
+      excludeNames: store.target.excludeNames,
     );
     final ctx = policy.contextForSession(source, memberId);
     if (ctx == null) {

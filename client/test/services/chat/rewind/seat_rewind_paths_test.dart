@@ -52,4 +52,27 @@ void main() {
     expect(mixed.includes('m1/codex/sessions/rollout.jsonl'), isTrue);
     expect(mixed.includes('acp-session-m1.json'), isFalse);
   });
+
+  test('an agent-owned exclude set replaces the default set', () {
+    const target = SeatRewindTarget(
+      kind: SeatRewindKind.personalAcp,
+      tool: 'codebuddy',
+      excludeNames: {'local_storage', 'blobs'},
+    );
+    expect(target.isExcluded('codebuddy/local_storage/x'), isTrue);
+    expect(target.isExcluded('codebuddy/blobs/ab/cd'), isTrue);
+    // The default `logs` exclusion does not apply once the agent overrides it.
+    expect(target.isExcluded('codebuddy/logs/app.log'), isFalse);
+  });
+
+  test('resolveSeatRewindTarget threads the agent exclude set', () {
+    final target = resolveSeatRewindTarget(
+      personal: true,
+      acp: true,
+      tool: 'codex',
+      excludeNames: const {'logs_2.sqlite'},
+    );
+    expect(target.isExcluded('codex/logs_2.sqlite'), isTrue);
+    expect(target.isExcluded('codex/logs/app.log'), isFalse);
+  });
 }

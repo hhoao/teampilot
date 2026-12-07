@@ -148,7 +148,7 @@ final class SeatRewindStore {
     }
     final excludePath = paths.join(gitDir, 'info', 'exclude');
     await fs.ensureDir(paths.dirname(excludePath));
-    await fs.writeString(excludePath, '${rewindExcludeNames.join('\n')}\n');
+    await fs.writeString(excludePath, '${target.excludeNames.join('\n')}\n');
   }
 
   Future<RewindCheckpoint> commitTurn({
@@ -882,7 +882,7 @@ printf 'TP-TREE %s\nTP-PARENT %s\nTP-COMMIT %s\n' "$tree" "$parent" "$commit"
   /// tree) is skipped instead of failing the whole checkpoint.
   Future<List<String>> _includedRuntimeFiles() async {
     if (isRemote) {
-      final excludes = rewindExcludeNames
+      final excludes = target.excludeNames
           .map(
             (name) => '-not -path '
                 '${RemoteFileStore.shellSingleQuote('*/$name/*')} ',

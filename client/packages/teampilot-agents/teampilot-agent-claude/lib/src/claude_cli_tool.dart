@@ -10,6 +10,7 @@ import 'capabilities/model_launch.dart';
 import 'capabilities/permission_launch.dart';
 import 'capabilities/prompt_launch.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/workspace_base_info.dart';
@@ -59,6 +60,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     ),
     this.headless,
     HookCapability? hookWriter,
+    this.rewindExclude = const ClaudeRewindExclude(),
   }) : plugin = plugin ?? ClaudePluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? ClaudeAiHistoryCapability(environment: environment),
@@ -90,6 +92,7 @@ final class ClaudeCliTool implements CliToolDefinition {
   final PromptCapability prompt;
   final ClaudeAcpCapability acp;
   final AcpSettingsCapability acpSettings;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('claude');
@@ -128,6 +131,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     ),
     acp,
     acpSettings,
+    rewindExclude,
     if (headless != null) headless!,
   ];
 }

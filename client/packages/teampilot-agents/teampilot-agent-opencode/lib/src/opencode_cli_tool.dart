@@ -12,6 +12,7 @@ import 'capabilities/session.dart';
 import 'capabilities/skill.dart';
 import 'capabilities/mcp.dart';
 import 'capabilities/plugin.dart';
+import 'capabilities/rewind_exclude.dart';
 import 'capabilities/session_selection_launch.dart';
 import 'capabilities/standalone_launch.dart';
 import 'capabilities/user_extra_args_launch.dart';
@@ -53,6 +54,7 @@ final class OpencodeCliTool implements CliToolDefinition {
     this.nativeCommands = const OpencodeNativeCommands(),
     this.prompt = const OpencodePromptCapability(),
     this.acp = const OpencodeAcpCapability(),
+    this.rewindExclude = const OpencodeRewindExclude(),
   }) : executable =
            executable ?? OpencodeExecutableCapability(environment: environment),
        aiHistory =
@@ -80,6 +82,7 @@ final class OpencodeCliTool implements CliToolDefinition {
   final NativeCommandCapability nativeCommands;
   final PromptCapability prompt;
   final OpencodeAcpCapability acp;
+  final RewindExcludeCapability rewindExclude;
 
   @override
   AgentId get id => const AgentId('opencode');
@@ -112,5 +115,6 @@ final class OpencodeCliTool implements CliToolDefinition {
     nativeCommands,
     prompt,
     acp,
+    rewindExclude,
   ];
 }

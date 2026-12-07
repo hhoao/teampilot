@@ -112,6 +112,26 @@ void main() {
     },
   );
 
+  test(
+    'the target exclude set controls which segments are checkpointed',
+    () async {
+      final tmp = tmpDir.path;
+      final store = SeatRewindStore(
+        gitDir: '$tmp/repo.git',
+        workTree: '$tmp/work',
+        target: const SeatRewindTarget(
+          kind: SeatRewindKind.personalAcp,
+          tool: 'claude',
+          excludeNames: {'projects'},
+        ),
+      );
+      final checkpoint = await store.commitTurn(messageId: 'm1');
+      final names = await _lsTree(store, checkpoint.commit);
+      expect(names, isNot(contains('claude/projects/a.jsonl')));
+      expect(names, contains('acp-transcript.jsonl'));
+    },
+  );
+
   test('an unreadable seat directory is skipped, not fatal', () async {
     final tmp = tmpDir.path;
     final locked = Directory('$tmp/work/claude/locked');
