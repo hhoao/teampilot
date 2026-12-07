@@ -6,6 +6,7 @@ void main() {
   const thoughtLevel = AcpConfigOption(
     id: 'thought_level',
     name: 'Thought level',
+    category: 'thought_level',
     currentValue: 'medium',
     choices: [
       AcpConfigChoice(value: 'low', name: 'Low'),
@@ -14,26 +15,27 @@ void main() {
     ],
   );
 
-  test('a select chip lists every choice and marks the current one', () {
-    final menu = buildAcpConfigChipMenu(
+  test('a select submenu lists every choice and marks the current one', () {
+    final menu = buildAcpConfigSubmenu(
       option: thoughtLevel,
       onLabel: 'On',
       offLabel: 'Off',
     )!;
 
-    expect(menu.label, 'Thought level: Medium');
-    expect(menu.specs, hasLength(3));
-    expect(menu.specs[1].selected, isTrue);
-    expect(menu.specs[1].trailingSubtitle, 'Balanced');
-    expect(menu.specs[0].selected, isFalse);
+    expect(menu.label, 'Thought level');
+    expect(menu.trailingSubtitle, 'Medium');
+    expect(menu.children, hasLength(3));
+    expect(menu.children![1].selected, isTrue);
+    expect(menu.children![1].trailingSubtitle, 'Balanced');
+    expect(menu.children![0].selected, isFalse);
     expect(
-      menu.specs[2].value,
+      menu.children![2].value,
       const AcpConfigPick(optionId: 'thought_level', value: 'high'),
     );
   });
 
-  test('a select with a single choice has no menu', () {
-    final menu = buildAcpConfigChipMenu(
+  test('a select with a single choice has no submenu', () {
+    final menu = buildAcpConfigSubmenu(
       option: const AcpConfigOption(
         id: 'verbosity',
         name: 'Verbosity',
@@ -47,8 +49,8 @@ void main() {
     expect(menu, isNull);
   });
 
-  test('a boolean chip offers on and off with the current one selected', () {
-    final menu = buildAcpConfigChipMenu(
+  test('a boolean submenu offers on and off with the current one selected', () {
+    final menu = buildAcpConfigSubmenu(
       option: const AcpConfigOption(
         id: 'fast_mode',
         name: 'Fast mode',
@@ -59,21 +61,21 @@ void main() {
       offLabel: 'Off',
     )!;
 
-    expect(menu.label, 'Fast mode: On');
-    expect(menu.specs, hasLength(2));
-    expect(menu.specs.first.selected, isTrue);
+    expect(menu.trailingSubtitle, 'On');
+    expect(menu.children, hasLength(2));
+    expect(menu.children!.first.selected, isTrue);
     expect(
-      menu.specs.first.value,
+      menu.children!.first.value,
       const AcpConfigTogglePick(optionId: 'fast_mode', value: true),
     );
     expect(
-      menu.specs.last.value,
+      menu.children!.last.value,
       const AcpConfigTogglePick(optionId: 'fast_mode', value: false),
     );
   });
 
   test('a boolean without a current value reads as off', () {
-    final menu = buildAcpConfigChipMenu(
+    final menu = buildAcpConfigSubmenu(
       option: const AcpConfigOption(
         id: 'fast_mode',
         name: 'Fast mode',
@@ -83,7 +85,18 @@ void main() {
       offLabel: 'Off',
     )!;
 
-    expect(menu.label, 'Fast mode: Off');
-    expect(menu.specs.last.selected, isTrue);
+    expect(menu.trailingSubtitle, 'Off');
+    expect(menu.children!.last.selected, isTrue);
+  });
+
+  test('the agent owning a category suppresses the app-owned row', () {
+    expect(
+      acpDeclaresConfigCategory(const [thoughtLevel], acpThoughtLevelCategory),
+      isTrue,
+    );
+    expect(
+      acpDeclaresConfigCategory(const [thoughtLevel], acpContextCategory),
+      isFalse,
+    );
   });
 }

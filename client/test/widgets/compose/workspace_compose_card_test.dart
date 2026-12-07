@@ -7,7 +7,6 @@ import 'package:teampilot/services/chat/conversation/compose/compose_token_docum
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/pages/chat/session_model_menu.dart';
 import 'package:teampilot/pages/chat/session_mode_menu.dart';
-import 'package:teampilot/pages/chat/session_config_menu.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_clip.dart';
 import 'package:teampilot/services/chat/conversation/compose/compose_file_drop_ingestor.dart';
@@ -233,53 +232,6 @@ void main() {
     await tester.tap(find.text('Default'));
     await tester.pumpAndSettle();
     expect(selected, const AcpModePick('default'));
-  });
-
-  testWidgets('bound compose renders an ACP config-option chip and switches', (
-    tester,
-  ) async {
-    Object? selected;
-    final menu = buildAcpConfigChipMenu(
-      option: const AcpConfigOption(
-        id: 'thought_level',
-        name: 'Thought level',
-        currentValue: 'medium',
-        choices: [
-          AcpConfigChoice(value: 'low', name: 'Low'),
-          AcpConfigChoice(value: 'medium', name: 'Medium'),
-          AcpConfigChoice(value: 'high', name: 'High'),
-        ],
-      ),
-      onLabel: 'On',
-      offLabel: 'Off',
-    )!;
-    await tester.pumpWidget(
-      RepositoryProvider<HomeStorage>.value(
-        value: testHomeStorage,
-        child: pumpCard(
-          chrome: BoundComposeChrome(
-            configChips: [
-              ComposeConfigChip(
-                label: menu.label,
-                specs: menu.specs,
-                onSelected: (value) => selected = value,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Thought level: Medium'), findsOneWidget);
-    await tester.tap(find.text('Thought level: Medium'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('High'));
-    await tester.pumpAndSettle();
-    expect(
-      selected,
-      const AcpConfigPick(optionId: 'thought_level', value: 'high'),
-    );
   });
 
   testWidgets('explicit permission control remains reusable in bound compose', (

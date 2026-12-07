@@ -978,6 +978,66 @@ void main() {
     await agent.close();
   });
 
+  test('a mode config option is dropped when the agent advertises modes', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    agent.connection.onRequest('session/new', (params) async {
+      return {
+        'sessionId': 'native-1',
+        'modes': {
+          'currentModeId': 'default',
+          'availableModes': [
+            {'id': 'default', 'name': 'Always Ask'},
+            {'id': 'plan', 'name': 'Plan'},
+          ],
+        },
+        'configOptions': [
+          {
+            'id': 'mode',
+            'name': 'Permission Mode',
+            'type': 'select',
+            'category': 'mode',
+            'currentValue': 'default',
+            'options': [
+              {'value': 'default', 'name': 'Always Ask'},
+              {'value': 'plan', 'name': 'Plan'},
+            ],
+          },
+          {
+            'id': 'thought_level',
+            'name': 'Deep Thinking',
+            'type': 'select',
+            'category': 'thought_level',
+            'currentValue': 'high',
+            'options': [
+              {'value': 'high', 'name': 'High'},
+              {'value': 'max', 'name': 'Max'},
+            ],
+          },
+        ],
+      };
+    });
+
+    final harness = _Harness(directory.path, agent);
+    final runtime = harness.sessionRuntime;
+    await runtime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+    );
+
+    expect(runtime.modeState?.options.map((option) => option.id), [
+      'default',
+      'plan',
+    ]);
+    expect(runtime.configOptions.map((option) => option.id), [
+      'thought_level',
+    ]);
+    await runtime.close();
+    await agent.close();
+  });
+
   test(
     'non-model config options skip the model and drive set_config_option',
     () async {

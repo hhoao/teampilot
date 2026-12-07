@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show IconData;
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../services/acp/acp_session.dart';
@@ -41,47 +42,39 @@ final class AcpConfigTogglePick {
   int get hashCode => Object.hash(optionId, value);
 }
 
-/// The chip label and menu for one config option.
-final class AcpConfigChipMenu {
-  const AcpConfigChipMenu({required this.label, required this.specs});
-
-  final String label;
-  final List<TpActionMenuSpec> specs;
-}
-
-/// Builds one composer chip for a non-model config option.
+/// Builds one "more options" submenu row for a non-model config option.
 ///
-/// Selects show `<option>: <current choice>` and one row per choice; booleans
-/// show `<option>: <on/off>` with two rows. Returns null when the option has
-/// nothing to choose (a select with fewer than two choices), so the caller can
-/// skip it instead of rendering a dead chip.
-AcpConfigChipMenu? buildAcpConfigChipMenu({
+/// The row shows the option name with its current value as the trailing text,
+/// and one child per choice. Returns null when the option has nothing to pick
+/// (a select with fewer than two choices), so the caller can skip it instead of
+/// rendering a dead row.
+TpActionMenuSpec? buildAcpConfigSubmenu({
   required AcpConfigOption option,
   required String onLabel,
   required String offLabel,
+  IconData? icon,
 }) {
+  final List<TpActionMenuSpec> children;
+  final String current;
   if (option.isBoolean) {
-    final current = option.currentBoolean ?? false;
-    return AcpConfigChipMenu(
-      label: '${option.name}: ${current ? onLabel : offLabel}',
-      specs: [
-        TpActionMenuSpec.item(
-          value: AcpConfigTogglePick(optionId: option.id, value: true),
-          label: onLabel,
-          selected: current,
-        ),
-        TpActionMenuSpec.item(
-          value: AcpConfigTogglePick(optionId: option.id, value: false),
-          label: offLabel,
-          selected: !current,
-        ),
-      ],
-    );
-  }
-  if (option.choices.length < 2) return null;
-  return AcpConfigChipMenu(
-    label: '${option.name}: ${_selectLabel(option)}',
-    specs: [
+    final on = option.currentBoolean ?? false;
+    current = on ? onLabel : offLabel;
+    children = [
+      TpActionMenuSpec.item(
+        value: AcpConfigTogglePick(optionId: option.id, value: true),
+        label: onLabel,
+        selected: on,
+      ),
+      TpActionMenuSpec.item(
+        value: AcpConfigTogglePick(optionId: option.id, value: false),
+        label: offLabel,
+        selected: !on,
+      ),
+    ];
+  } else {
+    if (option.choices.length < 2) return null;
+    current = _selectLabel(option);
+    children = [
       for (final choice in option.choices)
         TpActionMenuSpec.item(
           value: AcpConfigPick(optionId: option.id, value: choice.value),
@@ -89,9 +82,29 @@ AcpConfigChipMenu? buildAcpConfigChipMenu({
           trailingSubtitle: choice.description,
           selected: choice.value == option.currentValue,
         ),
-    ],
+    ];
+  }
+  return TpActionMenuSpec.submenu(
+    label: option.name,
+    icon: icon,
+    trailingSubtitle: current,
+    children: children,
   );
 }
+
+/// Config-option categories the composer menu also owns natively.
+///
+/// Reasoning effort and the context window are launch identity fields, so an
+/// agent that advertises a live option for the same thing would otherwise show
+/// two rows for one setting: the agent's value wins.
+const acpThoughtLevelCategory = 'thought_level';
+const acpContextCategory = 'context';
+
+/// True when the agent advertises a live option in [category].
+bool acpDeclaresConfigCategory(
+  List<AcpConfigOption> options,
+  String category,
+) => options.any((option) => option.category == category);
 
 String _selectLabel(AcpConfigOption option) =>
     option.currentChoice?.name ?? option.currentValue ?? '—';

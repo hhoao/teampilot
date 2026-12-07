@@ -1015,12 +1015,24 @@ final class PackageAcpSessionRuntime
     // The model selector has its own chip; never duplicate it as a generic
     // option. Comparing ids keeps the model predicate in one place.
     final modelId = _channel?.modelState?.id;
+    // Adapters that report `sessionModeState` usually also expose a `mode`
+    // config option carrying the same list (Claude: "Permission Mode",
+    // CodeBuddy: same). The mode chip is the single control, so drop the
+    // duplicate — but only when the agent actually advertises modes, so an
+    // adapter that only speaks config options keeps its control.
+    final modeOwned = (_channel?.modeState?.availableModes.length ?? 0) >= 2;
     return [
       for (final option in options)
-        if (option.id != modelId && _isSupportedConfigOption(option))
+        if (option.id != modelId &&
+            !(modeOwned && _isModeConfigOption(option)) &&
+            _isSupportedConfigOption(option))
           _configOption(option),
     ];
   }
+
+  /// True when [option] is the config-option twin of `sessionModeState`.
+  static bool _isModeConfigOption(ConfigOptionSnapshot option) =>
+      option.id == 'mode' || option.category == 'mode';
 
   /// Selects with at least two choices and booleans are the only shapes the
   /// composer can render; other types stay invisible instead of showing a dead

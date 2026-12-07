@@ -356,10 +356,35 @@ class SessionChatComposeSection extends StatelessWidget {
       ),
     );
 
-    final moreOptions = session.isSimple
+    // Agent-declared live options land in the "more options" menu, never as
+    // their own toolbar chips: a long agent list would otherwise push the row
+    // past the composer. Reasoning effort and the context window already have
+    // app-owned rows, so the agent's live value replaces them.
+    final configSubmenus = <TpActionMenuSpec>[
+      for (final option in acpConfigOptions)
+        if (buildAcpConfigSubmenu(
+              option: option,
+              onLabel: l10n.acp.configOn,
+              offLabel: l10n.acp.configOff,
+              icon: Icons.tune,
+            )
+            case final submenu?)
+          submenu,
+    ];
+    final agentOwnsEffort = acpDeclaresConfigCategory(
+      acpConfigOptions,
+      acpThoughtLevelCategory,
+    );
+    final agentOwnsContext = acpDeclaresConfigCategory(
+      acpConfigOptions,
+      acpContextCategory,
+    );
+    final moreOptions = session.isSimple || configSubmenus.isNotEmpty
         ? ComposeMoreOptions(
             menus: [
-              if (availableEfforts.isNotEmpty && activeProvider != null)
+              if (availableEfforts.isNotEmpty &&
+                  activeProvider != null &&
+                  !agentOwnsEffort)
                 TpActionMenuSpec.submenu(
                   label: l10n.modelEffortLabel,
                   icon: Icons.speed_rounded,
@@ -372,7 +397,9 @@ class SessionChatComposeSection extends StatelessWidget {
                     defaultLabel: l10n.compose.cascadeDefaultEffort,
                   ),
                 ),
-              if (activeProvider != null && effortModelId.isNotEmpty)
+              if (activeProvider != null &&
+                  effortModelId.isNotEmpty &&
+                  !agentOwnsContext)
                 TpActionMenuSpec.submenu(
                   label: l10n.modelContextWindowEdit,
                   icon: Icons.data_usage_rounded,
@@ -386,8 +413,27 @@ class SessionChatComposeSection extends StatelessWidget {
                     formatTokens: compactTokenCount,
                   ),
                 ),
+              if (configSubmenus.isNotEmpty) ...[
+                const TpActionMenuSpec.divider(),
+                ...configSubmenus,
+              ],
             ],
-            onSelected: handleValue,
+            onSelected: (value) {
+              if (value is AcpConfigPick || value is AcpConfigTogglePick) {
+                final runtime = acpRuntime;
+                if (runtime != null) {
+                  unawaited(
+                    _switchAcpConfig(
+                      context: context,
+                      runtime: runtime,
+                      value: value,
+                    ),
+                  );
+                }
+                return;
+              }
+              handleValue(value);
+            },
           )
         : null;
     final identityLabel = resolveIdentityLabel(
@@ -609,34 +655,6 @@ class SessionChatComposeSection extends StatelessWidget {
                           acpModeState?.currentOption?.name ??
                           acpModeState?.currentId;
                       final modeRuntime = acpRuntime;
-                      // One chip per non-model config option the agent
-                      // advertises; a select with a single choice has nothing
-                      // to pick, so its builder returns null and it is skipped.
-                      final configChips = <ComposeConfigChip>[];
-                      final configRuntime = acpRuntime;
-                      for (final option in acpConfigOptions) {
-                        final menu = buildAcpConfigChipMenu(
-                          option: option,
-                          onLabel: l10n.acp.configOn,
-                          offLabel: l10n.acp.configOff,
-                        );
-                        if (menu == null) continue;
-                        configChips.add(
-                          ComposeConfigChip(
-                            label: menu.label,
-                            specs: menu.specs,
-                            onSelected: configRuntime == null
-                                ? (_) {}
-                                : (value) => unawaited(
-                                    _switchAcpConfig(
-                                      context: context,
-                                      runtime: configRuntime,
-                                      value: value,
-                                    ),
-                                  ),
-                          ),
-                        );
-                      }
                       return ListenableBuilder(
                         listenable: Listenable.merge([
                           composeController,
@@ -727,7 +745,6 @@ class SessionChatComposeSection extends StatelessWidget {
                                         value: value,
                                       ),
                                     ),
-                              configChips: configChips,
                               moreOptions: moreOptions,
                                                     securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
