@@ -67,6 +67,14 @@ void main() {
                   'hy3': ['low', 'medium', 'high', 'xhigh'],
                   'glm-5.3': ['low', 'high', 'max'],
                 },
+                configOptions: [
+                  CodebuddyConfigOptionSnapshot(
+                    id: 'sandbox',
+                    name: 'Sandbox',
+                    type: 'boolean',
+                    currentBoolean: false,
+                  ),
+                ],
               );
             },
       );
@@ -99,6 +107,14 @@ void main() {
         'xhigh',
       ]);
       expect(service.liveEffortOptions('glm-5.3'), ['low', 'high', 'max']);
+      expect(service.configOptionsFor(providerId: 'work'), [
+        const CodebuddyConfigOptionSnapshot(
+          id: 'sandbox',
+          name: 'Sandbox',
+          type: 'boolean',
+          currentBoolean: false,
+        ),
+      ]);
       expect(calls, 1);
       expect(notified, 1);
 

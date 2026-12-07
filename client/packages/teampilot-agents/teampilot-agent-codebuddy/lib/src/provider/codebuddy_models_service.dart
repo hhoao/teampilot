@@ -1,3 +1,4 @@
+import 'codebuddy_config_option_snapshot.dart';
 import 'codebuddy_region.dart';
 import 'codebuddy_auth_store.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -22,6 +23,7 @@ class CodebuddyModelsSnapshot {
     this.descriptions = const {},
     this.credits = const {},
     this.effortOptions = const {},
+    this.configOptions = const [],
   });
 
   final List<String> modelIds;
@@ -38,6 +40,9 @@ class CodebuddyModelsSnapshot {
 
   /// Reasoning-effort levels per model id, in the agent's order.
   final Map<String, List<String>> effortOptions;
+
+  /// Session config options the same `session/new` answer reported.
+  final List<CodebuddyConfigOptionSnapshot> configOptions;
 }
 
 /// Parses `session/new` `models.availableModels` into a snapshot.
@@ -94,6 +99,7 @@ CodebuddyModelsSnapshot? parseCodebuddyModelsResponse(Object? result) {
       for (final entry in effortOptions.entries)
         entry.key: List<String>.unmodifiable(entry.value),
     },
+    configOptions: parseCodebuddyConfigOptions(result['configOptions']),
   );
 }
 
@@ -119,6 +125,7 @@ class CodebuddyModelsCacheEntry {
     this.descriptions = const {},
     this.credits = const {},
     this.effortOptions = const {},
+    this.configOptions,
   });
 
   final int fetchedAtMs;
@@ -129,6 +136,13 @@ class CodebuddyModelsCacheEntry {
   final Map<String, String> credits;
   final Map<String, List<String>> effortOptions;
 
+  /// Session config options reported by the same probe.
+  ///
+  /// Null means "this entry predates config-option capture" — an unknown list
+  /// is not the same as "the agent offers none", so the landing surface can
+  /// stay quiet instead of showing an empty menu while the entry is stale.
+  final List<CodebuddyConfigOptionSnapshot>? configOptions;
+
   Map<String, Object?> toJson() => {
     'fetchedAtMs': fetchedAtMs,
     'modelIds': modelIds,
@@ -137,6 +151,8 @@ class CodebuddyModelsCacheEntry {
     if (descriptions.isNotEmpty) 'descriptions': descriptions,
     if (credits.isNotEmpty) 'credits': credits,
     if (effortOptions.isNotEmpty) 'effortOptions': effortOptions,
+    if (configOptions != null)
+      'configOptions': [for (final option in configOptions!) option.toJson()],
   };
 
   factory CodebuddyModelsCacheEntry.fromJson(Map<String, Object?> json) {
@@ -161,6 +177,15 @@ class CodebuddyModelsCacheEntry {
                     value.toString().trim(),
               ],
       },
+      configOptions: json['configOptions'] is List
+          ? [
+              for (final entry in json['configOptions'] as List)
+                if (entry is Map)
+                  CodebuddyConfigOptionSnapshot.fromJson(
+                    Map<String, Object?>.from(entry),
+                  ),
+            ]
+          : null,
     );
   }
 }
@@ -376,8 +401,19 @@ class CodebuddyModelsService {
       descriptions: snapshot.descriptions,
       credits: snapshot.credits,
       effortOptions: snapshot.effortOptions,
+      configOptions: List<CodebuddyConfigOptionSnapshot>.unmodifiable(
+        snapshot.configOptions,
+      ),
     );
   }
+
+  /// Session config options the last probe reported for [providerId].
+  ///
+  /// Null when this provider has no cached catalog yet, or when the cached
+  /// entry predates config-option capture.
+  List<CodebuddyConfigOptionSnapshot>? configOptionsFor({
+    required String providerId,
+  }) => _memory[_cacheKey(providerId)]?.configOptions;
 
   /// The CLI's own login lives under the (machine) user home, not the config
   /// dir, so a machine login is usable even when the provider row has no token.
