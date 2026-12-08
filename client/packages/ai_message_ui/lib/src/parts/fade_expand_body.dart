@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import '../selection_dead_zone.dart';
+import 'scroll_chain_physics.dart';
 
 const kAiFadeExpandCollapsedMaxHeight = 120.0;
 const kAiFadeExpandExpandedMaxHeight = 320.0;
@@ -99,9 +100,16 @@ class _AiFadeExpandBodyState extends State<AiFadeExpandBody> {
       // Always cap at expanded max while open. Edit cards swap short preview →
       // full hunk on expand; a stale small `_childHeight` must not briefly
       // layout the full child unbounded before the scroll path kicks in.
+      //
+      // Boundary drags chain to the chat thread: without it, a body scrolled to
+      // its top/bottom swallows the gesture and the outer view cannot move, so
+      // a collapse control pushed out of view is unreachable.
       body = ConstrainedBox(
         constraints: BoxConstraints(maxHeight: widget.expandedMaxHeight),
         child: SingleChildScrollView(
+          physics: AiScrollChainPhysics(
+            outerPosition: Scrollable.maybeOf(context)?.position,
+          ),
           child: _HeightReporter(
             onHeight: _onChildHeight,
             child: child,

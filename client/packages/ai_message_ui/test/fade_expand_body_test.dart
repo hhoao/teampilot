@@ -354,6 +354,75 @@ void main() {
       );
     },
   );
+  testWidgets(
+    'expanded body at its top: further drag chains to the outer scroll',
+    (tester) async {
+      final outer = ScrollController();
+      addTearDown(outer.dispose);
+      await tester.pumpWidget(_wrap(
+        SingleChildScrollView(
+          controller: outer,
+          child: Column(
+            children: [
+              const SizedBox(height: 800, child: Text('above')),
+              AiFadeExpandBody(
+                open: true,
+                onToggle: () {},
+                fadeColor: Colors.grey,
+                child: const SizedBox(height: 400, child: Text('inner')),
+              ),
+              const SizedBox(height: 2000, child: Text('below')),
+            ],
+          ),
+        ),
+      ));
+      await tester.pump();
+      outer.jumpTo(700);
+      await tester.pump();
+
+      // The body is at its top edge; dragging down cannot scroll it further up,
+      // so the outer thread must move instead of trapping the gesture.
+      await tester.drag(find.byType(AiFadeExpandBody), const Offset(0, 120));
+      await tester.pump();
+
+      expect(outer.offset, lessThan(700));
+    },
+  );
+
+  testWidgets(
+    'expanded body at its bottom: further drag chains to the outer scroll',
+    (tester) async {
+      final outer = ScrollController();
+      addTearDown(outer.dispose);
+      await tester.pumpWidget(_wrap(
+        SingleChildScrollView(
+          controller: outer,
+          child: Column(
+            children: [
+              const SizedBox(height: 800, child: Text('above')),
+              AiFadeExpandBody(
+                open: true,
+                onToggle: () {},
+                fadeColor: Colors.grey,
+                child: const SizedBox(height: 400, child: Text('inner')),
+              ),
+              const SizedBox(height: 2000, child: Text('below')),
+            ],
+          ),
+        ),
+      ));
+      await tester.pump();
+      outer.jumpTo(700);
+      await tester.pump();
+
+      // 400px body in a 320px shell: a 200px drag scrolls the last 80px, then
+      // the remaining 120px must reach the outer thread.
+      await tester.drag(find.byType(AiFadeExpandBody), const Offset(0, -200));
+      await tester.pump();
+
+      expect(outer.offset, greaterThan(700));
+    },
+  );
 }
 
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
