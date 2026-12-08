@@ -7,6 +7,7 @@ import '../launch_environment_port.dart';
 import '../../session/session_repository_port.dart';
 import '../../session/tab_port.dart';
 import '../session_launch_host.dart';
+import '../../../../models/acp_session_selection.dart';
 import '../../../../models/app_session.dart';
 import '../../../../models/session_member_binding.dart';
 import '../../../../repositories/session_repository.dart';
@@ -14,13 +15,14 @@ import '../../../../utils/logging/logger.dart';
 import 'session_preset_follow_sync.dart';
 import 'seat_launch_config.dart';
 
-/// Session-row persistence performed during a seat connect.
+/// Session-row persistence for a seat's runtime lifecycle.
 ///
-/// These three operations — syncing a followed preset, recording the CLI's
-/// native session id, and marking a session launched — used to live on
-/// `SessionShellConnector`. They write repository rows, the tab's cached
-/// session, and the cubit snapshot, none of which is the shell connector's
-/// job. Keeping them here leaves the connector focused on spawning the PTY.
+/// These operations — syncing a followed preset, recording the CLI's native
+/// session id, marking a session launched, and storing the live ACP selection —
+/// used to live on `SessionShellConnector`. They write repository rows, the
+/// tab's cached session, and the cubit snapshot, none of which is the shell
+/// connector's job. Keeping them here leaves the connector focused on spawning
+/// the PTY.
 class SessionPersistenceWriter {
   SessionPersistenceWriter({
     required SessionRepositoryPort repository,
@@ -185,6 +187,61 @@ class SessionPersistenceWriter {
       tab.persistedSession = cached.copyWith(
         launchState: AppSessionLaunchState.started,
         updatedAt: now,
+      );
+    }
+    _snapshots.emitSnapshot(
+      _dataStore.deriveSnapshot(
+        workspaces: state.workspaces,
+        sessions: sessions,
+      ),
+    );
+  }
+
+  /// Persists the live ACP selection (mode + config options) for [sessionId].
+  ///
+  /// The runtime cubit calls this after the operator changes a control, so a
+  /// restart restores the choice instead of the agent's own default. [memberId]
+  /// targets one team member binding; null is the personal seat.
+  Future<void> persistAcpSelection({
+    required String sessionId,
+    required AcpSessionSelection selection,
+    String? memberId,
+  }) async {
+    final repo = _repository.sessionRepository;
+    if (repo == null) return;
+    final AppSession? updated;
+    try {
+      updated = await repo.updateAcpSelection(
+        sessionId,
+        selection,
+        memberId: memberId,
+      );
+    } on Object catch (e, st) {
+      appLogger.w(
+        '[session] persist ACP selection failed: $e',
+        error: e,
+        stackTrace: st,
+      );
+      return;
+    }
+    if (updated == null || _chatState.isClosed) return;
+
+    final state = _chatState.stateSnapshot();
+    final sessions = [
+      for (final s in state.sessions)
+        if (s.sessionId == sessionId)
+          s.withAcpSelection(selection, memberId: memberId)
+        else
+          s,
+    ];
+    // The restart path reads the tab cache, not the repository, so keep the
+    // cached row in step with the disk write.
+    final tab = _tabFor(sessionId);
+    final cached = tab?.persistedSession;
+    if (tab != null && cached != null && cached.sessionId == sessionId) {
+      tab.persistedSession = cached.withAcpSelection(
+        selection,
+        memberId: memberId,
       );
     }
     _snapshots.emitSnapshot(

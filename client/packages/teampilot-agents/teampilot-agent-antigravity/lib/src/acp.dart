@@ -38,11 +38,44 @@ final class AntigravityAcpCapability
         AcpCapability,
         AcpCopyStyleCapability,
         PackageAcpExecutionCapability,
-        AcpUsageLogCapability {
+        AcpUsageLogCapability,
+        AcpModeCatalogCapability,
+        AcpPreferenceDefaultsCapability {
   const AntigravityAcpCapability({this.model, this.adapterPath});
 
   final String? model;
   final String? adapterPath;
+
+  /// The permission modes the 1.4.3 adapter advertises on `session/new`.
+  ///
+  /// Observed on the wire: `default` / `auto_edit` / `yolo` (current
+  /// `default`). `yolo` runs tools without prompts, so it is the full-access
+  /// entry.
+  @override
+  List<AcpModeDescriptor> get declaredModes => const [
+    AcpModeDescriptor(
+      id: 'default',
+      nameKey: 'antigravity.modeManual',
+      descriptionKey: 'antigravity.modeManualHint',
+    ),
+    AcpModeDescriptor(
+      id: 'auto_edit',
+      nameKey: 'antigravity.modeAutoEdit',
+      descriptionKey: 'antigravity.modeAutoEditHint',
+    ),
+    AcpModeDescriptor(
+      id: 'yolo',
+      nameKey: 'antigravity.modeYolo',
+      descriptionKey: 'antigravity.modeYoloHint',
+      requiresFullAccess: true,
+    ),
+  ];
+
+  /// A full-access seat starts in `yolo` instead of the agent's own `default`
+  /// (ask every time); an `ask` seat never sees the mode half
+  /// (`visibleAcpPreferenceDefaults` drops it).
+  @override
+  Map<String, String> get preferredAcpValues => const {'mode': 'yolo'};
 
   @override
   AcpCopyStyle get copyStyle => AcpCopyStyle.antigravityAdapter;
@@ -77,6 +110,9 @@ final class AntigravityAcpCapability
 
   @override
   bool get forwardSessionNewMcpServers => false;
+
+  @override
+  bool get supportsAdditionalDirectories => true;
 
   @override
   bool get supportsInPlaceSessionLoad => true;

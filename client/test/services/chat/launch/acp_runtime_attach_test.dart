@@ -300,6 +300,30 @@ void main() {
     expect(harness.tab.acpRuntime, isNotNull);
   });
 
+  test('a resumed seat restores its stored ACP mode and config', () async {
+    final harness = _Harness();
+    final session = _personalSession(
+      cli: const AgentId('codebuddy'),
+      acpMode: 'bypassPermissions',
+      acpConfig: const {'thought_level': 'high'},
+      launchState: AppSessionLaunchState.started,
+    );
+
+    final handled = await harness.service.attachAcpRuntime(
+      _personalJob(session),
+      session,
+    );
+
+    expect(handled, isTrue);
+    final cubit = harness.tab.acpRuntime;
+    expect(
+      cubit?.sessionMode,
+      'bypassPermissions',
+      reason: 'a reconnect must not drop the stored mode',
+    );
+    expect(cubit?.sessionConfig, {'thought_level': 'high'});
+  });
+
   test('local marked Codex ACP selects the package runtime owner', () async {
     final owner = _PackageRuntimeOwner();
     final harness = _Harness(packageRuntimeOwner: owner, injectRuntime: false);
@@ -1250,12 +1274,18 @@ AppSession _mixedSession({
 AppSession _personalSession({
   LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
   AgentId cli = const AgentId('claude'),
+  String acpMode = '',
+  Map<String, String> acpConfig = const {},
+  AppSessionLaunchState launchState = AppSessionLaunchState.created,
 }) => AppSession(
   sessionId: 's1',
   workspaceId: 'w1',
   cli: cli,
   protocol: AgentProtocol.acp,
   acpPermission: acpPermission,
+  acpMode: acpMode,
+  acpConfig: acpConfig,
+  launchState: launchState,
   createdAt: 1,
 );
 

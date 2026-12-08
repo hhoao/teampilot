@@ -100,6 +100,9 @@ final class CodexAcpCapability
   bool get forwardSessionNewMcpServers => true;
 
   @override
+  bool get supportsAdditionalDirectories => true;
+
+  @override
   bool get supportsInPlaceSessionLoad => true;
 
   @override

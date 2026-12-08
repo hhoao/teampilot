@@ -40,6 +40,20 @@ AcpConfigCategory acpConfigCategoryOf(String? raw) => switch (raw) {
   _ => AcpConfigCategory.other,
 };
 
+extension AcpConfigCategoryWire on AcpConfigCategory {
+  /// The ACP wire name, or '' for an agent-defined category.
+  ///
+  /// Used to match package preference defaults, which are keyed by ACP's
+  /// reserved names rather than the client enum.
+  String get wireName => switch (this) {
+    AcpConfigCategory.mode => 'mode',
+    AcpConfigCategory.model => 'model',
+    AcpConfigCategory.modelConfig => 'model_config',
+    AcpConfigCategory.thoughtLevel => 'thought_level',
+    AcpConfigCategory.other => '',
+  };
+}
+
 /// One agent-advertised config option other than the model selector.
 ///
 /// Thought level, speed, and boolean toggles arrive as these. The model

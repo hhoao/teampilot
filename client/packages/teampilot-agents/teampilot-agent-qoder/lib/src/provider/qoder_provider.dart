@@ -48,6 +48,7 @@ final class QoderProviderCapability extends CatalogModelCapability
         ModelDisplayNameCapability,
         ModelDescriptionCapability,
         ModelCreditCapability,
+        ModelContextWindowCapability,
         SessionHomeMaterializer {
   const QoderProviderCapability({
     this.sessionHomeHost,
@@ -57,6 +58,18 @@ final class QoderProviderCapability extends CatalogModelCapability
     this.modelsService,
     this.flavor = QoderFlavor.global,
   });
+
+  // ---- ModelContextWindowCapability ----
+  // The session home writes the provider's per-model `contextWindow` into
+  // `settings.json`, so the compose override reaches the agent.
+  @override
+  bool get supportsContextWindowOverride => true;
+
+  @override
+  int? reportedContextWindow({
+    required String providerId,
+    required String modelId,
+  }) => null;
 
   final AgentHomeStorage? storage;
   final ProviderSessionHomeHost? sessionHomeHost;

@@ -1067,6 +1067,9 @@ class AppLocalizations$acp$en {
 	/// en: 'Couldn't switch the ACP model. Try again.'
 	String get modelSwitchFailed => 'Couldn\'t switch the ACP model. Try again.';
 
+	/// en: 'Mode'
+	String get modeLabel => 'Mode';
+
 	/// en: 'Couldn't switch the ACP mode. Try again.'
 	String get modeSwitchFailed => 'Couldn\'t switch the ACP mode. Try again.';
 
@@ -1084,6 +1087,12 @@ class AppLocalizations$acp$en {
 
 	/// en: 'Couldn't change the ACP option. Try again.'
 	String get configSwitchFailed => 'Couldn\'t change the ACP option. Try again.';
+
+	/// en: 'Load session options'
+	String get configLoad => 'Load session options';
+
+	/// en: 'Fetching session options…'
+	String get configLoading => 'Fetching session options…';
 }
 
 // Path: agent
@@ -1366,6 +1375,24 @@ class AppLocalizations$antigravity$en {
 
 	/// en: 'Antigravity did not save the sign-in token. Try signing in again.'
 	String get credentialsLoginVerifyFailed => 'Antigravity did not save the sign-in token. Try signing in again.';
+
+	/// en: 'Ask'
+	String get modeManual => 'Ask';
+
+	/// en: 'Always ask before making changes'
+	String get modeManualHint => 'Always ask before making changes';
+
+	/// en: 'Auto edit'
+	String get modeAutoEdit => 'Auto edit';
+
+	/// en: 'Apply file edits automatically, ask before commands'
+	String get modeAutoEditHint => 'Apply file edits automatically, ask before commands';
+
+	/// en: 'YOLO'
+	String get modeYolo => 'YOLO';
+
+	/// en: 'Run tools and commands without permission prompts'
+	String get modeYoloHint => 'Run tools and commands without permission prompts';
 }
 
 // Path: app
@@ -6818,6 +6845,36 @@ class AppLocalizations$qoder$en {
 
 	/// en: 'Query plan credits with a PAT from qoder.com.cn/account/integrations.'
 	String get managedProviderCnHint => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.';
+
+	/// en: 'Manual'
+	String get modeManual => 'Manual';
+
+	/// en: 'Ask before making changes'
+	String get modeManualHint => 'Ask before making changes';
+
+	/// en: 'Accept edits'
+	String get modeAcceptEdits => 'Accept edits';
+
+	/// en: 'Automatically accept file edits'
+	String get modeAcceptEditsHint => 'Automatically accept file edits';
+
+	/// en: 'Auto'
+	String get modeAuto => 'Auto';
+
+	/// en: 'The safety classifier approves actions'
+	String get modeAutoHint => 'The safety classifier approves actions';
+
+	/// en: 'Don't ask'
+	String get modeDontAsk => 'Don\'t ask';
+
+	/// en: 'Deny anything that would need approval'
+	String get modeDontAskHint => 'Deny anything that would need approval';
+
+	/// en: 'Bypass permissions'
+	String get modeBypass => 'Bypass permissions';
+
+	/// en: 'Accepts all permissions'
+	String get modeBypassHint => 'Accepts all permissions';
 }
 
 // Path: remote
@@ -10706,12 +10763,15 @@ extension on AppLocalizations {
 			'acp.modelSectionAgent' => 'Agent model',
 			'acp.modelSectionLaunch' => 'Launch config',
 			'acp.modelSwitchFailed' => 'Couldn\'t switch the ACP model. Try again.',
+			'acp.modeLabel' => 'Mode',
 			'acp.modeSwitchFailed' => 'Couldn\'t switch the ACP mode. Try again.',
 			'acp.permissionAskLabel' => 'Ask',
 			'acp.permissionFullAccessLabel' => 'Full access',
 			'acp.configOn' => 'On',
 			'acp.configOff' => 'Off',
 			'acp.configSwitchFailed' => 'Couldn\'t change the ACP option. Try again.',
+			'acp.configLoad' => 'Load session options',
+			'acp.configLoading' => 'Fetching session options…',
 			'agent.agent' => 'Agent preset',
 			'agent.askAnswerFailed' => 'Couldn\'t submit your answer. Try again or answer in the Terminal.',
 			'agent.askAnswerInTerminal' => 'Answer in terminal',
@@ -10793,6 +10853,12 @@ extension on AppLocalizations {
 			'antigravity.credentialsLoginAdapterMissing' => 'Install the Antigravity ACP adapter first, then sign in again.',
 			'antigravity.credentialsLoginIntro' => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.',
 			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity did not save the sign-in token. Try signing in again.',
+			'antigravity.modeManual' => 'Ask',
+			'antigravity.modeManualHint' => 'Always ask before making changes',
+			'antigravity.modeAutoEdit' => 'Auto edit',
+			'antigravity.modeAutoEditHint' => 'Apply file edits automatically, ask before commands',
+			'antigravity.modeYolo' => 'YOLO',
+			'antigravity.modeYoloHint' => 'Run tools and commands without permission prompts',
 			'app.dropdownSearchHint' => 'Search…',
 			'app.dropdownSearchNoResults' => 'No results found.',
 			'app.rail' => 'App rail',
@@ -10902,6 +10968,8 @@ extension on AppLocalizations {
 			'automations.filterAll' => 'All',
 			'automations.filterDisabled' => 'Disabled only',
 			'automations.filterEnabled' => 'Enabled only',
+			_ => null,
+		} ?? switch (path) {
 			'automations.filterLaunchPrompt' => 'Launch prompts',
 			'automations.filterScheduledMessage' => 'Scheduled messages',
 			'automations.filterStatusLabel' => 'Status',
@@ -10911,8 +10979,6 @@ extension on AppLocalizations {
 			'automations.invalidTime' => 'Time must be HH:mm',
 			'automations.launchMode' => 'Conversation mode',
 			'automations.launchProfile' => 'Launch identity',
-			_ => null,
-		} ?? switch (path) {
 			'automations.launchProject' => 'Project',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => 'Manage all scheduled tasks',
@@ -11416,6 +11482,8 @@ extension on AppLocalizations {
 			'extension.statusNotInstalled' => 'Not installed',
 			'extension.statusReady' => 'Ready',
 			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
+			_ => null,
+		} ?? switch (path) {
 			'extension.statusVersionTooOld' => 'Installed version is too old',
 			'extension.uninstall' => 'Uninstall',
 			'file.codeBlockModeDescription' => 'How oversized code blocks render in the markdown file preview.',
@@ -11425,8 +11493,6 @@ extension on AppLocalizations {
 			'file.indentGuidesDescription' => 'Show vertical guide lines in file trees and source control changes.',
 			'file.indentGuidesTitle' => 'Tree indent guides',
 			'file.previewHostCenter' => 'Center',
-			_ => null,
-		} ?? switch (path) {
 			'file.previewHostDescription' => 'Open files in the floating workspace or the center workbench.',
 			'file.previewHostFloating' => 'Floating',
 			'file.previewHostTitle' => 'File preview',
@@ -11930,6 +11996,8 @@ extension on AppLocalizations {
 			'managedProviders.credentialFieldHint' => 'apiKey or accessToken',
 			'managedProviders.credentialFieldRequired' => 'Enter the credential field before saving the API key.',
 			'managedProviders.credentialLinkEmpty' => 'No API-key providers configured yet',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialLinkManual' => 'Enter secret manually',
 			'managedProviders.credentialLinkMode' => 'Credential source mode',
 			'managedProviders.credentialLinkedTo' => ({required Object provider}) => 'Using credential of ${provider}',
@@ -11939,8 +12007,6 @@ extension on AppLocalizations {
 			'managedProviders.credentialNone' => 'No credential configured',
 			'managedProviders.credentialPlacement' => 'Credential placement',
 			'managedProviders.credentialPlacementHelper' => 'header or query.',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialPlacementHint' => 'header or query',
 			'managedProviders.credentialRef' => 'Credential reference',
 			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
@@ -12437,6 +12503,18 @@ extension on AppLocalizations {
 			'qoder.credentialsLoginIntro' => 'Complete the sign-in in the terminal below. The CLI opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
 			'qoder.managedProviderHint' => 'Query plan credits with a PAT from qoder.com/account/integrations.',
 			'qoder.managedProviderCnHint' => 'Query plan credits with a PAT from qoder.com.cn/account/integrations.',
+			'qoder.modeManual' => 'Manual',
+			'qoder.modeManualHint' => 'Ask before making changes',
+			'qoder.modeAcceptEdits' => 'Accept edits',
+			'qoder.modeAcceptEditsHint' => 'Automatically accept file edits',
+			'qoder.modeAuto' => 'Auto',
+			'qoder.modeAutoHint' => 'The safety classifier approves actions',
+			'qoder.modeDontAsk' => 'Don\'t ask',
+			_ => null,
+		} ?? switch (path) {
+			'qoder.modeDontAskHint' => 'Deny anything that would need approval',
+			'qoder.modeBypass' => 'Bypass permissions',
+			'qoder.modeBypassHint' => 'Accepts all permissions',
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP adapter',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}: ${message}',
 			'remote.cliMachineReadinessInstallHint' => 'Use Install for each missing CLI, or set a manual path in target settings.',
@@ -12453,8 +12531,6 @@ extension on AppLocalizations {
 			'remote.directoryBrowserTypePathLabel' => 'Or type a path',
 			'remote.directoryBrowserUpOneLevel' => 'Up one level',
 			'remote.directoryBrowserUseThisDirectory' => 'Use this directory',
-			_ => null,
-		} ?? switch (path) {
 			'remote.directoryBrowserUseTypedPath' => 'Use path',
 			'resource.managerAppProcess' => 'App',
 			'resource.managerColumnCpu' => 'CPU',
@@ -12948,6 +13024,8 @@ extension on AppLocalizations {
 			'skills.repoInvalidUrl' => 'Enter a valid GitHub repo URL, e.g. https://github.com/owner/repo',
 			'skills.repoRemove' => 'Remove',
 			'skills.repoRemoveConfirm' => ({required String name}) => 'Remove repo ${name}?',
+			_ => null,
+		} ?? switch (path) {
 			'skills.repoSyncing' => 'Updating',
 			'skills.repoUrl' => 'Repository URL',
 			'skills.repoUrlHint' => 'https://github.com/owner/repo',
@@ -12967,8 +13045,6 @@ extension on AppLocalizations {
 			'ssh.defaultWorkingDirectorySubtitle' => 'Remote working directory used when the SSH launch has no workspace path; leave empty to skip changing directory.',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH default working directory',
 			'ssh.homeDisconnectedBannerMessage' => 'Remote SSH work home is disconnected. Shell, Git, and agent sessions are paused until you reconnect.',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.homeDisconnectedReconnect' => 'Reconnect',
 			'ssh.hostKeyFingerprintLabel' => 'Fingerprint',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => 'Key type: ${keyType}',
@@ -13462,6 +13538,8 @@ extension on AppLocalizations {
 			'workspace.iconPickerTitle' => 'Choose workspace icon',
 			'workspace.iconUpload' => 'Upload icon',
 			'workspace.iconUploadFailed' => 'Could not save icon. Use PNG, JPG, WEBP, or SVG.',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.iconUseDefault' => 'Use default',
 			'workspace.mcpAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
 			'workspace.mcpManage' => 'Manage MCP',
@@ -13481,8 +13559,6 @@ extension on AppLocalizations {
 			'workspace.searchEmptyHint' => 'Type to search file contents',
 			'workspace.searchError' => 'Search failed — check the pattern',
 			'workspace.searchExcludeHint' => 'Exclude (glob, comma-separated)',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchFilesEmptyHint' => 'Type to search files',
 			'workspace.searchFilesSection' => 'Files',
 			'workspace.searchFilesToExclude' => 'Files to exclude:',

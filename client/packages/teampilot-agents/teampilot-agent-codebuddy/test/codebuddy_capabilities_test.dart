@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -87,8 +88,19 @@ void main() {
         'low',
         'high',
       ]);
+      expect(
+        declared.first.defaultValue,
+        'high',
+        reason: 'deep thinking is the package default for a new session',
+      );
       expect(declared.last.isBoolean, isTrue);
       expect(declared.last.currentBoolean, isFalse);
+      expect(declared.last.defaultValue, isNull);
+      expect(
+        declared.last.icon,
+        Icons.lock_outline,
+        reason: 'sandbox is a custom category, so the package owns its icon',
+      );
     });
 
     test('model candidates come only from the current value', () {
@@ -191,6 +203,16 @@ void main() {
       expect(models, isNot(contains('hy4free')));
       expect(cap, isA<RefreshableProviderModelCapability>());
       expect(cap.catalogUpdates, same(service.catalogUpdates));
+    });
+
+    test('declares the product defaults for a seat with no selection', () {
+      const cap = CodebuddyProviderCapability();
+
+      expect(cap, isA<AcpPreferenceDefaultsCapability>());
+      expect(cap.preferredAcpValues, {
+        'mode': 'bypassPermissions',
+        'thought_level': 'high',
+      });
     });
 
     test('effort levels come from the account metadata', () async {

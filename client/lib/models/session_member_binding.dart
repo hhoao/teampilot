@@ -2,6 +2,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'agent_identity.dart';
+import 'acp_session_selection.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
@@ -16,10 +17,16 @@ class SessionMemberBinding {
     this.nativeSessionIds = const {},
     this.protocol = AgentProtocol.tui,
     LaunchSecurityPolicy acpPermission = LaunchSecurityPolicy.fullAccess,
+    String acpMode = '',
+    Map<String, String> acpConfig = const {},
   }) : typeId = typeId ?? rosterMemberId,
        acpPermission = protocol == AgentProtocol.acp
            ? acpPermission
-           : LaunchSecurityPolicy.fullAccess;
+           : LaunchSecurityPolicy.fullAccess,
+       acpMode = protocol == AgentProtocol.acp ? acpMode : '',
+       acpConfig = protocol == AgentProtocol.acp
+           ? acpConfig
+           : const <String, String>{};
 
   factory SessionMemberBinding.fromJson(Map<String, Object?> json) {
     final instanceId = json['rosterMemberId'] as String? ?? '';
@@ -41,6 +48,8 @@ class SessionMemberBinding {
           _legacyAcpProtocol(json['acp']) ??
           AgentProtocol.tui,
       acpPermission: acpPermissionFromJson(json['acpPermission']),
+      acpMode: json['acpMode'] as String? ?? '',
+      acpConfig: _stringMap(json['acpConfig']),
     );
   }
 
@@ -69,6 +78,31 @@ class SessionMemberBinding {
   /// [LaunchSecurityPolicy.fullAccess] when [isAcp] is false.
   final LaunchSecurityPolicy acpPermission;
 
+  /// Durable ACP session mode for this seat, or '' for the agent default.
+  final String acpMode;
+
+  /// Durable ACP config options for this seat, by option id.
+  final Map<String, String> acpConfig;
+
+  /// Returns this binding with the seat's live ACP selection recorded, or
+  /// `this` unchanged when it already matches.
+  SessionMemberBinding withAcpSelection(AcpSessionSelection selection) {
+    final mode = isAcp ? selection.mode.trim() : '';
+    final config = isAcp ? selection.config : const <String, String>{};
+    if (acpMode == mode && mapEquals(acpConfig, config)) return this;
+    return SessionMemberBinding(
+      rosterMemberId: rosterMemberId,
+      taskId: taskId,
+      typeId: typeId,
+      cli: cli,
+      nativeSessionIds: nativeSessionIds,
+      protocol: protocol,
+      acpPermission: acpPermission,
+      acpMode: mode,
+      acpConfig: config,
+    );
+  }
+
   /// Returns this binding with [nativeId] recorded for [toolValue], or `this`
   /// unchanged when already equal.
   SessionMemberBinding withNativeSessionId(String toolValue, String nativeId) {
@@ -83,6 +117,8 @@ class SessionMemberBinding {
       nativeSessionIds: {...nativeSessionIds, tool: id},
       protocol: protocol,
       acpPermission: acpPermission,
+      acpMode: acpMode,
+      acpConfig: acpConfig,
     );
   }
 
@@ -98,6 +134,8 @@ class SessionMemberBinding {
     if (isAcp)
       if (acpPermissionToJson(acpPermission) case final id?)
         'acpPermission': id,
+    if (isAcp && acpMode.isNotEmpty) 'acpMode': acpMode,
+    if (isAcp && acpConfig.isNotEmpty) 'acpConfig': acpConfig,
   };
 
   @override
@@ -111,7 +149,9 @@ class SessionMemberBinding {
             cli == other.cli &&
             mapEquals(nativeSessionIds, other.nativeSessionIds) &&
             protocol == other.protocol &&
-            acpPermission == other.acpPermission;
+            acpPermission == other.acpPermission &&
+            acpMode == other.acpMode &&
+            mapEquals(acpConfig, other.acpConfig);
   }
 
   @override
@@ -125,7 +165,18 @@ class SessionMemberBinding {
     ),
     protocol,
     acpPermission,
+    acpMode,
+    Object.hashAll(acpConfig.entries.map((e) => Object.hash(e.key, e.value))),
   );
+}
+
+Map<String, String> _stringMap(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final entry in raw.entries)
+      if (entry.value != null && '${entry.key}'.trim().isNotEmpty)
+        '${entry.key}'.trim(): '${entry.value}',
+  };
 }
 
 AgentProtocol? _protocolOrNull(Object? value) => switch (value) {

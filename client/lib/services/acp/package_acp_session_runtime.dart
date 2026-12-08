@@ -275,7 +275,12 @@ final class PackageAcpSessionRuntime
       _plan = plan;
       final config = AcpProtocolConfig(
         sessionCwd: workingDirectory,
-        additionalDirectories: additionalDirectories,
+        // An agent that cannot work outside its cwd rejects the whole
+        // `session/new` when `additionalDirectories` is present, so drop the
+        // field instead of forwarding directories it never asked for.
+        additionalDirectories: capability.supportsAdditionalDirectories
+            ? additionalDirectories
+            : const [],
         mcpServers: capability.forwardSessionNewMcpServers
             ? mcpServers
             : const [],

@@ -360,6 +360,9 @@ Map<AgentId, List<AgentCapability>> buildAppHostCapabilities({
             ?.adapter,
         catalog: catalog,
         starter: defaultTransportStarter,
+        modelsService: bootstrap
+            ?.entry<GrokBootstrapEntry>(const AgentId('grok'))
+            ?.modelsService,
         labels: (context) {
           final l10n = context.l10n;
           final cliName = l10n.agentText(

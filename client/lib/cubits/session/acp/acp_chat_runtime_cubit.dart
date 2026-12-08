@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
     show SeatBinding, ToolDiffSnapshot;
+import '../../../models/acp_session_selection.dart';
 import '../../../services/acp/acp_agent_session_store.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import '../../../services/acp/acp_chat_extension_fold.dart';
@@ -215,8 +216,10 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     this.seatMemberId = acpMemberId,
     this.launchProvider = '',
     this.launchModel = '',
-    this.launchMode = '',
-    this.launchConfig = const {},
+    this.sessionMode = '',
+    this.sessionConfig = const {},
+    this.preferenceDefaults = const {},
+    this.onSelectionChanged,
     this.onUserActivity,
     AgentAttentionPort? attention,
     AcpChatTranscriptWriter? transcript,
@@ -239,7 +242,12 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
        _seatLeases = seatLeases,
        _backgroundTranscriptFactory = backgroundTranscriptFactory,
        _backgroundLivenessFactory = backgroundLivenessFactory,
-       super(const AcpChatRuntimeState());
+       super(const AcpChatRuntimeState()) {
+    _selection = AcpSessionSelection(
+      mode: sessionMode.trim(),
+      config: sessionConfig,
+    );
+  }
 
   /// Synthetic seat member id — an ACP session has exactly one member, the
   /// agent (mirrors [AcpAgentSession]'s permission hold seat).
@@ -284,24 +292,82 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
   final String launchProvider;
   final String launchModel;
 
-  /// ACP session mode picked on landing before the session existed.
+  /// Durable ACP selection restored on every attach.
   ///
-  /// Applied once after [start] when the agent advertises it; a mode the agent
-  /// does not offer is dropped so a stale landing pick never blocks the launch.
-  final String launchMode;
+  /// Seeded from the session row (or the member binding). After the agent
+  /// opens, [start] aligns it to this value; a mode/config the agent no longer
+  /// advertises is dropped instead of blocking the launch. A change made in
+  /// the session is written back through [onSelectionChanged].
+  final String sessionMode;
 
-  /// Whether [launchMode] was already offered to the agent (once per cubit).
-  var _launchModeApplied = false;
+  /// Whether [sessionMode] was already offered to the agent (once per cubit).
+  var _sessionModeApplied = false;
 
-  /// Session config picks made on landing, by option id.
+  /// Durable config options, by option id.
   ///
   /// Values are the wire value for a select and `'true'`/`'false'` for a
   /// boolean. Applied once after [start], dropping ids the agent does not
   /// advertise.
-  final Map<String, String> launchConfig;
+  final Map<String, String> sessionConfig;
 
-  /// Whether [launchConfig] was already offered to the agent (once per cubit).
-  var _launchConfigApplied = false;
+  /// Whether [sessionConfig] was already offered to the agent (once per cubit).
+  var _sessionConfigApplied = false;
+
+  /// Package product defaults keyed by ACP's reserved category.
+  ///
+  /// Used only for a category the session has no stored value for, and only
+  /// when the agent still advertises the value.
+  final Map<String, String> preferenceDefaults;
+
+  /// Reports the merged selection after the operator changes a control.
+  final Future<void> Function(AcpSessionSelection selection)?
+  onSelectionChanged;
+
+  /// Last selection this cubit considers durable.
+  late AcpSessionSelection _selection;
+
+  /// True while [start] is reconciling the agent to the stored selection.
+  ///
+  /// The per-option setters would otherwise persist a half-applied snapshot;
+  /// the apply loop persists once when it finishes.
+  var _applyingSelection = false;
+
+  /// Persists the live mode/config snapshot, when it differs from [_selection].
+  ///
+  /// Reads the runtime instead of the requested value so the row records what
+  /// the agent actually accepted (a rejected set is never written).
+  void _persistSelection() {
+    if (_applyingSelection) return;
+    final options = _readConfigOptions();
+    final config = <String, String>{};
+    for (final option in options) {
+      if (option.category == AcpConfigCategory.model) continue;
+      if (option.isBoolean) {
+        final value = option.currentBoolean;
+        if (value != null) config[option.id] = value ? 'true' : 'false';
+        continue;
+      }
+      final value = option.currentValue;
+      if (value != null) config[option.id] = value;
+    }
+    final next = AcpSessionSelection(
+      mode: _readModeState()?.currentId ?? _selection.mode,
+      config: config,
+    );
+    if (next == _selection) return;
+    _selection = next;
+    final sink = onSelectionChanged;
+    if (sink == null) return;
+    unawaited(
+      sink(next).catchError((Object error, StackTrace stackTrace) {
+        appLogger.w(
+          '[acp-chat] session $sessionId persist ACP selection failed: $error',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }),
+    );
+  }
 
   /// Bumps the session's `updatedAt` when the operator submits a prompt, so
   /// the conversation list's relative time and `recentlyUpdated` order move
@@ -635,6 +701,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     try {
       await modeRuntime.setMode(modeId);
       if (!isClosed) emit(state.copyWith(modeState: modeRuntime.modeState));
+      _persistSelection();
       return true;
     } on Object catch (error, stackTrace) {
       appLogger.w(
@@ -665,6 +732,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       if (!isClosed) {
         emit(state.copyWith(configOptions: optionRuntime.configOptions));
       }
+      _persistSelection();
       return true;
     } on Object catch (error, stackTrace) {
       appLogger.w(
@@ -688,6 +756,7 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       if (!isClosed) {
         emit(state.copyWith(configOptions: optionRuntime.configOptions));
       }
+      _persistSelection();
       return true;
     } on Object catch (error, stackTrace) {
       appLogger.w(
@@ -699,72 +768,63 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     }
   }
 
-  /// Applies the config options picked on landing.
+  /// Applies the seat's stored config options (plus package defaults).
   ///
   /// Runs after the model so an effort pick is not clobbered by the model
-  /// switch, and before the first prompt so the turn already sees it. An id or
-  /// value the agent does not advertise is dropped: a stale landing pick must
-  /// never block the launch.
-  Future<void> _applyLaunchConfig() async {
-    if (_launchConfigApplied) return;
-    if (launchConfig.isEmpty) {
-      _launchConfigApplied = true;
-      return;
-    }
+  /// switch, and before the first prompt so the turn already sees it. Per
+  /// option: a valid stored value wins, then the package default for that
+  /// reserved category, then the agent's own current value. A stale value the
+  /// agent no longer advertises never blocks the launch.
+  Future<void> _applySessionConfig() async {
+    if (_sessionConfigApplied) return;
     final options = _readConfigOptions();
     // Nothing advertised yet: leave the flag unset so a later start retries.
     if (options.isEmpty) return;
-    _launchConfigApplied = true;
-    for (final entry in launchConfig.entries) {
-      AcpConfigOption? option;
-      for (final candidate in options) {
-        if (candidate.id == entry.key) {
-          option = candidate;
-          break;
-        }
-      }
-      if (option == null) {
-        appLogger.d(
-          '[acp-chat] session $sessionId launch config ${entry.key} not advertised',
-        );
-        continue;
-      }
+    _sessionConfigApplied = true;
+    for (final option in options) {
+      if (option.category == AcpConfigCategory.model) continue;
+      final target = _configTarget(option);
+      if (target == null) continue;
       final applied = option.isBoolean
-          ? option.currentBoolean == (entry.value == 'true')
+          ? option.currentBoolean == (target == 'true')
                 ? true
-                : await setBooleanConfigOption(
-                    entry.key,
-                    entry.value == 'true',
-                  )
-          : option.currentValue == entry.value
+                : await setBooleanConfigOption(option.id, target == 'true')
+          : option.currentValue == target
           ? true
-          : option.choices.any((choice) => choice.value == entry.value)
-          ? await setConfigOption(entry.key, entry.value)
-          : false;
+          : await setConfigOption(option.id, target);
       if (applied) {
         appLogger.d(
-          '[acp-chat] session $sessionId applied launch config '
-          '${entry.key}=${entry.value}',
+          '[acp-chat] session $sessionId applied config '
+          '${option.id}=$target',
         );
       }
     }
   }
 
-  /// Aligns the just-opened agent with the mode picked on landing.
+  /// The wire value to apply for [option], or null to keep the agent's own.
+  String? _configTarget(AcpConfigOption option) {
+    final stored = sessionConfig[option.id];
+    if (stored != null && _acceptsValue(option, stored)) return stored;
+    final fallback = preferenceDefaults[option.category.wireName];
+    if (fallback != null && _acceptsValue(option, fallback)) return fallback;
+    return null;
+  }
+
+  static bool _acceptsValue(AcpConfigOption option, String value) =>
+      option.isBoolean
+      ? value == 'true' || value == 'false'
+      : option.choices.any((choice) => choice.value == value);
+
+  /// Aligns the just-opened agent with the seat's stored mode.
   ///
-  /// ACP only reports modes after `session/new`, so landing cannot call
-  /// `session/set_mode` itself; the pick is persisted with the session and
-  /// applied here, before the first prompt. A mode the agent does not
+  /// ACP only reports modes after `session/new`, so the pick is applied here,
+  /// before the first prompt. The stored mode wins; a seat that never stored
+  /// one (a new session or a row from before the field existed) falls back to
+  /// the package default for ACP's `mode` category. A mode the agent does not
   /// advertise is dropped — the seat keeps the agent's own choice rather than
-  /// failing the launch. Runs once per cubit: a later restart must not clobber
-  /// the mode the operator switched to inside the session.
-  Future<void> _applyLaunchMode() async {
-    if (_launchModeApplied) return;
-    final target = launchMode.trim();
-    if (target.isEmpty) {
-      _launchModeApplied = true;
-      return;
-    }
+  /// failing the launch. Runs once per cubit: a later attach builds a new one.
+  Future<void> _applySessionMode() async {
+    if (_sessionModeApplied) return;
     final modeRuntime = _runtime is AcpModeSwitchApi
         ? _runtime as AcpModeSwitchApi
         : null;
@@ -772,23 +832,34 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
     // No advertised list yet: leave the flag unset so a later start retries
     // instead of dropping the pick for the life of this cubit.
     if (current == null || current.options.isEmpty) return;
-    _launchModeApplied = true;
-    final advertised = current.options.any((option) => option.id == target);
-    if (!advertised) {
-      appLogger.d(
-        '[acp-chat] session $sessionId launch mode $target not advertised',
-      );
+    _sessionModeApplied = true;
+    final target =
+        _advertisedMode(current, sessionMode.trim()) ??
+        _advertisedMode(current, preferenceDefaults['mode']?.trim() ?? '');
+    if (target == null) {
+      final stored = sessionMode.trim();
+      if (stored.isNotEmpty) {
+        appLogger.d(
+          '[acp-chat] session $sessionId stored mode $stored not advertised',
+        );
+      }
       return;
     }
     if (current.currentId == target) return;
     try {
       await modeRuntime!.setMode(target);
-      appLogger.d('[acp-chat] session $sessionId applied launch mode $target');
+      appLogger.d('[acp-chat] session $sessionId applied mode $target');
     } on Object catch (error) {
-      appLogger.w(
-        '[acp-chat] session $sessionId launch mode $target failed: $error',
-      );
+      appLogger.w('[acp-chat] session $sessionId mode $target failed: $error');
     }
+  }
+
+  static String? _advertisedMode(AcpModeState state, String id) {
+    if (id.isEmpty) return null;
+    for (final option in state.options) {
+      if (option.id == id) return id;
+    }
+    return null;
   }
 
   /// Aligns the just-opened agent with the session's persisted launch model.
@@ -1005,9 +1076,19 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       unawaited(_agentSession?.write(liveId, cwd: effectiveWorkingDirectory));
       _bindBackgroundProbes(sessionToolDir: sessionToolDir, agentId: liveId);
     }
-    await _applyLaunchModel();
-    await _applyLaunchConfig();
-    await _applyLaunchMode();
+    // Reconcile the agent to the seat's stored selection before the first
+    // prompt. The per-control setters persist as they go, so suppress them
+    // here and record the fully resolved snapshot once (package defaults
+    // included) — that write is what makes the next attach deterministic.
+    _applyingSelection = true;
+    try {
+      await _applyLaunchModel();
+      await _applySessionConfig();
+      await _applySessionMode();
+    } finally {
+      _applyingSelection = false;
+    }
+    _persistSelection();
     emit(
       state.copyWith(
         phase: AcpChatPhase.ready,
@@ -2475,6 +2556,18 @@ class AcpChatRuntimeCubit extends Cubit<AcpChatRuntimeState> {
       ),
     );
     await _applyLaunchModel();
+    // A switched agent session comes back with the agent's own mode/config;
+    // re-align it to the seat's stored selection like a fresh attach.
+    _sessionConfigApplied = false;
+    _sessionModeApplied = false;
+    _applyingSelection = true;
+    try {
+      await _applySessionConfig();
+      await _applySessionMode();
+    } finally {
+      _applyingSelection = false;
+    }
+    _persistSelection();
     _applyAttention(const AgentStatusEvent(state: AgentSeatAttention.done));
     _restoredBranchTranscript = true;
     unawaited(_persist());

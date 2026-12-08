@@ -1,6 +1,8 @@
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/acp_session_selection.dart';
+import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show AgentProtocol;
@@ -179,5 +181,81 @@ void main() {
     expect(team.isAcp, isFalse);
     expect(team.acpPermission, LaunchSecurityPolicy.fullAccess);
     expect(team.toJson().containsKey('acpPermission'), isFalse);
+  });
+
+  test('withAcpSelection rewrites the personal seat', () {
+    final session = AppSession(
+      sessionId: 's1',
+      workspaceId: 'w1',
+      createdAt: 1,
+      cli: AgentId('codebuddy'),
+      protocol: AgentProtocol.acp,
+    );
+    final updated = session.withAcpSelection(
+      const AcpSessionSelection(
+        mode: 'bypassPermissions',
+        config: {'thought_level': 'high'},
+      ),
+    );
+    expect(updated.acpMode, 'bypassPermissions');
+    expect(updated.acpConfig, {'thought_level': 'high'});
+    expect(
+      identical(
+        updated.withAcpSelection(
+          const AcpSessionSelection(
+            mode: 'bypassPermissions',
+            config: {'thought_level': 'high'},
+          ),
+        ),
+        updated,
+      ),
+      isTrue,
+      reason: 'an unchanged selection must not rewrite the row',
+    );
+  });
+
+  test('withAcpSelection targets one member binding and round-trips', () {
+    final session = AppSession(
+      sessionId: 's1',
+      workspaceId: 'w1',
+      createdAt: 1,
+      sessionTeam: 'team-1',
+      members: const [
+        SessionMemberBinding(
+          rosterMemberId: 'lead',
+          taskId: 't1',
+          protocol: AgentProtocol.acp,
+          cli: AgentId('codebuddy'),
+        ),
+        SessionMemberBinding(
+          rosterMemberId: 'pty',
+          taskId: 't2',
+          protocol: AgentProtocol.tui,
+        ),
+      ],
+    );
+    final updated = session.withAcpSelection(
+      const AcpSessionSelection(
+        mode: 'bypassPermissions',
+        config: {'thought_level': 'high'},
+      ),
+      memberId: 'lead',
+    );
+    final lead = updated.members.first;
+    expect(lead.acpMode, 'bypassPermissions');
+    expect(lead.acpConfig, {'thought_level': 'high'});
+    expect(updated.members.last.acpMode, isEmpty);
+    expect(updated.acpMode, isEmpty, reason: 'team rows have no personal seat');
+
+    final disk = AppSession.fromJson(updated.toJson());
+    expect(disk.members.first.acpMode, 'bypassPermissions');
+    expect(disk.members.first.acpConfig, {'thought_level': 'high'});
+
+    // A TUI member never stores ACP state, even if handed one.
+    final ptyPatched = updated.withAcpSelection(
+      const AcpSessionSelection(mode: 'plan'),
+      memberId: 'pty',
+    );
+    expect(ptyPatched.members.last.acpMode, isEmpty);
   });
 }

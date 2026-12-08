@@ -8,6 +8,7 @@ import '../../../models/workspace.dart';
 import '../../../models/workspace_launch_context.dart';
 import '../../../models/workspace_folder.dart';
 import '../../../models/app_session.dart';
+import '../../../models/acp_session_selection.dart';
 import '../../../models/member_instance.dart';
 import '../../../models/session_continue_overrides.dart';
 import '../../../repositories/session_repository.dart';
@@ -76,6 +77,7 @@ class SessionLaunchService
     this.rewindGate,
     this.rewindPolicy,
     this.terminalResources,
+    this.acpSelectionPersister,
   }) : _storage = storage,
        _generations = generations ?? LaunchGenerationStore();
 
@@ -126,6 +128,12 @@ class SessionLaunchService
   /// Host-owned terminal resource registry for long-running agent services.
   final TerminalResourceHost? terminalResources;
 
+  /// Persists a seat's live ACP mode/config after the operator changes it.
+  ///
+  /// Wired by [buildSessionLaunchService]; null in tests that do not exercise
+  /// selection persistence.
+  final AcpSelectionPersister? acpSelectionPersister;
+
   late final AcpRuntimeAttach _acpAttach = AcpRuntimeAttach(
     host: _h,
     storage: _storage,
@@ -144,6 +152,7 @@ class SessionLaunchService
     rewindPolicy: rewindPolicy,
     executionCapabilities: _h.executionCapabilities,
     terminalResources: terminalResources,
+    acpSelectionPersister: acpSelectionPersister,
   );
 
   static const _uuid = Uuid();

@@ -264,6 +264,9 @@ final class _Capability
   bool get forwardSessionNewMcpServers => false;
 
   @override
+  bool get supportsAdditionalDirectories => true;
+
+  @override
   bool get supportsInPlaceSessionLoad => false;
 
   @override

@@ -246,6 +246,12 @@ class _LaunchFourTuplePickerState extends State<LaunchFourTuplePicker> {
           ),
       contextWindowLabel: (tokens) =>
           l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
+      reportedContextWindow: (cli, providerId, modelId) =>
+          providerReportedContextWindow(
+            registry.capability<ProviderCapability>(cli),
+            providerId: providerId,
+            modelId: modelId,
+          ),
       contextWindowEditLabel: l10n.modelContextWindowEdit,
       contextWindowDefaultLabel: l10n.modelContextWindowDefault,
       showSavePreset: widget.showSavePreset,

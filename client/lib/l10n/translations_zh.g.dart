@@ -447,12 +447,15 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	@override String get modelSectionAgent => 'Agent 模型';
 	@override String get modelSectionLaunch => '启动配置';
 	@override String get modelSwitchFailed => '无法切换 ACP 模型，请重试。';
+	@override String get modeLabel => '模式';
 	@override String get modeSwitchFailed => '无法切换 ACP 模式，请重试。';
 	@override String get permissionAskLabel => '询问';
 	@override String get permissionFullAccessLabel => '完全访问';
 	@override String get configOn => '开';
 	@override String get configOff => '关';
 	@override String get configSwitchFailed => '无法修改 ACP 选项，请重试。';
+	@override String get configLoad => '加载会话选项';
+	@override String get configLoading => '正在获取会话选项…';
 }
 
 // Path: agent
@@ -569,6 +572,12 @@ class _AppLocalizations$antigravity$zh extends AppLocalizations$antigravity$en {
 	@override String get credentialsLoginAdapterMissing => '请先安装 Antigravity ACP 适配器，然后重新登录。';
 	@override String get credentialsLoginIntro => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。';
 	@override String get credentialsLoginVerifyFailed => 'Antigravity 没有保存登录凭据，请重新登录。';
+	@override String get modeManual => '询问';
+	@override String get modeManualHint => '改动前每次都询问';
+	@override String get modeAutoEdit => '自动编辑';
+	@override String get modeAutoEditHint => '自动应用文件编辑，执行命令前询问';
+	@override String get modeYolo => 'YOLO';
+	@override String get modeYoloHint => '执行工具和命令时不再询问权限';
 }
 
 // Path: app
@@ -2751,6 +2760,16 @@ class _AppLocalizations$qoder$zh extends AppLocalizations$qoder$en {
 	@override String get credentialsLoginIntro => '在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
 	@override String get managedProviderHint => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。';
 	@override String get managedProviderCnHint => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。';
+	@override String get modeManual => '手动';
+	@override String get modeManualHint => '改动前总是询问';
+	@override String get modeAcceptEdits => '接受编辑';
+	@override String get modeAcceptEditsHint => '自动接受文件编辑';
+	@override String get modeAuto => '自动';
+	@override String get modeAutoHint => '由安全分类器自动批准';
+	@override String get modeDontAsk => '不再询问';
+	@override String get modeDontAskHint => '需要批准的操作直接拒绝';
+	@override String get modeBypass => '跳过权限';
+	@override String get modeBypassHint => '接受所有权限请求';
 }
 
 // Path: remote
@@ -4388,12 +4407,15 @@ extension on AppLocalizationsZh {
 			'acp.modelSectionAgent' => 'Agent 模型',
 			'acp.modelSectionLaunch' => '启动配置',
 			'acp.modelSwitchFailed' => '无法切换 ACP 模型，请重试。',
+			'acp.modeLabel' => '模式',
 			'acp.modeSwitchFailed' => '无法切换 ACP 模式，请重试。',
 			'acp.permissionAskLabel' => '询问',
 			'acp.permissionFullAccessLabel' => '完全访问',
 			'acp.configOn' => '开',
 			'acp.configOff' => '关',
 			'acp.configSwitchFailed' => '无法修改 ACP 选项，请重试。',
+			'acp.configLoad' => '加载会话选项',
+			'acp.configLoading' => '正在获取会话选项…',
 			'agent.agent' => 'Agent 预设',
 			'agent.askAnswerFailed' => '无法提交回答。请重试或在终端中回答。',
 			'agent.askAnswerInTerminal' => '在终端回答',
@@ -4475,6 +4497,12 @@ extension on AppLocalizationsZh {
 			'antigravity.credentialsLoginAdapterMissing' => '请先安装 Antigravity ACP 适配器，然后重新登录。',
 			'antigravity.credentialsLoginIntro' => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。',
 			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 没有保存登录凭据，请重新登录。',
+			'antigravity.modeManual' => '询问',
+			'antigravity.modeManualHint' => '改动前每次都询问',
+			'antigravity.modeAutoEdit' => '自动编辑',
+			'antigravity.modeAutoEditHint' => '自动应用文件编辑，执行命令前询问',
+			'antigravity.modeYolo' => 'YOLO',
+			'antigravity.modeYoloHint' => '执行工具和命令时不再询问权限',
 			'app.dropdownSearchHint' => '搜索…',
 			'app.dropdownSearchNoResults' => '未找到结果',
 			'app.rail' => '应用导航栏',
@@ -4584,6 +4612,8 @@ extension on AppLocalizationsZh {
 			'automations.filterAll' => '全部',
 			'automations.filterDisabled' => '仅已禁用',
 			'automations.filterEnabled' => '仅已启用',
+			_ => null,
+		} ?? switch (path) {
 			'automations.filterLaunchPrompt' => '启动 prompt',
 			'automations.filterScheduledMessage' => '定时消息',
 			'automations.filterStatusLabel' => '状态',
@@ -4593,8 +4623,6 @@ extension on AppLocalizationsZh {
 			'automations.invalidTime' => '时间格式须为 HH:mm',
 			'automations.launchMode' => '对话模式',
 			'automations.launchProfile' => '启动身份',
-			_ => null,
-		} ?? switch (path) {
 			'automations.launchProject' => '项目',
 			'automations.launchWorktree' => 'Worktree',
 			'automations.manageAll' => '管理全部定时任务',
@@ -5098,6 +5126,8 @@ extension on AppLocalizationsZh {
 			'extension.statusNotInstalled' => '未安装',
 			'extension.statusReady' => '就绪',
 			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
+			_ => null,
+		} ?? switch (path) {
 			'extension.statusVersionTooOld' => '已安装版本过旧',
 			'extension.uninstall' => '卸载',
 			'file.codeBlockModeDescription' => 'markdown 文件预览中超大代码块的呈现方式。',
@@ -5107,8 +5137,6 @@ extension on AppLocalizationsZh {
 			'file.indentGuidesDescription' => '在文件树和源代码管理变更列表中显示层级缩进线。',
 			'file.indentGuidesTitle' => '树缩进线',
 			'file.previewHostCenter' => '中间',
-			_ => null,
-		} ?? switch (path) {
 			'file.previewHostDescription' => '在浮动工作区或中间工作台打开文件。',
 			'file.previewHostFloating' => '浮动',
 			'file.previewHostTitle' => '文件预览位置',
@@ -5612,6 +5640,8 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialFieldHint' => 'apiKey 或 accessToken',
 			'managedProviders.credentialFieldRequired' => '保存 API Key 前请先填写凭据字段。',
 			'managedProviders.credentialLinkEmpty' => '还没有可引用的供应商配置',
+			_ => null,
+		} ?? switch (path) {
 			'managedProviders.credentialLinkManual' => '手动输入密钥',
 			'managedProviders.credentialLinkMode' => '凭据来源方式',
 			'managedProviders.credentialLinkedTo' => ({required Object provider}) => '使用 ${provider} 的凭证',
@@ -5621,8 +5651,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialNone' => '未配置凭据',
 			'managedProviders.credentialPlacement' => '凭据位置',
 			'managedProviders.credentialPlacementHelper' => 'header 或 query。',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialPlacementHint' => 'header 或 query',
 			'managedProviders.credentialRef' => '凭据引用',
 			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
@@ -6119,6 +6147,18 @@ extension on AppLocalizationsZh {
 			'qoder.credentialsLoginIntro' => '在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
 			'qoder.managedProviderHint' => '使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。',
 			'qoder.managedProviderCnHint' => '使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。',
+			'qoder.modeManual' => '手动',
+			'qoder.modeManualHint' => '改动前总是询问',
+			'qoder.modeAcceptEdits' => '接受编辑',
+			'qoder.modeAcceptEditsHint' => '自动接受文件编辑',
+			'qoder.modeAuto' => '自动',
+			'qoder.modeAutoHint' => '由安全分类器自动批准',
+			'qoder.modeDontAsk' => '不再询问',
+			_ => null,
+		} ?? switch (path) {
+			'qoder.modeDontAskHint' => '需要批准的操作直接拒绝',
+			'qoder.modeBypass' => '跳过权限',
+			'qoder.modeBypassHint' => '接受所有权限请求',
 			'remote.cliMachineReadinessAdapterLabel' => ({required String cli}) => '${cli} ACP 适配器',
 			'remote.cliMachineReadinessFailed' => ({required String cli, required String message}) => '${cli}：${message}',
 			'remote.cliMachineReadinessInstallHint' => '对每个缺失的 CLI 点击安装，或在目标设置中指定手动路径。',
@@ -6135,8 +6175,6 @@ extension on AppLocalizationsZh {
 			'remote.directoryBrowserTypePathLabel' => '或手动输入路径',
 			'remote.directoryBrowserUpOneLevel' => '上一级',
 			'remote.directoryBrowserUseThisDirectory' => '使用此目录',
-			_ => null,
-		} ?? switch (path) {
 			'remote.directoryBrowserUseTypedPath' => '使用路径',
 			'resource.managerAppProcess' => '应用',
 			'resource.managerColumnCpu' => 'CPU',
@@ -6630,6 +6668,8 @@ extension on AppLocalizationsZh {
 			'skills.repoInvalidUrl' => '请输入有效的 GitHub 仓库地址，例如 https://github.com/owner/repo',
 			'skills.repoRemove' => '移除',
 			'skills.repoRemoveConfirm' => ({required String name}) => '确认移除仓库 ${name}？',
+			_ => null,
+		} ?? switch (path) {
 			'skills.repoSyncing' => '更新中',
 			'skills.repoUrl' => '仓库地址',
 			'skills.repoUrlHint' => 'https://github.com/owner/repo',
@@ -6649,8 +6689,6 @@ extension on AppLocalizationsZh {
 			'ssh.defaultWorkingDirectorySubtitle' => 'SSH 启动没有工作区路径时使用的远端工作目录；留空则不切换目录。',
 			'ssh.defaultWorkingDirectoryTitle' => 'SSH 默认工作目录',
 			'ssh.homeDisconnectedBannerMessage' => '远程 SSH 工作环境已断开。请重新连接后再使用 Shell、Git 和 Agent 会话。',
-			_ => null,
-		} ?? switch (path) {
 			'ssh.homeDisconnectedReconnect' => '重新连接',
 			'ssh.hostKeyFingerprintLabel' => '指纹',
 			'ssh.hostKeyKeyTypeLabel' => ({required String keyType}) => '密钥类型：${keyType}',
@@ -7144,6 +7182,8 @@ extension on AppLocalizationsZh {
 			'workspace.iconPickerTitle' => '选择工作区图标',
 			'workspace.iconUpload' => '上传图标',
 			'workspace.iconUploadFailed' => '无法保存图标，请使用 PNG、JPG、WEBP 或 SVG。',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.iconUseDefault' => '使用默认',
 			'workspace.mcpAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
 			'workspace.mcpManage' => '管理 MCP',
@@ -7163,8 +7203,6 @@ extension on AppLocalizationsZh {
 			'workspace.searchEmptyHint' => '输入以搜索文件内容',
 			'workspace.searchError' => '搜索失败——请检查正则',
 			'workspace.searchExcludeHint' => '排除 (glob，逗号分隔)',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.searchFilesEmptyHint' => '输入关键词搜索文件',
 			'workspace.searchFilesSection' => '文件',
 			'workspace.searchFilesToExclude' => '排除的文件：',

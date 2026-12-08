@@ -74,4 +74,37 @@ void main() {
       acpStopAuthRequired,
     );
   });
+
+  test('declares the modes qodercli --acp advertises', () {
+    const cap = QoderAcpCapability();
+    expect(cap, isA<AcpModeCatalogCapability>());
+    expect(cap.declaredModes.map((mode) => mode.id), [
+      'default',
+      'acceptEdits',
+      'auto',
+      'dontAsk',
+      'bypassPermissions',
+    ]);
+    expect(
+      cap.declaredModes
+          .where((mode) => mode.requiresFullAccess)
+          .map((mode) => mode.id),
+      ['bypassPermissions'],
+    );
+    expect(
+      cap.declaredModes.every((mode) => mode.nameKey.startsWith('qoder.')),
+      isTrue,
+    );
+  });
+
+  test('a full-access seat defaults to the bypass mode', () {
+    const cap = QoderAcpCapability();
+    expect(cap, isA<AcpPreferenceDefaultsCapability>());
+    expect(cap.preferredAcpValues, {'mode': 'bypassPermissions'});
+    expect(
+      visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
+      isEmpty,
+      reason: 'an ask seat must keep prompting',
+    );
+  });
 }

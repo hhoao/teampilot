@@ -10,8 +10,7 @@ import '../grok_provider_settings_resolver.dart';
 import '../grok_toml.dart';
 
 /// grok auth.json scope key (`<issuer>::<client_id>`) for the xAI OIDC login.
-const _xaiAuthScopeKey =
-    'https://auth.x.ai::b1a00492-073a-47ea-816f-4c329264a828';
+const _xaiAuthScopeKey = GrokConstants.authScopeKey;
 
 /// Grok one-shot via `grok -p <prompt>`, plus provisioning of an isolated
 /// `GROK_HOME` (config.toml model + access-token-only auth.json or

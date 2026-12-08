@@ -27,6 +27,13 @@ bool appendClaudeJsonlEvent(
   final type = event['type'] ?? event['role'];
   if (type != 'user' && type != 'assistant') return false;
 
+  // Agent-injected turns are stored with the same `type: user` shape as
+  // operator input. Background-task notifications, system reminders and the
+  // compaction summary carry these flags; none of them is a user message.
+  if (event['isMeta'] == true || event['isCompactSummary'] == true) {
+    return false;
+  }
+
   final message = event['message'];
   if (message is! Map) return false;
   final messageMap = Map<String, dynamic>.from(message);

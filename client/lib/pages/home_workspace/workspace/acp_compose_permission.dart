@@ -65,24 +65,38 @@ bool showLandingAcpPermissionChip({
 bool showAcpSecurityControl(AcpModeState? modeState) =>
     modeState == null || modeState.options.length < 2;
 
-/// Modes the agent package declares for the landing surface.
+/// Modes the agent advertised, labelled by the package's declaration.
 ///
-/// ACP only reports modes in the `session/new|load|resume` response, so landing
-/// reads the package's static table instead. Empty when the CLI declares none
-/// (the security submenu stays in charge) or when the launch policy hides a
-/// mode the adapter only offers behind its bypass flag.
-List<AcpModeDescriptor> landingAcpModes({
-  required AgentCapabilityCatalog registry,
-  required AgentId? cli,
-  required LaunchSecurityPolicy policy,
+/// ACP only reports mode ids in `session/new|load|resume`, so the package's
+/// [AcpModeCatalogCapability.declaredModes] supplies names, hints and the
+/// full-access gate. Ids the package does not know keep their raw id so a
+/// newly shipped mode is never hidden; a declared mode the launch policy gates
+/// (full-access-only) is dropped instead of being treated as unknown.
+List<AcpModeDescriptor> advertisedAcpModes({
+  required List<AcpModeDescriptor> declared,
+  required List<String> ids,
+  required bool fullAccess,
 }) {
-  if (cli == null) return const [];
-  final catalog = registry.capability<AcpModeCatalogCapability>(cli);
-  if (catalog == null) return const [];
-  return visibleDeclaredModes(
-    catalog.declaredModes,
-    fullAccess: policy == LaunchSecurityPolicy.fullAccess,
-  );
+  if (ids.isEmpty) return const [];
+  final known = {for (final mode in declared) mode.id: mode};
+  final visible = {
+    for (final mode in visibleDeclaredModes(declared, fullAccess: fullAccess))
+      mode.id: mode,
+  };
+  final modes = <AcpModeDescriptor>[];
+  for (final id in ids) {
+    final shown = visible[id];
+    if (shown != null) {
+      modes.add(shown);
+    } else if (!known.containsKey(id)) {
+      // Not in the package table at all: the agent shipped a new mode, keep
+      // its raw id rather than hiding a real option.
+      modes.add(AcpModeDescriptor(id: id, nameKey: id));
+    }
+    // A declared mode the launch policy hides (a full-access-only one) is
+    // dropped instead of being treated as unknown.
+  }
+  return modes;
 }
 
 /// Compose chrome for ACP Ask vs Full access, or null when the pair is incomplete.

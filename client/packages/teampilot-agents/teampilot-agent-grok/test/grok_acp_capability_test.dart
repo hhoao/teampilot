@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_grok/teampilot_agent_grok.dart';
 
 void main() {
@@ -46,6 +47,22 @@ void main() {
       );
       expect(boundEnv[GrokConstants.apiKeyEnvKey], 'seat-key');
     });
+  });
+
+  test('omits additionalDirectories from session requests', () {
+    // Grok rejects `session/new` with "additionalDirectories is not supported:
+    // a session works only in its cwd".
+    const cap = GrokAcpCapability();
+    expect(cap.supportsAdditionalDirectories, isFalse);
+  });
+
+  test('does not declare an ACP mode table', () {
+    // `grok agent stdio` advertises no `modes` in `session/new` (permission
+    // mode is a launch flag, not an ACP control), so a package table would
+    // render a row `session/set_mode` can never apply.
+    const cap = GrokAcpCapability();
+    expect(cap, isNot(isA<AcpModeCatalogCapability>()));
+    expect(cap, isNot(isA<AcpPreferenceDefaultsCapability>()));
   });
 }
 

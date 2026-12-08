@@ -39,5 +39,9 @@ abstract final class GrokConstants {
   /// ACP authenticate method id that triggers the external auth provider.
   static const oauthMethodId = 'grok.com';
 
+  /// `auth.json` scope key (`<issuer>::<client_id>`) for the xAI OIDC login.
+  static const authScopeKey =
+      'https://auth.x.ai::b1a00492-073a-47ea-816f-4c329264a828';
+
   static const defaultProviderId = 'xai';
 }

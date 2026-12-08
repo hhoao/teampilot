@@ -5,6 +5,18 @@ import 'package:teampilot_agent_qoder/teampilot_agent_qoder.dart';
 void main() {
   const capability = QoderProviderCapability();
 
+  test('consumes the per-model context-window override', () {
+    expect(capability, isA<ModelContextWindowCapability>());
+    expect(capability.supportsContextWindowOverride, isTrue);
+    expect(
+      capability.reportedContextWindow(
+        providerId: 'qoder',
+        modelId: 'glm-5.3',
+      ),
+      isNull,
+    );
+  });
+
   test('maps effort into the provider config', () {
     final config = capability.buildConfig(
       const ProviderFormInput(

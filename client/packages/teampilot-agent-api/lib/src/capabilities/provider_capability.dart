@@ -372,6 +372,46 @@ abstract interface class ModelCreditCapability {
   });
 }
 
+/// Whether the CLI consumes a per-model context-window override, and the
+/// window the agent itself reports.
+///
+/// The compose surface only offers the edit row when the package declares
+/// [supportsContextWindowOverride] — the value is written into the provider's
+/// model config, and an agent that never reads that key would silently ignore
+/// it. [reportedContextWindow] is display-only: it is the window the agent
+/// advertised at session time, so a read-only suffix can show the real value
+/// without pretending it is user-editable.
+abstract interface class ModelContextWindowCapability {
+  /// True when `config['models'][*]['contextWindow']` affects this CLI.
+  bool get supportsContextWindowOverride;
+
+  /// Window (tokens) the agent reported for [modelId], or null.
+  int? reportedContextWindow({
+    required String providerId,
+    required String modelId,
+  });
+}
+
+/// Whether [capability] consumes a context-window override.
+bool providerSupportsContextWindowOverride(ProviderCapability? capability) {
+  if (capability is! ModelContextWindowCapability) return false;
+  return (capability as ModelContextWindowCapability)
+      .supportsContextWindowOverride;
+}
+
+/// Window the agent reported for [modelId], or null when it declares none.
+int? providerReportedContextWindow(
+  ProviderCapability? capability, {
+  required String providerId,
+  required String modelId,
+}) {
+  if (capability is! ModelContextWindowCapability) return null;
+  return (capability as ModelContextWindowCapability).reportedContextWindow(
+    providerId: providerId,
+    modelId: modelId,
+  );
+}
+
 /// Picker label for [modelId], falling back to the raw id.
 String providerModelLabel(
   ProviderCapability? capability, {

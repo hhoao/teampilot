@@ -343,7 +343,8 @@ class WorkspaceComposeCard extends StatelessWidget {
         ...more!.menus,
       ],
       if (control != null) ...[
-        const TpActionMenuSpec.divider(),
+        if (!(more?.securityContinuesMenus ?? false))
+          const TpActionMenuSpec.divider(),
         TpActionMenuSpec.submenu(
           label: securityLabel,
           icon: Icons.shield_outlined,
@@ -358,6 +359,10 @@ class WorkspaceComposeCard extends StatelessWidget {
                 control.autoApproveWorkspaceWriteLabel,
           ),
         ),
+      ],
+      if (more?.trailingMenus.isNotEmpty ?? false) ...[
+        const TpActionMenuSpec.divider(),
+        ...more!.trailingMenus,
       ],
     ];
     return ComposeMenuIconChip(
@@ -409,19 +414,6 @@ class WorkspaceComposeCard extends StatelessWidget {
         ),
         SizedBox(width: spacing.sm),
       ],
-      if (chrome.onModeSelected != null &&
-          chrome.modeChipSpecs != null &&
-          chrome.modeChipLabel != null) ...[
-        ComposeMenuChip(
-          palette: palette,
-          icon: Icons.tune,
-          label: chrome.modeChipLabel!,
-          minWidth: 160,
-          specs: chrome.modeChipSpecs!,
-          onSelected: chrome.onModeSelected!,
-        ),
-        SizedBox(width: spacing.sm),
-      ],
       if (tag != null)
         ComposeSelectionTag(
           palette: palette,
@@ -458,19 +450,6 @@ class WorkspaceComposeCard extends StatelessWidget {
           minWidth: 200,
           specs: chrome.modelCascadeSpecs!,
           onSelected: chrome.onModelCascadeSelected!,
-        ),
-        SizedBox(width: spacing.sm),
-      ],
-      if (chrome.onModeSelected != null &&
-          chrome.modeChipSpecs != null &&
-          chrome.modeChipLabel != null) ...[
-        ComposeMenuChip(
-          palette: palette,
-          icon: Icons.tune,
-          label: chrome.modeChipLabel!,
-          minWidth: 160,
-          specs: chrome.modeChipSpecs!,
-          onSelected: chrome.onModeSelected!,
         ),
         SizedBox(width: spacing.sm),
       ],
@@ -536,7 +515,6 @@ class WorkspaceComposeCard extends StatelessWidget {
   bool _hasBoundToolbar(BoundComposeChrome chrome) =>
       chrome.identityLabel != null ||
       chrome.onModelCascadeSelected != null ||
-      chrome.onModeSelected != null ||
       chrome.onTeamSettings != null;
 
   ComposeMoreOptions? _moreOptionsOf(ComposeChrome chrome) => switch (chrome) {

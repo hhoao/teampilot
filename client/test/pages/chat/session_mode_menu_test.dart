@@ -20,6 +20,6 @@ void main() {
     expect(specs[0].selected, isFalse);
     expect(specs[1].value, const AcpModePick('plan'));
     expect(specs[1].selected, isTrue);
-    expect(specs[1].trailingSubtitle, 'Read-only');
+    expect(specs[1].tooltip, 'Read-only');
   });
 }

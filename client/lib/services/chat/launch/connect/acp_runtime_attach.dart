@@ -8,6 +8,7 @@ import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
     show ExecutionTransport;
 
 import '../../../../models/app_session.dart';
+import '../../../../models/acp_session_selection.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' as api;
 import '../../../../models/workspace.dart';
@@ -88,6 +89,7 @@ class AcpRuntimeAttach {
     this.rewindPolicy,
     this.terminalResources,
     AgentExecutionCapabilities? executionCapabilities,
+    this.acpSelectionPersister,
   }) : _host = host,
        _storage = storage,
        _executionCapabilities =
@@ -131,6 +133,9 @@ class AcpRuntimeAttach {
 
   /// Shared eligibility/path policy. Null in tests that do not checkpoint.
   final SeatRewindPolicy? rewindPolicy;
+
+  /// Persists a live mode/config change so the next attach restores it.
+  final AcpSelectionPersister? acpSelectionPersister;
 
   /// Terminal-less personal ACP: attach a cubit and spawn `session.cli`
   /// locally, or on the remote host when the launch target uses SSH.
@@ -243,15 +248,14 @@ class AcpRuntimeAttach {
       remoteAdapterPath: remoteAdapterPath,
       launchProvider: session.provider,
       launchModel: session.model,
-      // The landing pick belongs to the launch that created the session: a
-      // reconnect or restore must keep whatever mode the operator switched to
-      // inside the session instead of re-imposing the original choice.
-      launchMode: session.launchState == AppSessionLaunchState.created
-          ? session.acpMode
-          : '',
-      launchConfig: session.launchState == AppSessionLaunchState.created
-          ? session.acpConfig
-          : const {},
+      // The stored selection belongs to the seat, not to the launch that
+      // created it: every attach restores what the operator last chose, and a
+      // mode/config switch inside the session rewrites it (see the cubit's
+      // selection persister). A row with no stored mode falls back to the
+      // package default in the cubit.
+      sessionMode: session.acpMode,
+      sessionConfig: session.acpConfig,
+      permissionPolicy: session.acpPermission,
       onTurnCheckpoint: _turnCheckpointCallback(
         session: session,
         cli: cli,
@@ -516,9 +520,9 @@ class AcpRuntimeAttach {
       ).folderCatalog,
       usesPosixPaths: _storage.usesPosixPaths,
     );
+    final binding = session.bindingFor(member.id);
     final permissionPolicy =
-        session.bindingFor(member.id)?.acpPermission ??
-        LaunchSecurityPolicy.fullAccess;
+        binding?.acpPermission ?? LaunchSecurityPolicy.fullAccess;
     final agentStatus = await _resolveAcpAgentStatus(
       session: session,
       launchTarget: launchTarget,
@@ -594,8 +598,11 @@ class AcpRuntimeAttach {
       remoteAdapterPath: remoteAdapterPath,
       launchProvider: member.provider,
       launchModel: member.model,
-      // Team seats have no landing mode: each member's agent keeps its own.
-      launchMode: '',
+      // Each seat restores its own stored selection; a member that never
+      // stored one falls back to the package default in the cubit.
+      sessionMode: binding?.acpMode ?? '',
+      sessionConfig: binding?.acpConfig ?? const {},
+      permissionPolicy: permissionPolicy,
       onTurnCheckpoint: _turnCheckpointCallback(
         session: session,
         cli: cli,
@@ -716,6 +723,28 @@ class AcpRuntimeAttach {
     }
   }
 
+  /// Package product defaults for a seat that has no stored selection.
+  ///
+  /// Read from the full app catalog, not the execution-only view: provider
+  /// capabilities (which own these defaults) are host contributions.
+  ///
+  /// A persisted `ask` policy suppresses the `mode` default: the operator
+  /// explicitly asked to be prompted, and a product default must not turn that
+  /// into a bypassed seat. Other defaults (thinking level, …) still apply.
+  Map<String, String> _preferenceDefaults(
+    AgentId cli, {
+    required LaunchSecurityPolicy policy,
+  }) {
+    final values = _host.cliRegistry
+        .capability<AcpPreferenceDefaultsCapability>(cli)
+        ?.preferredAcpValues;
+    if (values == null) return const {};
+    return visibleAcpPreferenceDefaults(
+      values,
+      fullAccess: policy == LaunchSecurityPolicy.fullAccess,
+    );
+  }
+
   AcpChatRuntimeCubit _cubit({
     required AppSession session,
     required AgentId cli,
@@ -724,8 +753,9 @@ class AcpRuntimeAttach {
     required RuntimeTarget launchTarget,
     String launchProvider = '',
     String launchModel = '',
-    String launchMode = '',
-    Map<String, String> launchConfig = const {},
+    String sessionMode = '',
+    Map<String, String> sessionConfig = const {},
+    LaunchSecurityPolicy permissionPolicy = LaunchSecurityPolicy.fullAccess,
     AcpSshLaunch? sshLaunch,
     AcpProxyRouteProbe? probeProxy,
     AcpProxyForwardOpener? openForward,
@@ -786,8 +816,16 @@ class AcpRuntimeAttach {
       seatMemberId: personal ? AcpChatRuntimeCubit.acpMemberId : memberId!,
       launchProvider: launchProvider,
       launchModel: launchModel,
-      launchMode: launchMode,
-      launchConfig: launchConfig,
+      sessionMode: sessionMode,
+      sessionConfig: sessionConfig,
+      preferenceDefaults: _preferenceDefaults(cli, policy: permissionPolicy),
+      onSelectionChanged: acpSelectionPersister == null
+          ? null
+          : (selection) => acpSelectionPersister!(
+              sessionId: session.sessionId,
+              selection: selection,
+              memberId: personal ? null : memberId,
+            ),
       onUserActivity: touchUserActivity,
       attention: _host.agentAttentionCubit,
       seatLeases: switch (_host.seatLeaseCubit) {

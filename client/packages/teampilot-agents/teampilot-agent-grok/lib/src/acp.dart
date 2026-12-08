@@ -74,6 +74,12 @@ final class GrokAcpCapability
   bool get forwardSessionNewMcpServers => false;
 
   @override
+  // Grok answers `session/new` with "additionalDirectories is not supported:
+  // a session works only in its cwd". Shared skills reach it through the
+  // per-seat `$GROK_HOME/skills` staging instead of an extra workspace root.
+  bool get supportsAdditionalDirectories => false;
+
+  @override
   bool get supportsInPlaceSessionLoad => true;
 
   @override

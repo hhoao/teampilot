@@ -7,6 +7,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import '../grok_constants.dart';
 import '../provider_presets.dart';
 import 'grok_model_catalog.dart';
+import 'grok_models_service.dart';
 
 /// Grok provider metadata: catalog/form/credential/effort declarations.
 ///
@@ -14,8 +15,34 @@ import 'grok_model_catalog.dart';
 /// login terminal and session-home materialization.
 base class GrokProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, InteractiveCliLoginCapability {
-  const GrokProviderCapability();
+    implements
+        ProviderCapability,
+        InteractiveCliLoginCapability,
+        RefreshableProviderModelCapability,
+        ModelDisplayNameCapability,
+        ModelDescriptionCapability,
+        ModelContextWindowCapability,
+        AcpConfigOptionCatalogCapability {
+  const GrokProviderCapability({this.modelsService});
+
+  // ---- ModelContextWindowCapability ----
+  // Grok reports the window per model in `session/new`, and consumes no
+  // provider-level override: show the reported value, never an editor.
+  @override
+  bool get supportsContextWindowOverride => false;
+
+  @override
+  int? reportedContextWindow({
+    required String providerId,
+    required String modelId,
+  }) => modelsService?.contextWindowFor(
+    providerId: providerId,
+    modelId: modelId,
+  );
+
+  /// Live account catalog (`grok agent stdio` probe); absent in the
+  /// pre-configure registry (tests / arg assembly).
+  final GrokModelsService? modelsService;
 
   static const defaultProviderId = GrokConstants.defaultProviderId;
 
@@ -54,14 +81,17 @@ base class GrokProviderCapability extends CatalogModelCapability
   bool get supportsModelTiers => false;
 
   @override
-  List<ModelCatalogSource> get catalogSources => const [GrokCatalogSource()];
+  List<ModelCatalogSource> get catalogSources => [
+    GrokCatalogSource(modelsService),
+  ];
 
   @override
   ProviderModelPickerMode pickerMode(AppProviderConfig provider) =>
       ProviderModelPickerMode.catalogWithCustomEntry;
 
   @override
-  Listenable get catalogUpdates => _emptyCatalogUpdates;
+  Listenable get catalogUpdates =>
+      modelsService?.catalogUpdates ?? _emptyCatalogUpdates;
 
   @override
   Future<void> refreshModelCatalog({
@@ -69,7 +99,37 @@ base class GrokProviderCapability extends CatalogModelCapability
     AppProviderConfig? provider,
     String? executable,
     bool forceRefresh = false,
-  }) async {}
+  }) async {
+    await modelsService?.ensureLoaded(
+      providerId: providerId,
+      provider: provider,
+      executable: executable,
+      forceRefresh: forceRefresh,
+    );
+  }
+
+  // ---- Live catalog labels ----
+
+  @override
+  String? modelDisplayName({
+    required String providerId,
+    required String modelId,
+  }) => modelsService?.modelNameFor(providerId: providerId, modelId: modelId);
+
+  @override
+  String? modelDescription({
+    required String providerId,
+    required String modelId,
+  }) => modelsService?.modelDescriptionFor(
+    providerId: providerId,
+    modelId: modelId,
+  );
+
+  // ---- AcpConfigOptionCatalogCapability ----
+
+  @override
+  List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId) =>
+      modelsService?.configOptionsFor(providerId: providerId);
 
   // ---- ProviderCredentialCapability (xAI account via grok login) ----
   @override

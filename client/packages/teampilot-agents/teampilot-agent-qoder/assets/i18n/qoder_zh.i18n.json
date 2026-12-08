@@ -3,5 +3,15 @@
   "displayNameCn": "Qoder 国内版",
   "credentialsLoginIntro": "在下方终端完成登录。CLI 会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。",
   "managedProviderHint": "使用 qoder.com/account/integrations 生成的 PAT 查询套餐积分。",
-  "managedProviderCnHint": "使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。"
+  "managedProviderCnHint": "使用 qoder.com.cn/account/integrations 生成的 PAT 查询套餐积分。",
+  "modeManual": "手动",
+  "modeManualHint": "改动前总是询问",
+  "modeAcceptEdits": "接受编辑",
+  "modeAcceptEditsHint": "自动接受文件编辑",
+  "modeAuto": "自动",
+  "modeAutoHint": "由安全分类器自动批准",
+  "modeDontAsk": "不再询问",
+  "modeDontAskHint": "需要批准的操作直接拒绝",
+  "modeBypass": "跳过权限",
+  "modeBypassHint": "接受所有权限请求"
 }

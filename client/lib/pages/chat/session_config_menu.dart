@@ -1,8 +1,23 @@
 import 'package:flutter/widgets.dart' show IconData;
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../services/acp/acp_session.dart';
+
+/// Row icon for an ACP config option.
+///
+/// Reserved categories mirror the toolbar control that owns the same setting
+/// (mode = the security chip, thought level = the effort row). Agent-specific
+/// categories have no shared meaning, so the package supplies the icon and
+/// this is only the fallback.
+IconData acpConfigOptionIcon(AcpConfigCategory category) => switch (category) {
+  AcpConfigCategory.mode => Icons.shield_outlined,
+  AcpConfigCategory.model => Icons.memory,
+  AcpConfigCategory.modelConfig => Icons.tune,
+  AcpConfigCategory.thoughtLevel => Icons.speed_rounded,
+  AcpConfigCategory.other => Icons.tune,
+};
 
 /// A menu pick that sets a select ACP config option.
 ///
@@ -46,22 +61,31 @@ final class AcpConfigTogglePick {
 /// Builds the landing row from the agent's cached descriptor.
 ///
 /// A pending pick stands in for the current value, so the submenu marks the
-/// choice the operator already made before the session existed.
+/// choice the operator already made before the session existed. Without one
+/// the package default wins over the agent's advertised current value: that is
+/// what the launch will send, unless [fullAccess] is false and the default is
+/// the bypass `mode` (see [visibleAcpDefaultValue]).
 AcpConfigOption acpConfigOptionFromDescriptor(
   AcpConfigOptionDescriptor descriptor, {
   String? pendingValue,
+  required bool fullAccess,
 }) {
   final isBoolean = descriptor.isBoolean;
+  final effective =
+      pendingValue ??
+      visibleAcpDefaultValue(
+        descriptor.category,
+        descriptor.defaultValue,
+        fullAccess: fullAccess,
+      );
   return AcpConfigOption(
     id: descriptor.id,
     name: descriptor.name,
     category: acpConfigCategoryOf(descriptor.category),
     isBoolean: isBoolean,
-    currentValue: isBoolean ? null : (pendingValue ?? descriptor.currentValue),
+    currentValue: isBoolean ? null : (effective ?? descriptor.currentValue),
     currentBoolean: isBoolean
-        ? (pendingValue == null
-              ? descriptor.currentBoolean
-              : pendingValue == 'true')
+        ? (effective == null ? descriptor.currentBoolean : effective == 'true')
         : null,
     choices: [
       for (final choice in descriptor.choices)
@@ -111,7 +135,9 @@ TpActionMenuSpec? buildAcpConfigSubmenu({
         TpActionMenuSpec.item(
           value: AcpConfigPick(optionId: option.id, value: choice.value),
           label: choice.name,
-          trailingSubtitle: choice.description,
+          // Descriptions run to a full sentence; inline they stretch the menu
+          // to the window edge, so they live on hover instead.
+          tooltip: choice.description,
           selected: choice.value == option.currentValue,
         ),
     ];

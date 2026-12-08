@@ -30,7 +30,7 @@ List<TpActionMenuSpec> buildSessionModeMenuSpecs({
       TpActionMenuSpec.item(
         value: AcpModePick(option.id),
         label: option.name,
-        trailingSubtitle: option.description,
+        tooltip: option.description,
         selected: option.id == modeState.currentId,
       ),
   ];

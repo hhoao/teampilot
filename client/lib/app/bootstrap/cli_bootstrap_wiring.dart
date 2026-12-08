@@ -166,6 +166,10 @@ wireCliBootstrap({
       authority: AgentOAuthAuthorityAdapter(grokAuthority),
       adapter: grokAdapter,
       leaseEndpoint: grokLeaseEndpoint,
+      modelsService: GrokModelsService(
+        storage: homeStorage,
+        authority: AgentOAuthAuthorityAdapter(grokAuthority),
+      ),
     ),
     'antigravity': AntigravityBootstrapEntry(
       storage: homeStorage,

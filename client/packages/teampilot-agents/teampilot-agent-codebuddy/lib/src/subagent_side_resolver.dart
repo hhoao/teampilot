@@ -243,6 +243,12 @@ bool appendCodebuddyJsonlEvent(
   final createdAt = _createdAt(event['timestamp']);
   switch (_text(event['type'])) {
     case 'message':
+      // Agent-injected turns share the `role: user` shape with operator input.
+      // Background-task notifications, the compaction summary and its
+      // auto-continue prompt are agent internals: the ACP compaction divider
+      // already covers the summary, and rendering the rest as user bubbles is
+      // misleading.
+      if (_isSyntheticUserRow(event)) return false;
       final text = _blocksText(event['content']);
       if (text == null) return false;
       final role = _text(event['role']) == 'user'
@@ -322,20 +328,47 @@ bool appendCodebuddyJsonlEvent(
   }
 }
 
+/// True for CLI-injected user rows that are not operator input.
+///
+/// CodeBuddy flags them on `providerData`: `isMeta` for background-task
+/// notifications and other system reminders, `isCompactInternal` /
+/// `isSummary` for the compaction summary, and `isCompactContinue` for the
+/// prompt that resumes the conversation after it.
+bool _isSyntheticUserRow(Map<String, dynamic> event) {
+  if (_text(event['role']) != 'user') return false;
+  final providerData = event['providerData'];
+  if (providerData is! Map) return false;
+  return providerData['isMeta'] == true ||
+      providerData['isCompactInternal'] == true ||
+      providerData['isSummary'] == true ||
+      providerData['isCompactContinue'] == true;
+}
+
 String? _blocksText(Object? blocks) {
   if (blocks is String) {
     final text = blocks.trim();
-    return text.isEmpty ? null : text;
+    if (text.isEmpty || _isSystemReminderEnvelope(text)) return null;
+    return text;
   }
   if (blocks is! List) return null;
   final parts = <String>[];
   for (final block in blocks) {
     if (block is! Map) continue;
     final text = _text(block['text']);
-    if (text != null) parts.add(text);
+    if (text == null || _isSystemReminderEnvelope(text)) continue;
+    parts.add(text);
   }
   return parts.isEmpty ? null : parts.join('\n');
 }
+
+/// True for a CLI-injected `<system-reminder>…</system-reminder>` block.
+///
+/// A user turn that carries an image is stored with a leading `tool-hint`
+/// reminder ("Called the Read tool with the following input: …") next to the
+/// real text. The reminder is agent context, not operator input, so it must not
+/// join the user bubble.
+bool _isSystemReminderEnvelope(String text) =>
+    text.startsWith('<system-reminder') && text.endsWith('</system-reminder>');
 
 String? _outputText(Object? output) {
   if (output is String) return output;

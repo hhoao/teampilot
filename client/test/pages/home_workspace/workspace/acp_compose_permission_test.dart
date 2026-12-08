@@ -382,48 +382,65 @@ void main() {
     );
   });
 
-  group('landingAcpModes', () {
-    final registry = AgentCatalog.instance;
+  group('advertisedAcpModes', () {
+    const declared = [
+      AcpModeDescriptor(id: 'default', nameKey: 'test.modeDefault'),
+      AcpModeDescriptor(id: 'plan', nameKey: 'test.modePlan'),
+      AcpModeDescriptor(
+        id: 'bypassPermissions',
+        nameKey: 'test.modeBypass',
+        requiresFullAccess: true,
+      ),
+    ];
 
-    test('reads the declared modes for an ACP CLI', () {
-      final modes = landingAcpModes(
-        registry: registry,
-        cli: const AgentId('claude'),
-        policy: LaunchSecurityPolicy.ask,
-      );
-      expect(modes.map((mode) => mode.id), [
-        'default',
-        'acceptEdits',
-        'plan',
-        'auto',
-      ]);
-    });
-
-    test('full access adds the modes the adapter gates on its bypass flag', () {
-      final modes = landingAcpModes(
-        registry: registry,
-        cli: const AgentId('claude'),
-        policy: LaunchSecurityPolicy.fullAccess,
-      );
-      expect(modes.last.id, 'bypassPermissions');
-    });
-
-    test('a CLI without a declared catalog stays empty', () {
+    test('an empty advertised list maps to nothing', () {
       expect(
-        landingAcpModes(
-          registry: registry,
-          cli: const AgentId('gemini'),
-          policy: LaunchSecurityPolicy.fullAccess,
+        advertisedAcpModes(
+          declared: declared,
+          ids: const [],
+          fullAccess: true,
         ),
         isEmpty,
       );
+    });
+
+    test('an id the package does not know keeps its raw id', () {
+      final modes = advertisedAcpModes(
+        declared: declared,
+        ids: ['auto'],
+        fullAccess: false,
+      );
+      expect(modes.single.id, 'auto');
+      expect(modes.single.nameKey, 'auto');
+    });
+
+    test('full access gates the modes the adapter hides behind its bypass flag', () {
       expect(
-        landingAcpModes(
-          registry: registry,
-          cli: null,
-          policy: LaunchSecurityPolicy.fullAccess,
-        ),
-        isEmpty,
+        advertisedAcpModes(
+          declared: declared,
+          ids: const ['default', 'bypassPermissions'],
+          fullAccess: false,
+        ).map((mode) => mode.id),
+        ['default'],
+      );
+      expect(
+        advertisedAcpModes(
+          declared: declared,
+          ids: const ['default', 'bypassPermissions'],
+          fullAccess: true,
+        ).map((mode) => mode.id),
+        ['default', 'bypassPermissions'],
+      );
+    });
+
+    test('keeps the agent reported order', () {
+      expect(
+        advertisedAcpModes(
+          declared: declared,
+          ids: const ['plan', 'default'],
+          fullAccess: false,
+        ).map((mode) => mode.id),
+        ['plan', 'default'],
       );
     });
   });

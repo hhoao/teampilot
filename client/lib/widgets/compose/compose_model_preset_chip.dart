@@ -640,6 +640,12 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
   /// Null leaves windows out of the menu entirely.
   String? Function(int tokens)? contextWindowLabel,
 
+  /// Window the agent itself reported for a model, used as a read-only row
+  /// suffix when the provider config has no explicit override. Null for
+  /// agents that report none.
+  int? Function(AgentId cli, String providerId, String modelId)?
+  reportedContextWindow,
+
   /// Non-null adds a per-model context-window editor submenu for CLIs that
   /// support it. Showing the edit affordance is opt-in per surface.
   String? contextWindowEditLabel,
@@ -679,11 +685,9 @@ List<TpActionMenuSpec> buildComposeModelCascadeMenuSpecs({
     /// multiplier is structured and sits at the row's trailing edge.
     TpActionMenuSpec modelRow(String model) {
       final description = modelTooltip?.call(group.cli, p.id, model);
-      final window = resolveModelContextWindow(
-        p.config,
-        model: model,
-        entryId: model,
-      );
+      final window =
+          resolveModelContextWindow(p.config, model: model, entryId: model) ??
+          reportedContextWindow?.call(group.cli, p.id, model);
       final contextLabel = window == null
           ? null
           : contextWindowLabel?.call(window);

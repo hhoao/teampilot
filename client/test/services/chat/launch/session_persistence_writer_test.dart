@@ -11,8 +11,11 @@ import 'package:teampilot/services/chat/session/session_repository_port.dart';
 import 'package:teampilot/services/chat/session/tab_port.dart';
 import 'package:teampilot/services/chat/launch/session_launch_host.dart';
 import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/acp_session_selection.dart';
 import 'package:teampilot/models/session_member_binding.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart'
+    show AgentProtocol;
 import 'package:teampilot/repositories/session_repository.dart';
 import 'package:teampilot/services/chat/launch/session/session_persistence_writer.dart';
 import 'package:teampilot/services/chat/session/session_lifecycle_service.dart';
@@ -46,12 +49,14 @@ void main() {
   AppSession makeSession({
     String id = 'sess-1',
     AppSessionLaunchState launchState = AppSessionLaunchState.created,
+    AgentProtocol protocol = AgentProtocol.tui,
     List<TeamMemberConfig> members = const [],
   }) => AppSession(
     sessionId: id,
     workspaceId: 'ws-1',
     createdAt: 1,
     updatedAt: 1,
+    protocol: protocol,
     launchState: launchState,
     members: [
       for (final m in members)
@@ -172,6 +177,46 @@ void main() {
     });
   });
 
+  group('persistAcpSelection', () {
+    test('writes the row, the tab cache, and emits a snapshot', () async {
+      final session = makeSession(protocol: AgentProtocol.acp);
+      final tab = makeTab()..persistedSession = session;
+      tabs.tabStore
+        ..setActiveWorkspaceId('ws-1')
+        ..registerSession(tab);
+      chatState.state = ChatState(sessions: [session]);
+      const selection = AcpSessionSelection(
+        mode: 'plan',
+        config: {'thought_level': 'high'},
+      );
+      repository.repo.updatedSession = session.withAcpSelection(selection);
+
+      await build().persistAcpSelection(
+        sessionId: 'sess-1',
+        selection: selection,
+      );
+
+      expect(repository.repo.selections.single.$2, selection);
+      expect(tab.persistedSession!.acpMode, 'plan');
+      expect(tab.persistedSession!.acpConfig, {'thought_level': 'high'});
+      expect(snapshots.emitted.single.sessions.single.acpMode, 'plan');
+    });
+
+    test('does not emit when the repository cannot write', () async {
+      repository.hasRepository = false;
+      chatState.state = ChatState(
+        sessions: [makeSession(protocol: AgentProtocol.acp)],
+      );
+
+      await build().persistAcpSelection(
+        sessionId: 'sess-1',
+        selection: const AcpSessionSelection(mode: 'plan'),
+      );
+
+      expect(snapshots.emitted, isEmpty);
+    });
+  });
+
   group('syncFollowedPresetOnConnect', () {
     test('returns the session unchanged when nothing is stale', () async {
       final session = makeSession();
@@ -194,10 +239,22 @@ void main() {
 class _FakeRepo implements SessionRepository {
   final List<String> launched = [];
   final List<(String, String, String, String?)> nativeIds = [];
+  final List<(String, AcpSessionSelection, String?)> selections = [];
+  AppSession? updatedSession;
 
   @override
   Future<void> markSessionLaunched(String sessionId) async {
     launched.add(sessionId);
+  }
+
+  @override
+  Future<AppSession?> updateAcpSelection(
+    String sessionId,
+    AcpSessionSelection selection, {
+    String? memberId,
+  }) async {
+    selections.add((sessionId, selection, memberId));
+    return updatedSession;
   }
 
   @override

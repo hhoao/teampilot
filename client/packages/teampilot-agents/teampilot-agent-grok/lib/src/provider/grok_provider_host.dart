@@ -24,6 +24,7 @@ final class GrokProviderHost extends GrokProviderCapability
     this.labels,
     this.starter,
     this.hostEnvironment = const AgentHostEnvironment.standard(),
+    super.modelsService,
   });
 
   final AgentHostEnvironment hostEnvironment;

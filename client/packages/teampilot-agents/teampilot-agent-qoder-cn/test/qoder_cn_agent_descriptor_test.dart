@@ -1,10 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show AcpContentRoutingCapability;
+    show
+        AcpContentRoutingCapability,
+        AcpPreferenceDefaultsCapability,
+        visibleAcpPreferenceDefaults;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 import 'package:teampilot_agent_qoder_cn/teampilot_agent_qoder_cn.dart';
 
 void main() {
+  test('a full-access seat defaults to the bypass mode', () {
+    const cap = QoderCnAcpCapability();
+    expect(cap, isA<AcpPreferenceDefaultsCapability>());
+    expect(cap.preferredAcpValues, {'mode': 'bypassPermissions'});
+    expect(
+      visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
+      isEmpty,
+      reason: 'an ask seat must keep prompting',
+    );
+  });
   test('Qoder CN descriptor exposes immutable metadata and policy', () {
     const descriptor = QoderCnAgentDescriptor();
     final manifest = descriptor.manifest;

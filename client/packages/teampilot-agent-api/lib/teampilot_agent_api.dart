@@ -71,6 +71,7 @@ export 'src/usage/jsonl_usage_cursor_reader.dart';
 export 'src/capabilities/acp_capability.dart';
 export 'src/capabilities/package_tui_execution_capability.dart';
 export 'src/acp/acp_agent_translator.dart';
+export 'src/acp/acp_session_probe.dart';
 export 'src/acp/acp_tool_call_mapper.dart';
 export 'src/capabilities/hook_capability.dart';
 export 'src/hook/glue_script_builder.dart';

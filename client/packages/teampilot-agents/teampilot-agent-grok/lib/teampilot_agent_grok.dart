@@ -14,6 +14,7 @@ export 'src/mcp.dart';
 export 'src/grok_bin.dart';
 export 'src/provider_presets.dart';
 export 'src/provider/grok_model_catalog.dart';
+export 'src/provider/grok_models_service.dart';
 export 'src/provider/grok_provider.dart';
 export 'src/grok_auth_store.dart';
 export 'src/grok_provider_settings_resolver.dart';

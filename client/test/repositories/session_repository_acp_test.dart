@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/session_member_binding.dart';
+import 'package:teampilot/models/acp_session_selection.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/workspace_folder.dart';
 import 'package:teampilot/repositories/session_repository.dart';
@@ -223,6 +224,81 @@ void main() {
     )).session;
     expect(session.isAcp, isFalse);
     expect(session.members.first.isAcp, isTrue);
+  });
+
+  test('updateAcpSelection rewrites the personal seat on disk', () async {
+    final session = (await repo.createSession(
+      workspaceId,
+      cli: const AgentId('codebuddy'),
+      acp: true,
+    )).session;
+
+    final updated = await repo.updateAcpSelection(
+      session.sessionId,
+      const AcpSessionSelection(
+        mode: 'bypassPermissions',
+        config: {'thought_level': 'high'},
+      ),
+    );
+    expect(updated, isNotNull);
+
+    final disk = (await repo.loadSessionsForWorkspace(workspaceId))
+        .singleWhere((s) => s.sessionId == session.sessionId);
+    expect(disk.acpMode, 'bypassPermissions');
+    expect(disk.acpConfig, {'thought_level': 'high'});
+  });
+
+  test('updateAcpSelection rewrites one member binding', () async {
+    final session = (await repo.createSession(
+      workspaceId,
+      sessionTeam: 'team-1',
+      rosterMembers: const [
+        TeamMemberConfig(id: 'lead', name: 'Lead'),
+        TeamMemberConfig(id: 'pty', name: 'Pty'),
+      ],
+      memberClis: {
+        'lead': const AgentId('codebuddy'),
+        'pty': const AgentId('claude'),
+      },
+      members: const [
+        SessionMemberBinding(
+          rosterMemberId: 'lead',
+          taskId: 'task-lead',
+          cli: AgentId('codebuddy'),
+          protocol: AgentProtocol.acp,
+        ),
+        SessionMemberBinding(
+          rosterMemberId: 'pty',
+          taskId: 'task-pty',
+          cli: AgentId('claude'),
+          protocol: AgentProtocol.tui,
+        ),
+      ],
+    )).session;
+
+    await repo.updateAcpSelection(
+      session.sessionId,
+      const AcpSessionSelection(
+        mode: 'plan',
+        config: {'thought_level': 'high'},
+      ),
+      memberId: 'lead',
+    );
+
+    final disk = (await repo.loadSessionsForWorkspace(workspaceId))
+        .singleWhere((s) => s.sessionId == session.sessionId);
+    final lead = disk.members.firstWhere((m) => m.rosterMemberId == 'lead');
+    expect(lead.acpMode, 'plan');
+    expect(lead.acpConfig, {'thought_level': 'high'});
+    expect(disk.acpMode, isEmpty);
+  });
+
+  test('updateAcpSelection no-ops for an unknown session', () async {
+    final updated = await repo.updateAcpSelection(
+      'missing-session',
+      const AcpSessionSelection(mode: 'plan'),
+    );
+    expect(updated, isNull);
   });
 
   test(

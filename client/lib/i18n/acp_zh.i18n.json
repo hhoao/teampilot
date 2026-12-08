@@ -13,10 +13,13 @@
   "modelSectionAgent": "Agent 模型",
   "modelSectionLaunch": "启动配置",
   "modelSwitchFailed": "无法切换 ACP 模型，请重试。",
+  "modeLabel": "模式",
   "modeSwitchFailed": "无法切换 ACP 模式，请重试。",
   "permissionAskLabel": "询问",
   "permissionFullAccessLabel": "完全访问",
   "configOn": "开",
   "configOff": "关",
-  "configSwitchFailed": "无法修改 ACP 选项，请重试。"
+  "configSwitchFailed": "无法修改 ACP 选项，请重试。",
+  "configLoad": "加载会话选项",
+  "configLoading": "正在获取会话选项…"
 }

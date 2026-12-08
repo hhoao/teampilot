@@ -6,6 +6,7 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter/foundation.dart';
 
 import 'member_instance.dart';
+import 'acp_session_selection.dart';
 import 'session_continue_overrides.dart';
 import 'session_member_binding.dart';
 import 'simple_launch_identity.dart';
@@ -342,11 +343,12 @@ class AppSession {
   final String model;
   final String effort;
 
-  /// ACP session mode picked before `session/new` existed. Applied once on
-  /// open and dropped when the agent does not advertise it.
+  /// Durable ACP session mode. Seeded by the landing pick, then rewritten
+  /// whenever the operator switches mode inside the session, so every attach
+  /// restores it instead of the agent's own default.
   final String acpMode;
 
-  /// ACP session config picks made before `session/new` existed, by option id.
+  /// Durable ACP config options by option id, same lifecycle as [acpMode].
   final Map<String, String> acpConfig;
 
   /// Simple launch: provenance of the global CLI preset chosen at create.
@@ -360,6 +362,37 @@ class AppSession {
     final id = nativeId.trim();
     if (tool.isEmpty || id.isEmpty || nativeSessionIds[tool] == id) return this;
     return copyWith(nativeSessionIds: {...nativeSessionIds, tool: id});
+  }
+
+  /// Records the live ACP selection for the personal seat (null [memberId]) or
+  /// one team member binding.
+  ///
+  /// Returns `this` unchanged when the row already matches, so a no-op persist
+  /// never rewrites the file.
+  AppSession withAcpSelection(
+    AcpSessionSelection selection, {
+    String? memberId,
+  }) {
+    final id = memberId?.trim() ?? '';
+    if (id.isEmpty) {
+      final mode = isAcp ? selection.mode.trim() : '';
+      final config = isAcp ? selection.config : const <String, String>{};
+      if (acpMode == mode && mapEquals(acpConfig, config)) return this;
+      return copyWith(acpMode: mode, acpConfig: config);
+    }
+    var changed = false;
+    final next = <SessionMemberBinding>[];
+    for (final binding in members) {
+      if (binding.rosterMemberId != id) {
+        next.add(binding);
+        continue;
+      }
+      final patched = binding.withAcpSelection(selection);
+      changed = changed || !identical(patched, binding);
+      next.add(patched);
+    }
+    if (!changed) return this;
+    return copyWith(members: next);
   }
 
   final AppSessionLaunchState launchState;

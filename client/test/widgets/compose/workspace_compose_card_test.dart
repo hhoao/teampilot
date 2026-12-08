@@ -199,7 +199,7 @@ void main() {
     expect(selected, const AcpModelPick('opus'));
   });
 
-  testWidgets('bound compose renders the ACP mode chip and switches', (
+  testWidgets('bound compose renders the ACP mode row in the add menu', (
     tester,
   ) async {
     Object? selected;
@@ -217,20 +217,25 @@ void main() {
         value: testHomeStorage,
         child: pumpCard(
           chrome: BoundComposeChrome(
-            modeChipLabel: 'Plan',
-            modeChipSpecs: specs,
-            onModeSelected: (value) => selected = value,
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Mode', children: specs),
+              ],
+              onSelected: (value) => selected = value,
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Plan'), findsOneWidget);
-    await tester.tap(find.text('Plan'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Default'));
-    await tester.pumpAndSettle();
+    final chip = _addMenuChip(tester);
+    final mode = chip.specs.where((spec) => spec.label == 'Mode').single;
+    expect(
+      mode.children!.map((spec) => spec.label),
+      containsAll(['Default', 'Plan']),
+    );
+    chip.onSelected(const AcpModePick('default'));
     expect(selected, const AcpModePick('default'));
   });
 
@@ -386,6 +391,81 @@ void main() {
       expect(attached, 1);
     },
   );
+
+  testWidgets('security mode continues the menus when the caller groups it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: BoundComposeChrome(
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Thinking effort', children: []),
+                TpActionMenuSpec.submenu(label: 'Context window', children: []),
+              ],
+              securityContinuesMenus: true,
+              onSelected: (_) {},
+            ),
+            permissionControl: ComposePermissionControl(
+              supportedPolicies: Set.unmodifiable({
+                LaunchSecurityPolicy.ask,
+                LaunchSecurityPolicy.fullAccess,
+              }),
+              launchSecurityPolicy: LaunchSecurityPolicy.ask,
+              defaultLabel: 'Ask',
+              fullAccessLabel: 'Full access',
+              onSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final specs = _addMenuChip(tester).specs;
+    final security = specs.where((spec) => spec.label == 'Security mode').single;
+    expect(specs[specs.indexOf(security) - 1].label, 'Context window');
+    expect(specs.last, security);
+  });
+
+  testWidgets('trailing menus sit after the security submenu', (tester) async {
+    await tester.pumpWidget(
+      RepositoryProvider<HomeStorage>.value(
+        value: testHomeStorage,
+        child: pumpCard(
+          chrome: BoundComposeChrome(
+            moreOptions: ComposeMoreOptions(
+              menus: [
+                TpActionMenuSpec.submenu(label: 'Thinking effort', children: []),
+              ],
+              trailingMenus: [TpActionMenuSpec.item(label: 'Load session options')],
+              securityContinuesMenus: true,
+              onSelected: (_) {},
+            ),
+            permissionControl: ComposePermissionControl(
+              supportedPolicies: Set.unmodifiable({
+                LaunchSecurityPolicy.ask,
+                LaunchSecurityPolicy.fullAccess,
+              }),
+              launchSecurityPolicy: LaunchSecurityPolicy.ask,
+              defaultLabel: 'Ask',
+              fullAccessLabel: 'Full access',
+              onSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final specs = _addMenuChip(tester).specs;
+    final security = specs.where((spec) => spec.label == 'Security mode').single;
+    expect(specs[specs.indexOf(security) - 1].label, 'Thinking effort');
+    expect(specs.last.label, 'Load session options');
+    expect(specs[specs.length - 2].isDivider, isTrue);
+  });
 
   testWidgets('add menu folds effort and context window submenus', (
     tester,

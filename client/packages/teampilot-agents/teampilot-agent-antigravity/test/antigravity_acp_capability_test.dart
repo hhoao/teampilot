@@ -43,4 +43,37 @@ void main() {
       ['server'],
     ]);
   });
+
+  test('declares the modes the 1.4.3 adapter advertises', () {
+    const cap = AntigravityAcpCapability();
+    expect(cap, isA<AcpModeCatalogCapability>());
+    expect(cap.declaredModes.map((mode) => mode.id), [
+      'default',
+      'auto_edit',
+      'yolo',
+    ]);
+    expect(
+      cap.declaredModes
+          .where((mode) => mode.requiresFullAccess)
+          .map((mode) => mode.id),
+      ['yolo'],
+    );
+    expect(
+      cap.declaredModes.every(
+        (mode) => mode.nameKey.startsWith('antigravity.'),
+      ),
+      isTrue,
+    );
+  });
+
+  test('a full-access seat defaults to yolo', () {
+    const cap = AntigravityAcpCapability();
+    expect(cap, isA<AcpPreferenceDefaultsCapability>());
+    expect(cap.preferredAcpValues, {'mode': 'yolo'});
+    expect(
+      visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
+      isEmpty,
+      reason: 'an ask seat must keep prompting',
+    );
+  });
 }

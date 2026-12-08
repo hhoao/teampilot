@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:teampilot/pages/chat/session_config_menu.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
@@ -27,7 +28,7 @@ void main() {
     expect(menu.trailingSubtitle, 'Medium');
     expect(menu.children, hasLength(3));
     expect(menu.children![1].selected, isTrue);
-    expect(menu.children![1].trailingSubtitle, 'Balanced');
+    expect(menu.children![1].tooltip, 'Balanced');
     expect(menu.children![0].selected, isFalse);
     expect(
       menu.children![2].value,
@@ -104,6 +105,7 @@ void main() {
         ],
       ),
       pendingValue: 'high',
+      fullAccess: true,
     );
     expect(pending.currentValue, 'high');
     expect(pending.category, AcpConfigCategory.thoughtLevel);
@@ -116,9 +118,65 @@ void main() {
         currentBoolean: false,
       ),
       pendingValue: 'true',
+      fullAccess: true,
     );
     expect(toggle.isBoolean, isTrue);
     expect(toggle.currentBoolean, isTrue);
+  });
+
+  test('a descriptor default stands in when nothing was picked', () {
+    final menu = buildAcpConfigSubmenu(
+      option: acpConfigOptionFromDescriptor(
+        const AcpConfigOptionDescriptor(
+          id: 'thought_level',
+          name: 'Deep Thinking',
+          category: 'thought_level',
+          isBoolean: false,
+          currentValue: 'enabled',
+          defaultValue: 'high',
+          choices: [
+            AcpConfigChoiceDescriptor(value: 'high', name: 'High'),
+            AcpConfigChoiceDescriptor(value: 'enabled', name: 'On (default)'),
+          ],
+        ),
+        fullAccess: true,
+      ),
+      onLabel: 'On',
+      offLabel: 'Off',
+    )!;
+
+    expect(menu.trailingSubtitle, 'High');
+    expect(menu.children!.first.selected, isTrue);
+    expect(menu.children!.last.selected, isFalse);
+  });
+
+  test('an ask launch keeps the agent mode instead of the bypass default', () {
+    final option = acpConfigOptionFromDescriptor(
+      const AcpConfigOptionDescriptor(
+        id: 'mode',
+        name: 'Permission mode',
+        category: 'mode',
+        isBoolean: false,
+        currentValue: 'default',
+        defaultValue: 'bypassPermissions',
+        choices: [
+          AcpConfigChoiceDescriptor(value: 'default', name: 'Ask'),
+          AcpConfigChoiceDescriptor(value: 'bypassPermissions', name: 'Bypass'),
+        ],
+      ),
+      fullAccess: false,
+    );
+
+    expect(option.currentValue, 'default');
+  });
+
+  test('reserved categories reuse the toolbar control icons', () {
+    expect(acpConfigOptionIcon(AcpConfigCategory.mode), Icons.shield_outlined);
+    expect(
+      acpConfigOptionIcon(AcpConfigCategory.thoughtLevel),
+      Icons.speed_rounded,
+    );
+    expect(acpConfigOptionIcon(AcpConfigCategory.other), Icons.tune);
   });
 
   test('only ACP\'s reserved categories are recognised', () {

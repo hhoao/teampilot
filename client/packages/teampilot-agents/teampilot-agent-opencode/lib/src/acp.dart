@@ -58,6 +58,9 @@ final class OpencodeAcpCapability
   bool get forwardSessionNewMcpServers => false;
 
   @override
+  bool get supportsAdditionalDirectories => true;
+
+  @override
   bool get supportsInPlaceSessionLoad => true;
 
   @override

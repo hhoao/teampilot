@@ -12,10 +12,26 @@ sealed class ComposeChrome {
 /// [menus] are submenu specs (label + children); the toolbar appends the
 /// security-mode submenu itself and dispatches policy values separately.
 final class ComposeMoreOptions {
-  const ComposeMoreOptions({required this.menus, required this.onSelected});
+  const ComposeMoreOptions({
+    required this.menus,
+    required this.onSelected,
+    this.trailingMenus = const [],
+    this.securityContinuesMenus = false,
+  });
 
   final List<TpActionMenuSpec> menus;
   final ValueChanged<Object?> onSelected;
+
+  /// Rows appended after the security submenu, in their own group.
+  ///
+  /// The toolbar inserts the security submenu between [menus] and these, so a
+  /// "load / refresh" action here sits at the very bottom of the menu.
+  final List<TpActionMenuSpec> trailingMenus;
+
+  /// When true the security-mode submenu continues [menus] as one group
+  /// instead of starting a new one. Landing groups it with the tuning rows so
+  /// effort / context / security read as a single "session options" block.
+  final bool securityContinuesMenus;
 }
 
 /// Toolbar identity tag for the active landing expert / team selection.
@@ -66,9 +82,6 @@ final class UnboundComposeChrome extends ComposeChrome {
     this.autoChipLeading,
     required this.autoChipSpecs,
     required this.onAutoChipSelected,
-    this.modeChipLabel,
-    this.modeChipSpecs,
-    this.onModeSelected,
     this.permissionControl,
     this.moreOptions,
     this.securityModeLabel = 'Security mode',
@@ -84,14 +97,6 @@ final class UnboundComposeChrome extends ComposeChrome {
   final List<TpActionMenuSpec> autoChipSpecs;
   final ValueChanged<Object?> onAutoChipSelected;
 
-  /// ACP session mode the agent package declares for this CLI.
-  ///
-  /// Landing has no `session/new` yet, so the label comes from the package's
-  /// static table; the runtime re-resolves the pick against the modes the
-  /// agent actually advertises once the session opens.
-  final String? modeChipLabel;
-  final List<TpActionMenuSpec>? modeChipSpecs;
-  final ValueChanged<Object?>? onModeSelected;
   final ComposePermissionControl? permissionControl;
   final ComposeMoreOptions? moreOptions;
   final String securityModeLabel;
@@ -115,9 +120,6 @@ final class BoundComposeChrome extends ComposeChrome {
     this.modelPresetLabel,
     this.modelChipLeading,
     this.modelCascadeSpecs,
-    this.modeChipLabel,
-    this.modeChipSpecs,
-    this.onModeSelected,
     this.moreOptions,
     this.securityModeLabel = 'Security mode',
     this.onModelCascadeSelected,
@@ -144,9 +146,6 @@ final class BoundComposeChrome extends ComposeChrome {
   final String? modelPresetLabel;
   final Widget? modelChipLeading;
   final List<TpActionMenuSpec>? modelCascadeSpecs;
-  final String? modeChipLabel;
-  final List<TpActionMenuSpec>? modeChipSpecs;
-  final ValueChanged<Object?>? onModeSelected;
 
   final ComposeMoreOptions? moreOptions;
   final String securityModeLabel;

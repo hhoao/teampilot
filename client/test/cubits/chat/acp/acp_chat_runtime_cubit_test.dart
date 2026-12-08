@@ -13,6 +13,7 @@ import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
 import 'package:teampilot_agent_acp/teampilot_agent_acp.dart'
     show AcpUnsupportedProtocolVersion;
 import 'package:teampilot/services/acp/acp_agent_session_store.dart';
+import 'package:teampilot/models/acp_session_selection.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/acp/acp_chat_strings.dart';
 import 'package:teampilot/services/acp/acp_edit_hunk.dart';
@@ -441,8 +442,10 @@ void main() {
     Duration chunkCoalesceWindow = Duration.zero,
     String launchProvider = '',
     String launchModel = '',
-    String launchMode = '',
-    Map<String, String> launchConfig = const {},
+    String sessionMode = '',
+    Map<String, String> sessionConfig = const {},
+    Map<String, String> preferenceDefaults = const {},
+    Future<void> Function(AcpSessionSelection selection)? onSelectionChanged,
     void Function(String sessionId)? onUserActivity,
     AcpTurnCheckpoint? onTurnCheckpoint,
     Future<bool> Function(String sessionId)? authRecovery,
@@ -457,8 +460,10 @@ void main() {
       tool: const AgentId('gemini'),
       launchProvider: launchProvider,
       launchModel: launchModel,
-      launchMode: launchMode,
-      launchConfig: launchConfig,
+      sessionMode: sessionMode,
+      sessionConfig: sessionConfig,
+      preferenceDefaults: preferenceDefaults,
+      onSelectionChanged: onSelectionChanged,
       chunkCoalesceWindow: chunkCoalesceWindow,
       computeEditHunks: computeEditHunks ?? acpEditHunksOffIsolate,
       onUserActivity: onUserActivity,
@@ -762,7 +767,7 @@ void main() {
     ];
     runtime = configRuntime;
     final cubit = bootCubit(
-      launchConfig: const {'thought_level': 'high', 'sandbox': 'true'},
+      sessionConfig: const {'thought_level': 'high', 'sandbox': 'true'},
     );
     await cubit.start(
       executable: 'codebuddy',
@@ -792,7 +797,7 @@ void main() {
     ];
     runtime = configRuntime;
     final cubit = bootCubit(
-      launchConfig: const {
+      sessionConfig: const {
         'sandbox': 'true',
         'thought_level': 'ultra',
       },
@@ -821,7 +826,7 @@ void main() {
         AcpModeOption(id: 'plan', name: 'Plan'),
       ],
     );
-    final cubit = bootCubit(launchMode: 'plan');
+    final cubit = bootCubit(sessionMode: 'plan');
     await cubit.start(
       executable: 'claude-agent-acp',
       sessionToolDir: '/tmp/tool',
@@ -838,7 +843,7 @@ void main() {
       currentId: 'default',
       options: [AcpModeOption(id: 'default', name: 'Manual')],
     );
-    final cubit = bootCubit(launchMode: 'bypassPermissions');
+    final cubit = bootCubit(sessionMode: 'bypassPermissions');
     await cubit.start(
       executable: 'claude-agent-acp',
       sessionToolDir: '/tmp/tool',
@@ -847,6 +852,203 @@ void main() {
 
     expect(runtime.setModes, isEmpty);
     expect(cubit.state.modeState!.currentId, 'default');
+    await cubit.close();
+  });
+
+  test('start applies the package default mode when none is stored', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Always Ask'),
+        AcpModeOption(id: 'bypassPermissions', name: 'Bypass'),
+      ],
+    );
+    final persisted = <AcpSessionSelection>[];
+    final cubit = bootCubit(
+      preferenceDefaults: const {'mode': 'bypassPermissions'},
+      onSelectionChanged: (selection) async => persisted.add(selection),
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(runtime.setModes, ['bypassPermissions']);
+    expect(cubit.state.modeState!.currentId, 'bypassPermissions');
+    expect(
+      persisted.single.mode,
+      'bypassPermissions',
+      reason: 'the resolved default is written back once',
+    );
+    await cubit.close();
+  });
+
+  test('a stored mode wins over the package default', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Always Ask'),
+        AcpModeOption(id: 'bypassPermissions', name: 'Bypass'),
+      ],
+    );
+    final cubit = bootCubit(
+      sessionMode: 'default',
+      preferenceDefaults: const {'mode': 'bypassPermissions'},
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(runtime.setModes, isEmpty);
+    expect(cubit.state.modeState!.currentId, 'default');
+    await cubit.close();
+  });
+
+  test('a live mode switch persists the resolved selection', () async {
+    runtime.modeState = const AcpModeState(
+      currentId: 'default',
+      options: [
+        AcpModeOption(id: 'default', name: 'Manual'),
+        AcpModeOption(id: 'plan', name: 'Plan'),
+      ],
+    );
+    final persisted = <AcpSessionSelection>[];
+    final cubit = bootCubit(
+      sessionMode: 'default',
+      onSelectionChanged: (selection) async => persisted.add(selection),
+    );
+    await cubit.start(
+      executable: 'claude-agent-acp',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    persisted.clear();
+
+    expect(await cubit.setMode('plan'), isTrue);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(persisted.single.mode, 'plan');
+    await cubit.close();
+  });
+
+  test('a live config switch persists every advertised option', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..modeState = const AcpModeState(
+        currentId: 'bypassPermissions',
+        options: [
+          AcpModeOption(id: 'bypassPermissions', name: 'Bypass'),
+        ],
+      )
+      ..configOptions = const [
+        AcpConfigOption(
+          id: 'thought_level',
+          name: 'Deep Thinking',
+          category: AcpConfigCategory.thoughtLevel,
+          currentValue: 'medium',
+          choices: [
+            AcpConfigChoice(value: 'medium', name: 'Medium'),
+            AcpConfigChoice(value: 'high', name: 'High'),
+          ],
+        ),
+        AcpConfigOption(
+          id: 'sandbox',
+          name: 'Sandbox',
+          isBoolean: true,
+          currentBoolean: false,
+        ),
+        AcpConfigOption(
+          id: 'model',
+          name: 'Model',
+          category: AcpConfigCategory.model,
+          currentValue: 'm1',
+        ),
+      ];
+    runtime = configRuntime;
+    final persisted = <AcpSessionSelection>[];
+    final cubit = bootCubit(
+      onSelectionChanged: (selection) async => persisted.add(selection),
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+    persisted.clear();
+
+    expect(await cubit.setConfigOption('thought_level', 'high'), isTrue);
+    await Future<void>.delayed(Duration.zero);
+
+    final selection = persisted.single;
+    expect(selection.mode, 'bypassPermissions');
+    expect(selection.config, {'thought_level': 'high', 'sandbox': 'false'});
+    expect(
+      selection.config.containsKey('model'),
+      isFalse,
+      reason: 'the model selector has its own persisted field',
+    );
+    await cubit.close();
+  });
+
+  test('start applies package default config when none is stored', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..configOptions = const [
+        AcpConfigOption(
+          id: 'thought_level',
+          name: 'Deep Thinking',
+          category: AcpConfigCategory.thoughtLevel,
+          currentValue: 'low',
+          choices: [
+            AcpConfigChoice(value: 'low', name: 'Low'),
+            AcpConfigChoice(value: 'high', name: 'High'),
+          ],
+        ),
+      ];
+    runtime = configRuntime;
+    final cubit = bootCubit(
+      preferenceDefaults: const {'thought_level': 'high'},
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(configRuntime.configSets, [('thought_level', 'high')]);
+    expect(cubit.state.configOptions.single.currentValue, 'high');
+    await cubit.close();
+  });
+
+  test('a stored config value wins over the package default', () async {
+    final configRuntime = _ConfigAcpRuntime()
+      ..configOptions = const [
+        AcpConfigOption(
+          id: 'thought_level',
+          name: 'Deep Thinking',
+          category: AcpConfigCategory.thoughtLevel,
+          currentValue: 'low',
+          choices: [
+            AcpConfigChoice(value: 'low', name: 'Low'),
+            AcpConfigChoice(value: 'high', name: 'High'),
+          ],
+        ),
+      ];
+    runtime = configRuntime;
+    final cubit = bootCubit(
+      sessionConfig: const {'thought_level': 'low'},
+      preferenceDefaults: const {'thought_level': 'high'},
+    );
+    await cubit.start(
+      executable: 'codebuddy',
+      sessionToolDir: '/tmp/tool',
+      workingDirectory: '/w',
+    );
+
+    expect(configRuntime.configSets, isEmpty);
+    expect(cubit.state.configOptions.single.currentValue, 'low');
     await cubit.close();
   });
 

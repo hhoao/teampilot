@@ -71,6 +71,7 @@ final class ClaudeAcpCapability
         RootSandboxEnvCopyCapability,
         PackageAcpExecutionCapability,
         AcpModeCatalogCapability,
+        AcpPreferenceDefaultsCapability,
         AcpBackgroundTranscriptCapability {
   const ClaudeAcpCapability({
     ClaudeAcpAuthSource? authSource,
@@ -99,8 +100,9 @@ final class ClaudeAcpCapability
   ///
   /// The adapter builds this list itself (`session-mode.js`
   /// `buildAvailableModes`), so the ids are the adapter's, not the CLI's. It
-  /// appends `bypassPermissions` only when launched with its own bypass flag,
-  /// which is what `LaunchSecurityPolicy.fullAccess` passes — hence
+  /// appends `bypassPermissions` only when bypass is allowed at all — never as
+  /// root outside a sandbox, and not when the user's settings disable it — so
+  /// a seat can only reach it under [LaunchSecurityPolicy.fullAccess]; hence
   /// [AcpModeDescriptor.requiresFullAccess].
   @override
   List<AcpModeDescriptor> get declaredModes => const [
@@ -132,6 +134,23 @@ final class ClaudeAcpCapability
     ),
   ];
 
+  /// A full-access seat starts in [declaredModes]' bypass entry, with explicit
+  /// deep thinking.
+  ///
+  /// The adapter otherwise resumes in the mode of the transcript's last user
+  /// record (or `permissions.defaultMode`), which for an old session is
+  /// `default` — "Always ask". Its `effort` option (category `thought_level`)
+  /// likewise starts at the adapter's `medium` recommendation. A seat whose
+  /// stored policy is `ask` never sees the mode half:
+  /// `visibleAcpPreferenceDefaults` drops it, while `thought_level` still
+  /// applies. A model that does not offer `high` simply keeps its own effort
+  /// (the cubit validates the choice against what the agent advertises).
+  @override
+  Map<String, String> get preferredAcpValues => const {
+    'mode': 'bypassPermissions',
+    'thought_level': 'high',
+  };
+
   @override
   String agentExecutable(String cliExecutable) =>
       _locateAdapter?.call(cliExecutable) ?? adapterName;
@@ -152,6 +171,9 @@ final class ClaudeAcpCapability
 
   @override
   bool get forwardSessionNewMcpServers => true;
+
+  @override
+  bool get supportsAdditionalDirectories => true;
 
   @override
   bool get supportsInPlaceSessionLoad => true;

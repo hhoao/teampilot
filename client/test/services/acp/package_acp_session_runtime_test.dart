@@ -56,6 +56,32 @@ void main() {
     await agent.close();
   });
 
+  test('session/new omits additionalDirectories when unsupported', () async {
+    final agent = MockAgent();
+    _initialize(agent);
+    Object? newSessionParams;
+    agent.connection.onRequest('session/new', (params) async {
+      newSessionParams = params;
+      return {'sessionId': 'native-1'};
+    });
+    final harness = _Harness(
+      directory.path,
+      agent,
+      supportsAdditionalDirectories: false,
+    );
+    await harness.sessionRuntime.start(
+      tool: const AgentId('claude'),
+      executable: 'fake',
+      sessionToolDir: directory.path,
+      workingDirectory: directory.path,
+      additionalDirectories: const ['/shared/skills'],
+    );
+
+    final params = newSessionParams! as Map<String, Object?>;
+    expect(params, isNot(contains('additionalDirectories')));
+    await agent.close();
+  });
+
   test('reports the spawned process pid for a process-backed seat', () async {
     final agent = MockAgent();
     _initialize(agent);
@@ -1224,10 +1250,12 @@ final class _Harness {
     this.transportKind = ExecutionTransport.localPipe,
     this.targetKind = WorkTargetKind.local,
     this.settings,
+    this.supportsAdditionalDirectories = true,
   }) {
     capability = _AcpCapability(
       cursorNotifications: cursorNotifications,
       authFailureInMeta: authFailureInMeta,
+      supportsAdditionalDirectories: supportsAdditionalDirectories,
     );
     final fileSystem = LocalFilesystem();
     final services = _Services(
@@ -1298,6 +1326,7 @@ final class _Harness {
   final ExecutionTransport transportKind;
   final WorkTargetKind targetKind;
   final api.AcpSettingsCapability? settings;
+  final bool supportsAdditionalDirectories;
   late final _AcpCapability capability;
   final environment = const EnvironmentRevision(
     planeId: 'home',
@@ -1407,10 +1436,13 @@ final class _AcpCapability
   _AcpCapability({
     this.cursorNotifications = false,
     this.authFailureInMeta = false,
+    this.supportsAdditionalDirectories = true,
   });
 
   final bool cursorNotifications;
   final bool authFailureInMeta;
+  @override
+  final bool supportsAdditionalDirectories;
   @override
   Duration get startupTimeout => const Duration(seconds: 2);
 

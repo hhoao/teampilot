@@ -183,8 +183,6 @@ class AppProviderDetailPanel extends StatelessWidget {
               },
             ),
           const SizedBox(height: 24),
-          ProviderCredentialActionBar(provider: provider),
-          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(child: Text(l10n.jsonPreview, style: styles.mdSnug)),

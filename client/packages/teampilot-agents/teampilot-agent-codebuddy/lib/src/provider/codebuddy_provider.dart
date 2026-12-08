@@ -1,10 +1,12 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 
 import '../provider/codebuddy_auth_store.dart';
+import '../provider/codebuddy_config_option_snapshot.dart';
 import '../provider/codebuddy_models_service.dart';
 import '../provider_presets.dart';
 
@@ -77,6 +79,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
         ModelCreditCapability,
         SessionHomeMaterializer,
         AcpConfigOptionCatalogCapability,
+        AcpPreferenceDefaultsCapability,
         ManagedProviderCliBindingCapability {
   const CodebuddyProviderCapability({
     this.sessionHomeHost,
@@ -165,25 +168,65 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
     final cached = modelsService?.configOptionsFor(providerId: providerId);
     if (cached == null) return null;
     return [
+      // The model selector has its own chip on landing; the `mode` option is
+      // kept because it is the landing permission control (the client's
+      // two-value security submenu stands in only until this list arrives).
       for (final option in cached)
-        AcpConfigOptionDescriptor(
-          id: option.id,
-          name: option.name,
-          category: option.category,
-          isBoolean: option.isBoolean,
-          currentValue: option.currentValue,
-          currentBoolean: option.currentBoolean,
-          choices: [
-            for (final choice in option.choices)
-              AcpConfigChoiceDescriptor(
-                value: choice.value,
-                name: choice.name,
-                description: choice.description,
-              ),
-          ],
-        ),
+        if (option.category != 'model')
+          AcpConfigOptionDescriptor(
+            id: option.id,
+            name: option.name,
+            category: option.category,
+            isBoolean: option.isBoolean,
+            currentValue: option.currentValue,
+            currentBoolean: option.currentBoolean,
+            defaultValue: _preferredValue(option),
+            icon: _optionIcon(option.id),
+            choices: [
+              for (final choice in option.choices)
+                AcpConfigChoiceDescriptor(
+                  value: choice.value,
+                  name: choice.name,
+                  description: choice.description,
+                ),
+            ],
+          ),
     ];
   }
+
+  /// CodeBuddy opens every session in `Always Ask` with the model's own
+  /// thinking level; the product default here is a bypassed permission mode
+  /// and explicit deep thinking. A value the agent no longer offers is
+  /// dropped, so a renamed choice falls back to the agent's own default.
+  ///
+  /// Keyed by ACP's reserved category: the same table feeds the landing
+  /// descriptors ([declaredConfigOptions]) and the attach-time restore of a
+  /// seat that has no stored selection.
+  static const _preferredAcpValues = <String, String>{
+    'mode': 'bypassPermissions',
+    'thought_level': 'high',
+  };
+
+  @override
+  Map<String, String> get preferredAcpValues => _preferredAcpValues;
+
+  String? _preferredValue(CodebuddyConfigOptionSnapshot option) {
+    final preferred = _preferredAcpValues[option.category];
+    if (preferred == null) return null;
+    return option.choices.any((choice) => choice.value == preferred)
+        ? preferred
+        : null;
+  }
+
+  /// Row icon for the options whose category is CodeBuddy's own.
+  ///
+  /// ACP's reserved categories get their icon from the client; everything
+  /// here is vocabulary only this package understands.
+  IconData? _optionIcon(String optionId) => switch (optionId) {
+    'sandbox' => Icons.lock_outline,
+    'multitask' => Icons.account_tree_outlined,
+    _ => null,
+  };
 
   /// Capability summary the account bills for [modelId], when reported.
   @override

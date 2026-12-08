@@ -190,6 +190,14 @@ SessionLaunchService buildSessionLaunchService({
   final postFrame = host.postFrameScheduler;
   final tabStore = host.tabStore;
   final generations = LaunchGenerationStore();
+  final persistence = SessionPersistenceWriter(
+    repository: host,
+    snapshots: host,
+    chatState: host,
+    tabs: host,
+    environment: host,
+    dataStore: dataStore,
+  );
   final service = SessionLaunchService(
     host,
     storage: storage,
@@ -200,14 +208,9 @@ SessionLaunchService buildSessionLaunchService({
     rewindGate: rewindGate,
     rewindPolicy: rewindPolicy,
     terminalResources: terminalResources,
-  );
-  final persistence = SessionPersistenceWriter(
-    repository: host,
-    snapshots: host,
-    chatState: host,
-    tabs: host,
-    environment: host,
-    dataStore: dataStore,
+    // Live mode/config switches write the session row, so the next attach
+    // restores them instead of the agent's own default.
+    acpSelectionPersister: persistence.persistAcpSelection,
   );
   final shellConnector = SessionShellConnector(
     host,

@@ -641,6 +641,87 @@ void main() {
       expect(rows.map((row) => row.tooltip), everyElement(isNull));
     });
 
+    test('the agent reported window fills the suffix when config is empty', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('grok'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'xai',
+              name: 'xAI',
+              supportsCustomModelEntry: true,
+              models: const ['m1', 'm2'],
+              config: provider('xai'),
+              effortByModel: const {'m1': [], 'm2': []},
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
+        reportedContextWindow: (cli, providerId, model) =>
+            model == 'm1' ? 256000 : null,
+      );
+      final rows = specs.firstWhere((s) => s.isSubmenu).children!;
+      expect(rows[0].trailingSubtitle, '256K ctx');
+      expect(rows[1].trailingSubtitle, isNull);
+    });
+
+    test('a configured window wins over the reported one', () {
+      final groups = [
+        ComposeCascadeCliGroup(
+          cli: const AgentId('grok'),
+          providers: [
+            ComposeCascadeProvider(
+              id: 'xai',
+              name: 'xAI',
+              supportsCustomModelEntry: true,
+              models: const ['m1'],
+              config: provider(
+                'xai',
+                config: {
+                  'models': {
+                    'm1': {'model': 'm1', 'contextWindow': 300000},
+                  },
+                },
+              ),
+              effortByModel: const {'m1': []},
+            ),
+          ],
+        ),
+      ];
+      final specs = buildComposeModelCascadeMenuSpecs(
+        presets: const [],
+        selectedPresetId: null,
+        emptyHintLabel: 'x',
+        emptyProvidersLabel: 'y',
+        presetsLabel: 'Presets',
+        defaultEffortLabel: 'Default',
+        customModelIdLabel: 'Custom',
+        noModelsLabel: 'No models',
+        savePresetLabel: 'Save',
+        managePresetsLabel: 'Manage',
+        cliGroups: groups,
+        groupByCli: false,
+        contextWindowLabel: (tokens) => '${compactTokenCount(tokens)} ctx',
+        reportedContextWindow: (cli, providerId, model) => 256000,
+      );
+      final rows = specs.firstWhere((s) => s.isSubmenu).children!;
+      expect(rows.first.trailingSubtitle, '300K ctx');
+    });
+
     test('credit multipliers move to the trailing label', () {
       final groups = [
         ComposeCascadeCliGroup(

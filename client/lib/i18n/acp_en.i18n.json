@@ -13,10 +13,13 @@
   "modelSectionAgent": "Agent model",
   "modelSectionLaunch": "Launch config",
   "modelSwitchFailed": "Couldn't switch the ACP model. Try again.",
+  "modeLabel": "Mode",
   "modeSwitchFailed": "Couldn't switch the ACP mode. Try again.",
   "permissionAskLabel": "Ask",
   "permissionFullAccessLabel": "Full access",
   "configOn": "On",
   "configOff": "Off",
-  "configSwitchFailed": "Couldn't change the ACP option. Try again."
+  "configSwitchFailed": "Couldn't change the ACP option. Try again.",
+  "configLoad": "Load session options",
+  "configLoading": "Fetching session options…"
 }

@@ -28,6 +28,8 @@ import '../../../models/ai_feature_setting.dart';
 import '../../../models/cli_binary_kind.dart';
 import '../../../models/workspace.dart';
 import '../../../models/git_worktree.dart';
+import '../../../services/acp/acp_config_option_probe.dart';
+import '../../../services/acp/acp_session.dart';
 import '../../../services/chat/launch/session/team_config_launch_validator.dart';
 import '../../../services/chat/conversation/compose/compose_at_file_refs.dart';
 import '../../../services/chat/conversation/compose/compose_clip.dart';
@@ -50,6 +52,7 @@ import '../../../services/expert_hub/expert_member_resolver.dart';
 import '../../../services/cli/preset_resolver.dart';
 import '../../../utils/ui/format_tokens.dart';
 import '../../../pages/home_workspace/home_workspace_route.dart';
+import '../../../utils/logging/logger.dart';
 import '../../../utils/workspace/landing_draft_resolver.dart';
 import '../../../utils/workspace/workspace_path_utils.dart';
 import '../../../services/storage/home_target_controller.dart';
@@ -85,6 +88,32 @@ import 'local_cli_readiness_banner.dart';
 import 'remote_cli_machine_readiness_panel.dart';
 
 enum _LandingConversationMode { team, simple }
+
+/// What landing knows about the agent's own session options.
+final class _LandingAcpConfig {
+  const _LandingAcpConfig({
+    this.snapshot,
+    this.pending = false,
+    this.probeable = false,
+  });
+  const _LandingAcpConfig.none()
+    : snapshot = null,
+      pending = false,
+      probeable = false;
+
+  /// Null means "not known yet"; empty means the agent offers nothing.
+  final AcpProbeSnapshot? snapshot;
+
+  /// The probe is still running, so the app-owned rows are standing in.
+  final bool pending;
+
+  /// This launch speaks ACP, so a `session/new` probe can describe its
+  /// options. The menu offers a load / reload row only when true.
+  final bool probeable;
+
+  List<AcpConfigOptionDescriptor> get configOptions =>
+      snapshot?.configOptions ?? const [];
+}
 
 typedef LandingComposeSubmit =
     void Function(String message, LandingLaunchContext draft);
@@ -162,6 +191,14 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   /// `cli|provider` pairs whose config-option probe was already kicked, so a
   /// rebuild cannot spawn another one.
   final Set<String> _configProbeKicked = {};
+
+  /// Kicked probes that already finished. A finished probe that still reports
+  /// no options must stop the loading row instead of spinning forever.
+  final Set<String> _configProbeSettled = {};
+
+  /// Last declared-option count logged per `cli|provider`, to keep the debug
+  /// line from repeating on every rebuild.
+  final Map<String, int> _configRowsLogged = {};
   String? _selectedTeamId;
   String? _selectedExpertKey;
 
@@ -177,6 +214,15 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   List<RuntimeTarget> _runtimeTargets = const [];
   Future<void>? _runtimeTargetsLoad;
   late final _registry = AgentCatalogScope.of(context);
+  late final _acpProbe = AcpConfigOptionProbeService(
+    storage: homeStorageOf(context),
+    registry: _registry,
+    // Probe the same binary a real launch runs: Claude's ACP entry point is the
+    // adapter, not the `claude` CLI, so the CLI path must go through the
+    // package's `agentExecutable` (or a stored adapter path) first.
+    adapterPathResolver: (cli) =>
+        context.read<SessionPreferencesCubit>().resolveAcpAdapterPath(cli),
+  );
   late final _providerCatalog = _registry.hostEnvironment.providerCatalogOf(
     homeStorageOf(context),
   );
@@ -1028,11 +1074,9 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final worktreeResolver = _worktreeResolver(worktreeState);
     final selectedWorktreePath = worktreeResolver.resolveSelectedWorktreePath();
     final isSimple = _conversationMode == _LandingConversationMode.simple;
+    final presets = context.read<CliPresetsCubit>().state.presets;
     final launchCli = isSimple
-        ? _cliForDraft(
-            presets: context.read<CliPresetsCubit>().state.presets,
-            selectedTeam: null,
-          )
+        ? _cliForDraft(presets: presets, selectedTeam: null)
         : null;
     final homeTarget = _homeTargetForLaunch();
     final projectTarget = projectFolderTarget(
@@ -1066,17 +1110,11 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       model: _selectedModel,
       effort: _selectedEffort,
       // Only an explicit pick is persisted: an untouched landing must not
-      // override the agent's own configured default mode.
-      acpMode: acpLaunch
-          ? _pickedAcpMode(
-              landingAcpModes(
-                registry: _registry,
-                cli: launchCli,
-                policy: readAcpPermissionDefault(context),
-              ),
-            )
-          : null,
-      acpConfig: acpLaunch ? _selectedAcpConfig : const {},
+      // override the agent's own configured default mode. A declared `mode`
+      // option is the landing control, and its pick rides `session/set_mode`
+      // (see [_launchAcpMode]).
+      acpMode: acpLaunch ? _launchAcpMode(launchCli, presets) : null,
+      acpConfig: acpLaunch ? _launchAcpConfig(launchCli, presets) : const {},
       autoCreateWorktree: _autoCreateWorktree,
     );
   }
@@ -1092,13 +1130,26 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     return null;
   }
 
-  /// The declared mode landing displays: the pick when it is still declared,
-  /// else the agent package's first entry (a preview, replaced by the agent's
-  /// real `currentModeId` once the session opens).
-  AcpModeDescriptor? _currentAcpMode(List<AcpModeDescriptor> modes) {
+  /// The declared mode landing displays: the pick when it is still offered,
+  /// else the package default the launch policy allows, else the package's
+  /// first entry (a preview, replaced by the agent's real `currentModeId` once
+  /// the session opens).
+  AcpModeDescriptor? _currentAcpMode(AgentId? cli, List<AcpModeDescriptor> modes) {
     if (modes.isEmpty) return null;
     for (final mode in modes) {
       if (mode.id == _selectedAcpMode) return mode;
+    }
+    final preferred = cli == null
+        ? null
+        : visibleAcpDefaultValue(
+            'mode',
+            _registry
+                .capability<AcpPreferenceDefaultsCapability>(cli)
+                ?.preferredAcpValues['mode'],
+            fullAccess: _landingFullAccess,
+          );
+    for (final mode in modes) {
+      if (mode.id == preferred) return mode;
     }
     return modes.first;
   }
@@ -1710,6 +1761,12 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           ),
       contextWindowLabel: (tokens) =>
           l10n.modelContextWindowShort(tokens: compactTokenCount(tokens)),
+      reportedContextWindow: (cli, providerId, modelId) =>
+          providerReportedContextWindow(
+            registry.capability<ProviderCapability>(cli),
+            providerId: providerId,
+            modelId: modelId,
+          ),
       showEffortLevels: false,
       onModelsOpened: (cli, providerId, config) => refreshComposeCascadeCatalog(
         context,
@@ -1727,16 +1784,18 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     );
   }
 
-  /// Expert / team / model-tuning submenus folded into the toolbar's add menu.
+  /// Expert / team / session-option submenus folded into the add menu.
   ComposeMoreOptions _moreOptions(
     AppLocalizations l10n,
     List<CliPreset> presets, {
+    required TpActionMenuSpec? modeRow,
     required ExpertHubState? hubState,
     required List<TeamProfile> teams,
   }) {
     final tuning = _conversationMode == _LandingConversationMode.simple
         ? _modelTuningMenus(l10n, presets)
-        : const <TpActionMenuSpec>[];
+        : (rows: const <TpActionMenuSpec>[], loader: null);
+    final hasSessionRows = modeRow != null || tuning.rows.isNotEmpty;
     return ComposeMoreOptions(
       menus: [
         ...buildLandingExpertSubmenuSpecs(
@@ -1754,17 +1813,35 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
           generateLaunchSelected: _generateLaunch,
           recentTeams: _recentTeams(teams),
         ),
-        if (tuning.isNotEmpty) ...[
+        if (hasSessionRows) ...[
           const TpActionMenuSpec.divider(),
-          ...tuning,
+          if (modeRow != null) modeRow,
+          ...tuning.rows,
         ],
       ],
+      // The agent-option load row sits at the very bottom of the menu.
+      trailingMenus: [if (tuning.loader != null) tuning.loader!],
+      // Mode / effort / context / security are one "session options" block.
+      securityContinuesMenus: hasSessionRows,
       onSelected: _onMoreOptionsSelected,
     );
   }
 
   void _onMoreOptionsSelected(Object? value) {
+    if (value is AcpModePick) {
+      setState(() => _selectedAcpMode = value.modeId);
+      _persistDraft();
+      return;
+    }
     if (value is AcpConfigPick) {
+      // The agent's `mode` row is a control, not a transport: once the agent
+      // advertises `sessionModeState` the runtime drops the config-option
+      // twin, so the pick must ride `session/set_mode` instead.
+      if (_isLandingModePick(value.optionId)) {
+        setState(() => _selectedAcpMode = value.value);
+        _persistDraft();
+        return;
+      }
       setState(() {
         _selectedAcpConfig = {
           ..._selectedAcpConfig,
@@ -1804,51 +1881,280 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     if (tuple != null) unawaited(_applyCascadeLaunch(tuple));
   }
 
-  /// Effort / context-window submenus for Simple mode.
-  List<TpActionMenuSpec> _modelTuningMenus(
+  CliPreset? _selectedPreset(List<CliPreset> presets) => _selectedPresetId == null
+      ? null
+      : presets.where((p) => p.id == _selectedPresetId).firstOrNull;
+
+  /// Provider the launch will use.
+  ///
+  /// A preset carries provider/model, but only the cascade copy sets the
+  /// explicit fields: resolve through the preset or the tuning rows (and the
+  /// agent's config options) would vanish on every preset landing.
+  String _landingProviderId(List<CliPreset> presets) {
+    final explicit = _selectedProvider?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    return _selectedPreset(presets)?.provider.trim() ?? '';
+  }
+
+  String _landingModelId(List<CliPreset> presets) {
+    final explicit = _selectedModel?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    return _selectedPreset(presets)?.model.trim() ?? '';
+  }
+
+  AppProviderConfig? _providerConfig(AgentId cli, String providerId) => context
+      .read<AppProviderCubit>()
+      .state
+      .providersFor(cli)
+      .where((p) => p.id == providerId)
+      .firstOrNull;
+
+  /// The agent's `mode` config option, when it publishes one.
+  AcpConfigOptionDescriptor? _landingModeOption(
+    AgentId? cli,
+    List<CliPreset> presets,
+  ) => _cachedProbeSnapshot(cli, presets)?.modeOption;
+
+  bool _isLandingModePick(String optionId) {
+    final presets = context.read<CliPresetsCubit>().state.presets;
+    final cli = _cliForDraft(presets: presets, selectedTeam: null);
+    return _landingModeOption(cli, presets)?.id == optionId;
+  }
+
+  /// The agent's cached `session/new` answer, or null when unknown.
+  ///
+  /// Reads the cache only (never kicks a probe), so the menu and the launch
+  /// value assembly agree on the same answer.
+  AcpProbeSnapshot? _cachedProbeSnapshot(
+    AgentId? cli,
+    List<CliPreset> presets,
+  ) {
+    if (cli == null) return null;
+    final providerId = _landingProviderId(presets);
+    if (providerId.isEmpty) return null;
+    return _acpProbe.cached(cli: cli, providerId: providerId);
+  }
+
+  /// The modes landing offers, in the agent's reported order.
+  ///
+  /// The agent's `modes.availableModes` decides *which* modes exist; the
+  /// package's [AcpModeCatalogCapability] only supplies their names, hints and
+  /// the full-access gate. When the probe has not answered (the usual
+  /// "not signed in yet" case) the package's declared adapter vocabulary is
+  /// shown as a preview; attach drops a mode the agent never advertises, so a
+  /// stale preview can never change the running seat.
+  List<AcpModeDescriptor> _landingModeChoices(
+    AgentId? cli,
+    AcpProbeSnapshot? snapshot,
+  ) {
+    if (cli == null) return const [];
+    final declared =
+        _registry.capability<AcpModeCatalogCapability>(cli)?.declaredModes ??
+        const <AcpModeDescriptor>[];
+    final ids = snapshot?.modeIds ?? const <String>[];
+    if (ids.isEmpty) {
+      return visibleDeclaredModes(declared, fullAccess: _landingFullAccess);
+    }
+    return advertisedAcpModes(
+      declared: declared,
+      ids: ids,
+      fullAccess: _landingFullAccess,
+    );
+  }
+
+  /// The one mode control, rendered as a "more options" row.
+  ///
+  /// A `mode` config option (CodeBuddy / opencode) carries its own names; the
+  /// `modes` channel (Claude / Qoder) borrows the package's names. Either way
+  /// the pick rides `session/set_mode`, so this is the only mode control on the
+  /// compose surface — no chip, no separate security submenu.
+  TpActionMenuSpec? _landingModeMenuRow(
+    AppLocalizations l10n,
+    AgentId? cli,
+    AcpProbeSnapshot? snapshot,
+  ) {
+    if (cli == null) return null;
+    // PTY launches have no session modes; the row is ACP-only.
+    if (!willLaunchAcp(
+      executionCapabilities: _registry.executionCapabilities,
+      cli: cli,
+      requested: readAcpDefault(context, cli),
+      targetId: _homeTargetForLaunch().id,
+    )) {
+      return null;
+    }
+    final modeOption = snapshot?.modeOption;
+    if (modeOption != null) {
+      return buildAcpConfigSubmenu(
+        option: acpConfigOptionFromDescriptor(
+          modeOption,
+          pendingValue: _launchAcpValue(modeOption),
+          fullAccess: _landingFullAccess,
+        ),
+        onLabel: l10n.acp.configOn,
+        offLabel: l10n.acp.configOff,
+        icon: modeOption.icon ?? Icons.shield_outlined,
+      );
+    }
+    final modes = _landingModeChoices(cli, snapshot);
+    if (modes.length < 2) return null;
+    final current = _currentAcpMode(cli, modes);
+    final currentId = _selectedAcpMode ?? current?.id;
+    return TpActionMenuSpec.submenu(
+      label: l10n.acp.modeLabel,
+      icon: Icons.shield_outlined,
+      trailingSubtitle: current == null
+          ? null
+          : l10n.translationText(current.nameKey),
+      children: [
+        for (final mode in modes)
+          TpActionMenuSpec.item(
+            value: AcpModePick(mode.id),
+            label: l10n.translationText(mode.nameKey),
+            tooltip: mode.descriptionKey == null
+                ? null
+                : l10n.translationText(mode.descriptionKey!),
+            selected: mode.id == currentId,
+          ),
+      ],
+    );
+  }
+
+  /// Whether the launch may pre-apply a permission-granting default.
+  bool get _landingFullAccess =>
+      readAcpPermissionDefault(context) == LaunchSecurityPolicy.fullAccess;
+
+  /// The value the launch sends for [descriptor]: the operator's pick, else
+  /// the package default the launch policy allows.
+  ///
+  /// The menu reads the same value, so a row marks what the launch will
+  /// actually apply instead of a default the policy withholds.
+  String? _launchAcpValue(AcpConfigOptionDescriptor descriptor) {
+    final isMode =
+        acpConfigCategoryOf(descriptor.category) == AcpConfigCategory.mode;
+    final picked = isMode
+        ? _selectedAcpMode
+        : _selectedAcpConfig[descriptor.id];
+    return picked ??
+        visibleAcpDefaultValue(
+          descriptor.category,
+          descriptor.defaultValue,
+          fullAccess: _landingFullAccess,
+        );
+  }
+
+  /// Values the launch sends: the package defaults, overridden by the picks.
+  ///
+  /// Seeding the defaults here (instead of only in the menu) is what makes a
+  /// fresh session start from them without the operator opening the menu. The
+  /// `mode` option is excluded: [_launchAcpMode] carries it through
+  /// `session/set_mode` instead.
+  Map<String, String> _launchAcpConfig(AgentId? cli, List<CliPreset> presets) {
+    final snapshot = _cachedProbeSnapshot(cli, presets);
+    final modeId = snapshot?.modeOption?.id;
+    final defaults = <String, String>{};
+    for (final descriptor in snapshot?.configOptions ?? const []) {
+      if (acpConfigCategoryOf(descriptor.category) == AcpConfigCategory.mode) {
+        continue;
+      }
+      final value = visibleAcpDefaultValue(
+        descriptor.category,
+        descriptor.defaultValue,
+        fullAccess: _landingFullAccess,
+      );
+      if (value != null) defaults[descriptor.id] = value;
+    }
+    return {
+      ...defaults,
+      for (final entry in _selectedAcpConfig.entries)
+        if (entry.key != modeId) entry.key: entry.value,
+    };
+  }
+
+  /// The mode the launch applies through `session/set_mode`.
+  ///
+  /// A `mode` config option is the landing control, but its pick still rides
+  /// this channel: the runtime drops the config-option twin once the agent
+  /// advertises `sessionModeState`, so a config pick would never be applied.
+  String? _launchAcpMode(AgentId? cli, List<CliPreset> presets) {
+    final snapshot = _cachedProbeSnapshot(cli, presets);
+    final modeOption = snapshot?.modeOption;
+    if (modeOption == null) {
+      return _pickedAcpMode(_landingModeChoices(cli, snapshot));
+    }
+    final picked = _launchAcpValue(modeOption);
+    if (picked == null) return null;
+    return modeOption.choices.any((choice) => choice.value == picked)
+        ? picked
+        : null;
+  }
+
+  /// Effort / context-window submenus for Simple mode, plus the agent-option
+  /// load row.
+  ///
+  /// The agent's own rows are always appended. The package effort table is the
+  /// CLI's `effortLevel` / `reasoningEffort` vocabulary, materialized into the
+  /// session home, so it is a real control; it is only dropped when the agent
+  /// advertises its own `thought_level` option. The context-window row appears
+  /// only for CLIs that consume the provider's per-model `contextWindow` key.
+  /// The loader is returned separately so the toolbar can place it after the
+  /// security submenu.
+  ({List<TpActionMenuSpec> rows, TpActionMenuSpec? loader}) _modelTuningMenus(
     AppLocalizations l10n,
     List<CliPreset> presets,
   ) {
-    final cli =
-        _selectedCli ?? _cliForDraft(presets: presets, selectedTeam: null);
-    final providerId = _selectedProvider?.trim() ?? '';
-    final model = _selectedModel?.trim() ?? '';
-    if (cli == null || providerId.isEmpty) return const [];
-    final registry = AgentCatalogScope.of(context);
-    final capability = registry.capability<ProviderCapability>(cli);
-    final provider = context
-        .read<AppProviderCubit>()
-        .state
-        .providersFor(cli)
-        .where((p) => p.id == providerId)
-        .firstOrNull;
-    if (capability == null || provider == null) return const [];
-    // Session config options the agent described in its probe: independent of
-    // the chosen model, so they render even before one is picked.
-    final configRows = _declaredAcpConfigRows(
-      l10n: l10n,
+    final cli = _cliForDraft(presets: presets, selectedTeam: null);
+    if (cli == null) return (rows: const [], loader: null);
+    final providerId = _landingProviderId(presets);
+    if (providerId.isEmpty) return (rows: const [], loader: null);
+    final capability = AgentCatalogScope.of(
+      context,
+    ).capability<ProviderCapability>(cli);
+    final provider = _providerConfig(cli, providerId);
+    if (capability == null || provider == null) {
+      return (rows: const [], loader: null);
+    }
+
+    final acp = _probeLandingAcpConfig(
       cli: cli,
       providerId: providerId,
       provider: provider,
     );
-    // No model yet: the effort/context rows have nothing to bind to, but the
-    // agent's own options do. The caller adds the separating divider.
-    if (model.isEmpty) return configRows;
-    var configModelId = model;
-    if (configModelId.contains('/') &&
-        !capability.isApplicable(model: configModelId)) {
-      configModelId = configModelId.split('/').last;
-    }
-    final efforts = capability.isApplicable(model: configModelId)
-        ? capability.effortCandidates(model: configModelId, provider: provider)
-        : const <String>[];
-    final window = resolveModelContextWindow(
-      provider,
-      model: configModelId,
-      entryId: configModelId,
+    final loader = acp.probeable
+        ? _acpConfigLoaderRow(
+            l10n: l10n,
+            loading: acp.pending,
+            onLoad: () => _reloadLandingAcpConfig(
+              cli: cli,
+              providerId: providerId,
+              provider: provider,
+            ),
+          )
+        : null;
+    // The `mode` option is rendered by [_landingModeMenuRow], so it is skipped
+    // here; every other agent row stacks on the app-owned tuning rows.
+    final agentRows = _declaredAcpConfigRows(
+      l10n: l10n,
+      declared: acp.configOptions,
     );
-    return [
-        if (efforts.isNotEmpty)
+    final agentOwnsEffort = acp.configOptions.any(
+      (d) => acpConfigCategoryOf(d.category) == AcpConfigCategory.thoughtLevel,
+    );
+    final supportsWindow = providerSupportsContextWindowOverride(capability);
+
+    final model = _landingModelId(presets);
+    final rows = <TpActionMenuSpec>[];
+    if (model.isNotEmpty) {
+      var configModelId = model;
+      if (configModelId.contains('/') &&
+          !capability.isApplicable(model: configModelId)) {
+        configModelId = configModelId.split('/').last;
+      }
+      final efforts = capability.isApplicable(model: configModelId)
+          ? capability.effortCandidates(model: configModelId, provider: provider)
+          : const <String>[];
+      if (efforts.isNotEmpty && !agentOwnsEffort) {
+        rows.add(
           TpActionMenuSpec.submenu(
             label: l10n.modelEffortLabel,
             icon: Icons.speed_rounded,
@@ -1861,33 +2167,35 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
               defaultLabel: l10n.compose.cascadeDefaultEffort,
             ),
           ),
-        TpActionMenuSpec.submenu(
-          label: l10n.modelContextWindowEdit,
-          icon: Icons.data_usage_rounded,
-          children: buildComposeContextWindowSpecs(
-            cli: cli,
-            providerId: providerId,
-            modelId: configModelId,
-            currentWindow: window,
-            defaultLabel: l10n.modelContextWindowDefault,
-            customLabel: l10n.modelContextWindowCustom,
-            formatTokens: compactTokenCount,
+        );
+      }
+      if (supportsWindow) {
+        rows.add(
+          TpActionMenuSpec.submenu(
+            label: l10n.modelContextWindowEdit,
+            icon: Icons.data_usage_rounded,
+            children: buildComposeContextWindowSpecs(
+              cli: cli,
+              providerId: providerId,
+              modelId: configModelId,
+              currentWindow: resolveModelContextWindow(
+                provider,
+                model: configModelId,
+                entryId: configModelId,
+              ),
+              defaultLabel: l10n.modelContextWindowDefault,
+              customLabel: l10n.modelContextWindowCustom,
+              formatTokens: compactTokenCount,
+            ),
           ),
-        ),
-        if (configRows.isNotEmpty) ...[
-          const TpActionMenuSpec.divider(),
-          ...configRows,
-        ],
-    ];
+        );
+      }
+    }
+    return (rows: [...rows, ...agentRows], loader: loader);
   }
 
-  /// Agent-declared session config options for the landing menu.
-  ///
-  /// Empty when the launch is not ACP, when the package has no catalog
-  /// capability, or when the probe has not run yet. A missing cache kicks one
-  /// refresh per `cli|provider`; the menu fills in on the next rebuild.
-  List<TpActionMenuSpec> _declaredAcpConfigRows({
-    required AppLocalizations l10n,
+  /// What landing knows about the agent's own session config options.
+  _LandingAcpConfig _probeLandingAcpConfig({
     required AgentId cli,
     required String providerId,
     required AppProviderConfig provider,
@@ -1898,40 +2206,197 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       requested: readAcpDefault(context, cli),
       targetId: _homeTargetForLaunch().id,
     )) {
-      return const [];
+      return const _LandingAcpConfig.none();
     }
-    final catalog = _registry.capability<AcpConfigOptionCatalogCapability>(cli);
-    if (catalog == null) return const [];
-    final declared = catalog.declaredConfigOptions(providerId);
-    if (declared == null) {
-      final key = '${cli.value}|$providerId';
-      if (_configProbeKicked.add(key)) {
-        unawaited(
-          refreshComposeCascadeCatalog(
+    final snapshot = _acpProbe.cached(cli: cli, providerId: providerId);
+    final key = '${cli.value}|$providerId';
+    if (snapshot != null) {
+      final withDefaults = _withPackageDefaults(cli, snapshot);
+      final optionIds = withDefaults.configOptions.map((d) => d.id).join(',');
+      final modeIds = withDefaults.modeIds.join(',');
+      if (_configRowsLogged[key] != withDefaults.configOptions.length) {
+        _configRowsLogged[key] = withDefaults.configOptions.length;
+        appLogger.d('[acp-config] $key options=$optionIds modes=$modeIds');
+      }
+      return _LandingAcpConfig(snapshot: withDefaults, probeable: true);
+    }
+    // Kick once on landing so the package defaults (bypass permissions, deep
+    // thinking) apply without opening the menu. A failure leaves the row as a
+    // manual "load" action instead of an endless spinner.
+    if (!_configProbeKicked.contains(key)) {
+      _configProbeKicked.add(key);
+      _kickLandingAcpConfig(
+        cli: cli,
+        providerId: providerId,
+        provider: provider,
+      );
+    }
+    return _LandingAcpConfig(
+      pending: !_configProbeSettled.contains(key),
+      probeable: true,
+    );
+  }
+
+  /// Fills [AcpConfigOptionDescriptor.defaultValue] from the package preference
+  /// table for options the probe left without one.
+  ///
+  /// A probed descriptor only carries the agent's current value; the package's
+  /// `preferredAcpValues` is what the attach step will actually apply. Mirroring
+  /// it here keeps the menu's selected row and the launched value in sync.
+  AcpProbeSnapshot _withPackageDefaults(
+    AgentId cli,
+    AcpProbeSnapshot snapshot,
+  ) {
+    final preferred =
+        _registry
+            .capability<AcpPreferenceDefaultsCapability>(cli)
+            ?.preferredAcpValues ??
+        const <String, String>{};
+    if (preferred.isEmpty) return snapshot;
+    var changed = false;
+    final options = <AcpConfigOptionDescriptor>[];
+    for (final option in snapshot.configOptions) {
+      final withDefault = _withPackageDefault(option, preferred);
+      if (!identical(withDefault, option)) changed = true;
+      options.add(withDefault);
+    }
+    return changed
+        ? AcpProbeSnapshot(
+            configOptions: options,
+            modeIds: snapshot.modeIds,
+            currentModeId: snapshot.currentModeId,
+          )
+        : snapshot;
+  }
+
+  AcpConfigOptionDescriptor _withPackageDefault(
+    AcpConfigOptionDescriptor option,
+    Map<String, String> preferred,
+  ) {
+    if (option.defaultValue != null) return option;
+    final value = preferred[acpConfigCategoryOf(option.category).wireName];
+    if (value == null) return option;
+    final valid = option.isBoolean
+        ? value == 'true' || value == 'false'
+        : option.choices.any((choice) => choice.value == value);
+    return valid ? option.copyWith(defaultValue: value) : option;
+  }
+
+  /// Runs the probe for [cli] / [providerId], keeping the menu's spinner live.
+  ///
+  /// A package that already probes for its model catalog (CodeBuddy) fills the
+  /// same answer as a side effect; only everyone else needs the generic
+  /// handshake, so the probe never runs twice for one agent.
+  void _kickLandingAcpConfig({
+    required AgentId cli,
+    required String providerId,
+    required AppProviderConfig provider,
+    bool forceRefresh = false,
+  }) {
+    final key = '${cli.value}|$providerId';
+    final suppliesCatalog =
+        _registry.capability<AcpConfigOptionCatalogCapability>(cli) != null;
+    appLogger.d('[acp-config] probe kick $key');
+    final probe = suppliesCatalog
+        ? refreshComposeCascadeCatalog(
             context,
             cli: cli,
             providerId: providerId,
             provider: provider,
-          ),
+            forceRefresh: forceRefresh,
+          )
+        : _acpProbe.ensureLoaded(
+            cli: cli,
+            providerId: providerId,
+            executable: _resolveCliExecutable(cli),
+            forceRefresh: forceRefresh,
+          );
+    unawaited(
+      probe.whenComplete(() {
+        final after = _acpProbe.cached(cli: cli, providerId: providerId);
+        appLogger.d(
+          '[acp-config] probe done $key -> '
+          '${after == null ? 'still unknown' : '${after.configOptions.length} options, '
+                '${after.modeIds.length} modes'}',
         );
-      }
-      return const [];
+        if (!mounted) return;
+        setState(() => _configProbeSettled.add(key));
+      }),
+    );
+  }
+
+  /// Manual (re)load from the menu: clears the settled mark so the row spins
+  /// again, then forces a fresh handshake.
+  void _reloadLandingAcpConfig({
+    required AgentId cli,
+    required String providerId,
+    required AppProviderConfig provider,
+  }) {
+    final key = '${cli.value}|$providerId';
+    _configProbeKicked.add(key);
+    setState(() => _configProbeSettled.remove(key));
+    _kickLandingAcpConfig(
+      cli: cli,
+      providerId: providerId,
+      provider: provider,
+      forceRefresh: true,
+    );
+  }
+
+  /// Executable the user selected for [cli], when the preferences cubit is up.
+  String? _resolveCliExecutable(AgentId cli) {
+    try {
+      return context.read<SessionPreferencesCubit>().resolveExecutable(cli);
+    } on ProviderNotFoundException {
+      return null;
     }
+  }
+
+  /// Agent-declared session config options for the landing menu.
+  List<TpActionMenuSpec> _declaredAcpConfigRows({
+    required AppLocalizations l10n,
+    required List<AcpConfigOptionDescriptor> declared,
+  }) {
     return [
       for (final descriptor in declared)
-        if (buildAcpConfigSubmenu(
-              option: acpConfigOptionFromDescriptor(
-                descriptor,
-                pendingValue: _selectedAcpConfig[descriptor.id],
-              ),
-              onLabel: l10n.acp.configOn,
-              offLabel: l10n.acp.configOff,
-              icon: Icons.tune,
-            )
-            case final submenu?)
-          submenu,
+        // The mode option is its own row ([_landingModeMenuRow]); rendering it
+        // here too would duplicate the control.
+        if (acpConfigCategoryOf(descriptor.category) != AcpConfigCategory.mode)
+          if (buildAcpConfigSubmenu(
+                option: acpConfigOptionFromDescriptor(
+                  descriptor,
+                  pendingValue: _launchAcpValue(descriptor),
+                  fullAccess: _landingFullAccess,
+                ),
+                onLabel: l10n.acp.configOn,
+                offLabel: l10n.acp.configOff,
+                icon:
+                    descriptor.icon ??
+                    acpConfigOptionIcon(
+                      acpConfigCategoryOf(descriptor.category),
+                    ),
+              )
+              case final submenu?)
+            submenu,
     ];
   }
+
+  /// Action row that runs the session-option probe.
+  ///
+  /// Mirrors the model menu's refresh row: idle says "Load session options",
+  /// a running probe swaps the label and spins the trailing chip. Failures
+  /// leave it tappable so the operator can retry after signing in.
+  TpActionMenuSpec _acpConfigLoaderRow({
+    required AppLocalizations l10n,
+    required bool loading,
+    required VoidCallback onLoad,
+  }) => TpActionMenuSpec.item(
+    label: loading ? l10n.acp.configLoading : l10n.acp.configLoad,
+    closeOnTap: false,
+    enabled: !loading,
+    trailing: ComposeCascadeRefreshChip(loading: loading),
+    onAction: onLoad,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1979,6 +2444,20 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
         : null;
     final cli = _cliForDraft(presets: presets, selectedTeam: selectedTeam);
     final registry = AgentCatalogScope.of(context);
+    // Probe the agent's own session options once per build so the mode row,
+    // the security submenu and the tuning rows all read the same answer.
+    // Team launches keep the stamped-member security control instead.
+    final landingProviderId = _landingProviderId(presets);
+    final landingProvider = !isSimple || cli == null || landingProviderId.isEmpty
+        ? null
+        : _providerConfig(cli, landingProviderId);
+    final landingAcpConfig = landingProvider == null
+        ? const _LandingAcpConfig.none()
+        : _probeLandingAcpConfig(
+            cli: cli!,
+            providerId: landingProviderId,
+            provider: landingProvider,
+          );
     final skillSyntax = cli == null
         ? null
         : registry.capability<SkillCapability>(cli);
@@ -2002,26 +2481,22 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final remoteCliMissing = launchWarningBlock is RemoteCliMissingLaunchBlock
         ? launchWarningBlock.missing
         : null;
+    // The agent's own mode list is the single mode control for a personal
+    // launch: it lives in the add menu, not as a chip on the compose bar, and
+    // it replaces the two-value security submenu (the agent's modes already
+    // say when it asks). Team launches apply modes per member, so the stamped
+    // Ask / Full access control stays in charge there.
+    final modeRow = isSimple
+        ? _landingModeMenuRow(l10n, cli, landingAcpConfig.snapshot)
+        : null;
+    final ownsMode = modeRow != null;
     final moreOptions = _moreOptions(
       l10n,
       presets,
+      modeRow: modeRow,
       hubState: hubState,
       teams: teams,
     );
-    // PTY launches have no session modes; the chip is ACP-only.
-    final acpModes = willLaunchAcp(
-      executionCapabilities: _registry.executionCapabilities,
-      cli: cli,
-      requested: readAcpDefault(context, cli),
-      targetId: _homeTargetForLaunch().id,
-    )
-        ? landingAcpModes(
-            registry: _registry,
-            cli: cli,
-            policy: watchAcpPermissionDefault(context),
-          )
-        : const <AcpModeDescriptor>[];
-    final acpMode = _currentAcpMode(acpModes);
 
     WorkspaceComposeCard buildCard(BuildContext context) =>
         WorkspaceComposeCard(
@@ -2034,51 +2509,30 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
       onSubmit: _submit,
       onChanged: (_) {},
       chrome: UnboundComposeChrome(
-        permissionControl: landingAcpPermissionControl(
-          context: context,
-          isPersonal: isSimple,
-          launchCli: cli,
-          l10n: l10n,
-          selectedTeam: selectedTeam,
-          workspace: launchWorkspace,
-          targetId: _homeTargetForLaunch().id,
-          presets: presets,
-        ),
-            autoChipLabel: isSimple
-                ? _autoChipLabel(context, l10n, presets: presets)
-                : null,
-            autoChipLeading: isSimple
-                ? _autoChipLeading(context, presets: presets)
-                : null,
-            autoChipSpecs: isSimple
-                ? _autoChipSpecs(l10n, presets: presets)
-                : const [],
+        permissionControl: ownsMode
+            ? null
+            : landingAcpPermissionControl(
+                context: context,
+                isPersonal: isSimple,
+                launchCli: cli,
+                l10n: l10n,
+                selectedTeam: selectedTeam,
+                workspace: launchWorkspace,
+                targetId: _homeTargetForLaunch().id,
+                presets: presets,
+              ),
+        autoChipLabel: isSimple
+            ? _autoChipLabel(context, l10n, presets: presets)
+            : null,
+        autoChipLeading: isSimple
+            ? _autoChipLeading(context, presets: presets)
+            : null,
+        autoChipSpecs: isSimple
+            ? _autoChipSpecs(l10n, presets: presets)
+            : const [],
         moreOptions: moreOptions,
         securityModeLabel: l10n.securityMode,
-        modeChipLabel: acpMode == null
-            ? null
-            : l10n.translationText(acpMode.nameKey),
-        modeChipSpecs: acpMode == null
-            ? null
-            : [
-                for (final mode in acpModes)
-                  TpActionMenuSpec.item(
-                    value: AcpModePick(mode.id),
-                    label: l10n.translationText(mode.nameKey),
-                    trailingSubtitle: mode.descriptionKey == null
-                        ? null
-                        : l10n.translationText(mode.descriptionKey!),
-                    selected: mode.id == _selectedAcpMode,
-                  ),
-              ],
-        onModeSelected: acpModes.length < 2
-            ? null
-            : (value) {
-                if (value is! AcpModePick) return;
-                setState(() => _selectedAcpMode = value.modeId);
-                _persistDraft();
-              },
-            selectionTag: _selectionTag(l10n, hubState, selectedTeam),
+        selectionTag: _selectionTag(l10n, hubState, selectedTeam),
         onAutoChipSelected: (value) async {
           if (value == ComposeModelPresetChipAction.manage) {
             _openPresetsManageDialog();

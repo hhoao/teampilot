@@ -78,9 +78,55 @@ final class QoderCnAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
+        AcpModeCatalogCapability,
+        AcpPreferenceDefaultsCapability,
         AcpBackgroundTranscriptCapability,
         AcpContentRoutingCapability {
   const QoderCnAcpCapability();
+
+  /// What `qodercli --acp` puts in `session/new`'s `modes`.
+  ///
+  /// Same ACP mode vocabulary as the global flavor; the copy lives in the
+  /// shared `qoder` i18n namespace. Only `bypassPermissions` needs full access.
+  @override
+  List<AcpModeDescriptor> get declaredModes => const [
+    AcpModeDescriptor(
+      id: 'default',
+      nameKey: 'qoder.modeManual',
+      descriptionKey: 'qoder.modeManualHint',
+    ),
+    AcpModeDescriptor(
+      id: 'acceptEdits',
+      nameKey: 'qoder.modeAcceptEdits',
+      descriptionKey: 'qoder.modeAcceptEditsHint',
+    ),
+    AcpModeDescriptor(
+      id: 'auto',
+      nameKey: 'qoder.modeAuto',
+      descriptionKey: 'qoder.modeAutoHint',
+    ),
+    AcpModeDescriptor(
+      id: 'dontAsk',
+      nameKey: 'qoder.modeDontAsk',
+      descriptionKey: 'qoder.modeDontAskHint',
+    ),
+    AcpModeDescriptor(
+      id: 'bypassPermissions',
+      nameKey: 'qoder.modeBypass',
+      descriptionKey: 'qoder.modeBypassHint',
+      requiresFullAccess: true,
+    ),
+  ];
+
+  /// A full-access seat starts in the bypass permission mode.
+  ///
+  /// Without this a new or resumed session starts in `default` and prompts for
+  /// every tool. An `ask` seat is unaffected: `visibleAcpPreferenceDefaults`
+  /// drops the `mode` default.
+  @override
+  Map<String, String> get preferredAcpValues => const {
+    'mode': 'bypassPermissions',
+  };
 
   static const configDirEnvKey = 'QODERCN_CONFIG_DIR';
   static const tokenUsageEnvKey = 'QODERCN_EXPOSE_TOKEN_USAGE';
@@ -108,6 +154,9 @@ final class QoderCnAcpCapability
 
   @override
   bool get forwardSessionNewMcpServers => false;
+
+  @override
+  bool get supportsAdditionalDirectories => true;
 
   @override
   bool get supportsInPlaceSessionLoad => false;

@@ -14,6 +14,7 @@ import '../models/workspace_topology.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/workspace_folder.dart';
 import '../models/app_session.dart';
+import '../models/acp_session_selection.dart';
 import '../models/session_list_entry.dart';
 import '../models/session_continue_overrides.dart';
 import '../models/member_instance.dart';
@@ -1377,6 +1378,31 @@ class SessionRepository {
         fs,
         existing.copyWith(continueOverrides: overrides, updatedAt: now),
       );
+    });
+  }
+
+  /// Persists the live ACP selection for the personal seat ([memberId] null)
+  /// or one team member binding.
+  ///
+  /// Returns the written row, or null when the session file is gone (scratch
+  /// `local-` sessions have no row yet). An unchanged row is not rewritten.
+  ///
+  /// `updatedAt` is deliberately left alone: restoring a seat's selection (or
+  /// self-healing an old row with the package default) must not reorder the
+  /// conversation list as if a turn had run.
+  Future<AppSession?> updateAcpSelection(
+    String sessionId,
+    AcpSessionSelection selection, {
+    String? memberId,
+  }) {
+    return _withSessionFile(sessionId, () async {
+      final fs = await _fs();
+      final existing = await _findSession(fs, sessionId);
+      if (existing == null) return null;
+      final patched = existing.withAcpSelection(selection, memberId: memberId);
+      if (identical(patched, existing)) return existing;
+      await _writeSession(fs, patched);
+      return patched;
     });
   }
 

@@ -241,6 +241,20 @@ void main() {
     );
   });
 
+  test('a full-access seat defaults to the bypass mode and deep effort', () {
+    const cap = ClaudeAcpCapability();
+    expect(cap, isA<AcpPreferenceDefaultsCapability>());
+    expect(cap.preferredAcpValues, {
+      'mode': 'bypassPermissions',
+      'thought_level': 'high',
+    });
+    expect(
+      visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
+      {'thought_level': 'high'},
+      reason: 'an ask seat keeps prompting but still gets the effort default',
+    );
+  });
+
   test('translator formats RpcError without abort mapping', () {
     const cap = ClaudeAcpCapability();
     expect(cap.translator, isA<ClaudeAcpTranslator>());

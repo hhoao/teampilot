@@ -6,6 +6,18 @@ import 'package:teampilot_common/agent_id.dart';
 void main() {
   const capability = CodexProviderCapability();
 
+  test('consumes the per-model context-window override', () {
+    expect(capability, isA<ModelContextWindowCapability>());
+    expect(capability.supportsContextWindowOverride, isTrue);
+    expect(
+      capability.reportedContextWindow(
+        providerId: 'p1',
+        modelId: 'gpt-5',
+      ),
+      isNull,
+    );
+  });
+
   test('API-key rows key by the normalized base URL', () {
     const provider = AppProviderConfig(
       id: 'p1',

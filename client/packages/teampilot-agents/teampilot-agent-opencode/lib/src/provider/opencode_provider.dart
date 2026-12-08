@@ -33,8 +33,23 @@ final class _OpencodeStaticCatalogSource implements ModelCatalogSource {
 /// live in this package.
 base class OpencodeProviderCapability extends CatalogModelCapability
     with PassthroughProviderFormDefaults
-    implements ProviderCapability, RefreshableProviderModelCapability {
+    implements
+        ProviderCapability,
+        RefreshableProviderModelCapability,
+        ModelContextWindowCapability {
   const OpencodeProviderCapability();
+
+  // ---- ModelContextWindowCapability ----
+  // The session home writes the provider's per-model window into
+  // `opencode.json` (`limit.context`), so the compose override is live.
+  @override
+  bool get supportsContextWindowOverride => true;
+
+  @override
+  int? reportedContextWindow({
+    required String providerId,
+    required String modelId,
+  }) => null;
 
   // ---- ProviderCatalogCapability ----
   @override

@@ -207,6 +207,14 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpConfigOptions = acpRuntime == null
         ? const <AcpConfigOption>[]
         : acpUi?.configOptions ?? const <AcpConfigOption>[];
+    // The agent's advertised mode list is the single mode control. It lives in
+    // the add menu (not a chip) so a long list cannot push the compose row
+    // sideways, matching the landing surface.
+    final acpModeSpecs = acpModeState == null || acpModeState.options.length < 2
+        ? null
+        : buildSessionModeMenuSpecs(modeState: acpModeState);
+    final acpModeLabel =
+        acpModeState?.currentOption?.name ?? acpModeState?.currentId;
 
     final registry = AgentCatalogScope.of(context);
 
@@ -263,6 +271,7 @@ class SessionChatComposeSection extends StatelessWidget {
     final activeProvider = providerList
         .where((p) => p.id == activeProviderId)
         .firstOrNull;
+    final providerCapability = registry.capability<ProviderCapability>(lockedCli);
 
     /// Muted menu-row label for a per-model context window.
     String? contextWindowLabel(int tokens) =>
@@ -277,11 +286,13 @@ class SessionChatComposeSection extends StatelessWidget {
         if (trimmed.contains('/')) trimmed.split('/').last,
       ];
       for (final id in candidates) {
-        final window = resolveModelContextWindow(
-          activeProvider,
-          model: id,
-          entryId: id,
-        );
+        final window =
+            resolveModelContextWindow(activeProvider, model: id, entryId: id) ??
+            providerReportedContextWindow(
+              providerCapability,
+              providerId: session.provider,
+              modelId: id,
+            );
         if (window != null) return window;
       }
       return null;
@@ -316,9 +327,6 @@ class SessionChatComposeSection extends StatelessWidget {
     final modelChipLabel = acpModelLabel ?? modelLabel;
 
     // Standalone effort / context-window selectors next to the model chip.
-    final providerCapability = registry.capability<ProviderCapability>(
-      lockedCli,
-    );
     var effortModelId = session.model.trim();
     if (providerCapability != null &&
         effortModelId.contains('/') &&
@@ -335,13 +343,6 @@ class SessionChatComposeSection extends StatelessWidget {
             provider: activeProvider,
           )
         : const <String>[];
-    final currentWindow = session.isSimple
-        ? resolveModelContextWindow(
-            activeProvider,
-            model: effortModelId,
-            entryId: effortModelId,
-          )
-        : null;
 
     void handleValue(Object? value) => unawaited(
       _onCascadeSelected(
@@ -358,61 +359,105 @@ class SessionChatComposeSection extends StatelessWidget {
 
     // Agent-declared live options land in the "more options" menu, never as
     // their own toolbar chips: a long agent list would otherwise push the row
-    // past the composer.
+    // past the composer. Icons for the package's own categories come from the
+    // landing catalog (live options only carry ACP's reserved category).
+    final configIcons = <String, IconData>{
+      for (final descriptor
+          in registry
+                  .capability<AcpConfigOptionCatalogCapability>(lockedCli)
+                  ?.declaredConfigOptions(session.provider) ??
+              const <AcpConfigOptionDescriptor>[])
+        if (descriptor.icon != null) descriptor.id: descriptor.icon!,
+    };
     final configSubmenus = <TpActionMenuSpec>[
       for (final option in acpConfigOptions)
         if (buildAcpConfigSubmenu(
               option: option,
               onLabel: l10n.acp.configOn,
               offLabel: l10n.acp.configOff,
-              icon: Icons.tune,
+              icon:
+                  configIcons[option.id] ?? acpConfigOptionIcon(option.category),
             )
             case final submenu?)
           submenu,
     ];
-    // `thought_level` is ACP's reserved name for the reasoning-effort
-    // selector, so the agent's live row replaces the app-owned effort row.
+    // The package effort table feeds the CLI's `effortLevel` /
+    // `reasoningEffort` config, so it is a real control until the agent
+    // advertises its own `thought_level` option.
     final agentOwnsEffort = acpConfigOptions.any(
-      (option) => option.isThoughtLevel,
+      (option) => option.category == AcpConfigCategory.thoughtLevel,
     );
-    final moreOptions = session.isSimple || configSubmenus.isNotEmpty
+    // A context-window override only appears for CLIs that read the provider's
+    // per-model `contextWindow` key; the others would silently ignore it.
+    final supportsWindow =
+        session.isSimple &&
+        providerSupportsContextWindowOverride(providerCapability);
+    final currentWindow = supportsWindow
+        ? resolveModelContextWindow(
+            activeProvider,
+            model: effortModelId,
+            entryId: effortModelId,
+          )
+        : null;
+    final tuningRows = <TpActionMenuSpec>[
+      if (acpModeSpecs != null)
+        TpActionMenuSpec.submenu(
+          label: l10n.acp.modeLabel,
+          icon: Icons.shield_outlined,
+          trailingSubtitle: acpModeLabel,
+          children: acpModeSpecs,
+        ),
+      if (!agentOwnsEffort &&
+          availableEfforts.isNotEmpty &&
+          activeProvider != null)
+        TpActionMenuSpec.submenu(
+          label: l10n.modelEffortLabel,
+          icon: Icons.speed_rounded,
+          children: buildComposeEffortSpecs(
+            cli: lockedCli,
+            providerId: activeProvider.id,
+            modelId: session.model,
+            efforts: availableEfforts,
+            selectedEffort: session.effort,
+            defaultLabel: l10n.compose.cascadeDefaultEffort,
+          ),
+        ),
+      if (supportsWindow && activeProvider != null && effortModelId.isNotEmpty)
+        TpActionMenuSpec.submenu(
+          label: l10n.modelContextWindowEdit,
+          icon: Icons.data_usage_rounded,
+          children: buildComposeContextWindowSpecs(
+            cli: lockedCli,
+            providerId: activeProvider.id,
+            modelId: effortModelId,
+            currentWindow: currentWindow,
+            defaultLabel: l10n.modelContextWindowDefault,
+            customLabel: l10n.modelContextWindowCustom,
+            formatTokens: compactTokenCount,
+          ),
+        ),
+      ...configSubmenus,
+    ];
+    final moreOptions = session.isSimple ||
+            configSubmenus.isNotEmpty ||
+            acpModeSpecs != null
         ? ComposeMoreOptions(
-            menus: [
-              if (availableEfforts.isNotEmpty &&
-                  activeProvider != null &&
-                  !agentOwnsEffort)
-                TpActionMenuSpec.submenu(
-                  label: l10n.modelEffortLabel,
-                  icon: Icons.speed_rounded,
-                  children: buildComposeEffortSpecs(
-                    cli: lockedCli,
-                    providerId: activeProvider.id,
-                    modelId: session.model,
-                    efforts: availableEfforts,
-                    selectedEffort: session.effort,
-                    defaultLabel: l10n.compose.cascadeDefaultEffort,
-                  ),
-                ),
-              if (activeProvider != null && effortModelId.isNotEmpty)
-                TpActionMenuSpec.submenu(
-                  label: l10n.modelContextWindowEdit,
-                  icon: Icons.data_usage_rounded,
-                  children: buildComposeContextWindowSpecs(
-                    cli: lockedCli,
-                    providerId: activeProvider.id,
-                    modelId: effortModelId,
-                    currentWindow: currentWindow,
-                    defaultLabel: l10n.modelContextWindowDefault,
-                    customLabel: l10n.modelContextWindowCustom,
-                    formatTokens: compactTokenCount,
-                  ),
-                ),
-              if (configSubmenus.isNotEmpty) ...[
-                const TpActionMenuSpec.divider(),
-                ...configSubmenus,
-              ],
-            ],
+            menus: tuningRows,
+            securityContinuesMenus: tuningRows.isNotEmpty,
             onSelected: (value) {
+              if (value is AcpModePick) {
+                final runtime = acpRuntime;
+                if (runtime != null) {
+                  unawaited(
+                    _switchAcpMode(
+                      context: context,
+                      runtime: runtime,
+                      value: value,
+                    ),
+                  );
+                }
+                return;
+              }
               if (value is AcpConfigPick || value is AcpConfigTogglePick) {
                 final runtime = acpRuntime;
                 if (runtime != null) {
@@ -604,6 +649,12 @@ class SessionChatComposeSection extends StatelessWidget {
                                     modelId: modelId,
                                   ),
                               contextWindowLabel: contextWindowLabel,
+                              reportedContextWindow: (cli, providerId, modelId) =>
+                                  providerReportedContextWindow(
+                                    registry.capability<ProviderCapability>(cli),
+                                    providerId: providerId,
+                                    modelId: modelId,
+                                  ),
                               showEffortLevels: false,
                               onModelsOpened: (cli, pid, config) =>
                                   refreshComposeCascadeCatalog(
@@ -637,18 +688,6 @@ class SessionChatComposeSection extends StatelessWidget {
                               launchSectionLabel: l10n.acp.modelSectionLaunch,
                               modelContextWindowLabel: agentContextWindowLabel,
                             );
-                      // A mode list with a single entry is not a choice; the
-                      // agent still reports it, so hide the chip instead of
-                      // showing a menu that cannot change anything.
-                      final modeSpecs =
-                          acpModeState == null ||
-                              acpModeState.options.length < 2
-                          ? null
-                          : buildSessionModeMenuSpecs(modeState: acpModeState);
-                      final modeChipLabel =
-                          acpModeState?.currentOption?.name ??
-                          acpModeState?.currentId;
-                      final modeRuntime = acpRuntime;
                       return ListenableBuilder(
                         listenable: Listenable.merge([
                           composeController,
@@ -727,20 +766,8 @@ class SessionChatComposeSection extends StatelessWidget {
                                 showBorder: false,
                               ),
                               modelCascadeSpecs: cascadeSpecs,
-                              modeChipLabel: modeChipLabel,
-                              modeChipSpecs: modeSpecs,
-                              onModeSelected:
-                                  modeSpecs == null || modeRuntime == null
-                                  ? null
-                                  : (value) => unawaited(
-                                      _switchAcpMode(
-                                        context: context,
-                                        runtime: modeRuntime,
-                                        value: value,
-                                      ),
-                                    ),
                               moreOptions: moreOptions,
-                                                    securityModeLabel: l10n.securityMode,
+                              securityModeLabel: l10n.securityMode,
                               onModelCascadeSelected: (v) => unawaited(
                                 _onCascadeSelected(
                                   context: context,

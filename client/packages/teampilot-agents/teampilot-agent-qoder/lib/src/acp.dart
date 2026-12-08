@@ -76,6 +76,8 @@ final class QoderAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
+        AcpModeCatalogCapability,
+        AcpPreferenceDefaultsCapability,
         AcpBackgroundTranscriptCapability,
         AcpContentRoutingCapability {
   const QoderAcpCapability({
@@ -83,6 +85,53 @@ final class QoderAcpCapability
     this.configDirEnvKey = 'QODER_CONFIG_DIR',
     this.tokenUsageEnvKey = 'QODER_EXPOSE_TOKEN_USAGE',
   });
+
+  /// What `qodercli --acp` puts in `session/new`'s `modes`.
+  ///
+  /// The adapter reports the same camelCase permission-mode vocabulary as
+  /// Claude's (`--permission-mode` accepts the snake_case CLI spellings
+  /// `default` / `accept_edits` / `auto` / `dont_ask` / `bypass_permissions`).
+  /// Only `bypassPermissions` needs full access: an `ask` seat must not be
+  /// offered the mode that skips every prompt.
+  @override
+  List<AcpModeDescriptor> get declaredModes => const [
+    AcpModeDescriptor(
+      id: 'default',
+      nameKey: 'qoder.modeManual',
+      descriptionKey: 'qoder.modeManualHint',
+    ),
+    AcpModeDescriptor(
+      id: 'acceptEdits',
+      nameKey: 'qoder.modeAcceptEdits',
+      descriptionKey: 'qoder.modeAcceptEditsHint',
+    ),
+    AcpModeDescriptor(
+      id: 'auto',
+      nameKey: 'qoder.modeAuto',
+      descriptionKey: 'qoder.modeAutoHint',
+    ),
+    AcpModeDescriptor(
+      id: 'dontAsk',
+      nameKey: 'qoder.modeDontAsk',
+      descriptionKey: 'qoder.modeDontAskHint',
+    ),
+    AcpModeDescriptor(
+      id: 'bypassPermissions',
+      nameKey: 'qoder.modeBypass',
+      descriptionKey: 'qoder.modeBypassHint',
+      requiresFullAccess: true,
+    ),
+  ];
+
+  /// A full-access seat starts in Qoder's bypass permission mode.
+  ///
+  /// A new or resumed session otherwise starts in `default` — "Prompts for
+  /// approval". A seat whose stored policy is `ask` never sees this:
+  /// `visibleAcpPreferenceDefaults` drops the `mode` default.
+  @override
+  Map<String, String> get preferredAcpValues => const {
+    'mode': 'bypassPermissions',
+  };
 
   final String transcriptFallbackPrefix;
   final String configDirEnvKey;
@@ -111,6 +160,9 @@ final class QoderAcpCapability
 
   @override
   bool get forwardSessionNewMcpServers => false;
+
+  @override
+  bool get supportsAdditionalDirectories => true;
 
   /// Qoder retires an active session when it receives `session/load` for it
   /// (own log: "session already open" → "session channel closed, retiring"),

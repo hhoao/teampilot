@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show IconData;
+
 import '../acp/acp_agent_translator.dart';
 import '../agent_capability.dart';
 
@@ -80,10 +82,14 @@ final class AcpModeDescriptor {
       Object.hash(id, nameKey, descriptionKey, requiresFullAccess);
 }
 
-/// Static mode table for the landing surface, before `session/new` exists.
+/// Presentation metadata for the mode ids the agent reports.
 ///
-/// Optional: agents that do not implement this keep the client-side
-/// `LaunchSecurityPolicy` control on landing until the session opens.
+/// ACP sends mode ids without labels, so packages supply the display names,
+/// hints and the full-access gate for **ids the agent actually advertises**.
+/// Before the probe answers (for example while the seat is not signed in yet)
+/// landing may show this table as a preview of the adapter's contract; attach
+/// drops any mode the live agent does not advertise, so the preview can never
+/// change a running seat.
 abstract interface class AcpModeCatalogCapability implements AgentCapability {
   /// Declared modes in display order.
   List<AcpModeDescriptor> get declaredModes;
@@ -138,6 +144,8 @@ final class AcpConfigOptionDescriptor {
     this.currentValue,
     this.currentBoolean,
     this.choices = const [],
+    this.defaultValue,
+    this.icon,
   });
 
   /// `session/set_config_option` id.
@@ -153,6 +161,41 @@ final class AcpConfigOptionDescriptor {
   final bool? currentBoolean;
   final List<AcpConfigChoiceDescriptor> choices;
 
+  /// Wire value the package recommends when the operator has not picked one.
+  ///
+  /// Select options use a choice value; booleans use `'true'` / `'false'`. The
+  /// landing surface preselects it and sends it with the launch, so a new
+  /// session starts from the package's default rather than the agent's own.
+  /// Null keeps whatever the agent advertises as current.
+  final String? defaultValue;
+
+  /// Row icon for the menu.
+  ///
+  /// Only the package knows what its custom categories mean (sandbox,
+  /// multitask, …); the client falls back to a per-category icon for ACP's
+  /// reserved names, so this is null for those.
+  final IconData? icon;
+
+  /// Copy with a different [defaultValue] (or [icon]).
+  ///
+  /// Used when the agent's own `session/new` descriptor lacks a package
+  /// preference: the landing surface fills it from
+  /// [AcpPreferenceDefaultsCapability] so the row it shows and the value the
+  /// launch applies agree.
+  AcpConfigOptionDescriptor copyWith({String? defaultValue, IconData? icon}) {
+    return AcpConfigOptionDescriptor(
+      id: id,
+      name: name,
+      category: category,
+      isBoolean: isBoolean,
+      currentValue: currentValue,
+      currentBoolean: currentBoolean,
+      choices: choices,
+      defaultValue: defaultValue ?? this.defaultValue,
+      icon: icon ?? this.icon,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -163,6 +206,8 @@ final class AcpConfigOptionDescriptor {
           isBoolean == other.isBoolean &&
           currentValue == other.currentValue &&
           currentBoolean == other.currentBoolean &&
+          defaultValue == other.defaultValue &&
+          icon == other.icon &&
           _sameChoices(choices, other.choices);
 
   @override
@@ -173,6 +218,8 @@ final class AcpConfigOptionDescriptor {
     isBoolean,
     currentValue,
     currentBoolean,
+    defaultValue,
+    icon,
     Object.hashAll(choices),
   );
 
@@ -199,6 +246,72 @@ abstract interface class AcpConfigOptionCatalogCapability
   /// Null is distinct from an empty list: "not known yet" must not render as
   /// "this agent offers nothing".
   List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId);
+}
+
+/// Package-preferred initial values for ACP's reserved config categories.
+///
+/// The client persists what the operator picks, but a brand-new seat (and any
+/// row written before that preference existed) has no stored value. This table
+/// supplies the package's product default instead of leaving the agent's own
+/// default in charge, and it is only applied when the agent still advertises
+/// the value.
+///
+/// Keys are ACP's reserved category names (`mode`, `model_config`,
+/// `thought_level`, …); values are the wire value for that category's option
+/// (`session/set_mode` id for `mode`, a choice value otherwise, `'true'` /
+/// `'false'` for switches).
+abstract interface class AcpPreferenceDefaultsCapability
+    implements AgentCapability {
+  Map<String, String> get preferredAcpValues;
+}
+
+/// One package default under the launch policy, or null when the policy must
+/// not pre-apply it.
+///
+/// A seat whose persisted policy is `ask` must keep asking; a product default
+/// may fill thinking level or other options, but it must not silently grant
+/// the bypass `mode`.
+String? visibleAcpDefaultValue(
+  String? category,
+  String? value, {
+  required bool fullAccess,
+}) => fullAccess || category != 'mode' ? value : null;
+
+/// [preferred] minus the `mode` default unless the seat runs full access.
+///
+/// See [visibleAcpDefaultValue] for the rule.
+Map<String, String> visibleAcpPreferenceDefaults(
+  Map<String, String> preferred, {
+  required bool fullAccess,
+}) {
+  if (fullAccess) return preferred;
+  final visible = <String, String>{};
+  for (final entry in preferred.entries) {
+    final value = visibleAcpDefaultValue(
+      entry.key,
+      entry.value,
+      fullAccess: fullAccess,
+    );
+    if (value != null) visible[entry.key] = value;
+  }
+  return visible;
+}
+
+/// Optional override of the throwaway `session/new` probe handshake.
+///
+/// The probe normally speaks the same entry point a real seat uses (the first
+/// [AcpCapability.launchArgCandidates]) and the same environment, pointed at a
+/// scratch home. A CLI that needs a different entry point or extra env for a
+/// bare handshake implements this on the same capability object.
+abstract interface class AcpProbeCapability implements AgentCapability {
+  /// Argv for the throwaway `session/new` probe.
+  List<String> probeArgv(String executable);
+
+  /// Environment for the throwaway `session/new` probe.
+  Map<String, String> probeEnvironment({
+    required String probeDir,
+    required Map<String, String> baseEnv,
+  });
 }
 
 abstract interface class AcpCapability implements AgentCapability {
@@ -229,6 +342,16 @@ abstract interface class AcpCapability implements AgentCapability {
   /// returns "Failed to initialize session services" when the same HTTP
   /// servers are also forwarded on `session/new`.
   bool get forwardSessionNewMcpServers => true;
+
+  /// Whether `session/new` / `session/load` / `session/resume` may carry
+  /// `additionalDirectories`.
+  ///
+  /// Grok rejects the field outright ("a session works only in its cwd"), even
+  /// though it is part of the ACP request schema. CLIs with that restriction
+  /// must declare `false`; the runtime then drops every extra directory from
+  /// the protocol request. Grok still reads shared skills from its isolated
+  /// `$GROK_HOME`, so nothing is lost by omitting them here.
+  bool get supportsAdditionalDirectories => true;
 
   /// Whether an *already open* session tolerates an in-place `session/load`
   /// (the history-reconciliation replay on the live connection).

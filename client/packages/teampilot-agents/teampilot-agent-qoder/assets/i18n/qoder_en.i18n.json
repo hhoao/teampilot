@@ -3,5 +3,15 @@
   "displayNameCn": "Qoder CN",
   "credentialsLoginIntro": "Complete the sign-in in the terminal below. The CLI opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.",
   "managedProviderHint": "Query plan credits with a PAT from qoder.com/account/integrations.",
-  "managedProviderCnHint": "Query plan credits with a PAT from qoder.com.cn/account/integrations."
+  "managedProviderCnHint": "Query plan credits with a PAT from qoder.com.cn/account/integrations.",
+  "modeManual": "Manual",
+  "modeManualHint": "Ask before making changes",
+  "modeAcceptEdits": "Accept edits",
+  "modeAcceptEditsHint": "Automatically accept file edits",
+  "modeAuto": "Auto",
+  "modeAutoHint": "The safety classifier approves actions",
+  "modeDontAsk": "Don't ask",
+  "modeDontAskHint": "Deny anything that would need approval",
+  "modeBypass": "Bypass permissions",
+  "modeBypassHint": "Accepts all permissions"
 }

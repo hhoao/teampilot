@@ -31,8 +31,21 @@ base class CodexProviderCapability extends CatalogModelCapability
     implements
         ProviderCapability,
         RefreshableProviderModelCapability,
-        ManagedProviderCliBindingCapability {
+        ManagedProviderCliBindingCapability,
+        ModelContextWindowCapability {
   const CodexProviderCapability();
+
+  // ---- ModelContextWindowCapability ----
+  // `codex_config_toml_composer` writes `model_context_window` from the
+  // provider's per-model `contextWindow`, so the compose override is live.
+  @override
+  bool get supportsContextWindowOverride => true;
+
+  @override
+  int? reportedContextWindow({
+    required String providerId,
+    required String modelId,
+  }) => null;
 
   // ---- ProviderCatalogCapability ----
   @override
