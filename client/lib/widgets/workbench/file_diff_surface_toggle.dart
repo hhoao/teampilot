@@ -142,7 +142,10 @@ String? _longestRootContaining(List<String> roots, String absolutePath) {
 }
 
 /// Switches the center pane between file edit and uncommitted (HEAD) diff.
-Future<void> switchFileDiffSurface({
+///
+/// Returns true when the requested surface was opened; an unversioned path (no
+/// containing git root) returns false so callers can fall back to the file.
+Future<bool> switchFileDiffSurface({
   required BuildContext context,
   required String workspaceId,
   required String absolutePath,
@@ -151,14 +154,14 @@ Future<void> switchFileDiffSurface({
   final opener = context.read<WorkbenchEditorOpener>();
   if (target == FileDiffSurfaceMode.file) {
     await opener.openFile(workspaceId, absolutePath, preview: true);
-    return;
+    return true;
   }
   final git = gitCubitForAbsolutePath(context, absolutePath);
-  if (git == null) return;
+  if (git == null) return false;
   final root = git.state.repoRoot;
-  if (root.isEmpty) return;
+  if (root.isEmpty) return false;
   final relative = p.Context().relative(absolutePath, from: root);
-  if (relative.startsWith('..')) return;
+  if (relative.startsWith('..')) return false;
   await opener.openChangesDiff(
     workspaceId: workspaceId,
     absolutePath: absolutePath,
@@ -170,4 +173,5 @@ Future<void> switchFileDiffSurface({
           fullContext: fullContext,
         ),
   );
+  return true;
 }

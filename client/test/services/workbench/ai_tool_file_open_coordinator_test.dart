@@ -115,6 +115,20 @@ void main() {
     expect(editor.state.bucket(workspaceId).openFilePaths, isEmpty);
   });
 
+  test('locateToolFile resolves without opening an editor tab', () async {
+    fs.files['/session/src/foo.dart'] = 'line1\n';
+
+    final path = await coordinator.locateToolFile(
+      target: const AiToolFileTarget(path: 'src/foo.dart'),
+      sessionWorkingDirectory: '/session',
+      workspaceFolderPaths: const ['/workspace'],
+      fs: fs,
+    );
+
+    expect(path, '/session/src/foo.dart');
+    expect(editor.state.bucket(workspaceId).openFilePaths, isEmpty);
+  });
+
   test('selects line range when startLine is set', () async {
     fs.files['/session/a.dart'] = 'a\nb\nc\n';
 

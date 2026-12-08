@@ -245,6 +245,79 @@ void main() {
     expect(find.byIcon(Icons.expand_less), findsNothing);
   });
 
+  testWidgets('tap edit basename uses onOpenEditFile when wired', (
+    tester,
+  ) async {
+    AiToolFileTarget? openedFile;
+    AiToolFileTarget? openedEdit;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolFileActionsScope(
+          actions: AiToolFileActions(
+            fileResolver: const _TestFileResolver(),
+            editResolver: const _TestEditResolver(),
+            shellResolver: const _TestShellResolver(),
+            onOpenFile: (t) async => openedFile = t,
+            onOpenEditFile: (t) async => openedEdit = t,
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: '1',
+                toolName: 'StrReplace',
+                args: {
+                  'file_path': 'lib/a.dart',
+                  'old_string': 'x',
+                  'new_string': 'y',
+                  'start_line': 10,
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('a.dart'));
+    await tester.pumpAndSettle();
+    expect(openedEdit?.path, 'lib/a.dart');
+    expect(openedFile, isNull);
+  });
+
+  testWidgets('read card keeps using onOpenFile, not onOpenEditFile', (
+    tester,
+  ) async {
+    AiToolFileTarget? openedFile;
+    AiToolFileTarget? openedEdit;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiToolFileActionsScope(
+          actions: AiToolFileActions(
+            fileResolver: const _TestFileResolver(),
+            editResolver: const _TestEditResolver(),
+            shellResolver: const _TestShellResolver(),
+            onOpenFile: (t) async => openedFile = t,
+            onOpenEditFile: (t) async => openedEdit = t,
+          ),
+          child: const Scaffold(
+            body: AiToolCallPartView(
+              part: AiToolCallPart(
+                toolCallId: '1',
+                toolName: 'Read',
+                args: {'file_path': 'lib/foo.dart'},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('foo.dart'));
+    await tester.pumpAndSettle();
+    expect(openedFile?.path, 'lib/foo.dart');
+    expect(openedEdit, isNull);
+  });
+
   testWidgets('gutter and +/- prefix are selection-disabled', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

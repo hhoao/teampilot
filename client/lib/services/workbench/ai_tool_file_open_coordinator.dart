@@ -33,16 +33,11 @@ class AiToolFileOpenCoordinator {
     required List<String> workspaceFolderPaths,
     required Filesystem fs,
   }) async {
-    final searchBases = <String>[
-      if (sessionWorkingDirectory != null &&
-          sessionWorkingDirectory.trim().isNotEmpty)
-        sessionWorkingDirectory.trim(),
-      ...workspaceFolderPaths,
-    ];
-    final resolved = await _locator.locate(
-      rawPath: target.path,
+    final resolved = await locateToolFile(
+      target: target,
+      sessionWorkingDirectory: sessionWorkingDirectory,
+      workspaceFolderPaths: workspaceFolderPaths,
       fs: fs,
-      searchBases: searchBases,
     );
     if (resolved == null) {
       return const AiToolFileOpenResult();
@@ -58,5 +53,25 @@ class AiToolFileOpenCoordinator {
       );
     }
     return AiToolFileOpenResult(resolvedPath: resolved);
+  }
+
+  /// Resolves [target] to an absolute path without opening it.
+  Future<String?> locateToolFile({
+    required AiToolFileTarget target,
+    required String? sessionWorkingDirectory,
+    required List<String> workspaceFolderPaths,
+    required Filesystem fs,
+  }) {
+    final searchBases = <String>[
+      if (sessionWorkingDirectory != null &&
+          sessionWorkingDirectory.trim().isNotEmpty)
+        sessionWorkingDirectory.trim(),
+      ...workspaceFolderPaths,
+    ];
+    return _locator.locate(
+      rawPath: target.path,
+      fs: fs,
+      searchBases: searchBases,
+    );
   }
 }

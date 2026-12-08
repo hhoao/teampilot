@@ -12,6 +12,7 @@ class AiToolFileActions {
     required this.editResolver,
     required this.shellResolver,
     this.onOpenFile,
+    this.onOpenEditFile,
     this.lineHighlighter = const PlainEditLineHighlighter(),
   });
 
@@ -19,6 +20,11 @@ class AiToolFileActions {
   final AiEditToolTargetResolver editResolver;
   final AiShellToolTargetResolver shellResolver;
   final Future<void> Function(AiToolFileTarget target)? onOpenFile;
+
+  /// Handles taps on an *edit* card's file title. Hosts use this to open the
+  /// file's git changes (diff) instead of the file itself; when null the tap
+  /// falls back to [onOpenFile]. Read/shell cards always use [onOpenFile].
+  final Future<void> Function(AiToolFileTarget target)? onOpenEditFile;
   final AiEditLineHighlighter lineHighlighter;
 
   /// Without a scope the package falls back to its built-in file resolver so
@@ -61,7 +67,7 @@ final AiToolFileActionsScopeStats aiToolFileActionsScopeStats =
 /// keys therefore thrash, publishing a new object each time and dirtying every
 /// dependent. [AiToolFileActionsScope.scopeId] keeps sessions with the same CLI
 /// from sharing one published callback (a tool-file tap must open in its seat).
-typedef _ActionsShape = (Object?, Type, Type, Type, Type, bool);
+typedef _ActionsShape = (Object?, Type, Type, Type, Type, bool, bool);
 
 _ActionsShape _shapeOf(AiToolFileActions a, Object? scopeId) => (
   scopeId,
@@ -70,6 +76,7 @@ _ActionsShape _shapeOf(AiToolFileActions a, Object? scopeId) => (
   a.shellResolver.runtimeType,
   a.lineHighlighter.runtimeType,
   a.onOpenFile == null,
+  a.onOpenEditFile == null,
 );
 
 /// One stable [AiToolFileActions] per resolver shape, held outside the scope's
@@ -96,6 +103,12 @@ class _PublishedActions {
           ? null
           : (target) async {
               final callback = _latest?.onOpenFile;
+              if (callback != null) await callback(target);
+            },
+      onOpenEditFile: first.onOpenEditFile == null
+          ? null
+          : (target) async {
+              final callback = _latest?.onOpenEditFile;
               if (callback != null) await callback(target);
             },
     );

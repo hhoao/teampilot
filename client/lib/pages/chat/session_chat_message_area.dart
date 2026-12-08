@@ -38,6 +38,7 @@ import '../../services/workbench/workbench_editor_opener.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/app_toast/app_toast.dart';
+import '../../widgets/workbench/file_diff_surface_toggle.dart';
 import 'ai_message_strings_from_l10n.dart';
 import 'chat_find_bar.dart';
 import 'chat_outline.dart';
@@ -261,6 +262,51 @@ class SessionChatMessageArea extends StatelessWidget {
                             variant: TpToastVariant.warning,
                           );
                         }
+                      },
+                      // An edit card's title opens the file's uncommitted
+                      // changes (diff), not the plain file. Unversioned paths
+                      // fall back to the file view.
+                      onOpenEditFile: (target) async {
+                        final fs = await resolveSessionMemberFilesystem(
+                          lifecycle: lifecycle,
+                          launchContext: launchContext,
+                          memberId: selectedMemberId,
+                          toolsScope: WorkspaceToolsScope.maybeOf(context),
+                        );
+                        if (!context.mounted) return;
+                        final coordinator = AiToolFileOpenCoordinator(
+                          opener: context.read<WorkbenchEditorOpener>(),
+                          editor: context.read<EditorCubit>(),
+                        );
+                        final resolved = await coordinator.locateToolFile(
+                          target: target,
+                          sessionWorkingDirectory: sessionWorkingDirectory,
+                          workspaceFolderPaths: workspaceFolderPaths,
+                          fs: fs,
+                        );
+                        if (!context.mounted) return;
+                        if (resolved == null) {
+                          AppToast.show(
+                            context,
+                            message: l10n.ai.toolFileNotFound(
+                              path: target.path,
+                            ),
+                            variant: TpToastVariant.warning,
+                          );
+                          return;
+                        }
+                        final openedDiff = await switchFileDiffSurface(
+                          context: context,
+                          workspaceId: session.workspaceId,
+                          absolutePath: resolved,
+                          target: FileDiffSurfaceMode.diff,
+                        );
+                        if (!context.mounted || openedDiff) return;
+                        await context.read<WorkbenchEditorOpener>().openFile(
+                          session.workspaceId,
+                          resolved,
+                          fs: fs,
+                        );
                       },
                       lineHighlighter: WorkspaceAiEditLineHighlighter(
                         brightness: Theme.of(context).brightness,

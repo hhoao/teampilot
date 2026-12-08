@@ -82,7 +82,9 @@ class EditToolCard extends StatelessWidget {
         ? _pathBasename(hunks.first.path)
         : _multiFileTitle(hunks);
     final openTarget = single ? _openFileTarget(hunks.first) : null;
-    final onOpenFile = actions.onOpenFile;
+    // Edit taps prefer the host's "open changes" handler; the plain file
+    // opener stays the fallback when no changes handler is wired.
+    final onOpenFile = actions.onOpenEditFile ?? actions.onOpenFile;
     final triggerStyle = markdown.toolTrigger(triggerColor);
     final activityLabel = AiMessageStrings.of(context).toolActivityLabel(
       part.category == AiToolCallCategory.write
@@ -240,7 +242,7 @@ class _EditFileSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final basename = _pathBasename(hunk.path);
     final openTarget = _openFileTarget(hunk);
-    final onOpenFile = actions.onOpenFile;
+    final onOpenFile = actions.onOpenEditFile ?? actions.onOpenFile;
     final triggerStyle = markdown.toolTrigger(triggerColor);
 
     Widget title = Text(
