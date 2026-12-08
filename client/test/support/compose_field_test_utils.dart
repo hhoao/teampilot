@@ -22,3 +22,24 @@ Future<void> enterComposeText(WidgetTester tester, String text) async {
   field.focusNode?.requestFocus();
   await tester.pump();
 }
+
+/// Types [text] one character per change, like a real keyboard. Use this when
+/// the test depends on `@` / `/` opening the suggestion overlay: a single
+/// one-shot assignment looks like a paste to the field's trigger heuristic and
+/// intentionally does not open the menu.
+Future<void> typeComposeText(WidgetTester tester, String text) async {
+  final field = composeFieldWidget(tester);
+  field.focusNode?.requestFocus();
+  await tester.pump();
+  final buffer = StringBuffer();
+  for (final rune in text.runes) {
+    buffer.writeCharCode(rune);
+    field.controller!.value = TextEditingValue(
+      text: buffer.toString(),
+      selection: TextSelection.collapsed(offset: buffer.length),
+    );
+    await tester.pump();
+  }
+  field.focusNode?.requestFocus();
+  await tester.pump();
+}

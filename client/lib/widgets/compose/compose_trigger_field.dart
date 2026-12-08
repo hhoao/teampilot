@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -122,6 +123,12 @@ class ComposeTriggerField extends StatefulWidget {
 
 class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
   late int _lastLineCount;
+
+  /// Text at the previous controller change. Used to tell a bulk insert (a
+  /// paste) apart from typing: a paste that introduces `@`/`/` must not open
+  /// the suggestion overlay, or the pasted tail becomes a file chip on Enter.
+  String _previousText = '';
+
   final _fieldKey = GlobalKey();
   ComposeTriggerQuery? _trigger;
 
@@ -147,6 +154,7 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
   void initState() {
     super.initState();
     _lastLineCount = ComposeClip.countLines(widget.controller.text);
+    _previousText = widget.controller.text;
     _lastTokenSignature = _tokenSignature();
     widget.controller.addListener(_handleControllerChanged);
     widget.focusNode.addListener(_handleFocusChanged);
@@ -163,6 +171,7 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
       oldWidget.controller.removeListener(_handleControllerChanged);
       widget.controller.addListener(_handleControllerChanged);
       _lastLineCount = ComposeClip.countLines(widget.controller.text);
+      _previousText = widget.controller.text;
       _lastTokenSignature = _tokenSignature();
     }
     if (oldWidget.focusNode != widget.focusNode) {
@@ -274,8 +283,10 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
   }
 
   void _handleControllerChanged() {
+    final change = _textChange();
+    _previousText = widget.controller.text;
     _maybeCollapseOversizedPaste();
-    _refreshSuggestions();
+    _refreshSuggestions(change: change);
     _scheduleMenuAnchorUpdate();
     // Ranges are owned by the controller, but the mirror receives a snapshot
     // through this widget. Rebuild when they move (typing before a token)
@@ -285,6 +296,33 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
       _lastTokenSignature = signature;
       setState(() {});
     }
+  }
+
+  /// The single splice that turned [_previousText] into the current text, or
+  /// null when the text did not change (a caret move).
+  ///
+  /// A paste arrives as one multi-character insert while typing adds a single
+  /// character per change; [inserted] carries whichever slice arrived.
+  ({int start, String inserted})? _textChange() {
+    final oldText = _previousText;
+    final newText = widget.controller.text;
+    if (oldText == newText) return null;
+    final maxPrefix = math.min(oldText.length, newText.length);
+    var prefix = 0;
+    while (prefix < maxPrefix &&
+        oldText.codeUnitAt(prefix) == newText.codeUnitAt(prefix)) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < maxPrefix - prefix &&
+        oldText.codeUnitAt(oldText.length - 1 - suffix) ==
+            newText.codeUnitAt(newText.length - 1 - suffix)) {
+      suffix++;
+    }
+    return (
+      start: prefix,
+      inserted: newText.substring(prefix, newText.length - suffix),
+    );
   }
 
   String _tokenSignature() {
@@ -426,7 +464,32 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
     return {prefix};
   }
 
-  void _refreshSuggestions({bool immediate = false}) {
+  /// Whether the overlay may open for [trigger].
+  ///
+  /// It opens when the list is already open for this same trigger, or when the
+  /// user just typed one character at the caret (the normal way a trigger
+  /// grows). A paste (a multi-character insert) that happens to end in
+  /// `@path` / `/name`, or a caret move into existing `@text`, must not pop the
+  /// menu: the text stays plain and editable, and Enter keeps submitting.
+  bool _shouldShowTrigger(
+    ComposeTriggerQuery trigger,
+    int cursor,
+    ({int start, String inserted})? change,
+  ) {
+    final continuing =
+        _trigger != null &&
+        _trigger!.kind == trigger.kind &&
+        _trigger!.triggerStart == trigger.triggerStart;
+    if (continuing) return true;
+    return change != null &&
+        change.inserted.length == 1 &&
+        change.start + change.inserted.length == cursor;
+  }
+
+  void _refreshSuggestions({
+    bool immediate = false,
+    ({int start, String inserted})? change,
+  }) {
     // Bump on every text change — not when the debounced search starts — so a
     // search that resolves after the user typed again is discarded instead of
     // re-publishing results (and its trigger) for the older query.
@@ -440,7 +503,7 @@ class _ComposeTriggerFieldState extends State<ComposeTriggerField> {
       cursor,
       additionalSlashTriggers: _skillSlashTriggers(),
     );
-    if (trigger == null) {
+    if (trigger == null || !_shouldShowTrigger(trigger, cursor, change)) {
       _clearSuggestions();
       return;
     }
@@ -880,29 +943,34 @@ class _ComposeTokenSpanBuilder extends SpecialTextSpanBuilder {
     TextStyle? textStyle,
     SpecialTextGestureTapCallback? onTap,
   }) {
+    // `extended_text_field` builds this span from the incoming editing value
+    // *before* it writes that value to the controller (see
+    // `ExtendedEditableText.updateEditingValue` → `_handleSpecialTextSpan`).
+    // Reading `controller.tokenRanges` there would pair stale ranges with the
+    // new text: the chip's `start` stays at the old offset, and the package's
+    // `correctCaretOffset` then snaps the caret back to that old start — so a
+    // character typed right before a token appears to jump past the caret.
+    // Re-derive the ranges for [data] from the pending edit instead.
+    final document = _documentFor(data);
     final spans = <InlineSpan>[];
     var start = 0;
-    for (final range in controller.tokenRanges) {
+    for (final token in document.tokens) {
+      final range = token.range;
       if (range.start < start || range.end > data.length) continue;
       if (range.start > start) {
         spans.add(
           TextSpan(text: data.substring(start, range.start), style: textStyle),
         );
       }
-      final token = _tokenAt(range.start);
       final label = data.substring(range.start, range.end);
-      if (token == null) {
-        spans.add(TextSpan(text: label, style: textStyle));
-      } else {
-        spans.add(
-          ExtendedWidgetSpan(
-            actualText: label,
-            start: range.start,
-            alignment: ui.PlaceholderAlignment.middle,
-            child: chipBuilder(token, textStyle),
-          ),
-        );
-      }
+      spans.add(
+        ExtendedWidgetSpan(
+          actualText: label,
+          start: range.start,
+          alignment: ui.PlaceholderAlignment.middle,
+          child: chipBuilder(token, textStyle),
+        ),
+      );
       start = range.end;
     }
     if (start < data.length) {
@@ -911,11 +979,20 @@ class _ComposeTokenSpanBuilder extends SpecialTextSpanBuilder {
     return TextSpan(children: spans, style: textStyle);
   }
 
-  ComposeToken? _tokenAt(int offset) {
-    for (final token in controller.document.tokens) {
-      if (token.start == offset) return token;
+  /// Token ranges that line up with [data].
+  ///
+  /// When [data] is the text the controller already holds, the live document
+  /// is correct. Otherwise it is the pending edit the package is about to
+  /// apply, so project the current document through the same splice logic.
+  /// During IME composing the builder is called with the text *before/after*
+  /// the composing region rather than the full text, so leave the ranges alone
+  /// there (substring offsets cannot be projected).
+  ComposeTokenDocument _documentFor(String data) {
+    final currentText = controller.text;
+    if (currentText == data || controller.value.composing.isValid) {
+      return controller.document;
     }
-    return null;
+    return controller.document.applyEdit(currentText, data);
   }
 
   @override

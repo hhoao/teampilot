@@ -371,7 +371,7 @@ void main() {
       projectConfigRepository: repository,
     );
 
-    await enterComposeText(tester, '/plan');
+    await typeComposeText(tester, '/plan');
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
 
     expect(find.text('Plan Ws'), findsOneWidget);
@@ -395,7 +395,7 @@ void main() {
       projectConfigRepository: repository,
     );
 
-    await enterComposeText(tester, '/sec');
+    await typeComposeText(tester, '/sec');
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
 
     expect(find.text('Secret Skill'), findsNothing);

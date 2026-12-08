@@ -76,7 +76,34 @@ void main() {
     );
   }
 
+  /// Types [text] one character per change, like a real keyboard. A single
+  /// one-shot assignment looks like a paste to the field's trigger heuristic.
   Future<void> enterComposeText(WidgetTester tester, String text) async {
+    final field = tester.widget<ExtendedTextField>(
+      find.byType(ExtendedTextField),
+    );
+    final controller = field.controller!;
+    if (text.isEmpty) {
+      controller.value = const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+      await tester.pump();
+      return;
+    }
+    final buffer = StringBuffer();
+    for (final rune in text.runes) {
+      buffer.writeCharCode(rune);
+      controller.value = TextEditingValue(
+        text: buffer.toString(),
+        selection: TextSelection.collapsed(offset: buffer.length),
+      );
+      await tester.pump();
+    }
+  }
+
+  /// Assigns [text] in one change, like a paste.
+  Future<void> pasteComposeText(WidgetTester tester, String text) async {
     final field = tester.widget<ExtendedTextField>(
       find.byType(ExtendedTextField),
     );
@@ -684,11 +711,43 @@ void main() {
     focusNode.requestFocus();
     await tester.pump();
 
-    await enterComposeText(tester, '/home/me/report.pdf 帮我总结');
+    await pasteComposeText(tester, '/home/me/report.pdf 帮我总结');
     await tester.pump();
 
     expect(controller.tokenRanges, isEmpty);
   });
+
+  testWidgets(
+    'pasting a text ending with / keeps it plain and does not open the menu',
+    (tester) async {
+      final bus = CommandBus();
+      final controller = ComposeTextController();
+      final focusNode = FocusNode();
+      addTearDown(() {
+        controller.dispose();
+        focusNode.dispose();
+      });
+
+      await pumpField(
+        tester,
+        bus: bus,
+        controller: controller,
+        focusNode: focusNode,
+        onSubmit: () {},
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+
+      // A paste arrives as one multi-character change; the trailing `/plan`
+      // must not be treated as an in-progress slash command.
+      await pasteComposeText(tester, '总结一下 /plan');
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+
+      expect(find.text('/plan'), findsNothing);
+      expect(controller.tokenRanges, isEmpty);
+      expect(controller.text, '总结一下 /plan');
+    },
+  );
 
   testWidgets('a zero-argument command does not absorb following text', (
     tester,
@@ -800,6 +859,65 @@ void main() {
 
     expect(controller.tokenRanges, [const TextRange(start: 2, end: 7)]);
   });
+
+  testWidgets(
+    'typing right before a token keeps the caret after the typed char',
+    (tester) async {
+      final bus = CommandBus();
+      final controller = ComposeTextController();
+      final focusNode = FocusNode();
+      addTearDown(() {
+        controller.dispose();
+        focusNode.dispose();
+      });
+
+      await pumpField(
+        tester,
+        bus: bus,
+        controller: controller,
+        focusNode: focusNode,
+        onSubmit: () {},
+      );
+
+      controller.insertToken(
+        start: 0,
+        end: 0,
+        tokenText: '/plan',
+        suffix: ' ',
+        kind: ComposeTokenKind.skill,
+        payload: '/plan',
+      );
+      controller.selection = const TextSelection.collapsed(offset: 0);
+      await tester.pump();
+
+      // Drive the platform's editing path (`updateEditingValue`), which builds
+      // the inline spans *before* writing the value to the controller. The
+      // widget-span caret correction used to snap the caret back to the token's
+      // stale start, so the typed `w` ended up after the following `orld`.
+      final editable = tester.state<ExtendedEditableTextState>(
+        find.byWidgetPredicate((widget) => widget is ExtendedEditableText),
+      );
+
+      editable.updateEditingValue(
+        const TextEditingValue(
+          text: 'w/plan ',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, 'w/plan ');
+      expect(controller.selection.baseOffset, 1);
+
+      editable.updateEditingValue(
+        const TextEditingValue(
+          text: 'wo/plan ',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, 'wo/plan ');
+    },
+  );
 
   testWidgets('arrow keys cross a token and its separator in one press', (
     tester,

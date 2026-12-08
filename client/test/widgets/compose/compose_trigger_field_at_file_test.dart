@@ -108,6 +108,19 @@ void main() {
     expect(find.text('@lib/'), findsOneWidget);
   });
 
+  testWidgets('pasting a text ending with @ does not open the picker', (
+    tester,
+  ) async {
+    await pumpField(tester);
+    // A one-shot assignment is a paste: the trailing `@` must stay plain and
+    // must not open the file menu.
+    await type(tester, '总结一下 @main.dart');
+    await tester.pumpAndSettle(const Duration(milliseconds: 200));
+
+    expect(find.text('@main.dart'), findsNothing);
+    expect(controller.tokenRanges, isEmpty);
+  });
+
   testWidgets('selecting a directory keeps the caret inside the token', (
     tester,
   ) async {
