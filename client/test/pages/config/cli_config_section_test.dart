@@ -919,18 +919,24 @@ class _FakeRemoteReadiness extends RemoteCliReadinessService {
       );
 
   final probedKinds = <CliBinaryKind>[];
+  final probedVersions = <bool>[];
 
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async {
     probedKinds.add(kind);
+    probedVersions.add(includeVersion);
     return RemoteCliReady(
       targetId: target.id,
       cli: cli,
-      path: '/home/u/.local/bin/claude-agent-acp',
+      path: kind == CliBinaryKind.adapter
+          ? '/home/u/.local/bin/claude-agent-acp'
+          : '/home/u/.local/bin/${cli.value}',
+      version: includeVersion ? '1.0.0' : null,
     );
   }
 }
