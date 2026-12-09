@@ -1786,6 +1786,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                             onVisibleRange: _publishVisibleOwner,
                             suppressMeasureScrollCorrection:
                                 _stickToEnd || _anchoringOlder,
+                            // Only stick-to-end may remap a document-start
+                            // offset to the tail. Anchoring an older page also
+                            // suppresses corrections but sits at the top of the
+                            // list, where pixels ~ 0 must not mount the suffix.
+                            pinToEnd: _stickToEnd,
                             onMeasureScrollCorrection: _applyMeasureCorrection,
                             entryBuilder: (context, entry) =>
                                 SessionHistoryEntry(

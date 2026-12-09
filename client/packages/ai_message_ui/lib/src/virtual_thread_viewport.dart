@@ -66,6 +66,17 @@ class VirtualThreadViewport extends StatefulWidget {
     this.suppressMeasureScrollCorrection = false,
     this.onMeasureScrollCorrection,
 
+    /// Whether a document-start offset should be treated as "pinned to the
+    /// end" (cold open / stick-to-end).
+    ///
+    /// Distinct from [suppressMeasureScrollCorrection]: the host also suppresses
+    /// corrections while anchoring an older page at the *top*, where pixels ~ 0
+    /// means "the reader is at the top", not "we want the suffix". Conflating
+    /// the two remaps the top offset to the tail and mounts the wrong end.
+    /// Null falls back to [suppressMeasureScrollCorrection] for callers that
+    /// only carry the single signal.
+    this.pinToEnd,
+
     /// History opens stick-to-end: cold / estimate windows prefer the suffix.
     this.anchorEnd = false,
 
@@ -141,6 +152,7 @@ class VirtualThreadViewport extends StatefulWidget {
   final int overscan;
   final double estimateHeight;
   final bool suppressMeasureScrollCorrection;
+  final bool? pinToEnd;
 
   /// Optional: host applies pixel delta after height cache changes (load-older
   /// / expand). Must be called post-frame — never from a scroll listener body
@@ -246,7 +258,10 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
   /// pinned, the host can only re-pin in a post-frame callback — one painted
   /// frame late — so mounting slices above the viewport would paint that frame
   /// at a shifted offset and snap back on the next one (visible bouncing).
-  bool get _pinnedAtEnd => _chunked && widget.suppressMeasureScrollCorrection;
+  bool get _pinToEnd =>
+      widget.pinToEnd ?? widget.suppressMeasureScrollCorrection;
+
+  bool get _pinnedAtEnd => _chunked && _pinToEnd;
 
   /// Whether the whole data window may be filled in the background.
   ///
@@ -690,7 +705,7 @@ class _VirtualThreadViewportState extends State<VirtualThreadViewport> {
       // Only while stick-to-end: first layout may still be at 0 while we intend
       // the bottom. Do NOT remap pixels<=1 after the user scrolls to the top —
       // that mounts the suffix under a huge paddingTop and paints a blank frame.
-      final stickToEnd = widget.suppressMeasureScrollCorrection;
+      final stickToEnd = _pinToEnd;
       final pinnedToEnd =
           stickToEnd &&
           widget.anchorEnd &&

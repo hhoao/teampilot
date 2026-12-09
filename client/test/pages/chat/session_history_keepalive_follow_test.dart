@@ -269,7 +269,7 @@ void main() {
     );
   });
 
-  testWidgets('returning to the tab resumes filling below the viewport', (
+  testWidgets('returning to the tab resumes mounting on scroll', (
     tester,
   ) async {
     final runtime = ExternalStoreAiThreadRuntime()
@@ -278,8 +278,7 @@ void main() {
     await _pumpFrames(tester);
 
     // Read history mid-thread: at the tip the tail is fully mounted, so the
-    // fill has nothing left to do there — the window has to sit above the tip
-    // for the return to have room to grow.
+    // window has to sit above the tip for the return to have room to grow.
     _position(tester).jumpTo(600);
     await _pumpFrames(tester, frames: 5);
 
@@ -290,11 +289,8 @@ void main() {
     await tester.pumpWidget(_harness(runtime: runtime, active: true));
     await _pumpFrames(tester, frames: 5);
 
-    // Fill runs only while the list is moving — growth at rest lays out
-    // offscreen slices under a still picture — so the return is exercised with
-    // a slow drag. The tail behind the reader is what the fill walks, one
-    // slice per frame: a latched gate would stop at what actually became
-    // visible.
+    // Slices mount as they enter the viewport, so the return is exercised with
+    // a slow drag. A latched gate would leave the window at the away set.
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(Scrollable).first),
     );
@@ -305,10 +301,18 @@ void main() {
     await gesture.up();
     await _pumpFrames(tester, frames: 10);
 
+    final mounted = _mountedMessages(tester);
     expect(
-      _mountedMessages(tester),
-      greaterThan(away + 40),
-      reason: 'the gate must only defer while offstage',
+      mounted,
+      greaterThan(away),
+      reason: 'the gate must only defer while offstage; scrolling after the '
+          'return has to mount the slices that come into view',
+    );
+    expect(
+      mounted,
+      lessThan(away + 40),
+      reason: 'residency stays bounded to the buffer around the viewport — '
+          'the whole data window is no longer filled in the background',
     );
   });
 }

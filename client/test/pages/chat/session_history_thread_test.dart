@@ -511,9 +511,19 @@ void main() {
     expect(loadStarted, isTrue);
     await pumpUntilSettled(tester);
 
+    // Bounded window: at the top only the visible slices are mounted, so the
+    // anchor stays and the failed load neither clears nor remounts the data.
     expect(find.text('msg 0'), findsOneWidget);
-    expect(find.text('msg 39'), findsOneWidget);
     expect(store.messages.length, 40);
+
+    // The tail is legitimately unmounted away from the viewport; scrolling back
+    // to it must still find it, proving the failure dropped nothing.
+    for (var i = 0; i < 50; i++) {
+      await tester.drag(scrollable, const Offset(0, -400));
+      await tester.pump();
+    }
+    await pumpUntilSettled(tester);
+    expect(find.text('msg 39'), findsOneWidget);
   });
 
   testWidgets(
