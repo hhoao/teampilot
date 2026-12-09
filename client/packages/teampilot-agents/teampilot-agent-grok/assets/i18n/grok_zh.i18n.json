@@ -2,5 +2,6 @@
   "displayName": "Grok CLI",
   "credentialsLoginIntro": "在下方终端完成设备登录。Grok 会显示验证码并打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。",
   "managedProviderGrokXLabel": "Grok / Cursor / X",
-  "managedProviderGrokXHint": "使用 Cursor 登录态查询合一后的周额度和预付费。"
+  "managedProviderGrokXHint": "使用 Cursor 登录态查询合一后的周额度和预付费。",
+  "configReasoningEffort": "推理强度"
 }

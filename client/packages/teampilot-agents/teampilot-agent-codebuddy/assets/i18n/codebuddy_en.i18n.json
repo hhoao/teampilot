@@ -2,5 +2,7 @@
   "displayName": "CodeBuddy",
   "credentialsLoginIntro": "Complete the sign-in in the terminal below. If a login-method list appears, choose one first (e.g. WeChat / enterprise domain). The CLI may open a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.",
   "credentialsSendLogin": "Send /login",
-  "managedProviderHint": "Query credit balance with your CodeBuddy sign-in."
+  "managedProviderHint": "Query credit balance with your CodeBuddy sign-in.",
+  "configPermissionMode": "Permission Mode",
+  "configDeepThinking": "Deep Thinking"
 }

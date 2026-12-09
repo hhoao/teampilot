@@ -1985,11 +1985,27 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     }
     final modeOption = snapshot?.modeOption;
     if (modeOption != null) {
+      final option = acpConfigOptionFromDescriptor(
+        modeOption,
+        pendingValue: _launchAcpValue(modeOption),
+        fullAccess: _landingFullAccess,
+      );
       return buildAcpConfigSubmenu(
-        option: acpConfigOptionFromDescriptor(
-          modeOption,
-          pendingValue: _launchAcpValue(modeOption),
-          fullAccess: _landingFullAccess,
+        option: option,
+        label: acpConfigOptionName(
+          l10n,
+          id: modeOption.id,
+          fallback: modeOption.name,
+          category: option.category,
+          nameKey: modeOption.nameKey,
+        ),
+        choiceLabel: (choice) => acpConfigChoiceName(
+          l10n,
+          id: modeOption.id,
+          value: choice.value,
+          fallback: choice.name,
+          category: option.category,
+          nameKey: modeOption.choiceNameKeys[choice.value],
         ),
         onLabel: l10n.acp.configOn,
         offLabel: l10n.acp.configOff,
@@ -2211,7 +2227,7 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
     final snapshot = _acpProbe.cached(cli: cli, providerId: providerId);
     final key = '${cli.value}|$providerId';
     if (snapshot != null) {
-      final withDefaults = _withPackageDefaults(cli, snapshot);
+      final withDefaults = _withPackageHints(cli, providerId, snapshot);
       final optionIds = withDefaults.configOptions.map((d) => d.id).join(',');
       final modeIds = withDefaults.modeIds.join(',');
       if (_configRowsLogged[key] != withDefaults.configOptions.length) {
@@ -2238,13 +2254,16 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
   }
 
   /// Fills [AcpConfigOptionDescriptor.defaultValue] from the package preference
-  /// table for options the probe left without one.
+  /// table and overlays the package's localization keys.
   ///
-  /// A probed descriptor only carries the agent's current value; the package's
-  /// `preferredAcpValues` is what the attach step will actually apply. Mirroring
-  /// it here keeps the menu's selected row and the launched value in sync.
-  AcpProbeSnapshot _withPackageDefaults(
+  /// A probed descriptor only carries the agent's current value and English
+  /// labels; the package's `preferredAcpValues` is what the attach step will
+  /// actually apply, and its catalog owns the localized names for the options
+  /// (and choices) it understands. Mirroring both here keeps the menu's
+  /// selected row, its copy and the launched value in sync.
+  AcpProbeSnapshot _withPackageHints(
     AgentId cli,
+    String providerId,
     AcpProbeSnapshot snapshot,
   ) {
     final preferred =
@@ -2252,13 +2271,27 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
             .capability<AcpPreferenceDefaultsCapability>(cli)
             ?.preferredAcpValues ??
         const <String, String>{};
-    if (preferred.isEmpty) return snapshot;
+    final declared =
+        _registry
+            .capability<AcpConfigOptionCatalogCapability>(cli)
+            ?.declaredConfigOptions(providerId) ??
+        const <AcpConfigOptionDescriptor>[];
+    final declaredById = {for (final option in declared) option.id: option};
     var changed = false;
     final options = <AcpConfigOptionDescriptor>[];
     for (final option in snapshot.configOptions) {
-      final withDefault = _withPackageDefault(option, preferred);
-      if (!identical(withDefault, option)) changed = true;
-      options.add(withDefault);
+      final hint = declaredById[option.id];
+      var next = option;
+      if (hint != null &&
+          (hint.nameKey != null || hint.choiceNameKeys.isNotEmpty)) {
+        next = next.copyWith(
+          nameKey: hint.nameKey,
+          choiceNameKeys: hint.choiceNameKeys,
+        );
+      }
+      next = _withPackageDefault(next, preferred);
+      if (!identical(next, option)) changed = true;
+      options.add(next);
     }
     return changed
         ? AcpProbeSnapshot(
@@ -2367,6 +2400,21 @@ class _UnboundComposeBodyState extends State<UnboundComposeBody> {
                   descriptor,
                   pendingValue: _launchAcpValue(descriptor),
                   fullAccess: _landingFullAccess,
+                ),
+                label: acpConfigOptionName(
+                  l10n,
+                  id: descriptor.id,
+                  fallback: descriptor.name,
+                  category: acpConfigCategoryOf(descriptor.category),
+                  nameKey: descriptor.nameKey,
+                ),
+                choiceLabel: (choice) => acpConfigChoiceName(
+                  l10n,
+                  id: descriptor.id,
+                  value: choice.value,
+                  fallback: choice.name,
+                  category: acpConfigCategoryOf(descriptor.category),
+                  nameKey: descriptor.choiceNameKeys[choice.value],
                 ),
                 onLabel: l10n.acp.configOn,
                 offLabel: l10n.acp.configOff,

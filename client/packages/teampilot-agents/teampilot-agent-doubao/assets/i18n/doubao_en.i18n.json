@@ -1,3 +1,9 @@
 {
-  "displayName": "Doubao CLI"
+  "displayName": "Doubao CLI",
+  "modeAskRisky": "Ask when risky",
+  "modeAskRiskyHint": "Ask before risky tool calls",
+  "modeAskAlways": "Always ask",
+  "modeAskAlwaysHint": "Ask before every tool call",
+  "modeAlwaysAllow": "Always allow",
+  "modeAlwaysAllowHint": "Run tools without asking"
 }

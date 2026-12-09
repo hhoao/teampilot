@@ -1,10 +1,128 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/pages/chat/session_config_menu.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/acp/acp_session.dart';
 
 void main() {
+  test('localizes the standard option and choice vocabulary', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final zh = lookupAppLocalizations(const Locale('zh'));
+
+    expect(
+      acpConfigOptionName(
+        en,
+        id: 'mode',
+        fallback: 'Permission Mode',
+        category: AcpConfigCategory.mode,
+      ),
+      'Mode',
+    );
+    expect(
+      acpConfigOptionName(
+        zh,
+        id: 'mode',
+        fallback: 'Permission Mode',
+        category: AcpConfigCategory.mode,
+      ),
+      '模式',
+    );
+    expect(
+      acpConfigChoiceName(
+        zh,
+        id: 'mode',
+        value: 'bypassPermissions',
+        fallback: 'Bypass Permissions',
+        category: AcpConfigCategory.mode,
+      ),
+      '跳过权限确认',
+    );
+    expect(
+      acpConfigChoiceName(
+        en,
+        id: 'thought_level',
+        value: 'high',
+        fallback: 'High',
+        category: AcpConfigCategory.thoughtLevel,
+      ),
+      'High',
+    );
+  });
+
+  test('a shared well-known option is localized without a package key', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final zh = lookupAppLocalizations(const Locale('zh'));
+
+    expect(
+      acpConfigOptionName(
+        zh,
+        id: 'sandbox',
+        fallback: 'Sandbox',
+        category: AcpConfigCategory.other,
+      ),
+      '沙盒',
+    );
+    expect(
+      acpConfigChoiceName(
+        zh,
+        id: 'sandbox',
+        value: 'false',
+        fallback: 'Local Environment',
+        category: AcpConfigCategory.other,
+      ),
+      '本地环境',
+    );
+    expect(
+      acpConfigOptionName(
+        en,
+        id: 'multitask',
+        fallback: 'Multitask',
+        category: AcpConfigCategory.other,
+      ),
+      'Multitask',
+    );
+  });
+
+  test('a package label key wins over the shared and generic labels', () {
+    final zh = lookupAppLocalizations(const Locale('zh'));
+    expect(
+      acpConfigOptionName(
+        zh,
+        id: 'mode',
+        fallback: 'Permission Mode',
+        category: AcpConfigCategory.mode,
+        nameKey: 'codebuddy.configPermissionMode',
+      ),
+      '权限模式',
+    );
+    expect(
+      acpConfigChoiceName(
+        zh,
+        id: 'sandbox',
+        value: 'false',
+        fallback: 'Local Environment',
+        category: AcpConfigCategory.other,
+        nameKey: 'doubao.modeAskRisky',
+      ),
+      '有风险时询问',
+    );
+  });
+
+  test('an unknown value keeps the agent text', () {
+    final zh = lookupAppLocalizations(const Locale('zh'));
+    expect(
+      acpConfigChoiceName(
+        zh,
+        id: 'mode',
+        value: 'custom-mode',
+        fallback: 'Custom mode',
+        category: AcpConfigCategory.mode,
+      ),
+      'Custom mode',
+    );
+  });
   const thoughtLevel = AcpConfigOption(
     id: 'thought_level',
     name: 'Thought level',

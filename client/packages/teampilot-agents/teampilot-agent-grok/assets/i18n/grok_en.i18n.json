@@ -2,5 +2,6 @@
   "displayName": "Grok CLI",
   "credentialsLoginIntro": "Complete the device sign-in in the terminal below. Grok prints a code and opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.",
   "managedProviderGrokXLabel": "Grok / Cursor / X",
-  "managedProviderGrokXHint": "Query the unified weekly pool and prepaid balance with your Cursor sign-in."
+  "managedProviderGrokXHint": "Query the unified weekly pool and prepaid balance with your Cursor sign-in.",
+  "configReasoningEffort": "Reasoning Effort"
 }

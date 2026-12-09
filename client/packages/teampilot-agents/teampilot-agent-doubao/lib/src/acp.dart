@@ -33,10 +33,37 @@ final class DoubaoAcpCapability
     implements
         AcpCapability,
         PackageAcpExecutionCapability,
-        HostedTerminalResourceCapability {
+        HostedTerminalResourceCapability,
+        AcpModeCatalogCapability {
   const DoubaoAcpCapability({
     String Function(String cliExecutable)? locateAdapter,
   }) : _locateAdapter = locateAdapter;
+
+  /// The permission modes the bundled `doubao-acp` adapter advertises.
+  ///
+  /// The adapter reports these ids in `session/new`; the package owns the
+  /// localized names so the landing and in-session menus do not fall back to
+  /// the raw ids. `always_allow` is not full-access-gated here: the adapter
+  /// maps it to its own approval env, and the seat's Ask / Full access policy
+  /// still governs what the client auto-approves.
+  @override
+  List<AcpModeDescriptor> get declaredModes => const [
+    AcpModeDescriptor(
+      id: 'ask_risky',
+      nameKey: 'doubao.modeAskRisky',
+      descriptionKey: 'doubao.modeAskRiskyHint',
+    ),
+    AcpModeDescriptor(
+      id: 'ask_always',
+      nameKey: 'doubao.modeAskAlways',
+      descriptionKey: 'doubao.modeAskAlwaysHint',
+    ),
+    AcpModeDescriptor(
+      id: 'always_allow',
+      nameKey: 'doubao.modeAlwaysAllow',
+      descriptionKey: 'doubao.modeAlwaysAllowHint',
+    ),
+  ];
 
   static const adapterName = 'doubao-acp';
   static const cliEnvKey = 'TEAMILOT_CLI_EXECUTABLE';

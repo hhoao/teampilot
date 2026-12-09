@@ -1,7 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agent_doubao/teampilot_agent_doubao.dart';
 
 void main() {
+  test('declares localized labels for the adapter modes', () {
+    const cap = DoubaoAcpCapability();
+    expect(cap, isA<AcpModeCatalogCapability>());
+    expect(cap.declaredModes.map((mode) => mode.id), [
+      'ask_risky',
+      'ask_always',
+      'always_allow',
+    ]);
+    expect(
+      cap.declaredModes.every((mode) => mode.nameKey.startsWith('doubao.')),
+      isTrue,
+    );
+  });
+
   test('launch args are the adapter executable alone', () {
     const cap = DoubaoAcpCapability();
     expect(cap.launchArgCandidates('/usr/bin/doubao-acp'), [

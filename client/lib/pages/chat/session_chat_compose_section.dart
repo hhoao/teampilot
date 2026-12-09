@@ -207,16 +207,6 @@ class SessionChatComposeSection extends StatelessWidget {
     final acpConfigOptions = acpRuntime == null
         ? const <AcpConfigOption>[]
         : acpUi?.configOptions ?? const <AcpConfigOption>[];
-    // The agent's advertised mode list is the single mode control. It lives in
-    // the add menu (not a chip) so a long list cannot push the compose row
-    // sideways, matching the landing surface.
-    final acpModeSpecs = acpModeState == null || acpModeState.options.length < 2
-        ? null
-        : buildSessionModeMenuSpecs(modeState: acpModeState);
-    final acpModeLabel =
-        acpModeState?.currentOption?.name ?? acpModeState?.currentId;
-
-    final registry = AgentCatalogScope.of(context);
 
     final chat = context.read<ChatCubit>();
     watchSessionSeatWorking(
@@ -235,6 +225,26 @@ class SessionChatComposeSection extends StatelessWidget {
       presets: presets,
       selectedMemberId: selectedMemberId,
     );
+    final registry = AgentCatalogScope.of(context);
+    // The agent's advertised mode list is the single mode control. It lives in
+    // the add menu (not a chip) so a long list cannot push the compose row
+    // sideways, matching the landing surface.
+    final declaredModes =
+        registry
+            .capability<AcpModeCatalogCapability>(lockedCli)
+            ?.declaredModes ??
+        const <AcpModeDescriptor>[];
+    final acpModeSpecs = acpModeState == null || acpModeState.options.length < 2
+        ? null
+        : buildSessionModeMenuSpecs(
+            modeState: acpModeState,
+            label: (option) =>
+                acpModeName(l10n, option: option, declared: declaredModes),
+          );
+    final currentMode = acpModeState?.currentOption;
+    final acpModeLabel = currentMode == null
+        ? acpModeState?.currentId
+        : acpModeName(l10n, option: currentMode, declared: declaredModes);
     final supportsTurnInterrupt =
         registry
             .capability<TerminalBehaviorCapability>(lockedCli)
@@ -361,18 +371,38 @@ class SessionChatComposeSection extends StatelessWidget {
     // their own toolbar chips: a long agent list would otherwise push the row
     // past the composer. Icons for the package's own categories come from the
     // landing catalog (live options only carry ACP's reserved category).
+    final declaredConfigs =
+        registry
+            .capability<AcpConfigOptionCatalogCapability>(lockedCli)
+            ?.declaredConfigOptions(session.provider) ??
+        const <AcpConfigOptionDescriptor>[];
+    final declaredConfigsById = {
+      for (final descriptor in declaredConfigs) descriptor.id: descriptor,
+    };
     final configIcons = <String, IconData>{
-      for (final descriptor
-          in registry
-                  .capability<AcpConfigOptionCatalogCapability>(lockedCli)
-                  ?.declaredConfigOptions(session.provider) ??
-              const <AcpConfigOptionDescriptor>[])
+      for (final descriptor in declaredConfigs)
         if (descriptor.icon != null) descriptor.id: descriptor.icon!,
     };
     final configSubmenus = <TpActionMenuSpec>[
       for (final option in acpConfigOptions)
         if (buildAcpConfigSubmenu(
               option: option,
+              label: acpConfigOptionName(
+                l10n,
+                id: option.id,
+                fallback: option.name,
+                category: option.category,
+                nameKey: declaredConfigsById[option.id]?.nameKey,
+              ),
+              choiceLabel: (choice) => acpConfigChoiceName(
+                l10n,
+                id: option.id,
+                value: choice.value,
+                fallback: choice.name,
+                category: option.category,
+                nameKey:
+                    declaredConfigsById[option.id]?.choiceNameKeys[choice.value],
+              ),
               onLabel: l10n.acp.configOn,
               offLabel: l10n.acp.configOff,
               icon:

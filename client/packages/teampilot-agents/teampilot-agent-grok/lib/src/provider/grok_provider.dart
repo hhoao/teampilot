@@ -128,8 +128,17 @@ base class GrokProviderCapability extends CatalogModelCapability
   // ---- AcpConfigOptionCatalogCapability ----
 
   @override
-  List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId) =>
-      modelsService?.configOptionsFor(providerId: providerId);
+  List<AcpConfigOptionDescriptor>? declaredConfigOptions(String providerId) {
+    final options = modelsService?.configOptionsFor(providerId: providerId);
+    if (options == null) return null;
+    return [
+      for (final option in options)
+        if (option.id == 'reasoning_effort')
+          option.copyWith(nameKey: 'grok.configReasoningEffort')
+        else
+          option,
+    ];
+  }
 
   // ---- ProviderCredentialCapability (xAI account via grok login) ----
   @override

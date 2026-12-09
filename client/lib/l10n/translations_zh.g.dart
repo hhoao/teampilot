@@ -456,6 +456,31 @@ class _AppLocalizations$acp$zh extends AppLocalizations$acp$en {
 	@override String get configSwitchFailed => '无法修改 ACP 选项，请重试。';
 	@override String get configLoad => '加载会话选项';
 	@override String get configLoading => '正在获取会话选项…';
+	@override String get configMode => '模式';
+	@override String get configThinking => '思考强度';
+	@override String get configSandbox => '沙盒';
+	@override String get configSandboxIsolated => '沙盒环境';
+	@override String get configSandboxLocal => '本地环境';
+	@override String get configMultitask => '多任务';
+	@override String get modeAlwaysAsk => '每次询问';
+	@override String get modeAcceptEdits => '自动接受编辑';
+	@override String get modePlan => '计划';
+	@override String get modeAuto => '自动';
+	@override String get modeDontAsk => '不询问';
+	@override String get modeBypass => '跳过权限确认';
+	@override String get modeFullAccess => '完全访问';
+	@override String get modeBuild => '构建';
+	@override String get modeAgent => '智能体';
+	@override String get thinkingOn => '开启';
+	@override String get thinkingOff => '关闭';
+	@override String get thinkingDefault => '默认';
+	@override String get thinkingNone => '无';
+	@override String get thinkingMinimal => '最低';
+	@override String get thinkingLow => '低';
+	@override String get thinkingMedium => '中';
+	@override String get thinkingHigh => '高';
+	@override String get thinkingXHigh => '极高';
+	@override String get thinkingMax => '最高';
 }
 
 // Path: agent
@@ -1038,6 +1063,8 @@ class _AppLocalizations$codebuddy$zh extends AppLocalizations$codebuddy$en {
 	@override String get credentialsLoginIntro => '在下方终端完成登录。如果出现登录方式选择，请先选择（如微信 / 企业域名）。CLI 可能会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
 	@override String get credentialsSendLogin => '发送 /login';
 	@override String get managedProviderHint => '使用 CodeBuddy 登录态查询积分余额。';
+	@override String get configPermissionMode => '权限模式';
+	@override String get configDeepThinking => '深度思考';
 }
 
 // Path: codex
@@ -1247,6 +1274,12 @@ class _AppLocalizations$doubao$zh extends AppLocalizations$doubao$en {
 
 	// Translations
 	@override String get displayName => '豆包 CLI';
+	@override String get modeAskRisky => '有风险时询问';
+	@override String get modeAskRiskyHint => '执行有风险的工具前询问';
+	@override String get modeAskAlways => '每次询问';
+	@override String get modeAskAlwaysHint => '每次工具调用前都询问';
+	@override String get modeAlwaysAllow => '始终允许';
+	@override String get modeAlwaysAllowHint => '执行工具时不再询问';
 }
 
 // Path: download
@@ -1812,6 +1845,7 @@ class _AppLocalizations$grok$zh extends AppLocalizations$grok$en {
 	@override String get credentialsLoginIntro => '在下方终端完成设备登录。Grok 会显示验证码并打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。';
 	@override String get managedProviderGrokXLabel => 'Grok / Cursor / X';
 	@override String get managedProviderGrokXHint => '使用 Cursor 登录态查询合一后的周额度和预付费。';
+	@override String get configReasoningEffort => '推理强度';
 }
 
 // Path: home
@@ -4416,6 +4450,31 @@ extension on AppLocalizationsZh {
 			'acp.configSwitchFailed' => '无法修改 ACP 选项，请重试。',
 			'acp.configLoad' => '加载会话选项',
 			'acp.configLoading' => '正在获取会话选项…',
+			'acp.configMode' => '模式',
+			'acp.configThinking' => '思考强度',
+			'acp.configSandbox' => '沙盒',
+			'acp.configSandboxIsolated' => '沙盒环境',
+			'acp.configSandboxLocal' => '本地环境',
+			'acp.configMultitask' => '多任务',
+			'acp.modeAlwaysAsk' => '每次询问',
+			'acp.modeAcceptEdits' => '自动接受编辑',
+			'acp.modePlan' => '计划',
+			'acp.modeAuto' => '自动',
+			'acp.modeDontAsk' => '不询问',
+			'acp.modeBypass' => '跳过权限确认',
+			'acp.modeFullAccess' => '完全访问',
+			'acp.modeBuild' => '构建',
+			'acp.modeAgent' => '智能体',
+			'acp.thinkingOn' => '开启',
+			'acp.thinkingOff' => '关闭',
+			'acp.thinkingDefault' => '默认',
+			'acp.thinkingNone' => '无',
+			'acp.thinkingMinimal' => '最低',
+			'acp.thinkingLow' => '低',
+			'acp.thinkingMedium' => '中',
+			'acp.thinkingHigh' => '高',
+			'acp.thinkingXHigh' => '极高',
+			'acp.thinkingMax' => '最高',
 			'agent.agent' => 'Agent 预设',
 			'agent.askAnswerFailed' => '无法提交回答。请重试或在终端中回答。',
 			'agent.askAnswerInTerminal' => '在终端回答',
@@ -4587,6 +4646,8 @@ extension on AppLocalizationsZh {
 			'automations.commandWorkingDirectoryMain' => '工作区默认目录',
 			'automations.compactTitle' => '定时消息',
 			'automations.countdownCustom' => '自定义',
+			_ => null,
+		} ?? switch (path) {
 			'automations.countdownHours' => ({required int hours}) => '${hours} 小时',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} 分钟',
 			'automations.countdownPreview' => ({required String dateTime}) => '将在 ${dateTime} 执行',
@@ -4612,8 +4673,6 @@ extension on AppLocalizationsZh {
 			'automations.filterAll' => '全部',
 			'automations.filterDisabled' => '仅已禁用',
 			'automations.filterEnabled' => '仅已启用',
-			_ => null,
-		} ?? switch (path) {
 			'automations.filterLaunchPrompt' => '启动 prompt',
 			'automations.filterScheduledMessage' => '定时消息',
 			'automations.filterStatusLabel' => '状态',
@@ -4853,6 +4912,8 @@ extension on AppLocalizationsZh {
 			'codebuddy.credentialsLoginIntro' => '在下方终端完成登录。如果出现登录方式选择，请先选择（如微信 / 企业域名）。CLI 可能会打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
 			'codebuddy.credentialsSendLogin' => '发送 /login',
 			'codebuddy.managedProviderHint' => '使用 CodeBuddy 登录态查询积分余额。',
+			'codebuddy.configPermissionMode' => '权限模式',
+			'codebuddy.configDeepThinking' => '深度思考',
 			'codex.displayName' => 'Codex',
 			'compose.cascadeCustomModelId' => '自定义模型 ID…',
 			'compose.cascadeCustomModelIdTitle' => '自定义模型 ID',
@@ -4981,6 +5042,12 @@ extension on AppLocalizationsZh {
 			'diff.viewSideBySide' => '并排',
 			'diff.viewUnified' => '统一',
 			'doubao.displayName' => '豆包 CLI',
+			'doubao.modeAskRisky' => '有风险时询问',
+			'doubao.modeAskRiskyHint' => '执行有风险的工具前询问',
+			'doubao.modeAskAlways' => '每次询问',
+			'doubao.modeAskAlwaysHint' => '每次工具调用前都询问',
+			'doubao.modeAlwaysAllow' => '始终允许',
+			'doubao.modeAlwaysAllowHint' => '执行工具时不再询问',
 			'download.sourcesEnabledSources' => '已启用源',
 			'download.sourcesIdentity' => '直连（官方）',
 			'download.sourcesMirrorBaseUrl' => '镜像基础 URL',
@@ -5093,6 +5160,8 @@ extension on AppLocalizationsZh {
 			'expert.hubLoadError' => '无法加载专家。',
 			'expert.hubMyTemplates' => '我的模板',
 			'expert.hubNav' => '专家中心',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubNoneSelected' => '未选择专家',
 			'expert.hubNotFound' => '未找到该专家。',
 			'expert.hubPlaybook' => '工作手册',
@@ -5126,8 +5195,6 @@ extension on AppLocalizationsZh {
 			'extension.statusNotInstalled' => '未安装',
 			'extension.statusReady' => '就绪',
 			'extension.statusReadyVersion' => ({required String version}) => '就绪（${version}）',
-			_ => null,
-		} ?? switch (path) {
 			'extension.statusVersionTooOld' => '已安装版本过旧',
 			'extension.uninstall' => '卸载',
 			'file.codeBlockModeDescription' => 'markdown 文件预览中超大代码块的呈现方式。',
@@ -5392,6 +5459,7 @@ extension on AppLocalizationsZh {
 			'grok.credentialsLoginIntro' => '在下方终端完成设备登录。Grok 会显示验证码并打开浏览器；如果没有打开，请手动访问它输出的链接。也可以在这里切换账号。',
 			'grok.managedProviderGrokXLabel' => 'Grok / Cursor / X',
 			'grok.managedProviderGrokXHint' => '使用 Cursor 登录态查询合一后的周额度和预付费。',
+			'grok.configReasoningEffort' => '推理强度',
 			'home.connectionCancelRetry' => '取消重试',
 			'home.connectionErrorAuth' => '认证失败',
 			'home.connectionErrorHostKey' => '主机身份已变更 — 请重新配对或确认新密钥',
@@ -5606,6 +5674,8 @@ extension on AppLocalizationsZh {
 			'log.viewerCopyAll' => '复制全部日志',
 			'log.viewerCopyPath' => '复制日志路径',
 			'log.viewerEmpty' => '暂无日志文件',
+			_ => null,
+		} ?? switch (path) {
 			'log.viewerEmptyHint' => '应用运行后会在此生成日志。',
 			'log.viewerFileLabel' => '日志文件',
 			'log.viewerFilterLevel' => '级别',
@@ -5640,8 +5710,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialFieldHint' => 'apiKey 或 accessToken',
 			'managedProviders.credentialFieldRequired' => '保存 API Key 前请先填写凭据字段。',
 			'managedProviders.credentialLinkEmpty' => '还没有可引用的供应商配置',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialLinkManual' => '手动输入密钥',
 			'managedProviders.credentialLinkMode' => '凭据来源方式',
 			'managedProviders.credentialLinkedTo' => ({required Object provider}) => '使用 ${provider} 的凭证',
@@ -6120,6 +6188,8 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsImportDirectory' => '导入目录…',
 			'provider.credentialsImportExisting' => '导入已有登录',
 			'provider.credentialsImportFile' => '导入文件…',
@@ -6154,8 +6224,6 @@ extension on AppLocalizationsZh {
 			'qoder.modeAuto' => '自动',
 			'qoder.modeAutoHint' => '由安全分类器自动批准',
 			'qoder.modeDontAsk' => '不再询问',
-			_ => null,
-		} ?? switch (path) {
 			'qoder.modeDontAskHint' => '需要批准的操作直接拒绝',
 			'qoder.modeBypass' => '跳过权限',
 			'qoder.modeBypassHint' => '接受所有权限请求',
@@ -6634,6 +6702,8 @@ extension on AppLocalizationsZh {
 			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			'skills.navDiscovery' => '发现',
 			'skills.navInstalled' => '已安装',
+			_ => null,
+		} ?? switch (path) {
 			'skills.navRegistries' => '注册中心',
 			'skills.navRepos' => '仓库',
 			'skills.noInstalled' => '还没有安装 Skill',
@@ -6668,8 +6738,6 @@ extension on AppLocalizationsZh {
 			'skills.repoInvalidUrl' => '请输入有效的 GitHub 仓库地址，例如 https://github.com/owner/repo',
 			'skills.repoRemove' => '移除',
 			'skills.repoRemoveConfirm' => ({required String name}) => '确认移除仓库 ${name}？',
-			_ => null,
-		} ?? switch (path) {
 			'skills.repoSyncing' => '更新中',
 			'skills.repoUrl' => '仓库地址',
 			'skills.repoUrlHint' => 'https://github.com/owner/repo',
@@ -7148,6 +7216,8 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
 			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
 			'workspace.deadTargetRemapPickFrom' => '失效机器',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.deadTargetRemapPickTo' => '替换为',
 			'workspace.deadTargetRemapTitle' => '重新映射机器',
 			'workspace.details' => '工作区详情',
@@ -7182,8 +7252,6 @@ extension on AppLocalizationsZh {
 			'workspace.iconPickerTitle' => '选择工作区图标',
 			'workspace.iconUpload' => '上传图标',
 			'workspace.iconUploadFailed' => '无法保存图标，请使用 PNG、JPG、WEBP 或 SVG。',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.iconUseDefault' => '使用默认',
 			'workspace.mcpAssignedCount' => ({required int assigned, required int total}) => '已为本工作区启用 ${assigned}/${total}',
 			'workspace.mcpManage' => '管理 MCP',

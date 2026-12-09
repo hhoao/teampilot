@@ -1093,6 +1093,81 @@ class AppLocalizations$acp$en {
 
 	/// en: 'Fetching session options…'
 	String get configLoading => 'Fetching session options…';
+
+	/// en: 'Mode'
+	String get configMode => 'Mode';
+
+	/// en: 'Thinking'
+	String get configThinking => 'Thinking';
+
+	/// en: 'Sandbox'
+	String get configSandbox => 'Sandbox';
+
+	/// en: 'Sandbox environment'
+	String get configSandboxIsolated => 'Sandbox environment';
+
+	/// en: 'Local environment'
+	String get configSandboxLocal => 'Local environment';
+
+	/// en: 'Multitask'
+	String get configMultitask => 'Multitask';
+
+	/// en: 'Always ask'
+	String get modeAlwaysAsk => 'Always ask';
+
+	/// en: 'Accept edits'
+	String get modeAcceptEdits => 'Accept edits';
+
+	/// en: 'Plan'
+	String get modePlan => 'Plan';
+
+	/// en: 'Auto'
+	String get modeAuto => 'Auto';
+
+	/// en: 'Don't ask'
+	String get modeDontAsk => 'Don\'t ask';
+
+	/// en: 'Bypass permissions'
+	String get modeBypass => 'Bypass permissions';
+
+	/// en: 'Full access'
+	String get modeFullAccess => 'Full access';
+
+	/// en: 'Build'
+	String get modeBuild => 'Build';
+
+	/// en: 'Agent'
+	String get modeAgent => 'Agent';
+
+	/// en: 'On'
+	String get thinkingOn => 'On';
+
+	/// en: 'Off'
+	String get thinkingOff => 'Off';
+
+	/// en: 'Default'
+	String get thinkingDefault => 'Default';
+
+	/// en: 'None'
+	String get thinkingNone => 'None';
+
+	/// en: 'Minimal'
+	String get thinkingMinimal => 'Minimal';
+
+	/// en: 'Low'
+	String get thinkingLow => 'Low';
+
+	/// en: 'Medium'
+	String get thinkingMedium => 'Medium';
+
+	/// en: 'High'
+	String get thinkingHigh => 'High';
+
+	/// en: 'Extra high'
+	String get thinkingXHigh => 'Extra high';
+
+	/// en: 'Max'
+	String get thinkingMax => 'Max';
 }
 
 // Path: agent
@@ -2538,6 +2613,12 @@ class AppLocalizations$codebuddy$en {
 
 	/// en: 'Query credit balance with your CodeBuddy sign-in.'
 	String get managedProviderHint => 'Query credit balance with your CodeBuddy sign-in.';
+
+	/// en: 'Permission Mode'
+	String get configPermissionMode => 'Permission Mode';
+
+	/// en: 'Deep Thinking'
+	String get configDeepThinking => 'Deep Thinking';
 }
 
 // Path: codex
@@ -3003,6 +3084,24 @@ class AppLocalizations$doubao$en {
 
 	/// en: 'Doubao CLI'
 	String get displayName => 'Doubao CLI';
+
+	/// en: 'Ask when risky'
+	String get modeAskRisky => 'Ask when risky';
+
+	/// en: 'Ask before risky tool calls'
+	String get modeAskRiskyHint => 'Ask before risky tool calls';
+
+	/// en: 'Always ask'
+	String get modeAskAlways => 'Always ask';
+
+	/// en: 'Ask before every tool call'
+	String get modeAskAlwaysHint => 'Ask before every tool call';
+
+	/// en: 'Always allow'
+	String get modeAlwaysAllow => 'Always allow';
+
+	/// en: 'Run tools without asking'
+	String get modeAlwaysAllowHint => 'Run tools without asking';
 }
 
 // Path: download
@@ -4385,6 +4484,9 @@ class AppLocalizations$grok$en {
 
 	/// en: 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.'
 	String get managedProviderGrokXHint => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.';
+
+	/// en: 'Reasoning Effort'
+	String get configReasoningEffort => 'Reasoning Effort';
 }
 
 // Path: home
@@ -10772,6 +10874,31 @@ extension on AppLocalizations {
 			'acp.configSwitchFailed' => 'Couldn\'t change the ACP option. Try again.',
 			'acp.configLoad' => 'Load session options',
 			'acp.configLoading' => 'Fetching session options…',
+			'acp.configMode' => 'Mode',
+			'acp.configThinking' => 'Thinking',
+			'acp.configSandbox' => 'Sandbox',
+			'acp.configSandboxIsolated' => 'Sandbox environment',
+			'acp.configSandboxLocal' => 'Local environment',
+			'acp.configMultitask' => 'Multitask',
+			'acp.modeAlwaysAsk' => 'Always ask',
+			'acp.modeAcceptEdits' => 'Accept edits',
+			'acp.modePlan' => 'Plan',
+			'acp.modeAuto' => 'Auto',
+			'acp.modeDontAsk' => 'Don\'t ask',
+			'acp.modeBypass' => 'Bypass permissions',
+			'acp.modeFullAccess' => 'Full access',
+			'acp.modeBuild' => 'Build',
+			'acp.modeAgent' => 'Agent',
+			'acp.thinkingOn' => 'On',
+			'acp.thinkingOff' => 'Off',
+			'acp.thinkingDefault' => 'Default',
+			'acp.thinkingNone' => 'None',
+			'acp.thinkingMinimal' => 'Minimal',
+			'acp.thinkingLow' => 'Low',
+			'acp.thinkingMedium' => 'Medium',
+			'acp.thinkingHigh' => 'High',
+			'acp.thinkingXHigh' => 'Extra high',
+			'acp.thinkingMax' => 'Max',
 			'agent.agent' => 'Agent preset',
 			'agent.askAnswerFailed' => 'Couldn\'t submit your answer. Try again or answer in the Terminal.',
 			'agent.askAnswerInTerminal' => 'Answer in terminal',
@@ -10943,6 +11070,8 @@ extension on AppLocalizations {
 			'automations.commandWorkingDirectoryMain' => 'Workspace default folder',
 			'automations.compactTitle' => 'Scheduled message',
 			'automations.countdownCustom' => 'Custom',
+			_ => null,
+		} ?? switch (path) {
 			'automations.countdownHours' => ({required int hours}) => '${hours} h',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} min',
 			'automations.countdownPreview' => ({required String dateTime}) => 'Runs at ${dateTime}',
@@ -10968,8 +11097,6 @@ extension on AppLocalizations {
 			'automations.filterAll' => 'All',
 			'automations.filterDisabled' => 'Disabled only',
 			'automations.filterEnabled' => 'Enabled only',
-			_ => null,
-		} ?? switch (path) {
 			'automations.filterLaunchPrompt' => 'Launch prompts',
 			'automations.filterScheduledMessage' => 'Scheduled messages',
 			'automations.filterStatusLabel' => 'Status',
@@ -11209,6 +11336,8 @@ extension on AppLocalizations {
 			'codebuddy.credentialsLoginIntro' => 'Complete the sign-in in the terminal below. If a login-method list appears, choose one first (e.g. WeChat / enterprise domain). The CLI may open a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
 			'codebuddy.credentialsSendLogin' => 'Send /login',
 			'codebuddy.managedProviderHint' => 'Query credit balance with your CodeBuddy sign-in.',
+			'codebuddy.configPermissionMode' => 'Permission Mode',
+			'codebuddy.configDeepThinking' => 'Deep Thinking',
 			'codex.displayName' => 'Codex',
 			'compose.cascadeCustomModelId' => 'Custom model ID…',
 			'compose.cascadeCustomModelIdTitle' => 'Custom model ID',
@@ -11337,6 +11466,12 @@ extension on AppLocalizations {
 			'diff.viewSideBySide' => 'Side by side',
 			'diff.viewUnified' => 'Unified',
 			'doubao.displayName' => 'Doubao CLI',
+			'doubao.modeAskRisky' => 'Ask when risky',
+			'doubao.modeAskRiskyHint' => 'Ask before risky tool calls',
+			'doubao.modeAskAlways' => 'Always ask',
+			'doubao.modeAskAlwaysHint' => 'Ask before every tool call',
+			'doubao.modeAlwaysAllow' => 'Always allow',
+			'doubao.modeAlwaysAllowHint' => 'Run tools without asking',
 			'download.sourcesEnabledSources' => 'Enabled sources',
 			'download.sourcesIdentity' => 'identity (official)',
 			'download.sourcesMirrorBaseUrl' => 'Mirror base URL',
@@ -11449,6 +11584,8 @@ extension on AppLocalizations {
 			'expert.hubLoadError' => 'Could not load experts.',
 			'expert.hubMyTemplates' => 'My templates',
 			'expert.hubNav' => 'Expert Hub',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubNoneSelected' => 'No expert',
 			'expert.hubNotFound' => 'Expert not found.',
 			'expert.hubPlaybook' => 'Playbook',
@@ -11482,8 +11619,6 @@ extension on AppLocalizations {
 			'extension.statusNotInstalled' => 'Not installed',
 			'extension.statusReady' => 'Ready',
 			'extension.statusReadyVersion' => ({required String version}) => 'Ready (${version})',
-			_ => null,
-		} ?? switch (path) {
 			'extension.statusVersionTooOld' => 'Installed version is too old',
 			'extension.uninstall' => 'Uninstall',
 			'file.codeBlockModeDescription' => 'How oversized code blocks render in the markdown file preview.',
@@ -11748,6 +11883,7 @@ extension on AppLocalizations {
 			'grok.credentialsLoginIntro' => 'Complete the device sign-in in the terminal below. Grok prints a code and opens a browser tab; if it does not, open the URL it prints. This is also where you switch accounts.',
 			'grok.managedProviderGrokXLabel' => 'Grok / Cursor / X',
 			'grok.managedProviderGrokXHint' => 'Query the unified weekly pool and prepaid balance with your Cursor sign-in.',
+			'grok.configReasoningEffort' => 'Reasoning Effort',
 			'home.connectionCancelRetry' => 'Stop retrying',
 			'home.connectionErrorAuth' => 'Authentication failed',
 			'home.connectionErrorHostKey' => 'Host identity changed — re-pair or confirm the new key',
@@ -11962,6 +12098,8 @@ extension on AppLocalizations {
 			'log.viewerCopyAll' => 'Copy all logs',
 			'log.viewerCopyPath' => 'Copy log path',
 			'log.viewerEmpty' => 'No log files yet',
+			_ => null,
+		} ?? switch (path) {
 			'log.viewerEmptyHint' => 'Logs are created while the app runs.',
 			'log.viewerFileLabel' => 'Log file',
 			'log.viewerFilterLevel' => 'Level',
@@ -11996,8 +12134,6 @@ extension on AppLocalizations {
 			'managedProviders.credentialFieldHint' => 'apiKey or accessToken',
 			'managedProviders.credentialFieldRequired' => 'Enter the credential field before saving the API key.',
 			'managedProviders.credentialLinkEmpty' => 'No API-key providers configured yet',
-			_ => null,
-		} ?? switch (path) {
 			'managedProviders.credentialLinkManual' => 'Enter secret manually',
 			'managedProviders.credentialLinkMode' => 'Credential source mode',
 			'managedProviders.credentialLinkedTo' => ({required Object provider}) => 'Using credential of ${provider}',
@@ -12476,6 +12612,8 @@ extension on AppLocalizations {
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsImportDirectory' => 'Import directory…',
 			'provider.credentialsImportExisting' => 'Import existing login',
 			'provider.credentialsImportFile' => 'Import file…',
@@ -12510,8 +12648,6 @@ extension on AppLocalizations {
 			'qoder.modeAuto' => 'Auto',
 			'qoder.modeAutoHint' => 'The safety classifier approves actions',
 			'qoder.modeDontAsk' => 'Don\'t ask',
-			_ => null,
-		} ?? switch (path) {
 			'qoder.modeDontAskHint' => 'Deny anything that would need approval',
 			'qoder.modeBypass' => 'Bypass permissions',
 			'qoder.modeBypassHint' => 'Accepts all permissions',
@@ -12990,6 +13126,8 @@ extension on AppLocalizations {
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
 			'skills.navInstalled' => 'Installed',
+			_ => null,
+		} ?? switch (path) {
 			'skills.navRegistries' => 'Registries',
 			'skills.navRepos' => 'Repos',
 			'skills.noInstalled' => 'No skills installed yet',
@@ -13024,8 +13162,6 @@ extension on AppLocalizations {
 			'skills.repoInvalidUrl' => 'Enter a valid GitHub repo URL, e.g. https://github.com/owner/repo',
 			'skills.repoRemove' => 'Remove',
 			'skills.repoRemoveConfirm' => ({required String name}) => 'Remove repo ${name}?',
-			_ => null,
-		} ?? switch (path) {
 			'skills.repoSyncing' => 'Updating',
 			'skills.repoUrl' => 'Repository URL',
 			'skills.repoUrlHint' => 'https://github.com/owner/repo',
@@ -13504,6 +13640,8 @@ extension on AppLocalizations {
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
 			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
 			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.deadTargetRemapPickTo' => 'Replacement machine',
 			'workspace.deadTargetRemapTitle' => 'Remap machine',
 			'workspace.details' => 'Workspace details',
@@ -13538,8 +13676,6 @@ extension on AppLocalizations {
 			'workspace.iconPickerTitle' => 'Choose workspace icon',
 			'workspace.iconUpload' => 'Upload icon',
 			'workspace.iconUploadFailed' => 'Could not save icon. Use PNG, JPG, WEBP, or SVG.',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.iconUseDefault' => 'Use default',
 			'workspace.mcpAssignedCount' => ({required int assigned, required int total}) => '${assigned} of ${total} enabled for this workspace',
 			'workspace.mcpManage' => 'Manage MCP',

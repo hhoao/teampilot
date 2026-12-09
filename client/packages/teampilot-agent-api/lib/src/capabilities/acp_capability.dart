@@ -146,11 +146,25 @@ final class AcpConfigOptionDescriptor {
     this.choices = const [],
     this.defaultValue,
     this.icon,
+    this.nameKey,
+    this.choiceNameKeys = const {},
   });
 
   /// `session/set_config_option` id.
   final String id;
   final String name;
+
+  /// Localization key for [name], when the package owns the label.
+  ///
+  /// The client resolves it through the app translations and falls back to
+  /// [name] (the agent's own English label) when the key is missing.
+  final String? nameKey;
+
+  /// Localization keys for choice values, when the package owns the label.
+  ///
+  /// Keyed by wire value so the client can label a choice even when the cached
+  /// descriptor does not carry its full option list.
+  final Map<String, String> choiceNameKeys;
 
   /// ACP's semantic hint (`mode`, `model`, `thought_level`, or a custom name).
   final String? category;
@@ -182,7 +196,12 @@ final class AcpConfigOptionDescriptor {
   /// preference: the landing surface fills it from
   /// [AcpPreferenceDefaultsCapability] so the row it shows and the value the
   /// launch applies agree.
-  AcpConfigOptionDescriptor copyWith({String? defaultValue, IconData? icon}) {
+  AcpConfigOptionDescriptor copyWith({
+    String? defaultValue,
+    IconData? icon,
+    String? nameKey,
+    Map<String, String>? choiceNameKeys,
+  }) {
     return AcpConfigOptionDescriptor(
       id: id,
       name: name,
@@ -193,6 +212,8 @@ final class AcpConfigOptionDescriptor {
       choices: choices,
       defaultValue: defaultValue ?? this.defaultValue,
       icon: icon ?? this.icon,
+      nameKey: nameKey ?? this.nameKey,
+      choiceNameKeys: choiceNameKeys ?? this.choiceNameKeys,
     );
   }
 

@@ -182,6 +182,7 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
             currentBoolean: option.currentBoolean,
             defaultValue: _preferredValue(option),
             icon: _optionIcon(option.id),
+            nameKey: _optionNameKey(option.category),
             choices: [
               for (final choice in option.choices)
                 AcpConfigChoiceDescriptor(
@@ -225,6 +226,18 @@ final class CodebuddyProviderCapability extends CatalogModelCapability
   IconData? _optionIcon(String optionId) => switch (optionId) {
     'sandbox' => Icons.lock_outline,
     'multitask' => Icons.account_tree_outlined,
+    _ => null,
+  };
+
+  /// CodeBuddy's wording for ACP's reserved categories.
+  ///
+  /// The shared client labels ("Mode" / "Thinking") are deliberately generic;
+  /// this package's adapter calls them "Permission Mode" and "Deep Thinking",
+  /// so keep that copy here. Custom ids (`sandbox`, `multitask`) use the
+  /// shared vocabulary instead.
+  String? _optionNameKey(String? category) => switch (category) {
+    'mode' => 'codebuddy.configPermissionMode',
+    'thought_level' => 'codebuddy.configDeepThinking',
     _ => null,
   };
 

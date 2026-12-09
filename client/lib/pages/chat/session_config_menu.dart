@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../../services/acp/acp_session.dart';
 
 /// Row icon for an ACP config option.
@@ -98,6 +100,97 @@ AcpConfigOption acpConfigOptionFromDescriptor(
   );
 }
 
+/// Localized label for an ACP config option.
+///
+/// Resolution order: the package's [nameKey], the shared well-known option
+/// vocabulary, ACP's reserved category, then the agent's own text. The package
+/// key stays first so an agent can override the shared wording.
+String acpConfigOptionName(
+  AppLocalizations l10n, {
+  required String id,
+  required String fallback,
+  required AcpConfigCategory category,
+  String? nameKey,
+}) {
+  if (nameKey != null) return l10n.translationText(nameKey, fallback: fallback);
+  final known = _wellKnownOptionKey(id);
+  if (known != null) return l10n.translationText(known, fallback: fallback);
+  return switch (category) {
+    AcpConfigCategory.mode => l10n.acp.configMode,
+    AcpConfigCategory.thoughtLevel => l10n.acp.configThinking,
+    _ => fallback,
+  };
+}
+
+/// Localized label for one choice of an ACP config option.
+///
+/// Resolution order: the package's per-value [nameKey], the shared vocabulary,
+/// the standard mode / thought-level values, then the agent's text.
+String acpConfigChoiceName(
+  AppLocalizations l10n, {
+  required String id,
+  required String value,
+  required String fallback,
+  required AcpConfigCategory category,
+  String? nameKey,
+}) {
+  final key =
+      nameKey ?? _wellKnownChoiceKey(id, value) ?? _defaultChoiceKey(category, value);
+  if (key == null) return fallback;
+  return l10n.translationText(key, fallback: fallback);
+}
+
+/// Option ids whose meaning is agreed across agents even though ACP does not
+/// reserve them. Matching these is safe: the value maps are keyed by the
+/// option's own semantics, and a package can always override with [nameKey].
+String? _wellKnownOptionKey(String id) => switch (id) {
+  'sandbox' => 'acp.configSandbox',
+  'multitask' => 'acp.configMultitask',
+  _ => null,
+};
+
+String? _wellKnownChoiceKey(String id, String value) => switch (id) {
+  'sandbox' => switch (value) {
+    'true' => 'acp.configSandboxIsolated',
+    'false' => 'acp.configSandboxLocal',
+    _ => null,
+  },
+  _ => null,
+};
+
+String? _defaultChoiceKey(AcpConfigCategory category, String value) {
+  if (category == AcpConfigCategory.mode) {
+    return switch (value) {
+      'default' || 'ask' => 'acp.modeAlwaysAsk',
+      'acceptEdits' => 'acp.modeAcceptEdits',
+      'plan' => 'acp.modePlan',
+      'auto' => 'acp.modeAuto',
+      'dontAsk' => 'acp.modeDontAsk',
+      'bypassPermissions' || 'yolo' => 'acp.modeBypass',
+      'fullAccess' => 'acp.modeFullAccess',
+      'build' => 'acp.modeBuild',
+      'agent' => 'acp.modeAgent',
+      _ => null,
+    };
+  }
+  if (category == AcpConfigCategory.thoughtLevel) {
+    return switch (value) {
+      'enabled' => 'acp.thinkingOn',
+      'disabled' => 'acp.thinkingOff',
+      'default' => 'acp.thinkingDefault',
+      'none' => 'acp.thinkingNone',
+      'minimal' => 'acp.thinkingMinimal',
+      'low' => 'acp.thinkingLow',
+      'medium' => 'acp.thinkingMedium',
+      'high' => 'acp.thinkingHigh',
+      'xhigh' => 'acp.thinkingXHigh',
+      'max' => 'acp.thinkingMax',
+      _ => null,
+    };
+  }
+  return null;
+}
+
 /// Builds one "more options" submenu row for a non-model config option.
 ///
 /// The row shows the option name with its current value as the trailing text,
@@ -109,6 +202,8 @@ TpActionMenuSpec? buildAcpConfigSubmenu({
   required String onLabel,
   required String offLabel,
   IconData? icon,
+  String? label,
+  String Function(AcpConfigChoice choice)? choiceLabel,
 }) {
   final List<TpActionMenuSpec> children;
   final String current;
@@ -129,12 +224,12 @@ TpActionMenuSpec? buildAcpConfigSubmenu({
     ];
   } else {
     if (option.choices.length < 2) return null;
-    current = _selectLabel(option);
+    current = _selectLabel(option, choiceLabel);
     children = [
       for (final choice in option.choices)
         TpActionMenuSpec.item(
           value: AcpConfigPick(optionId: option.id, value: choice.value),
-          label: choice.name,
+          label: choiceLabel?.call(choice) ?? choice.name,
           // Descriptions run to a full sentence; inline they stretch the menu
           // to the window edge, so they live on hover instead.
           tooltip: choice.description,
@@ -143,12 +238,21 @@ TpActionMenuSpec? buildAcpConfigSubmenu({
     ];
   }
   return TpActionMenuSpec.submenu(
-    label: option.name,
+    label: label ?? option.name,
     icon: icon,
     trailingSubtitle: current,
     children: children,
   );
 }
 
-String _selectLabel(AcpConfigOption option) =>
-    option.currentChoice?.name ?? option.currentValue ?? '—';
+String _selectLabel(
+  AcpConfigOption option, [
+  String Function(AcpConfigChoice choice)? choiceLabel,
+]) {
+  if (choiceLabel != null) {
+    for (final choice in option.choices) {
+      if (choice.value == option.currentValue) return choiceLabel(choice);
+    }
+  }
+  return option.currentChoice?.name ?? option.currentValue ?? '—';
+}
