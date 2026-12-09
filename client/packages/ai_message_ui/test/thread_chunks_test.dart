@@ -467,10 +467,10 @@ void main() {
     expect(estimate, greaterThan(2000 * 24));
   });
 
-  // The host renders unfolded categories (subagent / askUser / plan / task are
-  // not in defaultFoldToolCallCategories) as individual tool cards, so the
-  // chunker must group them the same way the renderer does. Folding everything
-  // here would promise 34 px for a run that lays out hundreds of cards.
+  // The host renders unfolded categories (subagent / askUser / plan are not in
+  // defaultFoldToolCallCategories) as individual tool cards, so the chunker
+  // must group them the same way the renderer does. Folding everything here
+  // would promise 34 px for a run that lays out hundreds of cards.
   group('host fold predicate', () {
     /// Mirrors the host: only the listed categories fold.
     bool foldsEverythingButSubagent(AiToolCallPart part) =>

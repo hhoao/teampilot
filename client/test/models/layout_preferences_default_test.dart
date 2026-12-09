@@ -348,7 +348,7 @@ void main() {
     );
   });
 
-  test('foldToolCallCategories defaults to workhorse set', () {
+  test('foldToolCallCategories defaults to workhorse + task set', () {
     final prefs = const LayoutPreferences();
     expect(
       prefs.foldToolCallCategories,
@@ -362,11 +362,14 @@ void main() {
       prefs.foldToolCallCategories.contains(AiToolCallCategory.other),
       isTrue,
     );
+    expect(
+      prefs.foldToolCallCategories.contains(AiToolCallCategory.task),
+      isTrue,
+    );
     for (final visible in [
       AiToolCallCategory.subagent,
       AiToolCallCategory.askUser,
       AiToolCallCategory.plan,
-      AiToolCallCategory.task,
     ]) {
       expect(prefs.foldToolCallCategories.contains(visible), isFalse);
     }
@@ -399,7 +402,7 @@ void main() {
     );
   });
 
-  test('legacy factory fold set migrates task/todos to visible', () {
+  test('legacy factory fold set migrates to the current default', () {
     final names = LayoutPreferences.legacyFactoryFoldToolCallCategories
         .map((c) => c.name)
         .toList();
@@ -415,6 +418,23 @@ void main() {
       }).foldToolCallCategories.contains(AiToolCallCategory.task),
       isTrue,
     );
+  });
+
+  test('legacy visible-task fold set migrates task into the default', () {
+    final names = LayoutPreferences.legacyVisibleTaskFoldToolCallCategories
+        .map((c) => c.name)
+        .toList();
+    final migrated = LayoutPreferences.fromJson({
+      'foldToolCallCategories': names,
+    }).foldToolCallCategories;
+    expect(migrated, LayoutPreferences.defaultFoldToolCallCategories);
+    expect(migrated.contains(AiToolCallCategory.task), isTrue);
+
+    // A set with an extra category is a real customization: leave it alone.
+    final customized = LayoutPreferences.fromJson({
+      'foldToolCallCategories': [...names, 'subagent'],
+    }).foldToolCallCategories;
+    expect(customized.contains(AiToolCallCategory.task), isFalse);
   });
 
   test('legacy workhorse fold set migrates other into the default', () {

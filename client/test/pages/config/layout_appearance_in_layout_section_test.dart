@@ -123,13 +123,14 @@ void main() {
     // tabs switch + the tree indent guides switch = 19 Switch widgets.
     expect(find.byType(Switch), findsNWidgets(19));
     final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
-    // 8 workhorse categories default to folded (on); interaction categories
-    // (subagent / ask user / plan / tasks & todos) and the two inner cot
+    // 9 workhorse + task categories default to folded (on); interaction
+    // categories (subagent / ask user / plan) and the two inner cot
     // switches plus auto-open subagent preview default off. The
-    // latest-message cot switch and the floating preview tab switch default
-    // on (11); restore terminal tabs defaults off, so the count is 11.
+    // latest-message cot switch, the floating preview tab switch, and the
+    // tree indent guides switch default on (12); restore terminal tabs
+    // defaults off, so the count is 12.
     final onCount = switches.where((s) => s.value).length;
-    expect(onCount, 11);
+    expect(onCount, 12);
 
     // Restore-terminal-tabs switch defaults off and writes to the cubit.
     final restoreSwitch = find.descendant(
