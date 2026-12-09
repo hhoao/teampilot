@@ -47,7 +47,10 @@ CliReadinessChipKind readinessChip({
   return CliReadinessChipKind.ready;
 }
 
-bool isNpmUpdate({required String? installed, required String? latest}) {
+bool isVersionUpdateAvailable({
+  required String? installed,
+  required String? latest,
+}) {
   if (installed == null || latest == null) return false;
   final installedToken = cliVersionToken(installed) ?? installed.trim();
   final latestToken = cliVersionToken(latest) ?? latest.trim();
@@ -133,16 +136,12 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     });
   }
 
-  NpmInstallerCapability? _npmInstaller(CliExecutableCapability? exec) {
-    return exec is NpmInstallerCapability
-        ? exec as NpmInstallerCapability
-        : null;
-  }
-
   Future<void> _refreshLatest() async {
-    final npm = _npmInstaller(_executable);
-    if (npm != null) {
-      final latest = await _probe.npmView(npm.npmPackage);
+    final cliSource = _registry
+        .capability<CliLatestVersionCapability>(widget.cli)
+        ?.latestVersionSource;
+    if (cliSource != null) {
+      final latest = await cliSource.latestVersion(_probe);
       if (!mounted) return;
       if (latest != null) {
         widget.cubit.mergeBinaryVersion(
@@ -152,9 +151,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         );
       }
     }
-    final adapter = _settings?.adapterInstaller;
-    if (adapter != null) {
-      final latest = await _adapterLatest(adapter);
+    final adapterSource = _settings?.adapterInstaller?.latestVersionSource;
+    if (adapterSource != null) {
+      final latest = await adapterSource.latestVersion(_probe);
       if (!mounted) return;
       if (latest != null) {
         widget.cubit.mergeBinaryVersion(
@@ -164,11 +163,6 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         );
       }
     }
-  }
-
-  Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
-    final latest = await adapter.latestVersionSource.latestVersion(_probe);
-    return latest != null && latest.isNotEmpty ? latest : null;
   }
 
   Future<void> _probeInstalled(CliBinaryKind kind, String path) async {
@@ -563,15 +557,13 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     final adapterKnown = isRemote
         ? (_remoteAdapterKnown ?? _looksAbsolute(_remoteAdapterPath))
         : cubit.hasKnownAcpAdapter(widget.cli);
-    final cliUpdate =
-        _npmInstaller(exec) != null &&
-        isNpmUpdate(
-          installed: cubit.installedVersion(widget.cli, CliBinaryKind.cli),
-          latest: cubit.latestVersion(widget.cli, CliBinaryKind.cli),
-        );
+    final cliUpdate = isVersionUpdateAvailable(
+      installed: cubit.installedVersion(widget.cli, CliBinaryKind.cli),
+      latest: cubit.latestVersion(widget.cli, CliBinaryKind.cli),
+    );
     final adapterUpdate =
         _separateAdapter &&
-        isNpmUpdate(
+        isVersionUpdateAvailable(
           installed: cubit.installedVersion(widget.cli, CliBinaryKind.adapter),
           latest: cubit.latestVersion(widget.cli, CliBinaryKind.adapter),
         );

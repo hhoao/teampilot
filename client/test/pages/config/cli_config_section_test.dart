@@ -28,7 +28,6 @@ import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRecorder implements NotificationRecorder {
@@ -101,6 +100,7 @@ CliVersionProbe _silentProbe() => CliVersionProbe(
       }) async {
         throw StateError('tests must not spawn $executable $arguments');
       },
+  httpText: (uri) async => null,
 );
 
 Future<SessionPreferencesCubit> _makeCubit({
@@ -169,6 +169,7 @@ Widget _wrapCard(
   SessionPreferencesCubit cubit, {
   AgentId cli = const AgentId('claude'),
   Future<String?> Function()? locateOverride,
+  CliVersionProbe? versionProbe,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
   final registry = InstallJobRegistry(
@@ -205,7 +206,7 @@ Widget _wrapCard(
           body: CliReadinessCard(
             cli: cli,
             cubit: cubit,
-            versionProbe: _silentProbe(),
+            versionProbe: versionProbe ?? _silentProbe(),
             locateOverride: locateOverride,
           ),
         ),
@@ -237,8 +238,8 @@ Widget _wrapCardRemote(
     providers: [
       RepositoryProvider<ConnectionModeService>(
         create: (_) => ConnectionModeService(
-          defaultTargetResolver: () => const RuntimeTarget(id: 'ssh:host-a',
-            label: 'host'),
+          defaultTargetResolver: () =>
+              const RuntimeTarget(id: 'ssh:host-a', label: 'host'),
           hasSshProfiles: () => true,
         ),
       ),
@@ -304,21 +305,39 @@ void main() {
     );
   });
 
-  test('isNpmUpdate is string inequality, not semver', () {
-    expect(isNpmUpdate(installed: '0.42.0', latest: '0.44.1'), isTrue);
-    expect(isNpmUpdate(installed: '0.44.1', latest: '0.44.1'), isFalse);
-    expect(isNpmUpdate(installed: null, latest: '0.44.1'), isFalse);
+  test('isVersionUpdateAvailable is string inequality, not semver', () {
     expect(
-      isNpmUpdate(installed: '2.1.4 (Claude Code)', latest: '2.1.4'),
+      isVersionUpdateAvailable(installed: '0.42.0', latest: '0.44.1'),
+      isTrue,
+    );
+    expect(
+      isVersionUpdateAvailable(installed: '0.44.1', latest: '0.44.1'),
       isFalse,
     );
     expect(
-      isNpmUpdate(installed: '2.1.4 (Claude Code)', latest: '2.2.0'),
+      isVersionUpdateAvailable(installed: null, latest: '0.44.1'),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
+        installed: '2.1.4 (Claude Code)',
+        latest: '2.1.4',
+      ),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
+        installed: '2.1.4 (Claude Code)',
+        latest: '2.2.0',
+      ),
       isTrue,
     );
-    expect(isNpmUpdate(installed: 'v0.44.1', latest: '0.44.1'), isFalse);
     expect(
-      isNpmUpdate(
+      isVersionUpdateAvailable(installed: 'v0.44.1', latest: '0.44.1'),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
         installed: 'agentclientprotocol/codex-acp 2.2.2',
         latest: '2.2.2',
       ),
@@ -442,6 +461,40 @@ void main() {
       expect(find.text('Update available'), findsAtLeastNWidgets(1));
     },
   );
+
+  testWidgets('non-npm CLI shows Upgrade from its version source', (
+    tester,
+  ) async {
+    final cubit = await _makeCubit(
+      locatedExecutables: {const AgentId('grok'): '/usr/local/bin/grok'},
+    );
+    addTearDown(cubit.close);
+    cubit.mergeBinaryVersion(
+      cli: const AgentId('grok'),
+      kind: CliBinaryKind.cli,
+      installed: '1.0.106',
+    );
+
+    await tester.pumpWidget(
+      _wrapCard(
+        cubit,
+        cli: const AgentId('grok'),
+        versionProbe: CliVersionProbe(
+          runner:
+              (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
+                throw StateError('installed version is pre-merged');
+              },
+          httpText: (uri) async => '1.0.107',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'ACP version suffix is the version token not the package banner',
@@ -633,11 +686,24 @@ void main() {
       cli: const AgentId('cursor'),
       kind: CliBinaryKind.cli,
       installed: '1.0.0',
-      latest: '9.9.9',
     );
 
-    await tester.pumpWidget(_wrap(cubit));
-    await tester.pump();
+    await tester.pumpWidget(
+      _wrapCard(
+        cubit,
+        cli: const AgentId('cursor'),
+        // Cursor has no CliLatestVersionCapability, so this probe is never
+        // consulted and no latest version is resolved.
+        versionProbe: CliVersionProbe(
+          runner:
+              (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
+                throw StateError('installed version is pre-merged');
+              },
+          httpText: (uri) async => '9.9.9',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byKey(AppKeys.cursorCliUpgradeButton), findsNothing);
     expect(find.byKey(AppKeys.cursorCliInstallButton), findsNothing);
