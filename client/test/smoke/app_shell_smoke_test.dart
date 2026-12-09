@@ -265,5 +265,10 @@ void main() {
       find.byKey(AppKeys.claudeCliExecutablePathResetButton),
       findsOneWidget,
     );
+
+    // Drain CliVersionProbe.npmView's timeout timer: under fake async the real
+    // `npm view` future never completes, so the 10s Timer would otherwise
+    // outlive the widget tree. Advancing past it fires the timeout → null.
+    await tester.pump(const Duration(seconds: 31));
   });
 }

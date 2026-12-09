@@ -163,6 +163,7 @@ class _FakeReadiness extends RemoteCliReadinessService {
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async => RemoteCliMissing(targetId: target.id, cli: cli);
 
   @override
