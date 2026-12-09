@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,16 +43,7 @@ void main() {
     expect(await probe.installed('/missing/claude'), isNull);
   });
 
-  test('latestNpm returns null on failure without throwing', () async {
-    final probe = CliVersionProbe(
-      runner: (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
-        throw Exception('offline');
-      },
-    );
-    expect(await probe.latestNpm('@anthropic-ai/claude-code'), isNull);
-  });
-
-  test('latestNpm reads npm view stdout', () async {
+  test('npmView reads npm view stdout', () async {
     final probe = CliVersionProbe(
       runner: (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
         expect(exe, 'npm');
@@ -59,6 +51,49 @@ void main() {
         return ProcessResult(0, 0, '2.2.0\n', '');
       },
     );
-    expect(await probe.latestNpm('@anthropic-ai/claude-code'), '2.2.0');
+    expect(await probe.npmView('@anthropic-ai/claude-code'), '2.2.0');
+  });
+
+  test('npmView returns null on failure without throwing', () async {
+    final probe = CliVersionProbe(
+      runner: (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
+        throw Exception('offline');
+      },
+    );
+    expect(await probe.npmView('@anthropic-ai/claude-code'), isNull);
+  });
+
+  test('httpGetText returns the response body', () async {
+    final probe = CliVersionProbe(
+      httpText: (uri) async {
+        expect(uri, Uri.parse('https://x.ai/cli/stable'));
+        return '1.0.106\n';
+      },
+    );
+    expect(
+      await probe.httpGetText(Uri.parse('https://x.ai/cli/stable')),
+      '1.0.106\n',
+    );
+  });
+
+  test('httpGetText returns null on fetcher error', () async {
+    final probe = CliVersionProbe(
+      httpText: (uri) async => throw Exception('offline'),
+    );
+    expect(
+      await probe.httpGetText(Uri.parse('https://x.ai/cli/stable')),
+      isNull,
+    );
+  });
+
+  test('httpGetText returns null on timeout', () async {
+    final probe = CliVersionProbe(
+      httpText: (uri) => Completer<String?>().future,
+      httpTimeout: const Duration(milliseconds: 10),
+    );
+    expect(
+      await probe.httpGetText(Uri.parse('https://x.ai/cli/stable')),
+      isNull,
+    );
   });
 }

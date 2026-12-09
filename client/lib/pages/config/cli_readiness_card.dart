@@ -142,7 +142,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   Future<void> _refreshLatest() async {
     final npm = _npmInstaller(_executable);
     if (npm != null) {
-      final latest = await _probe.latestNpm(npm.npmPackage);
+      final latest = await _probe.npmView(npm.npmPackage);
       if (!mounted) return;
       if (latest != null) {
         widget.cubit.mergeBinaryVersion(
@@ -170,7 +170,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     final fromInstaller = await adapter.latestVersion();
     if (fromInstaller != null && fromInstaller.isNotEmpty) return fromInstaller;
     if (adapter is NpmInstallerCapability) {
-      return _probe.latestNpm(adapter.npmPackage);
+      return _probe.npmView(adapter.npmPackage);
     }
     return null;
   }
