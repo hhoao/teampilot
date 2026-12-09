@@ -417,11 +417,13 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         title: title,
         onSucceeded: (installResult) async {
           final path = installResult.executablePath?.trim() ?? '';
-          if (path.isEmpty) return;
           if (isRemote) {
+            // Re-resolve from the remote filesystem: the reported path may be
+            // empty even on success.
             await _refreshRemoteCli();
             return;
           }
+          if (path.isEmpty) return;
           if (_looksAbsolute(path)) {
             widget.cubit.mergeLocatedExecutables({widget.cli: path});
           }
