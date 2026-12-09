@@ -276,11 +276,14 @@ printf '%s\\n' "\$dest/agy_acp_server.par"
   @override
   Future<String?> resolveInstalledPath() async => (await _installed())?.path;
 
+  /// Registry-reported version, falling back to the pinned release.
   @override
-  Future<String?> latestVersion() async {
-    final release = await releases?.releaseFor(registryId);
-    return release?.version ?? antigravityAcpVersion;
-  }
+  LatestVersionSource get latestVersionSource => CascadeLatestVersionSource([
+    DelegateLatestVersionSource(
+      () async => (await releases?.releaseFor(registryId))?.version,
+    ),
+    const FixedLatestVersionSource(antigravityAcpVersion),
+  ]);
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async {

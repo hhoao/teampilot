@@ -15,22 +15,35 @@ void main() {
     final installer = ClaudeAcpAdapterInstaller(
       releases: _StubReleases('0.114.0'),
     );
-    expect(await installer.latestVersion(), '0.114.0');
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      '0.114.0',
+    );
   });
 
   test('latestVersion is null without a registry source', () async {
-    expect(await const ClaudeAcpAdapterInstaller().latestVersion(), isNull);
+    expect(
+      await const ClaudeAcpAdapterInstaller().latestVersionSource.latestVersion(
+        const _NullIo(),
+      ),
+      isNull,
+    );
   });
 
   test('latestVersion asks the registry for claude-acp', () async {
     final source = _StubReleases('0.114.0');
-    await ClaudeAcpAdapterInstaller(releases: source).latestVersion();
+    await ClaudeAcpAdapterInstaller(
+      releases: source,
+    ).latestVersionSource.latestVersion(const _NullIo());
     expect(source.requested, ['claude-acp']);
   });
 
   test('latestVersion is null when the registry has no entry', () async {
     final installer = ClaudeAcpAdapterInstaller(releases: _StubReleases(null));
-    expect(await installer.latestVersion(), isNull);
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      isNull,
+    );
   });
 
   test('Claude Code package is unchanged', () {
@@ -119,4 +132,14 @@ final class _StubReleases implements AcpAdapterReleaseSource {
         ? null
         : AcpAdapterRelease(id: registryId, version: version);
   }
+}
+
+final class _NullIo implements LatestVersionIo {
+  const _NullIo();
+
+  @override
+  Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
 }

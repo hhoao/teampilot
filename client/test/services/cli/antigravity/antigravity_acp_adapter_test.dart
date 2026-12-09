@@ -74,7 +74,10 @@ void main() {
       installer.executableName,
       endsWith(Platform.isWindows ? '.exe' : '.par'),
     );
-    expect(installer.latestVersion(), completion(antigravityAcpVersion));
+    expect(
+      installer.latestVersionSource.latestVersion(const _NullIo()),
+      completion(antigravityAcpVersion),
+    );
   });
 
   test(
@@ -250,7 +253,10 @@ void main() {
   test('latestVersion prefers the registry release', () async {
     final source = _FakeReleases(_release());
     final installer = AntigravityAcpAdapterInstaller(releases: source);
-    expect(await installer.latestVersion(), '9.9.9');
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      '9.9.9',
+    );
     expect(source.requested, ['antigravity-acp']);
   });
 
@@ -258,7 +264,10 @@ void main() {
     final installer = AntigravityAcpAdapterInstaller(
       releases: _FakeReleases(null),
     );
-    expect(await installer.latestVersion(), antigravityAcpVersion);
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      antigravityAcpVersion,
+    );
   });
 
   test('local install uses the registry archive and checksum', () async {
@@ -434,6 +443,16 @@ final class _FakeReleases implements AcpAdapterReleaseSource {
     requested.add(registryId);
     return release;
   }
+}
+
+final class _NullIo implements LatestVersionIo {
+  const _NullIo();
+
+  @override
+  Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
 }
 
 AcpAdapterRelease _release({

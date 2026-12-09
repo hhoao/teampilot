@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_antigravity/teampilot_agent_antigravity.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart'
-    show AcpAdapterInstaller, AgentHomeStorage, AppProviderCatalog;
+    show
+        AcpAdapterInstaller,
+        AgentHomeStorage,
+        AppProviderCatalog,
+        FixedLatestVersionSource,
+        LatestVersionSource;
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
 
 void main() {
@@ -255,7 +260,11 @@ final class _FakeExecutionServices extends Fake
 }
 
 final class _FakeAcpAdapterInstaller extends Fake
-    implements AcpAdapterInstaller {}
+    implements AcpAdapterInstaller {
+  @override
+  LatestVersionSource get latestVersionSource =>
+      const FixedLatestVersionSource('1');
+}
 
 final class _MissingCapabilitySource implements AgentHostServices {
   @override

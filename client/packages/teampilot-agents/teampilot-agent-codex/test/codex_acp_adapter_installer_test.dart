@@ -15,22 +15,35 @@ void main() {
     final installer = CodexAcpAdapterInstaller(
       releases: _StubReleases('2.13.0'),
     );
-    expect(await installer.latestVersion(), '2.13.0');
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      '2.13.0',
+    );
   });
 
   test('latestVersion is null without a registry source', () async {
-    expect(await const CodexAcpAdapterInstaller().latestVersion(), isNull);
+    expect(
+      await const CodexAcpAdapterInstaller().latestVersionSource.latestVersion(
+        const _NullIo(),
+      ),
+      isNull,
+    );
   });
 
   test('latestVersion asks the registry for codex-acp', () async {
     final source = _StubReleases('2.13.0');
-    await CodexAcpAdapterInstaller(releases: source).latestVersion();
+    await CodexAcpAdapterInstaller(
+      releases: source,
+    ).latestVersionSource.latestVersion(const _NullIo());
     expect(source.requested, ['codex-acp']);
   });
 
   test('latestVersion is null when the registry has no entry', () async {
     final installer = CodexAcpAdapterInstaller(releases: _StubReleases(null));
-    expect(await installer.latestVersion(), isNull);
+    expect(
+      await installer.latestVersionSource.latestVersion(const _NullIo()),
+      isNull,
+    );
   });
 
   test('Codex CLI package is unchanged', () {
@@ -116,4 +129,14 @@ final class _StubReleases implements AcpAdapterReleaseSource {
         ? null
         : AcpAdapterRelease(id: registryId, version: version);
   }
+}
+
+final class _NullIo implements LatestVersionIo {
+  const _NullIo();
+
+  @override
+  Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
 }

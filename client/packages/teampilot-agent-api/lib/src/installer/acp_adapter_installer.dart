@@ -15,7 +15,9 @@ abstract interface class AcpAdapterInstaller {
   String get displayName;
   bool get supportsInstaller;
   Future<String?> resolveInstalledPath();
-  Future<String?> latestVersion();
+
+  /// Where the adapter's published latest version comes from.
+  LatestVersionSource get latestVersionSource;
 
   /// Version of the installed adapter, or null when the installer cannot tell.
   /// Callers then probe the binary's `--version`.

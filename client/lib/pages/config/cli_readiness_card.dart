@@ -167,12 +167,8 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
-    final fromInstaller = await adapter.latestVersion();
-    if (fromInstaller != null && fromInstaller.isNotEmpty) return fromInstaller;
-    if (adapter is NpmInstallerCapability) {
-      return _probe.npmView(adapter.npmPackage);
-    }
-    return null;
+    final latest = await adapter.latestVersionSource.latestVersion(_probe);
+    return latest != null && latest.isNotEmpty ? latest : null;
   }
 
   Future<void> _probeInstalled(CliBinaryKind kind, String path) async {
