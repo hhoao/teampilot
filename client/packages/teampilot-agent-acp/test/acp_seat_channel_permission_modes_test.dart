@@ -1,6 +1,5 @@
 import 'package:acpd/acpd.dart' as acpd;
 import 'package:acpd_test/acpd_test.dart';
-import 'package:teampilot_agent_acp/teampilot_agent_acp.dart';
 import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart';
 import 'package:test/test.dart';
 

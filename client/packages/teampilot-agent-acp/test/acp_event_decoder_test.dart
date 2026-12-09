@@ -535,7 +535,7 @@ void main() {
                   value: 'sonnet',
                   name: 'Sonnet',
                   description: 'Vision',
-                  meta: const {'credits': 'x0.29 credits'},
+                  meta: {'credits': 'x0.29 credits'},
                 ),
               ]),
               category: acpd.SessionConfigOptionCategory.model,
