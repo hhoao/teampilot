@@ -57,4 +57,15 @@ void main() {
       expect(located, path);
     },
   );
+
+  test('OpenCode latest version source is the update API', () {
+    final source = capability.latestVersionSource;
+    expect(source, isA<HttpLatestVersionSource>());
+    final http = source as HttpLatestVersionSource;
+    expect(
+      http.uri.toString(),
+      'https://opencode.ai/update/api/latest/cli/opencode',
+    );
+    expect(http.jsonField, 'version');
+  });
 }

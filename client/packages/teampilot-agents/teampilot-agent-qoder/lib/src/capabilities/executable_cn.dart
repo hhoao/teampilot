@@ -20,12 +20,21 @@ final class QoderCnExecutableCapability
     implements
         CliExecutableCapability,
         CliLocalExecutableLocator,
-        CliPreferredLaunchExecutable {
+        CliPreferredLaunchExecutable,
+        CliLatestVersionCapability {
   const QoderCnExecutableCapability({
     QoderCnFileSystem fs = const QoderCnFileSystem.io(),
     Map<String, String>? environment,
   }) : _fs = fs,
        _environment = environment;
+
+  static final _releaseManifest = Uri.parse(
+    'https://static.qoder.com.cn/qoder-cli-cn/channels/manifest.json',
+  );
+
+  @override
+  LatestVersionSource get latestVersionSource =>
+      HttpLatestVersionSource(_releaseManifest, jsonField: 'latest');
 
   static const executableName = 'qoderclicn';
   static const displayName = 'Qoder CLI CN';
