@@ -804,10 +804,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             value,
           );
           if (!mounted) return;
-          setState(() {
-            _remoteAdapterPath = value.trim();
-            _remoteAdapterKnown = _looksAbsolute(_remoteAdapterPath);
-          });
+          await _refreshRemoteAdapter();
           return;
         }
         await cubit.setAcpAdapterPathFor(widget.cli, value);

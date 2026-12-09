@@ -549,6 +549,73 @@ void main() {
   );
 
   testWidgets(
+    'remote: editing the ACP adapter path re-probes and updates the shown version',
+    (tester) async {
+      final cubit = await _makeCubit();
+      addTearDown(cubit.close);
+      cubit.mergeBinaryVersion(
+        cli: const AgentId('claude'),
+        kind: CliBinaryKind.adapter,
+        latest: '10.0.0',
+      );
+
+      const profile = SshProfile(
+        id: 'host-a',
+        name: 'host',
+        host: 'host',
+        username: 'u',
+      );
+      final sshProfileCubit = _MockSshProfileCubit();
+      when(() => sshProfileCubit.state).thenReturn(
+        const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+      );
+      when(
+        () => sshProfileCubit.stream,
+      ).thenAnswer((_) => const Stream.empty());
+
+      final readiness = _PersistingRemoteReadiness();
+
+      await tester.pumpWidget(
+        _wrapCardRemote(
+          cubit,
+          sshProfileCubit: sshProfileCubit,
+          readiness: readiness,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Stale host adapter (9.9.9) vs latest (10.0.0) offers an Upgrade.
+      expect(find.text('9.9.9'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.acpAdapterUpgradeButtonFor(const AgentId('claude'))),
+        findsOneWidget,
+      );
+
+      // Editing the adapter path persists an override; the card must re-probe
+      // the new binary (version 10.0.0) instead of keeping the stale 9.9.9.
+      final field = find.byKey(
+        AppKeys.acpAdapterPathFieldFor(const AgentId('claude')),
+      );
+      await tester.tap(field);
+      await tester.pump();
+      await tester.enterText(field, '/opt/fresh/claude-agent-acp');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(
+        readiness.adapterOverrides[const AgentId('claude').value],
+        '/opt/fresh/claude-agent-acp',
+      );
+      expect(find.text('9.9.9'), findsNothing);
+      expect(find.text('10.0.0'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.acpAdapterUpgradeButtonFor(const AgentId('claude'))),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
     'Update available shows Codex CLI Upgrade when npm versions differ',
     (tester) async {
       final cubit = await _makeCubit(
@@ -1061,23 +1128,32 @@ class _ThrowingSshClientFactory implements SshClientFactory {
 /// path edit visibly changes the reported installed version.
 class _PersistingRemoteReadiness extends RemoteCliReadinessService {
   _PersistingRemoteReadiness()
-    : this._(<String, String>{});
+    : this._(<String, String>{}, <String, String>{});
 
-  _PersistingRemoteReadiness._(Map<String, String> store)
-    : _overrides = store,
+  _PersistingRemoteReadiness._(
+    Map<String, String> cliStore,
+    Map<String, String> adapterStore,
+  ) : _overrides = cliStore,
+      _adapterOverrides = adapterStore,
       super(
         registry: AgentCatalog.instance,
         sshClientFactory: _ThrowingSshClientFactory(),
         profileById: (_) => null,
-        cliPathOverride: (_, cli) async => store[cli],
+        cliPathOverride: (_, cli) async => cliStore[cli],
         setCliPathOverride: (_, cli, value) async {
-          store[cli] = value;
+          cliStore[cli] = value;
+        },
+        acpAdapterPathOverride: (_, cli) async => adapterStore[cli],
+        setAcpAdapterPathOverride: (_, cli, value) async {
+          adapterStore[cli] = value;
         },
       );
 
   final Map<String, String> _overrides;
+  final Map<String, String> _adapterOverrides;
 
   Map<String, String> get overrides => _overrides;
+  Map<String, String> get adapterOverrides => _adapterOverrides;
 
   @override
   Future<RemoteCliReadiness> probe({
@@ -1087,11 +1163,12 @@ class _PersistingRemoteReadiness extends RemoteCliReadinessService {
     bool includeVersion = false,
   }) async {
     final override = (_overrides[cli.value] ?? '').trim();
+    final adapterOverride = (_adapterOverrides[cli.value] ?? '').trim();
     final String version;
     if (!includeVersion) {
       version = '';
     } else if (kind == CliBinaryKind.adapter) {
-      version = '9.9.9';
+      version = adapterOverride.isEmpty ? '9.9.9' : '10.0.0';
     } else {
       version = override.isEmpty ? '1.0.0' : '1.0.107';
     }
@@ -1099,7 +1176,9 @@ class _PersistingRemoteReadiness extends RemoteCliReadinessService {
       targetId: target.id,
       cli: cli,
       path: kind == CliBinaryKind.adapter
-          ? '/home/u/.local/bin/claude-agent-acp'
+          ? (adapterOverride.isNotEmpty
+                ? adapterOverride
+                : '/home/u/.local/bin/claude-agent-acp')
           : (override.isNotEmpty ? override : '/home/u/.local/bin/${cli.value}'),
       version: includeVersion ? version : null,
     );
