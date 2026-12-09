@@ -204,14 +204,14 @@ ThemeData buildDarkTheme([
 );
 
 /// How far to pull [ColorScheme.onSurface] toward [surface] in dark mode.
-const _darkOnSurfaceSoften = 0.14;
+const _darkOnSurfaceSoften = 0.07;
 
 /// Secondary / muted copy is softened a bit more than body.
-const _darkOnSurfaceVariantSoften = 0.34;
+const _darkOnSurfaceVariantSoften = 0.22;
 
 /// Light mode: pull foreground toward [surface] for softer contrast on white.
-const _lightOnSurfaceSoften = 0.12;
-const _lightOnSurfaceVariantSoften = 0.22;
+const _lightOnSurfaceSoften = 0.07;
+const _lightOnSurfaceVariantSoften = 0.15;
 
 ColorScheme _softenedForegroundColorScheme(ColorScheme scheme) {
   final base = scheme.surface;
