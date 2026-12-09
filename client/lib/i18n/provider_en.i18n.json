@@ -10,6 +10,7 @@
   "credentialsActionSuccess": "Credentials updated",
   "credentialsAuthenticated": "Authenticated",
   "credentialsBrowserOpened": "Browser opened for authorization",
+  "credentialsCliNotFound": "{cliName: String} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.",
   "credentialsDeviceCodeHint": "Enter this one-time code in the browser (expires in 15 minutes)",
   "credentialsDeviceCodeTitle": "Device code",
   "credentialsFailureDestinationExists": "Credentials already exist. Sign out first or import again to replace.",

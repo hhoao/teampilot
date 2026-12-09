@@ -6801,6 +6801,9 @@ class AppLocalizations$provider$en {
 	/// en: 'Browser opened for authorization'
 	String get credentialsBrowserOpened => 'Browser opened for authorization';
 
+	/// en: '{cliName: String} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.'
+	String credentialsCliNotFound({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.';
+
 	/// en: 'Enter this one-time code in the browser (expires in 15 minutes)'
 	String get credentialsDeviceCodeHint => 'Enter this one-time code in the browser (expires in 15 minutes)';
 
@@ -12593,6 +12596,7 @@ extension on AppLocalizations {
 			'provider.credentialsActionSuccess' => 'Credentials updated',
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
+			'provider.credentialsCliNotFound' => ({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.',
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
 			'provider.credentialsDeviceCodeTitle' => 'Device code',
 			'provider.credentialsFailureDestinationExists' => 'Credentials already exist. Sign out first or import again to replace.',
@@ -12611,9 +12615,9 @@ extension on AppLocalizations {
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
-			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
 			'provider.credentialsImportDirectory' => 'Import directory…',
 			'provider.credentialsImportExisting' => 'Import existing login',
 			'provider.credentialsImportFile' => 'Import file…',
@@ -13125,9 +13129,9 @@ extension on AppLocalizations {
 			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
-			'skills.navInstalled' => 'Installed',
 			_ => null,
 		} ?? switch (path) {
+			'skills.navInstalled' => 'Installed',
 			'skills.navRegistries' => 'Registries',
 			'skills.navRepos' => 'Repos',
 			'skills.noInstalled' => 'No skills installed yet',
@@ -13639,9 +13643,9 @@ extension on AppLocalizations {
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
 			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
-			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
 			'workspace.deadTargetRemapPickTo' => 'Replacement machine',
 			'workspace.deadTargetRemapTitle' => 'Remap machine',
 			'workspace.details' => 'Workspace details',

@@ -11,6 +11,8 @@ import '../../cubits/app_provider_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/cli/cli_display_name.dart';
+import '../../services/cli/cli_executable_resolver.dart';
+import '../../utils/logging/logger.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
@@ -267,37 +269,54 @@ class _ProviderCredentialActionBarState
     InteractiveCliLoginCapability capability,
     AppProviderConfig provider,
   ) {
+    final intent = _resolveLaunchIntent(provider.cli);
+    // Login runs a real PTY on this machine, so the binary must be startable
+    // here — not merely configured. Catches npm `.cmd` shims that were never
+    // wired into PATH and vendor binaries that are gone, before a terminal
+    // pops up with `Win32 error 2`.
+    final executable = CliSpawnPath().tryResolve(intent.executable);
+    if (executable == null) {
+      AppLogger.instance.w(
+        'Provider sign-in: cannot start '
+        '"${intent.executable}" (${intent.origin.name}). ${intent.diagnostics}',
+      );
+      AppToast.show(
+        context,
+        message: context.l10n.provider.credentialsCliNotFound(
+          cliName: cliDisplayName(
+            provider.cli,
+            context.l10n,
+            registry: AgentCatalogScope.of(context),
+          ),
+        ),
+        variant: TpToastVariant.error,
+      );
+      return Future.value(false);
+    }
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => capability.buildLoginDialog(
         context,
         provider: provider,
-        executable: _loginExecutable(),
+        executable: executable,
       ),
     );
   }
 
-  /// Configured executable path wins over the bare CLI name.
-  String _loginExecutable() {
-    final executable = AgentCatalogScope.of(
-      context,
-    ).capability<CliExecutableCapability>(widget.provider.cli);
-    final key = executable?.preferencesPathKey ?? widget.provider.cli.value;
+  /// The preferences plane is absent in tests and in the standalone form, so
+  /// fall back to capability resolution instead of a hand-built command name.
+  CliExecutableResolution _resolveLaunchIntent(AgentId cli) {
+    final registry = AgentCatalogScope.of(context);
     try {
-      final stored =
-          context
-              .read<SessionPreferencesCubit>()
-              .state
-              .preferences
-              .cliExecutablePaths[key]
-              ?.trim() ??
-          '';
-      if (stored.isNotEmpty) return stored;
+      return context.read<SessionPreferencesCubit>().resolveLaunch(cli);
     } on ProviderNotFoundException {
-      // Preferences are not in scope (tests / standalone form) — PATH lookup.
+      return CliExecutableResolver(
+        registry: registry,
+        userPathFor: (_) => '',
+        discoveredPathFor: (_) => '',
+      ).resolve(cli);
     }
-    return executable?.defaultExecutableName ?? widget.provider.cli.value;
   }
 
   Future<void> _importFile(AppProviderConfig provider) async {

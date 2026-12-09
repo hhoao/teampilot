@@ -10,6 +10,7 @@
   "credentialsActionSuccess": "凭据已更新",
   "credentialsAuthenticated": "已认证",
   "credentialsBrowserOpened": "已打开浏览器进行授权",
+  "credentialsCliNotFound": "未找到 {cliName: String} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。",
   "credentialsDeviceCodeHint": "请在浏览器中输入此一次性验证码（15 分钟内有效）",
   "credentialsDeviceCodeTitle": "设备验证码",
   "credentialsFailureDestinationExists": "凭据已存在。请先退出登录，或再次导入以覆盖。",

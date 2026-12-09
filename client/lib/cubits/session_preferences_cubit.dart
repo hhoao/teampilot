@@ -8,6 +8,7 @@ import '../models/session_preferences.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../repositories/session_preferences_repository.dart';
+import '../services/cli/cli_executable_resolver.dart';
 
 class SessionPreferencesState extends Equatable {
   SessionPreferencesState({
@@ -51,11 +52,13 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     Map<AgentId, String> locatedAcpAdapters = const {},
     Map<String, String> locatedToolchains = const {},
     required AgentCapabilityCatalog cliToolRegistry,
+    CliSpawnPath spawnPath = CliSpawnPath.platform,
   }) : _repository = repository,
        _locatedExecutables = _normalizeLocatedExecutables(locatedExecutables),
        _locatedAcpAdapters = _normalizeLocatedAcpAdapters(locatedAcpAdapters),
        _locatedToolchains = _normalizeLocatedToolchains(locatedToolchains),
        _cliToolRegistry = cliToolRegistry,
+       _spawnPath = spawnPath,
        super(SessionPreferencesState());
 
   final SessionPreferencesRepository _repository;
@@ -63,6 +66,7 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
   final Map<String, String> _locatedAcpAdapters;
   final Map<String, String> _locatedToolchains;
   final AgentCapabilityCatalog _cliToolRegistry;
+  final CliSpawnPath _spawnPath;
   final Map<(String, CliBinaryKind), String> _installedVersions = {};
   final Map<(String, CliBinaryKind), String> _latestVersions = {};
   var _localDiscoveryCompleted = false;
@@ -383,29 +387,33 @@ class SessionPreferencesCubit extends Cubit<SessionPreferencesState> {
     return _save(state.preferences.copyWith(acpPermissionDefault: value));
   }
 
-  /// Returns the actual executable string to invoke for [cli]:
-  ///   1. user-configured path (if non-empty after trim)
-  ///   2. path discovered at startup (if non-null and non-empty)
-  ///   3. the CLI's command name (OS resolves via PATH)
-  String resolveExecutable([AgentId cli = kDefaultAgentId]) {
-    final user = _userExecutableFor(cli);
-    final located = _locatedExecutables[cli.value];
-    final preferred = _cliToolRegistry
-        .capability<CliPreferredLaunchExecutable>(cli)
-        ?.preferLaunchExecutable(userPath: user, discoveredPath: located)
-        ?.trim();
-    if (preferred != null && preferred.isNotEmpty) {
-      return CliToolLocator.resolveSpawnExecutable(preferred);
-    }
-    if (user.isNotEmpty) {
-      return CliToolLocator.resolveSpawnExecutable(user);
-    }
-    if (located != null && located.isNotEmpty) {
-      return CliToolLocator.resolveSpawnExecutable(located);
-    }
-    final resolver = _cliToolRegistry.capability<CliExecutableCapability>(cli);
-    return resolver?.defaultExecutableName ?? cli.value;
-  }
+  /// The single decision for "which binary runs for [cli]".
+  ///
+  /// Precedence and vendor-layout knowledge live in [CliExecutableResolver];
+  /// callers that spawn must use the returned path (or report
+  /// [CliExecutableResolution.isResolved] is false) instead of building a
+  /// command name themselves.
+  CliExecutableResolution resolveLaunch([AgentId cli = kDefaultAgentId]) =>
+      _executableResolver.resolve(cli);
+
+  /// Returns the executable string to invoke for [cli].
+  ///
+  /// Falls back to a bare command name when nothing is configured or
+  /// discovered; the spawn boundary turns that into an absolute path or a
+  /// typed [CliExecutableNotFoundException].
+  String resolveExecutable([AgentId cli = kDefaultAgentId]) =>
+      resolveLaunch(cli).executable;
+
+  CliExecutableResolver get _executableResolver =>
+      _executableResolverCache ??= CliExecutableResolver(
+        registry: _cliToolRegistry,
+        userPathFor: _userExecutableFor,
+        discoveredPathFor: (cli) =>
+            _locatedExecutables[cli.value]?.trim() ?? '',
+        spawnPath: _spawnPath,
+      );
+
+  CliExecutableResolver? _executableResolverCache;
 
   String _userExecutableFor(AgentId cli) {
     final pathKey =

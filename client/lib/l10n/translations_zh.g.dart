@@ -2739,6 +2739,7 @@ class _AppLocalizations$provider$zh extends AppLocalizations$provider$en {
 	@override String get credentialsActionSuccess => '凭据已更新';
 	@override String get credentialsAuthenticated => '已认证';
 	@override String get credentialsBrowserOpened => '已打开浏览器进行授权';
+	@override String credentialsCliNotFound({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。';
 	@override String get credentialsDeviceCodeHint => '请在浏览器中输入此一次性验证码（15 分钟内有效）';
 	@override String get credentialsDeviceCodeTitle => '设备验证码';
 	@override String get credentialsFailureDestinationExists => '凭据已存在。请先退出登录，或再次导入以覆盖。';
@@ -6169,6 +6170,7 @@ extension on AppLocalizationsZh {
 			'provider.credentialsActionSuccess' => '凭据已更新',
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
+			'provider.credentialsCliNotFound' => ({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。',
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
 			'provider.credentialsDeviceCodeTitle' => '设备验证码',
 			'provider.credentialsFailureDestinationExists' => '凭据已存在。请先退出登录，或再次导入以覆盖。',
@@ -6187,9 +6189,9 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
-			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
 			'provider.credentialsImportDirectory' => '导入目录…',
 			'provider.credentialsImportExisting' => '导入已有登录',
 			'provider.credentialsImportFile' => '导入文件…',
@@ -6701,9 +6703,9 @@ extension on AppLocalizationsZh {
 			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
 			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			'skills.navDiscovery' => '发现',
-			'skills.navInstalled' => '已安装',
 			_ => null,
 		} ?? switch (path) {
+			'skills.navInstalled' => '已安装',
 			'skills.navRegistries' => '注册中心',
 			'skills.navRepos' => '仓库',
 			'skills.noInstalled' => '还没有安装 Skill',
@@ -7215,9 +7217,9 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
 			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
-			'workspace.deadTargetRemapPickFrom' => '失效机器',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapPickFrom' => '失效机器',
 			'workspace.deadTargetRemapPickTo' => '替换为',
 			'workspace.deadTargetRemapTitle' => '重新映射机器',
 			'workspace.details' => '工作区详情',
