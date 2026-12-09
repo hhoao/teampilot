@@ -266,9 +266,11 @@ void main() {
       findsOneWidget,
     );
 
-    // Drain CliVersionProbe.npmView's timeout timer: under fake async the real
-    // `npm view` future never completes, so the 10s Timer would otherwise
-    // outlive the widget tree. Advancing past it fires the timeout → null.
-    await tester.pump(const Duration(seconds: 31));
+    // Drain CliVersionProbe.npmView's timeout timers: under fake async the real
+    // `npm view` futures never complete, so each default 10s Timer would
+    // otherwise outlive the widget tree. `_refreshLatest` probes the CLI then
+    // the adapter sequentially (2 x 10s), so pump past both with margin.
+    const npmTimeoutDrain = Duration(seconds: 31);
+    await tester.pump(npmTimeoutDrain);
   });
 }

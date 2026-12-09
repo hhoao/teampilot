@@ -11,7 +11,7 @@ void main() {
     expect(installer.executableName, CodexAcpCapability.adapterName);
   });
 
-  test('latestVersion comes from the registry when available', () async {
+  test('latest version comes from the registry when available', () async {
     final installer = CodexAcpAdapterInstaller(
       releases: _StubReleases('2.13.0'),
     );
@@ -21,16 +21,18 @@ void main() {
     );
   });
 
-  test('latestVersion is null without a registry source', () async {
+  test('latest version falls back to npm without a registry source', () async {
+    final io = _RecordingIo();
     expect(
       await const CodexAcpAdapterInstaller().latestVersionSource.latestVersion(
-        const _NullIo(),
+        io,
       ),
       isNull,
     );
+    expect(io.npmPackages, ['@agentclientprotocol/codex-acp']);
   });
 
-  test('latestVersion asks the registry for codex-acp', () async {
+  test('latest version asks the registry for codex-acp', () async {
     final source = _StubReleases('2.13.0');
     await CodexAcpAdapterInstaller(
       releases: source,
@@ -38,12 +40,11 @@ void main() {
     expect(source.requested, ['codex-acp']);
   });
 
-  test('latestVersion is null when the registry has no entry', () async {
+  test('latest version falls back to npm when the registry has no entry', () async {
+    final io = _RecordingIo();
     final installer = CodexAcpAdapterInstaller(releases: _StubReleases(null));
-    expect(
-      await installer.latestVersionSource.latestVersion(const _NullIo()),
-      isNull,
-    );
+    expect(await installer.latestVersionSource.latestVersion(io), isNull);
+    expect(io.npmPackages, ['@agentclientprotocol/codex-acp']);
   });
 
   test('Codex CLI package is unchanged', () {
@@ -136,6 +137,19 @@ final class _NullIo implements LatestVersionIo {
 
   @override
   Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
+}
+
+final class _RecordingIo implements LatestVersionIo {
+  final npmPackages = <String>[];
+
+  @override
+  Future<String?> npmView(String package) async {
+    npmPackages.add(package);
+    return null;
+  }
 
   @override
   Future<String?> httpGetText(Uri uri) async => null;

@@ -141,31 +141,25 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<void> _refreshLatest() async {
-    final cliSource = _registry
-        .capability<CliLatestVersionCapability>(widget.cli)
-        ?.latestVersionSource;
-    if (cliSource != null) {
-      final latest = await cliSource.latestVersion(_probe);
+    final sources = <(CliBinaryKind, LatestVersionSource?)>[
+      (
+        CliBinaryKind.cli,
+        _registry
+            .capability<CliLatestVersionCapability>(widget.cli)
+            ?.latestVersionSource,
+      ),
+      (CliBinaryKind.adapter, _settings?.adapterInstaller?.latestVersionSource),
+    ];
+    for (final (kind, source) in sources) {
+      if (source == null) continue;
+      final latest = await source.latestVersion(_probe);
       if (!mounted) return;
-      if (latest != null) {
-        widget.cubit.mergeBinaryVersion(
-          cli: widget.cli,
-          kind: CliBinaryKind.cli,
-          latest: latest,
-        );
-      }
-    }
-    final adapterSource = _settings?.adapterInstaller?.latestVersionSource;
-    if (adapterSource != null) {
-      final latest = await adapterSource.latestVersion(_probe);
-      if (!mounted) return;
-      if (latest != null) {
-        widget.cubit.mergeBinaryVersion(
-          cli: widget.cli,
-          kind: CliBinaryKind.adapter,
-          latest: latest,
-        );
-      }
+      if (latest == null || latest.trim().isEmpty) continue;
+      widget.cubit.mergeBinaryVersion(
+        cli: widget.cli,
+        kind: kind,
+        latest: latest,
+      );
     }
   }
 

@@ -72,13 +72,39 @@ void main() {
       overridePath: '/home/u/.local/bin/grok',
       run: (command) async {
         commands.add(command);
-        return const SshCommandResult(exitCode: 0, stdout: '');
+        return const SshCommandResult(exitCode: 0, stdout: 'grok 1.0.106\n');
       },
     );
 
-    await service.probe(target: target, cli: const AgentId('grok'));
+    final result = await service.probe(
+      target: target,
+      cli: const AgentId('grok'),
+    );
 
     expect(commands, isEmpty);
+    expect((result as RemoteCliReady).version, isNull);
+  });
+
+  test('locate(includeVersion: true) returns the path and version', () async {
+    final commands = <String>[];
+    final service = build(
+      overridePath: '/home/u/.local/bin/grok',
+      run: (command) async {
+        commands.add(command);
+        return const SshCommandResult(exitCode: 0, stdout: 'grok 1.0.106\n');
+      },
+    );
+
+    final result = await service.locate(
+      target: target,
+      cli: const AgentId('grok'),
+      includeVersion: true,
+    );
+
+    expect(result, isA<RemoteCliReady>());
+    expect((result as RemoteCliReady).path, '/home/u/.local/bin/grok');
+    expect(result.version, '1.0.106');
+    expect(commands, ["'/home/u/.local/bin/grok' --version"]);
   });
 }
 

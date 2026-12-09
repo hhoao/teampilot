@@ -24,7 +24,8 @@ final class HttpLatestVersionSource implements LatestVersionSource {
   final Uri uri;
 
   /// Dotted JSON path (e.g. `version`, `release.version`). Null means the body
-  /// is plain text and the first non-empty line is the version.
+  /// is plain text and the first non-empty line is the version. Only string
+  /// and number leaves are accepted; anything else yields null.
   final String? jsonField;
 
   @override
@@ -50,7 +51,11 @@ final class HttpLatestVersionSource implements LatestVersionSource {
         if (node is! Map<String, dynamic>) return null;
         node = node[part];
       }
-      final text = node?.toString().trim() ?? '';
+      final text = switch (node) {
+        final String value => value.trim(),
+        final num value => value.toString(),
+        _ => '',
+      };
       return text.isEmpty ? null : text;
     } on FormatException {
       return null;

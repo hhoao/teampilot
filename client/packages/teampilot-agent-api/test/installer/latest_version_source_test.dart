@@ -37,6 +37,7 @@ void main() {
     final io = _FakeIo(http: '\n  1.0.106  \nignored\n');
     final source = HttpLatestVersionSource(Uri.parse('https://x.ai/cli/stable'));
     expect(await source.latestVersion(io), '1.0.106');
+    expect(io.httpUri, source.uri);
   });
 
   test('HttpLatestVersionSource reads a JSON field', () async {
@@ -46,6 +47,25 @@ void main() {
       jsonField: 'version',
     );
     expect(await source.latestVersion(io), '2.4.6');
+    expect(io.httpUri, source.uri);
+  });
+
+  test('HttpLatestVersionSource accepts a numeric JSON leaf', () async {
+    final io = _FakeIo(http: '{"latest":42}');
+    final source = HttpLatestVersionSource(
+      Uri.parse('https://example.test/manifest.json'),
+      jsonField: 'latest',
+    );
+    expect(await source.latestVersion(io), '42');
+  });
+
+  test('HttpLatestVersionSource ignores non-scalar JSON leaves', () async {
+    final io = _FakeIo(http: '{"latest":{"version":"1.2.3"}}');
+    final source = HttpLatestVersionSource(
+      Uri.parse('https://example.test/manifest.json'),
+      jsonField: 'latest',
+    );
+    expect(await source.latestVersion(io), isNull);
   });
 
   test('HttpLatestVersionSource supports a dotted JSON path', () async {

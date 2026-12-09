@@ -96,4 +96,57 @@ void main() {
       isNull,
     );
   });
+
+  group('defaultHttpTextFetcher', () {
+    late HttpServer server;
+    late Uri baseUri;
+    String? lastUserAgent;
+    var statusCode = 200;
+    var body = '';
+
+    setUp(() async {
+      lastUserAgent = null;
+      statusCode = 200;
+      body = '';
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      baseUri = Uri.parse('http://127.0.0.1:${server.port}/stable');
+      unawaited(
+        server.forEach((request) async {
+          lastUserAgent = request.headers.value(HttpHeaders.userAgentHeader);
+          request.response.statusCode = statusCode;
+          request.response.write(body);
+          await request.response.close();
+        }),
+      );
+    });
+
+    tearDown(() => server.close(force: true));
+
+    test('returns the UTF-8 body of a 2xx response', () async {
+      body = '1.0.106 — 稳定版\n';
+
+      expect(await defaultHttpTextFetcher(baseUri), body);
+      expect(lastUserAgent, 'teampilot');
+    });
+
+    test('returns null for a non-2xx response', () async {
+      statusCode = 404;
+      body = 'nope';
+
+      expect(await defaultHttpTextFetcher(baseUri), isNull);
+    });
+
+    test('returns null when the connection fails', () async {
+      final closed = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final port = closed.port;
+      await closed.close(force: true);
+
+      expect(
+        await defaultHttpTextFetcher(
+          Uri.parse('http://127.0.0.1:$port/stable'),
+        ),
+        isNull,
+      );
+    });
+  });
 }

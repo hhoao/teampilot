@@ -468,9 +468,9 @@ class RemoteCliReadinessService {
     required RuntimeTarget target,
     required String path,
   }) async {
-    final profile = profileById(target.sshProfileId ?? '');
-    if (profile == null) return null;
     try {
+      final profile = profileById(target.sshProfileId ?? '');
+      if (profile == null) return null;
       final run = await _runnerFor(profile, includeStderr: false);
       final result = await run('${_shellQuote(path)} --version');
       if (result.exitCode != 0) return null;
