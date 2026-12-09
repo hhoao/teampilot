@@ -34,7 +34,8 @@ final class DoubaoAcpCapability
         AcpCapability,
         PackageAcpExecutionCapability,
         HostedTerminalResourceCapability,
-        AcpModeCatalogCapability {
+        AcpModeCatalogCapability,
+        AcpPreferenceDefaultsCapability {
   const DoubaoAcpCapability({
     String Function(String cliExecutable)? locateAdapter,
   }) : _locateAdapter = locateAdapter;
@@ -43,9 +44,9 @@ final class DoubaoAcpCapability
   ///
   /// The adapter reports these ids in `session/new`; the package owns the
   /// localized names so the landing and in-session menus do not fall back to
-  /// the raw ids. `always_allow` is not full-access-gated here: the adapter
-  /// maps it to its own approval env, and the seat's Ask / Full access policy
-  /// still governs what the client auto-approves.
+  /// the raw ids. `always_allow` runs tools without asking, so it is the
+  /// full-access entry: a full-access seat starts there and an ask seat never
+  /// sees the mode pre-applied.
   @override
   List<AcpModeDescriptor> get declaredModes => const [
     AcpModeDescriptor(
@@ -62,8 +63,14 @@ final class DoubaoAcpCapability
       id: 'always_allow',
       nameKey: 'doubao.modeAlwaysAllow',
       descriptionKey: 'doubao.modeAlwaysAllowHint',
+      requiresFullAccess: true,
     ),
   ];
+
+  /// A full-access seat starts in `always_allow`; an `ask` seat never sees the
+  /// mode half (`visibleAcpPreferenceDefaults` drops it).
+  @override
+  Map<String, String> get preferredAcpValues => const {'mode': 'always_allow'};
 
   static const adapterName = 'doubao-acp';
   static const cliEnvKey = 'TEAMILOT_CLI_EXECUTABLE';

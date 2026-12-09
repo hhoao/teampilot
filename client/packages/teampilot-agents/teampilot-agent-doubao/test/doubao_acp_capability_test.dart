@@ -15,6 +15,16 @@ void main() {
       cap.declaredModes.every((mode) => mode.nameKey.startsWith('doubao.')),
       isTrue,
     );
+    // The mode table owns the fresh-seat default too: the full-access entry
+    // starts there and the ask policy never pre-applies it.
+    expect(cap, isA<AcpPreferenceDefaultsCapability>());
+    expect(cap.preferredAcpValues, {'mode': 'always_allow'});
+    expect(
+      cap.declaredModes
+          .firstWhere((mode) => mode.id == 'always_allow')
+          .requiresFullAccess,
+      isTrue,
+    );
   });
 
   test('launch args are the adapter executable alone', () {
