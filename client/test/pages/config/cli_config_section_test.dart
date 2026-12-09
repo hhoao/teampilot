@@ -217,8 +217,10 @@ Widget _wrapCard(
 
 Widget _wrapCardRemote(
   SessionPreferencesCubit cubit, {
+  AgentId cli = const AgentId('claude'),
   required SshProfileCubit sshProfileCubit,
   required RemoteCliReadinessService readiness,
+  CliVersionProbe? versionProbe,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
   final registry = InstallJobRegistry(
@@ -260,9 +262,9 @@ Widget _wrapCardRemote(
           supportedLocales: appLocalizationsSupportedLocales,
           home: Scaffold(
             body: CliReadinessCard(
-              cli: const AgentId('claude'),
+              cli: cli,
               cubit: cubit,
-              versionProbe: _silentProbe(),
+              versionProbe: versionProbe ?? _silentProbe(),
             ),
           ),
         ),
@@ -436,6 +438,50 @@ void main() {
       expect(find.text('/home/u/.local/bin/claude-agent-acp'), findsOneWidget);
     },
   );
+
+  testWidgets('remote: non-npm CLI Upgrade uses the host version', (
+    tester,
+  ) async {
+    final cubit = await _makeCubit();
+    addTearDown(cubit.close);
+    cubit.mergeBinaryVersion(
+      cli: const AgentId('grok'),
+      kind: CliBinaryKind.cli,
+      latest: '1.0.107',
+    );
+
+    const profile = SshProfile(
+      id: 'host-a',
+      name: 'host',
+      host: 'host',
+      username: 'u',
+    );
+    final sshProfileCubit = _MockSshProfileCubit();
+    when(() => sshProfileCubit.state).thenReturn(
+      const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+    );
+    when(
+      () => sshProfileCubit.stream,
+    ).thenAnswer((_) => const Stream.empty());
+
+    final readiness = _FakeRemoteReadiness();
+
+    await tester.pumpWidget(
+      _wrapCardRemote(
+        cubit,
+        cli: const AgentId('grok'),
+        sshProfileCubit: sshProfileCubit,
+        readiness: readiness,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(readiness.probedVersions, contains(true));
+    expect(
+      find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'Update available shows Codex CLI Upgrade when npm versions differ',
