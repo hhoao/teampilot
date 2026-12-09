@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -345,7 +346,10 @@ void main() {
       File(
         '${fixture.path}/note.txt',
       ).writeAsStringSync('first\nneedle here\n');
-      final path = '${fixture.path}/note.txt';
+      // The Rust search engine normalises every separator to '/' on all
+      // platforms (`path.to_string_lossy().replace('\\', "/")`), so the tab id
+      // the opener receives drops the Windows root's backslashes too.
+      final path = p.join(fixture.path, 'note.txt').replaceAll(r'\', '/');
 
       final editor = EditorCubit(
         fs: LocalFilesystem(),
