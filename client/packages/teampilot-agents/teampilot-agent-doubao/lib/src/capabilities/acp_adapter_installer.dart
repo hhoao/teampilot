@@ -28,7 +28,8 @@ final class DoubaoAcpAdapterInstaller implements AcpAdapterInstaller {
   bool get supportsInstaller => true;
 
   @override
-  Future<String?> latestVersion() async => '1';
+  LatestVersionSource get latestVersionSource =>
+      const FixedLatestVersionSource('1');
 
   @override
   Future<String?> installedVersion() async => '1';

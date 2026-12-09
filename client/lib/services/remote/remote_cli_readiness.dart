@@ -31,9 +31,13 @@ final class RemoteCliReady extends RemoteCliReadiness {
     required super.targetId,
     required super.cli,
     required this.path,
+    this.version,
   });
 
   final String path;
+
+  /// Installed version when the caller asked for it; null when unknown.
+  final String? version;
 }
 
 final class RemoteCliMissing extends RemoteCliReadiness {
@@ -181,6 +185,7 @@ class RemoteCliReadinessService {
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async {
     if (!usesSshTransport(target.kind)) {
       throw ArgumentError(
@@ -194,7 +199,12 @@ class RemoteCliReadinessService {
       if (path == null) {
         return RemoteCliMissing(targetId: target.id, cli: cli);
       }
-      return RemoteCliReady(targetId: target.id, cli: cli, path: path);
+      return await _readyWithVersion(
+        target: target,
+        cli: cli,
+        path: path,
+        includeVersion: includeVersion,
+      );
     } on Object catch (e, st) {
       final message = remoteCliFailureMessage(e);
       if (isSshProfileDown(e)) {
@@ -221,6 +231,7 @@ class RemoteCliReadinessService {
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async {
     if (!usesSshTransport(target.kind)) {
       throw ArgumentError(
@@ -256,7 +267,12 @@ class RemoteCliReadinessService {
           writeCliPathOverride: setCliPathOverride,
         );
       }
-      return RemoteCliReady(targetId: target.id, cli: cli, path: path);
+      return await _readyWithVersion(
+        target: target,
+        cli: cli,
+        path: path,
+        includeVersion: includeVersion,
+      );
     } on Object catch (e, st) {
       final message = remoteCliFailureMessage(e);
       if (isSshProfileDown(e)) {
@@ -432,6 +448,43 @@ class RemoteCliReadinessService {
     }
   }
 
+  Future<RemoteCliReady> _readyWithVersion({
+    required RuntimeTarget target,
+    required AgentId cli,
+    required String path,
+    required bool includeVersion,
+  }) async {
+    return RemoteCliReady(
+      targetId: target.id,
+      cli: cli,
+      path: path,
+      version: includeVersion
+          ? await _probeVersion(target: target, path: path)
+          : null,
+    );
+  }
+
+  Future<String?> _probeVersion({
+    required RuntimeTarget target,
+    required String path,
+  }) async {
+    final profile = profileById(target.sshProfileId ?? '');
+    if (profile == null) return null;
+    try {
+      final run = await _runnerFor(profile, includeStderr: false);
+      final result = await run('${_shellQuote(path)} --version');
+      if (result.exitCode != 0) return null;
+      final line = result.stdout
+          .split('\n')
+          .map((value) => value.trim())
+          .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+      if (line.isEmpty) return null;
+      return cliVersionToken(line) ?? line;
+    } on Object {
+      return null;
+    }
+  }
+
   Future<String?> _locateCli({
     required RuntimeTarget target,
     required AgentId cli,
@@ -493,3 +546,5 @@ String remoteCliFailureMessage(Object error) {
   }
   return '$error';
 }
+
+String _shellQuote(String value) => "'${value.replaceAll("'", "'\\''")}'";

@@ -663,6 +663,7 @@ class _FakeRemoteCliReadiness extends RemoteCliReadinessService {
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async {
     final custom = onProbe;
     if (custom != null) return custom(target, cli, kind);

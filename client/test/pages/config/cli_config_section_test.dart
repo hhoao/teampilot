@@ -28,7 +28,6 @@ import 'package:teampilot/widgets/app_toast/app_toast.dart';
 
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
 class _FakeRecorder implements NotificationRecorder {
@@ -101,6 +100,7 @@ CliVersionProbe _silentProbe() => CliVersionProbe(
       }) async {
         throw StateError('tests must not spawn $executable $arguments');
       },
+  httpText: (uri) async => null,
 );
 
 Future<SessionPreferencesCubit> _makeCubit({
@@ -169,6 +169,7 @@ Widget _wrapCard(
   SessionPreferencesCubit cubit, {
   AgentId cli = const AgentId('claude'),
   Future<String?> Function()? locateOverride,
+  CliVersionProbe? versionProbe,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
   final registry = InstallJobRegistry(
@@ -205,7 +206,7 @@ Widget _wrapCard(
           body: CliReadinessCard(
             cli: cli,
             cubit: cubit,
-            versionProbe: _silentProbe(),
+            versionProbe: versionProbe ?? _silentProbe(),
             locateOverride: locateOverride,
           ),
         ),
@@ -216,8 +217,10 @@ Widget _wrapCard(
 
 Widget _wrapCardRemote(
   SessionPreferencesCubit cubit, {
+  AgentId cli = const AgentId('claude'),
   required SshProfileCubit sshProfileCubit,
   required RemoteCliReadinessService readiness,
+  CliVersionProbe? versionProbe,
 }) {
   final progressCubit = ProgressActivityCubit(historyRecorder: _FakeRecorder());
   final registry = InstallJobRegistry(
@@ -237,8 +240,8 @@ Widget _wrapCardRemote(
     providers: [
       RepositoryProvider<ConnectionModeService>(
         create: (_) => ConnectionModeService(
-          defaultTargetResolver: () => const RuntimeTarget(id: 'ssh:host-a',
-            label: 'host'),
+          defaultTargetResolver: () =>
+              const RuntimeTarget(id: 'ssh:host-a', label: 'host'),
           hasSshProfiles: () => true,
         ),
       ),
@@ -259,9 +262,9 @@ Widget _wrapCardRemote(
           supportedLocales: appLocalizationsSupportedLocales,
           home: Scaffold(
             body: CliReadinessCard(
-              cli: const AgentId('claude'),
+              cli: cli,
               cubit: cubit,
-              versionProbe: _silentProbe(),
+              versionProbe: versionProbe ?? _silentProbe(),
             ),
           ),
         ),
@@ -304,21 +307,39 @@ void main() {
     );
   });
 
-  test('isNpmUpdate is string inequality, not semver', () {
-    expect(isNpmUpdate(installed: '0.42.0', latest: '0.44.1'), isTrue);
-    expect(isNpmUpdate(installed: '0.44.1', latest: '0.44.1'), isFalse);
-    expect(isNpmUpdate(installed: null, latest: '0.44.1'), isFalse);
+  test('isVersionUpdateAvailable is string inequality, not semver', () {
     expect(
-      isNpmUpdate(installed: '2.1.4 (Claude Code)', latest: '2.1.4'),
+      isVersionUpdateAvailable(installed: '0.42.0', latest: '0.44.1'),
+      isTrue,
+    );
+    expect(
+      isVersionUpdateAvailable(installed: '0.44.1', latest: '0.44.1'),
       isFalse,
     );
     expect(
-      isNpmUpdate(installed: '2.1.4 (Claude Code)', latest: '2.2.0'),
+      isVersionUpdateAvailable(installed: null, latest: '0.44.1'),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
+        installed: '2.1.4 (Claude Code)',
+        latest: '2.1.4',
+      ),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
+        installed: '2.1.4 (Claude Code)',
+        latest: '2.2.0',
+      ),
       isTrue,
     );
-    expect(isNpmUpdate(installed: 'v0.44.1', latest: '0.44.1'), isFalse);
     expect(
-      isNpmUpdate(
+      isVersionUpdateAvailable(installed: 'v0.44.1', latest: '0.44.1'),
+      isFalse,
+    );
+    expect(
+      isVersionUpdateAvailable(
         installed: 'agentclientprotocol/codex-acp 2.2.2',
         latest: '2.2.2',
       ),
@@ -418,6 +439,182 @@ void main() {
     },
   );
 
+  testWidgets('remote: non-npm CLI Upgrade uses the host version', (
+    tester,
+  ) async {
+    final cubit = await _makeCubit();
+    addTearDown(cubit.close);
+    cubit.mergeBinaryVersion(
+      cli: const AgentId('grok'),
+      kind: CliBinaryKind.cli,
+      latest: '1.0.107',
+    );
+
+    const profile = SshProfile(
+      id: 'host-a',
+      name: 'host',
+      host: 'host',
+      username: 'u',
+    );
+    final sshProfileCubit = _MockSshProfileCubit();
+    when(() => sshProfileCubit.state).thenReturn(
+      const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+    );
+    when(
+      () => sshProfileCubit.stream,
+    ).thenAnswer((_) => const Stream.empty());
+
+    final readiness = _FakeRemoteReadiness();
+
+    await tester.pumpWidget(
+      _wrapCardRemote(
+        cubit,
+        cli: const AgentId('grok'),
+        sshProfileCubit: sshProfileCubit,
+        readiness: readiness,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(readiness.probedVersions, contains(true));
+    expect(
+      find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'remote: editing the CLI path re-probes and updates the shown version',
+    (tester) async {
+      final cubit = await _makeCubit();
+      addTearDown(cubit.close);
+      cubit.mergeBinaryVersion(
+        cli: const AgentId('grok'),
+        kind: CliBinaryKind.cli,
+        latest: '1.0.107',
+      );
+
+      const profile = SshProfile(
+        id: 'host-a',
+        name: 'host',
+        host: 'host',
+        username: 'u',
+      );
+      final sshProfileCubit = _MockSshProfileCubit();
+      when(() => sshProfileCubit.state).thenReturn(
+        const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+      );
+      when(
+        () => sshProfileCubit.stream,
+      ).thenAnswer((_) => const Stream.empty());
+
+      final readiness = _PersistingRemoteReadiness();
+
+      await tester.pumpWidget(
+        _wrapCardRemote(
+          cubit,
+          cli: const AgentId('grok'),
+          sshProfileCubit: sshProfileCubit,
+          readiness: readiness,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Stale host binary (1.0.0) vs latest (1.0.107) offers an Upgrade.
+      expect(find.text('1.0.0'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+        findsOneWidget,
+      );
+
+      // Editing the path persists an override; the card must re-probe the new
+      // binary (version 1.0.107) instead of keeping the stale 1.0.0.
+      final field = find.byKey(
+        AppKeys.cliExecutablePathFieldFor(const AgentId('grok')),
+      );
+      await tester.tap(field);
+      await tester.pump();
+      await tester.enterText(field, '/opt/fresh/grok');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(readiness.overrides[const AgentId('grok').value], '/opt/fresh/grok');
+      expect(find.text('1.0.0'), findsNothing);
+      expect(find.text('1.0.107'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'remote: editing the ACP adapter path re-probes and updates the shown version',
+    (tester) async {
+      final cubit = await _makeCubit();
+      addTearDown(cubit.close);
+      cubit.mergeBinaryVersion(
+        cli: const AgentId('claude'),
+        kind: CliBinaryKind.adapter,
+        latest: '10.0.0',
+      );
+
+      const profile = SshProfile(
+        id: 'host-a',
+        name: 'host',
+        host: 'host',
+        username: 'u',
+      );
+      final sshProfileCubit = _MockSshProfileCubit();
+      when(() => sshProfileCubit.state).thenReturn(
+        const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+      );
+      when(
+        () => sshProfileCubit.stream,
+      ).thenAnswer((_) => const Stream.empty());
+
+      final readiness = _PersistingRemoteReadiness();
+
+      await tester.pumpWidget(
+        _wrapCardRemote(
+          cubit,
+          sshProfileCubit: sshProfileCubit,
+          readiness: readiness,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Stale host adapter (9.9.9) vs latest (10.0.0) offers an Upgrade.
+      expect(find.text('9.9.9'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.acpAdapterUpgradeButtonFor(const AgentId('claude'))),
+        findsOneWidget,
+      );
+
+      // Editing the adapter path persists an override; the card must re-probe
+      // the new binary (version 10.0.0) instead of keeping the stale 9.9.9.
+      final field = find.byKey(
+        AppKeys.acpAdapterPathFieldFor(const AgentId('claude')),
+      );
+      await tester.tap(field);
+      await tester.pump();
+      await tester.enterText(field, '/opt/fresh/claude-agent-acp');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(
+        readiness.adapterOverrides[const AgentId('claude').value],
+        '/opt/fresh/claude-agent-acp',
+      );
+      expect(find.text('9.9.9'), findsNothing);
+      expect(find.text('10.0.0'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.acpAdapterUpgradeButtonFor(const AgentId('claude'))),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets(
     'Update available shows Codex CLI Upgrade when npm versions differ',
     (tester) async {
@@ -442,6 +639,40 @@ void main() {
       expect(find.text('Update available'), findsAtLeastNWidgets(1));
     },
   );
+
+  testWidgets('non-npm CLI shows Upgrade from its version source', (
+    tester,
+  ) async {
+    final cubit = await _makeCubit(
+      locatedExecutables: {const AgentId('grok'): '/usr/local/bin/grok'},
+    );
+    addTearDown(cubit.close);
+    cubit.mergeBinaryVersion(
+      cli: const AgentId('grok'),
+      kind: CliBinaryKind.cli,
+      installed: '1.0.106',
+    );
+
+    await tester.pumpWidget(
+      _wrapCard(
+        cubit,
+        cli: const AgentId('grok'),
+        versionProbe: CliVersionProbe(
+          runner:
+              (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
+                throw StateError('installed version is pre-merged');
+              },
+          httpText: (uri) async => '1.0.107',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'ACP version suffix is the version token not the package banner',
@@ -633,11 +864,24 @@ void main() {
       cli: const AgentId('cursor'),
       kind: CliBinaryKind.cli,
       installed: '1.0.0',
-      latest: '9.9.9',
     );
 
-    await tester.pumpWidget(_wrap(cubit));
-    await tester.pump();
+    await tester.pumpWidget(
+      _wrapCard(
+        cubit,
+        cli: const AgentId('cursor'),
+        // Cursor has no CliLatestVersionCapability, so this probe is never
+        // consulted and no latest version is resolved.
+        versionProbe: CliVersionProbe(
+          runner:
+              (exe, args, {environment, stdoutEncoding, stderrEncoding}) async {
+                throw StateError('installed version is pre-merged');
+              },
+          httpText: (uri) async => '9.9.9',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byKey(AppKeys.cursorCliUpgradeButton), findsNothing);
     expect(find.byKey(AppKeys.cursorCliInstallButton), findsNothing);
@@ -853,18 +1097,24 @@ class _FakeRemoteReadiness extends RemoteCliReadinessService {
       );
 
   final probedKinds = <CliBinaryKind>[];
+  final probedVersions = <bool>[];
 
   @override
   Future<RemoteCliReadiness> probe({
     required RuntimeTarget target,
     required AgentId cli,
     CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
   }) async {
     probedKinds.add(kind);
+    probedVersions.add(includeVersion);
     return RemoteCliReady(
       targetId: target.id,
       cli: cli,
-      path: '/home/u/.local/bin/claude-agent-acp',
+      path: kind == CliBinaryKind.adapter
+          ? '/home/u/.local/bin/claude-agent-acp'
+          : '/home/u/.local/bin/${cli.value}',
+      version: includeVersion ? '1.0.0' : null,
     );
   }
 }
@@ -873,3 +1123,65 @@ class _ThrowingSshClientFactory implements SshClientFactory {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
+
+/// Persists CLI path overrides and derives the probed version from them, so a
+/// path edit visibly changes the reported installed version.
+class _PersistingRemoteReadiness extends RemoteCliReadinessService {
+  _PersistingRemoteReadiness()
+    : this._(<String, String>{}, <String, String>{});
+
+  _PersistingRemoteReadiness._(
+    Map<String, String> cliStore,
+    Map<String, String> adapterStore,
+  ) : _overrides = cliStore,
+      _adapterOverrides = adapterStore,
+      super(
+        registry: AgentCatalog.instance,
+        sshClientFactory: _ThrowingSshClientFactory(),
+        profileById: (_) => null,
+        cliPathOverride: (_, cli) async => cliStore[cli],
+        setCliPathOverride: (_, cli, value) async {
+          cliStore[cli] = value;
+        },
+        acpAdapterPathOverride: (_, cli) async => adapterStore[cli],
+        setAcpAdapterPathOverride: (_, cli, value) async {
+          adapterStore[cli] = value;
+        },
+      );
+
+  final Map<String, String> _overrides;
+  final Map<String, String> _adapterOverrides;
+
+  Map<String, String> get overrides => _overrides;
+  Map<String, String> get adapterOverrides => _adapterOverrides;
+
+  @override
+  Future<RemoteCliReadiness> probe({
+    required RuntimeTarget target,
+    required AgentId cli,
+    CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
+  }) async {
+    final override = (_overrides[cli.value] ?? '').trim();
+    final adapterOverride = (_adapterOverrides[cli.value] ?? '').trim();
+    final String version;
+    if (!includeVersion) {
+      version = '';
+    } else if (kind == CliBinaryKind.adapter) {
+      version = adapterOverride.isEmpty ? '9.9.9' : '10.0.0';
+    } else {
+      version = override.isEmpty ? '1.0.0' : '1.0.107';
+    }
+    return RemoteCliReady(
+      targetId: target.id,
+      cli: cli,
+      path: kind == CliBinaryKind.adapter
+          ? (adapterOverride.isNotEmpty
+                ? adapterOverride
+                : '/home/u/.local/bin/claude-agent-acp')
+          : (override.isNotEmpty ? override : '/home/u/.local/bin/${cli.value}'),
+      version: includeVersion ? version : null,
+    );
+  }
+}
+

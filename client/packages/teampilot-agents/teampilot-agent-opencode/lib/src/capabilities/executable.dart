@@ -13,12 +13,21 @@ final class OpencodeExecutableCapability
         CliExecutableCapability,
         CliLocalExecutableLocator,
         CliPreferredLaunchExecutable,
-        CliRemoteOverrideGuard {
+        CliRemoteOverrideGuard,
+        CliLatestVersionCapability {
   const OpencodeExecutableCapability({
     this.environment = const AgentHostEnvironment.standard(),
   });
 
   final AgentHostEnvironment environment;
+
+  static final _updateApi = Uri.parse(
+    'https://opencode.ai/update/api/latest/cli/opencode',
+  );
+
+  @override
+  LatestVersionSource get latestVersionSource =>
+      HttpLatestVersionSource(_updateApi, jsonField: 'version');
 
   static const installUrl = 'https://opencode.ai/v2/install';
   static const executableName = 'opencode';

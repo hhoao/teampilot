@@ -1,4 +1,3 @@
-import 'package:teampilot/services/cli/remote_cli_locator.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'dart:async';
 
@@ -25,7 +24,6 @@ import '../../services/install/install_job_registry.dart';
 import '../../services/install/install_job_scope_resolver.dart';
 import '../../services/remote/remote_cli_readiness.dart';
 import '../../services/remote/remote_profile_context.dart';
-import '../../services/ssh/ssh_client_factory.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import '../../widgets/cli/cli_brand_icon.dart';
@@ -47,7 +45,10 @@ CliReadinessChipKind readinessChip({
   return CliReadinessChipKind.ready;
 }
 
-bool isNpmUpdate({required String? installed, required String? latest}) {
+bool isVersionUpdateAvailable({
+  required String? installed,
+  required String? latest,
+}) {
   if (installed == null || latest == null) return false;
   final installedToken = cliVersionToken(installed) ?? installed.trim();
   final latestToken = cliVersionToken(latest) ?? latest.trim();
@@ -86,6 +87,10 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   bool? _remoteAdapterKnown;
   String _remoteAdapterPath = '';
   bool _installingRemoteAdapter = false;
+  bool? _remoteCliKnown;
+  String _remoteCliPath = '';
+  String? _remoteCliVersion;
+  String? _remoteAdapterVersion;
 
   AgentCapabilityCatalog get _registry => AgentCatalogScope.of(context);
 
@@ -120,7 +125,6 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       });
       return;
     }
-    if (!_separateAdapter) return;
     final profile = remoteSshProfileFromContext(context);
     if (profile == null) return;
     final targetId = mode.isTermuxMode
@@ -129,20 +133,19 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     if (targetId == _remoteTargetId) return;
     _remoteTargetId = targetId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_refreshRemoteAdapter());
+      if (!mounted) return;
+      unawaited(_refreshLatest());
+      unawaited(_refreshRemoteCli());
+      if (_separateAdapter) unawaited(_refreshRemoteAdapter());
     });
   }
 
-  NpmInstallerCapability? _npmInstaller(CliExecutableCapability? exec) {
-    return exec is NpmInstallerCapability
-        ? exec as NpmInstallerCapability
-        : null;
-  }
-
   Future<void> _refreshLatest() async {
-    final npm = _npmInstaller(_executable);
-    if (npm != null) {
-      final latest = await _probe.latestNpm(npm.npmPackage);
+    final cliSource = _registry
+        .capability<CliLatestVersionCapability>(widget.cli)
+        ?.latestVersionSource;
+    if (cliSource != null) {
+      final latest = await cliSource.latestVersion(_probe);
       if (!mounted) return;
       if (latest != null) {
         widget.cubit.mergeBinaryVersion(
@@ -152,9 +155,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         );
       }
     }
-    final adapter = _settings?.adapterInstaller;
-    if (adapter != null) {
-      final latest = await _adapterLatest(adapter);
+    final adapterSource = _settings?.adapterInstaller?.latestVersionSource;
+    if (adapterSource != null) {
+      final latest = await adapterSource.latestVersion(_probe);
       if (!mounted) return;
       if (latest != null) {
         widget.cubit.mergeBinaryVersion(
@@ -164,15 +167,6 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         );
       }
     }
-  }
-
-  Future<String?> _adapterLatest(AcpAdapterInstaller adapter) async {
-    final fromInstaller = await adapter.latestVersion();
-    if (fromInstaller != null && fromInstaller.isNotEmpty) return fromInstaller;
-    if (adapter is NpmInstallerCapability) {
-      return _probe.latestNpm(adapter.npmPackage);
-    }
-    return null;
   }
 
   Future<void> _probeInstalled(CliBinaryKind kind, String path) async {
@@ -209,7 +203,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   /// Remote work plane target + readiness service, or null when not remote.
   ({RuntimeTarget target, RemoteCliReadinessService readiness})?
-  _remoteAdapterScope() {
+  _remoteScope() {
     final mode = context.read<ConnectionModeService>();
     if (!mode.isRemoteWorkPlane) return null;
     final profile = remoteSshProfileFromContext(context);
@@ -223,14 +217,35 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     );
   }
 
+  Future<void> _refreshRemoteCli() async {
+    final scope = _remoteScope();
+    if (scope == null) return;
+    final result = await scope.readiness.probe(
+      target: scope.target,
+      cli: widget.cli,
+      includeVersion: true,
+    );
+    if (!mounted) return;
+    setState(() {
+      _remoteCliKnown = result is RemoteCliReady;
+      if (result is RemoteCliReady) {
+        _remoteCliPath = result.path;
+        _remoteCliVersion = result.version;
+      } else {
+        _remoteCliVersion = null;
+      }
+    });
+  }
+
   Future<void> _refreshRemoteAdapter() async {
     if (!_separateAdapter) return;
-    final scope = _remoteAdapterScope();
+    final scope = _remoteScope();
     if (scope == null) return;
     final result = await scope.readiness.probe(
       target: scope.target,
       cli: widget.cli,
       kind: CliBinaryKind.adapter,
+      includeVersion: true,
     );
     final stored =
         (await scope.readiness.acpAdapterPathOverride(
@@ -244,6 +259,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       _remoteAdapterPath = result is RemoteCliReady
           ? result.path
           : (stored.isNotEmpty ? stored : '');
+      _remoteAdapterVersion = result is RemoteCliReady ? result.version : null;
     });
   }
 
@@ -276,11 +292,26 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
   }
 
   Future<void> _resetCliPath() async {
+    final scope = _remoteScope();
+    if (scope != null) {
+      await scope.readiness.setCliPathOverride(
+        scope.target.id,
+        widget.cli.value,
+        '',
+      );
+      if (!mounted) return;
+      setState(() {
+        _remoteCliPath = '';
+        _remoteCliKnown = false;
+        _remoteCliVersion = null;
+      });
+      return;
+    }
     await widget.cubit.setCliExecutablePathFor(widget.cli, '');
   }
 
   Future<void> _resetAdapterPath() async {
-    final scope = _remoteAdapterScope();
+    final scope = _remoteScope();
     if (scope != null) {
       await scope.readiness.setAcpAdapterPathOverride(
         scope.target.id,
@@ -291,6 +322,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       setState(() {
         _remoteAdapterPath = '';
         _remoteAdapterKnown = null;
+        _remoteAdapterVersion = null;
       });
       return;
     }
@@ -305,6 +337,36 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         ? widget.cli.value
         : context.l10n.appProviderToolLabel(_executable!.labelKey);
     try {
+      final scope = _remoteScope();
+      if (scope != null) {
+        final result = await scope.readiness.locate(
+          target: scope.target,
+          cli: widget.cli,
+          includeVersion: true,
+        );
+        if (!mounted) return;
+        final ready = result is RemoteCliReady;
+        setState(() {
+          _remoteCliKnown = ready;
+          if (ready) {
+            _remoteCliPath = result.path;
+            _remoteCliVersion = result.version;
+          } else {
+            _remoteCliVersion = null;
+          }
+        });
+        AppToast.show(
+          context,
+          message: ready
+              ? context.l10n.cli.executablePathLocateSuccess(
+                  name: title,
+                  path: result.path,
+                )
+              : context.l10n.cli.executablePathLocateFailed(name: title),
+          variant: ready ? TpToastVariant.success : TpToastVariant.error,
+        );
+        return;
+      }
       final path = (await _resolveCliLocatePath())?.trim() ?? '';
       if (!mounted) return;
       if (path.isEmpty) {
@@ -343,20 +405,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   Future<String?> _resolveCliLocatePath() async {
     if (widget.locateOverride != null) return widget.locateOverride!();
-    final connectionMode = context.read<ConnectionModeService>();
-    if (connectionMode.isRemoteWorkPlane) {
-      final profile = remoteSshProfileFromContext(context);
-      if (profile == null) return null;
-      final factory = context.read<SshClientFactory>();
-      await factory.ensureStorageConnected(profile);
-      return CliExecutableDiscovery(registry: _registry).locateRemoteCli(
-        cli: widget.cli,
-        run: RemoteCliLocator.runnerForStorage(factory, profile),
-      );
-    }
-    return CliExecutableDiscovery(
-      registry: _registry,
-    ).locateLocalCli(widget.cli);
+    return CliExecutableDiscovery(registry: _registry).locateLocalCli(widget.cli);
   }
 
   Future<void> _installOrUpgradeCli({required bool upgrading}) async {
@@ -366,6 +415,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         ? context.l10n.cli.installUpgrading
         : context.l10n.cli.installInstalling;
     setState(() {});
+    final isRemote = context.read<ConnectionModeService>().isRemoteWorkPlane;
     try {
       final result = await jobs.installCli(
         cli: widget.cli,
@@ -374,6 +424,10 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
         onSucceeded: (installResult) async {
           final path = installResult.executablePath?.trim() ?? '';
           if (path.isEmpty) return;
+          if (isRemote) {
+            await _refreshRemoteCli();
+            return;
+          }
           if (_looksAbsolute(path)) {
             widget.cubit.mergeLocatedExecutables({widget.cli: path});
           }
@@ -403,18 +457,22 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     if (_locatingAdapter) return;
     setState(() => _locatingAdapter = true);
     try {
-      final scope = _remoteAdapterScope();
+      final scope = _remoteScope();
       if (scope != null) {
         final result = await scope.readiness.locate(
           target: scope.target,
           cli: widget.cli,
           kind: CliBinaryKind.adapter,
+          includeVersion: true,
         );
         if (!mounted) return;
         final ready = result is RemoteCliReady;
         setState(() {
           _remoteAdapterKnown = ready;
-          if (ready) _remoteAdapterPath = result.path;
+          if (ready) {
+            _remoteAdapterPath = result.path;
+            _remoteAdapterVersion = result.version;
+          }
         });
         AppToast.show(
           context,
@@ -451,7 +509,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   Future<void> _installOrUpgradeAdapter({required bool upgrading}) async {
     final jobs = context.read<InstallJobRegistry>();
-    final scope = _remoteAdapterScope();
+    final scope = _remoteScope();
     if (scope != null) {
       if (_installingRemoteAdapter) return;
       setState(() => _installingRemoteAdapter = true);
@@ -475,10 +533,8 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
           ),
         );
         if (!mounted) return;
-        setState(() {
-          _remoteAdapterKnown = result is RemoteCliReady;
-          if (result is RemoteCliReady) _remoteAdapterPath = result.path;
-        });
+        await _refreshRemoteAdapter();
+        if (!mounted) return;
         AppToast.show(
           context,
           message: result is RemoteCliReady
@@ -560,23 +616,29 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
     final spec = exec.executablePathRowSpec;
     final cubit = widget.cubit;
-    final cliKnown = cubit.hasKnownCliExecutable(widget.cli);
     final isRemote = context.select<ConnectionModeService, bool>(
       (service) => service.isRemoteWorkPlane,
     );
+    final cliKnown = isRemote
+        ? (_remoteCliKnown ?? cubit.hasKnownCliExecutable(widget.cli))
+        : cubit.hasKnownCliExecutable(widget.cli);
     final adapterKnown = isRemote
         ? (_remoteAdapterKnown ?? _looksAbsolute(_remoteAdapterPath))
         : cubit.hasKnownAcpAdapter(widget.cli);
-    final cliUpdate =
-        _npmInstaller(exec) != null &&
-        isNpmUpdate(
-          installed: cubit.installedVersion(widget.cli, CliBinaryKind.cli),
-          latest: cubit.latestVersion(widget.cli, CliBinaryKind.cli),
-        );
+    final installedCliVersion = isRemote
+        ? _remoteCliVersion
+        : cubit.installedVersion(widget.cli, CliBinaryKind.cli);
+    final installedAdapterVersion = isRemote
+        ? _remoteAdapterVersion
+        : cubit.installedVersion(widget.cli, CliBinaryKind.adapter);
+    final cliUpdate = isVersionUpdateAvailable(
+      installed: installedCliVersion,
+      latest: cubit.latestVersion(widget.cli, CliBinaryKind.cli),
+    );
     final adapterUpdate =
         _separateAdapter &&
-        isNpmUpdate(
-          installed: cubit.installedVersion(widget.cli, CliBinaryKind.adapter),
+        isVersionUpdateAvailable(
+          installed: installedAdapterVersion,
           latest: cubit.latestVersion(widget.cli, CliBinaryKind.adapter),
         );
     final kind = readinessChip(
@@ -591,9 +653,11 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
       CliReadinessChipKind.updateAvailable => l10n.cli.readinessUpdateAvailable,
       CliReadinessChipKind.needsSetup => l10n.cli.readinessNeedsSetup,
     };
-    final userPath = cubit.configuredExecutablePath(widget.cli).trim();
+    final userPath = isRemote
+        ? _remoteCliPath
+        : cubit.configuredExecutablePath(widget.cli).trim();
     final cliVersion = displayCliVersion(
-      cubit.installedVersion(widget.cli, CliBinaryKind.cli),
+      installedCliVersion,
       l10n.cli.readinessVersionUnknown,
     );
     final jobs = context.read<InstallJobRegistry>();
@@ -647,10 +711,24 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             label: l10n.cli.readinessRowCli,
             fieldKey: Key(spec.fieldKey),
             storedPath: userPath,
-            discoveredPath: cubit.discoveredExecutablePath(widget.cli),
+            discoveredPath: isRemote
+                ? ''
+                : cubit.discoveredExecutablePath(widget.cli),
             version: cliVersion,
-            onPersist: (value) =>
-                cubit.setCliExecutablePathFor(widget.cli, value),
+            onPersist: (value) async {
+              final scope = _remoteScope();
+              if (scope != null) {
+                await scope.readiness.setCliPathOverride(
+                  scope.target.id,
+                  widget.cli.value,
+                  value,
+                );
+                if (!mounted) return;
+                await _refreshRemoteCli();
+                return;
+              }
+              await cubit.setCliExecutablePathFor(widget.cli, value);
+            },
             browseKey: Key(spec.browseKey),
             onBrowse: (isRemote || busyCli) ? null : _pickFile,
             locateOrResetKey: Key(spec.resetKey),
@@ -697,13 +775,15 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
     required bool isRemote,
   }) {
     final cubit = widget.cubit;
-    final scope = _remoteAdapterScope();
+    final scope = _remoteScope();
     final remote = scope != null;
     final adapterStored = remote
         ? _remoteAdapterPath
         : cubit.configuredAcpAdapterPath(widget.cli);
     final adapterVersion = displayCliVersion(
-      cubit.installedVersion(widget.cli, CliBinaryKind.adapter),
+      remote
+          ? _remoteAdapterVersion
+          : cubit.installedVersion(widget.cli, CliBinaryKind.adapter),
       l10n.cli.readinessVersionUnknown,
     );
     final busyAdapter = _locatingAdapter || installingAdapter;
@@ -724,10 +804,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
             value,
           );
           if (!mounted) return;
-          setState(() {
-            _remoteAdapterPath = value.trim();
-            _remoteAdapterKnown = _looksAbsolute(_remoteAdapterPath);
-          });
+          await _refreshRemoteAdapter();
           return;
         }
         await cubit.setAcpAdapterPathFor(widget.cli, value);

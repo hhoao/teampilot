@@ -8,6 +8,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart'
         AgentHostEnvironment,
         AppProviderCatalog,
         CacheLayoutCapability,
+        LatestVersionIo,
         PackageAcpExecutionCapability;
 import 'package:teampilot_agent_codex/teampilot_agent_codex.dart';
 import 'package:teampilot_agent_kernel/teampilot_agent_kernel.dart';
@@ -178,7 +179,12 @@ void main() {
     final settings = definition.capabilities
         .whereType<AcpSettingsCapability>()
         .single;
-    expect(await settings.adapterInstaller!.latestVersion(), '2.13.0');
+    expect(
+      await settings.adapterInstaller!.latestVersionSource.latestVersion(
+        const _NullIo(),
+      ),
+      '2.13.0',
+    );
   });
 
   test('Codex descriptor rejects a missing capability source', () {
@@ -271,4 +277,14 @@ final class _StubReleases implements AcpAdapterReleaseSource {
   @override
   Future<AcpAdapterRelease?> releaseFor(String registryId) async =>
       AcpAdapterRelease(id: registryId, version: version);
+}
+
+final class _NullIo implements LatestVersionIo {
+  const _NullIo();
+
+  @override
+  Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
 }

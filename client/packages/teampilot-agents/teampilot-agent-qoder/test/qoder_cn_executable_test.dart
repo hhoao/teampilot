@@ -40,6 +40,17 @@ void main() {
     expect(path, '/usr/local/bin/qoderclicn');
   });
 
+  test('Qoder CN latest version source is the CN release manifest', () {
+    final source = const QoderCnExecutableCapability().latestVersionSource;
+    expect(source, isA<HttpLatestVersionSource>());
+    final http = source as HttpLatestVersionSource;
+    expect(
+      http.uri.toString(),
+      'https://static.qoder.com.cn/qoder-cli-cn/channels/manifest.json',
+    );
+    expect(http.jsonField, 'latest');
+  });
+
   group('Windows local install', () {
     const home = r'C:\Users\alice';
     final binDir = p.windows.join(home, '.qoder-cn', 'bin', 'qoderclicn');

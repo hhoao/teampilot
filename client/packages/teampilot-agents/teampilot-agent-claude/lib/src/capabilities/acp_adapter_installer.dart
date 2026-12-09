@@ -1,5 +1,4 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// In-app npm installer for the Claude ACP adapter
 /// (`@agentclientprotocol/claude-agent-acp`).
@@ -29,10 +28,14 @@ final class ClaudeAcpAdapterInstaller extends NpmInstallerCapability {
   @override
   String get displayName => 'Claude ACP adapter';
 
-  /// Registry-reported version; null when no source is wired.
+  /// Registry-reported version, falling back to the npm package.
   @override
-  Future<String?> latestVersion() async =>
-      (await releases?.releaseFor(registryId))?.version;
+  LatestVersionSource get latestVersionSource => CascadeLatestVersionSource([
+    DelegateLatestVersionSource(
+      () async => (await releases?.releaseFor(registryId))?.version,
+    ),
+    const NpmLatestVersionSource(package),
+  ]);
 }
 
 /// Resolves the adapter binary without installing anything.

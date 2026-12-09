@@ -9,7 +9,8 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// Also satisfies [AcpAdapterInstaller], so npm-distributed ACP adapters
 /// (Claude/Codex) need no extra plumbing; [adapterJobTarget] stays
 /// `adapter:<executableName>`, matching their existing static `jobTarget`.
-abstract class NpmInstallerCapability implements AcpAdapterInstaller {
+abstract class NpmInstallerCapability
+    implements AcpAdapterInstaller, CliLatestVersionCapability {
   const NpmInstallerCapability();
 
   /// Global npm package to install (e.g. `@anthropic-ai/claude-code`).
@@ -33,10 +34,10 @@ abstract class NpmInstallerCapability implements AcpAdapterInstaller {
   @override
   Future<String?> resolveInstalledPath() async => null;
 
-  /// Base npm adapters report no catalog version; subclasses backed by a
-  /// release source override this.
+  /// The adapter's latest version comes from its npm registry package.
   @override
-  Future<String?> latestVersion() async => null;
+  LatestVersionSource get latestVersionSource =>
+      NpmLatestVersionSource(npmPackage);
 
   /// npm adapters report no installed version; readiness probes the binary.
   @override

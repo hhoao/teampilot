@@ -88,7 +88,8 @@ class _FakeAdapterInstaller implements AcpAdapterInstaller {
   Future<String?> resolveInstalledPath() async => installedPath;
 
   @override
-  Future<String?> latestVersion() async => '1.0.0';
+  LatestVersionSource get latestVersionSource =>
+      const FixedLatestVersionSource('1.0.0');
 
   @override
   Future<String?> installedVersion() async => null;

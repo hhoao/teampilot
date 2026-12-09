@@ -11,6 +11,19 @@ void main() {
     expect(claude.adapterJobTarget, ClaudeAcpAdapterInstaller.jobTarget);
     expect(codex.adapterJobTarget, CodexAcpAdapterInstaller.jobTarget);
     expect(await claude.resolveInstalledPath(), isNull);
-    expect(await claude.latestVersion(), isNull);
+    expect(
+      await claude.latestVersionSource.latestVersion(const _NullIo()),
+      isNull,
+    );
   });
+}
+
+final class _NullIo implements LatestVersionIo {
+  const _NullIo();
+
+  @override
+  Future<String?> npmView(String package) async => null;
+
+  @override
+  Future<String?> httpGetText(Uri uri) async => null;
 }

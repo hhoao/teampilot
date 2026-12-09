@@ -12,8 +12,15 @@ final class GrokExecutableCapability
     implements
         CliExecutableCapability,
         CliLocalExecutableLocator,
-        CliPreferredLaunchExecutable {
+        CliPreferredLaunchExecutable,
+        CliLatestVersionCapability {
   const GrokExecutableCapability();
+
+  static final _stableChannel = Uri.parse('https://x.ai/cli/stable');
+
+  @override
+  LatestVersionSource get latestVersionSource =>
+      HttpLatestVersionSource(_stableChannel);
 
   static const termuxUnsupportedMessage =
       'Grok CLI install is not supported on Termux (Android). '
