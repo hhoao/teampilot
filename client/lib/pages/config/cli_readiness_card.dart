@@ -724,10 +724,7 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
                   value,
                 );
                 if (!mounted) return;
-                setState(() {
-                  _remoteCliPath = value.trim();
-                  _remoteCliKnown = _looksAbsolute(_remoteCliPath);
-                });
+                await _refreshRemoteCli();
                 return;
               }
               await cubit.setCliExecutablePathFor(widget.cli, value);

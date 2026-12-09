@@ -484,6 +484,71 @@ void main() {
   });
 
   testWidgets(
+    'remote: editing the CLI path re-probes and updates the shown version',
+    (tester) async {
+      final cubit = await _makeCubit();
+      addTearDown(cubit.close);
+      cubit.mergeBinaryVersion(
+        cli: const AgentId('grok'),
+        kind: CliBinaryKind.cli,
+        latest: '1.0.107',
+      );
+
+      const profile = SshProfile(
+        id: 'host-a',
+        name: 'host',
+        host: 'host',
+        username: 'u',
+      );
+      final sshProfileCubit = _MockSshProfileCubit();
+      when(() => sshProfileCubit.state).thenReturn(
+        const SshProfileState(profiles: [profile], selectedProfileId: 'host-a'),
+      );
+      when(
+        () => sshProfileCubit.stream,
+      ).thenAnswer((_) => const Stream.empty());
+
+      final readiness = _PersistingRemoteReadiness();
+
+      await tester.pumpWidget(
+        _wrapCardRemote(
+          cubit,
+          cli: const AgentId('grok'),
+          sshProfileCubit: sshProfileCubit,
+          readiness: readiness,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Stale host binary (1.0.0) vs latest (1.0.107) offers an Upgrade.
+      expect(find.text('1.0.0'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+        findsOneWidget,
+      );
+
+      // Editing the path persists an override; the card must re-probe the new
+      // binary (version 1.0.107) instead of keeping the stale 1.0.0.
+      final field = find.byKey(
+        AppKeys.cliExecutablePathFieldFor(const AgentId('grok')),
+      );
+      await tester.tap(field);
+      await tester.pump();
+      await tester.enterText(field, '/opt/fresh/grok');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(readiness.overrides[const AgentId('grok').value], '/opt/fresh/grok');
+      expect(find.text('1.0.0'), findsNothing);
+      expect(find.text('1.0.107'), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.cliUpgradeButtonFor(const AgentId('grok'))),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
     'Update available shows Codex CLI Upgrade when npm versions differ',
     (tester) async {
       final cubit = await _makeCubit(
@@ -991,3 +1056,53 @@ class _ThrowingSshClientFactory implements SshClientFactory {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
+
+/// Persists CLI path overrides and derives the probed version from them, so a
+/// path edit visibly changes the reported installed version.
+class _PersistingRemoteReadiness extends RemoteCliReadinessService {
+  _PersistingRemoteReadiness()
+    : this._(<String, String>{});
+
+  _PersistingRemoteReadiness._(Map<String, String> store)
+    : _overrides = store,
+      super(
+        registry: AgentCatalog.instance,
+        sshClientFactory: _ThrowingSshClientFactory(),
+        profileById: (_) => null,
+        cliPathOverride: (_, cli) async => store[cli],
+        setCliPathOverride: (_, cli, value) async {
+          store[cli] = value;
+        },
+      );
+
+  final Map<String, String> _overrides;
+
+  Map<String, String> get overrides => _overrides;
+
+  @override
+  Future<RemoteCliReadiness> probe({
+    required RuntimeTarget target,
+    required AgentId cli,
+    CliBinaryKind kind = CliBinaryKind.cli,
+    bool includeVersion = false,
+  }) async {
+    final override = (_overrides[cli.value] ?? '').trim();
+    final String version;
+    if (!includeVersion) {
+      version = '';
+    } else if (kind == CliBinaryKind.adapter) {
+      version = '9.9.9';
+    } else {
+      version = override.isEmpty ? '1.0.0' : '1.0.107';
+    }
+    return RemoteCliReady(
+      targetId: target.id,
+      cli: cli,
+      path: kind == CliBinaryKind.adapter
+          ? '/home/u/.local/bin/claude-agent-acp'
+          : (override.isNotEmpty ? override : '/home/u/.local/bin/${cli.value}'),
+      version: includeVersion ? version : null,
+    );
+  }
+}
+
