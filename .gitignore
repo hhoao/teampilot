@@ -12,3 +12,7 @@
 client/android/build
 
 .idea
+
+.workbuddy
+
+.claude
