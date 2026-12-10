@@ -597,6 +597,7 @@ class _AppLocalizations$antigravity$zh extends AppLocalizations$antigravity$en {
 	@override String get credentialsLoginAdapterMissing => '请先安装 Antigravity ACP 适配器，然后重新登录。';
 	@override String get credentialsLoginIntro => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。';
 	@override String get credentialsLoginVerifyFailed => 'Antigravity 没有保存登录凭据，请重新登录。';
+	@override String get managedProviderCredentialsHint => '使用该供应商行登录的 Google 账号查询 Antigravity 配额，请先完成登录。';
 	@override String get modeManual => '询问';
 	@override String get modeManualHint => '改动前每次都询问';
 	@override String get modeAutoEdit => '自动编辑';
@@ -4558,6 +4559,7 @@ extension on AppLocalizationsZh {
 			'antigravity.credentialsLoginAdapterMissing' => '请先安装 Antigravity ACP 适配器，然后重新登录。',
 			'antigravity.credentialsLoginIntro' => '在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。',
 			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity 没有保存登录凭据，请重新登录。',
+			'antigravity.managedProviderCredentialsHint' => '使用该供应商行登录的 Google 账号查询 Antigravity 配额，请先完成登录。',
 			'antigravity.modeManual' => '询问',
 			'antigravity.modeManualHint' => '改动前每次都询问',
 			'antigravity.modeAutoEdit' => '自动编辑',
@@ -4647,9 +4649,9 @@ extension on AppLocalizationsZh {
 			'automations.commandWorkingDirectory' => '工作目录',
 			'automations.commandWorkingDirectoryMain' => '工作区默认目录',
 			'automations.compactTitle' => '定时消息',
-			'automations.countdownCustom' => '自定义',
 			_ => null,
 		} ?? switch (path) {
+			'automations.countdownCustom' => '自定义',
 			'automations.countdownHours' => ({required int hours}) => '${hours} 小时',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} 分钟',
 			'automations.countdownPreview' => ({required String dateTime}) => '将在 ${dateTime} 执行',
@@ -5161,9 +5163,9 @@ extension on AppLocalizationsZh {
 			'expert.hubFavorites' => '收藏',
 			'expert.hubFavoritesEmptyHint' => '点击专家卡片上的星标即可收藏。',
 			'expert.hubFavoritesEmptyTitle' => '暂无收藏',
-			'expert.hubFromTeams' => '来自团队',
 			_ => null,
 		} ?? switch (path) {
+			'expert.hubFromTeams' => '来自团队',
 			'expert.hubIgnoredInTeamMode' => '专家仅在简单模式下可用。请切换到简单模式以召唤专家。',
 			'expert.hubLaunchInWorkspace' => '在工作区启动',
 			'expert.hubLoadError' => '无法加载专家。',
@@ -5675,9 +5677,9 @@ extension on AppLocalizationsZh {
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
 			'log.viewerClearDone' => '已清理过期日志',
-			'log.viewerClearFailed' => ({required String error}) => '清理失败：${error}',
 			_ => null,
 		} ?? switch (path) {
+			'log.viewerClearFailed' => ({required String error}) => '清理失败：${error}',
 			'log.viewerClearOld' => '清理过期日志',
 			'log.viewerCompactView' => '简洁视图',
 			'log.viewerCopyAll' => '复制全部日志',
@@ -6189,9 +6191,9 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureServiceUnavailable' => '凭据服务不可用',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
-			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
 			'provider.credentialsImportDirectory' => '导入目录…',
@@ -6703,9 +6705,9 @@ extension on AppLocalizationsZh {
 			'skills.marketplaceAddRepo' => '添加仓库',
 			'skills.marketplaceLoadMore' => '加载更多',
 			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
-			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			_ => null,
 		} ?? switch (path) {
+			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			'skills.navDiscovery' => '发现',
 			'skills.navInstalled' => '已安装',
 			'skills.navRegistries' => '注册中心',
@@ -7217,9 +7219,9 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
 			'workspace.deadTargetRemapConfirm' => '重新映射',
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
-			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
 			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
 			'workspace.deadTargetRemapPickFrom' => '失效机器',
 			'workspace.deadTargetRemapPickTo' => '替换为',

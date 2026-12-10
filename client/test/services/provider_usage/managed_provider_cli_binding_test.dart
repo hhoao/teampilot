@@ -83,9 +83,22 @@ void main() {
     expect(codebuddy?.cli, const AgentId('codebuddy'));
     expect(codebuddy?.isOfficial, isTrue);
 
-    expect(
-      binding.rowTemplateFor(const AgentId('opencode'), 'm1', 'X'),
-      isNull,
+    expect(binding.rowTemplateFor(const AgentId('opencode'), 'm1', 'X'), isNull);
+  });
+
+  test('antigravity owns dedicated rows but keeps its official row', () {
+    // The official row is the sign-in users already have; it must never be
+    // reclaimed as a legacy shared row.
+    expect(binding.sharedRowIdFor(const AgentId('antigravity')), isNull);
+
+    final template = binding.rowTemplateFor(
+      const AgentId('antigravity'),
+      '1',
+      'Work',
     );
+    expect(template?.id, 'antigravity-mp-1');
+    expect(template?.cli, const AgentId('antigravity'));
+    expect(template?.name, 'Google account (Work)');
+    expect(template?.isOfficial, isTrue);
   });
 }

@@ -11,6 +11,7 @@ export 'src/ai_history_capability.dart';
 export 'src/acp_tool_call_mapper.dart';
 export 'src/prompt.dart';
 export 'src/headless.dart';
+export 'src/managed_provider_usage.dart';
 export 'src/provider_presets.dart';
 export 'src/capabilities/tool_call_resolvers.dart';
 export 'src/provider/antigravity_auth_mode.dart';

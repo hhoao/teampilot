@@ -4,6 +4,7 @@
   "credentialsLoginAdapterMissing": "请先安装 Antigravity ACP 适配器，然后重新登录。",
   "credentialsLoginIntro": "在下方终端完成 Google 登录，然后点击“完成”。Antigravity 将账号保存在系统钥匙串中，所有 Antigravity 会话以及所有官方 Antigravity 供应商行都会共享该账号。",
   "credentialsLoginVerifyFailed": "Antigravity 没有保存登录凭据，请重新登录。",
+  "managedProviderCredentialsHint": "使用该供应商行登录的 Google 账号查询 Antigravity 配额，请先完成登录。",
   "modeManual": "询问",
   "modeManualHint": "改动前每次都询问",
   "modeAutoEdit": "自动编辑",

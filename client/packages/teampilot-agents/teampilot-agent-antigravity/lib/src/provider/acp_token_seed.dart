@@ -4,6 +4,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 /// The Antigravity ACP server's OAuth token file, relative to `GEMINI_HOME`.
 const antigravityAcpTokenFileName = 'acp_token.json';
 
+/// Filesystem-safe form of an app-provider row id inside
+/// `<basePath>/cli-login/antigravity/`.
+String antigravityLoginSegment(String id) =>
+    id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
 /// Copies the first available Antigravity ACP OAuth token into an isolated
 /// session home.
 ///

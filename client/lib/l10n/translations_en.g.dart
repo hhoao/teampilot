@@ -1451,6 +1451,9 @@ class AppLocalizations$antigravity$en {
 	/// en: 'Antigravity did not save the sign-in token. Try signing in again.'
 	String get credentialsLoginVerifyFailed => 'Antigravity did not save the sign-in token. Try signing in again.';
 
+	/// en: 'Reads the Antigravity quota with the Google account this provider row signed in with. Sign in first.'
+	String get managedProviderCredentialsHint => 'Reads the Antigravity quota with the Google account this provider row signed in with. Sign in first.';
+
 	/// en: 'Ask'
 	String get modeManual => 'Ask';
 
@@ -10986,6 +10989,7 @@ extension on AppLocalizations {
 			'antigravity.credentialsLoginAdapterMissing' => 'Install the Antigravity ACP adapter first, then sign in again.',
 			'antigravity.credentialsLoginIntro' => 'Complete the Google sign-in in the terminal below, then press Done. Antigravity keeps the account in the OS keyring, so the account is shared by all Antigravity sessions and every official Antigravity provider row.',
 			'antigravity.credentialsLoginVerifyFailed' => 'Antigravity did not save the sign-in token. Try signing in again.',
+			'antigravity.managedProviderCredentialsHint' => 'Reads the Antigravity quota with the Google account this provider row signed in with. Sign in first.',
 			'antigravity.modeManual' => 'Ask',
 			'antigravity.modeManualHint' => 'Always ask before making changes',
 			'antigravity.modeAutoEdit' => 'Auto edit',
@@ -11075,9 +11079,9 @@ extension on AppLocalizations {
 			'automations.commandWorkingDirectory' => 'Working directory',
 			'automations.commandWorkingDirectoryMain' => 'Workspace default folder',
 			'automations.compactTitle' => 'Scheduled message',
-			'automations.countdownCustom' => 'Custom',
 			_ => null,
 		} ?? switch (path) {
+			'automations.countdownCustom' => 'Custom',
 			'automations.countdownHours' => ({required int hours}) => '${hours} h',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} min',
 			'automations.countdownPreview' => ({required String dateTime}) => 'Runs at ${dateTime}',
@@ -11589,9 +11593,9 @@ extension on AppLocalizations {
 			'expert.hubFavorites' => 'Favorites',
 			'expert.hubFavoritesEmptyHint' => 'Tap the star on an expert to save it here.',
 			'expert.hubFavoritesEmptyTitle' => 'No favorites yet',
-			'expert.hubFromTeams' => 'From teams',
 			_ => null,
 		} ?? switch (path) {
+			'expert.hubFromTeams' => 'From teams',
 			'expert.hubIgnoredInTeamMode' => 'Experts are only available in Simple mode. Switch to Simple to summon an expert.',
 			'expert.hubLaunchInWorkspace' => 'Launch in workspace',
 			'expert.hubLoadError' => 'Could not load experts.',
@@ -12103,9 +12107,9 @@ extension on AppLocalizations {
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
 			'log.viewerClearDone' => 'Old log files removed',
-			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
 			'log.viewerClearOld' => 'Remove old logs',
 			'log.viewerCompactView' => 'Compact view',
 			'log.viewerCopyAll' => 'Copy all logs',
@@ -12617,9 +12621,9 @@ extension on AppLocalizations {
 			'provider.credentialsFailureServiceUnavailable' => 'Credential service is not available',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
-			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
 			'provider.credentialsImportDirectory' => 'Import directory…',
@@ -13131,9 +13135,9 @@ extension on AppLocalizations {
 			'skills.marketplaceAddRepo' => 'Add repo',
 			'skills.marketplaceLoadMore' => 'Load more',
 			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
-			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			_ => null,
 		} ?? switch (path) {
+			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
 			'skills.navInstalled' => 'Installed',
 			'skills.navRegistries' => 'Registries',
@@ -13645,9 +13649,9 @@ extension on AppLocalizations {
 			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
 			'workspace.deadTargetRemapConfirm' => 'Remap',
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
-			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
 			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
 			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
 			'workspace.deadTargetRemapPickTo' => 'Replacement machine',

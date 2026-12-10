@@ -15,9 +15,15 @@ import 'package:teampilot_common/agent_id.dart';
 abstract final class AntigravityProviderPresets {
   const AntigravityProviderPresets._();
 
+  /// Id of the Google-account row every official provider row shares.
+  static const officialId = 'antigravity';
+
+  static AppProviderPreset byId(String id) =>
+      all.firstWhere((preset) => preset.id == id);
+
   static const all = <AppProviderPreset>[
     AppProviderPreset(
-      id: 'antigravity',
+      id: officialId,
       label: 'Google account',
       template: AppProviderConfig(
         id: 'antigravity',

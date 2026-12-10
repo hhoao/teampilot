@@ -9,6 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../provider/acp_login_controller.dart';
+import '../provider/acp_token_seed.dart';
 
 /// Runs `agy models` in the login environment; true when it exits 0.
 typedef AntigravityModelsProbe =
@@ -334,5 +335,4 @@ Future<void> openAntigravityLoginUrl(Uri uri) async {
   }
 }
 
-String _safeSegment(String id) =>
-    id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+String _safeSegment(String id) => antigravityLoginSegment(id);

@@ -43,7 +43,8 @@ final class AntigravityProviderCapability extends CatalogModelCapability
         ProviderCapability,
         RefreshableProviderModelCapability,
         InteractiveCliLoginCapability,
-        SessionHomeMaterializer {
+        SessionHomeMaterializer,
+        ManagedProviderCliBindingCapability {
   const AntigravityProviderCapability({
     this.sessionHomeHost,
     this.loginHost,
@@ -67,6 +68,27 @@ final class AntigravityProviderCapability extends CatalogModelCapability
 
   @override
   String? get defaultOfficialProviderId => 'antigravity';
+
+  // ---- ManagedProviderCliBindingCapability ----
+  /// The official row is not legacy: it is the row users sign in with, so the
+  /// one-shot sweep must never reclaim it. Only the dedicated `-mp-` rows a
+  /// balance & usage entry owns are swept.
+  @override
+  String? get sharedRowId => null;
+
+  @override
+  AppProviderConfig rowTemplate({
+    required String managedProviderId,
+    required String managedProviderName,
+  }) {
+    final template = AntigravityProviderPresets.byId(
+      AntigravityProviderPresets.officialId,
+    ).template;
+    return template.copyWith(
+      id: managedProviderId,
+      name: '${template.name} ($managedProviderName)',
+    );
+  }
 
   @override
   String modelCatalogSourceKey({

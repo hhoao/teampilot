@@ -387,5 +387,4 @@ final class _EmptyAppProviderCatalog implements AppProviderCatalog {
 }
 
 /// Mirrors the login dialog's provider-directory sanitizer.
-String _safeSegment(String id) =>
-    id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+String _safeSegment(String id) => antigravityLoginSegment(id);

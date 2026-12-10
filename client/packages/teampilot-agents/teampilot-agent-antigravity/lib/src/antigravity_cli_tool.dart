@@ -12,6 +12,7 @@ import 'capabilities/session.dart';
 import 'capabilities/workspace_base_info.dart';
 import 'headless.dart';
 import 'hook_writer.dart';
+import 'managed_provider_usage.dart';
 import 'mcp.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
@@ -45,6 +46,8 @@ final class AntigravityCliTool implements CliToolDefinition {
     this.aiHistory = const AntigravityAiHistoryCapability(),
     this.sessionUsage = const AntigravitySessionUsageCapability(),
     this.rewindExclude = const AntigravityRewindExclude(),
+    this.managedProviderUsage =
+        const AntigravityManagedProviderUsageCapability(),
   });
 
   final CliSessionCapability session;
@@ -67,6 +70,7 @@ final class AntigravityCliTool implements CliToolDefinition {
   final AiHistoryCapability aiHistory;
   final AntigravitySessionUsageCapability sessionUsage;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('antigravity');
@@ -97,5 +101,6 @@ final class AntigravityCliTool implements CliToolDefinition {
     const AntigravityAcpToolCallMapper(),
     sessionUsage,
     rewindExclude,
+    managedProviderUsage,
   ];
 }

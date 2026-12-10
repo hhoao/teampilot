@@ -54,6 +54,7 @@ void main() {
       'codebuddy': ['codebuddy'],
       'qoder': ['qoder'],
       'qoder-cn': ['qoder-cn'],
+      'antigravity': ['antigravity'],
     };
     for (final entry in expected.entries) {
       final ids = catalog
