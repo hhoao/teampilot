@@ -48,19 +48,37 @@ void main() {
   }) async {
     final sock = await Socket.connect('127.0.0.1', gateway.rawSocketPort);
     final responses = <Map<String, Object?>>[];
-    utf8.decoder.bind(sock).transform(const LineSplitter()).listen((line) {
-      if (line.trim().isNotEmpty) {
-        responses.add(jsonDecode(line) as Map<String, Object?>);
-      }
-    });
+    final received = Completer<void>();
+    final sub = utf8.decoder
+        .bind(sock)
+        .transform(const LineSplitter())
+        .listen(
+          (line) {
+            if (line.trim().isEmpty) return;
+            responses.add(jsonDecode(line) as Map<String, Object?>);
+            if (responses.length >= requests.length && !received.isCompleted) {
+              received.complete();
+            }
+          },
+          onDone: () {
+            if (!received.isCompleted) received.complete();
+          },
+        );
     sock.add(
       utf8.encode('${jsonEncode({'token': token, 'memberId': memberId})}\n'),
     );
     for (final req in requests) {
       sock.add(utf8.encode('${jsonEncode(req)}\n'));
     }
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    await sock.close();
+    try {
+      // Wait for one reply per request instead of a fixed delay: a loaded CI
+      // runner can take longer than any constant sleep, and closing the socket
+      // then drops the response before the listener sees it.
+      await received.future.timeout(const Duration(seconds: 5));
+    } finally {
+      await sub.cancel();
+      await sock.close();
+    }
     return responses;
   }
 
