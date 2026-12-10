@@ -61,6 +61,10 @@ const kItMixedClaudeTeam = TeamProfile(
   name: 'IT Mixed Claude',
   cli: AgentId('claude'),
   teamMode: TeamMode.mixed,
+  // The L2/L3 scenarios script `wait_for_message` park/auto-claim turns, so
+  // they must opt into the legacy waiting loop now that `read` is the product
+  // default (which hides the tool and stops members instead of parking them).
+  memberLoopMode: MemberLoopMode.wait,
   forceWaitBeforeStop: true,
   members: [kLeadMember, kWorkerMember],
 );

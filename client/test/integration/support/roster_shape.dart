@@ -38,6 +38,10 @@ TeamProfile buildMatrixTeam({
     name: 'IT Matrix ${tool.value} ${mode.value}',
     cli: tool,
     teamMode: mode,
+    // Matrix recipes script `wait_for_message` park/auto-claim turns, so these
+    // teams must opt into the legacy waiting loop now that `read` is the
+    // product default (which stops members instead of parking them).
+    memberLoopMode: MemberLoopMode.wait,
     forceWaitBeforeStop: mode == TeamMode.mixed,
     members: [
       TeamMemberConfig(
