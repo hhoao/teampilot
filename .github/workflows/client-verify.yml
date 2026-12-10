@@ -327,7 +327,11 @@ jobs:
           # `flutter build linux` compiles the SSH ApplyPlan interpreter into the
           # bundle; the test runner is not the app, so point the locator at it.
           TEAMPILOT_APPLY_PLAN_HELPER_DIR: build/linux/x64/debug/bundle
-        run: flutter test --tags "integration && linux-pty" --concurrency=1
+        # Scope the path to test/integration: without a path argument flutter
+        # test still loads and boots a tester for every unit/widget suite in
+        # the repo (tag filtering only skips their tests), which adds ~40 min
+        # of dead time around the selected tests.
+        run: flutter test test/integration --tags "integration && linux-pty" --concurrency=1
 
       # Real codex boots the session-materialized config.toml (provider +
       # managed agent-status/bus hooks). Installed to a private prefix so the

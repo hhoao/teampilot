@@ -249,8 +249,12 @@ Linux PTY integration tests (local) — filter by secondary tag (see table below
 cd client
 flutter build linux --debug
 LD_LIBRARY_PATH=build/linux/x64/debug/bundle/lib \
-  dart run tool/run_tests.dart --tags "integration && linux-pty"
+  dart run tool/run_tests.dart test/integration --tags "integration && linux-pty"
 ```
+
+Always pass `test/integration`: without a path, `flutter test` still boots a
+`flutter_tester` for every unit/widget suite (a tag filter only skips their
+tests), which adds tens of minutes of dead time around the selected tests.
 
 ### Integration test tags
 
@@ -266,9 +270,9 @@ Examples:
 
 ```bash
 cd client
-dart run tool/run_tests.dart --tags "integration && cross-platform"   # L1 only
-dart run tool/run_tests.dart --tags "integration && linux-pty"        # L2 + L3 (CI)
-dart run tool/run_tests.dart --tags "integration && docker"           # L3 + remote CLI install
+dart run tool/run_tests.dart test/integration --tags "integration && cross-platform"   # L1 only
+dart run tool/run_tests.dart test/integration --tags "integration && linux-pty"        # L2 + L3 (CI)
+dart run tool/run_tests.dart test/integration --tags "integration && docker"           # L3 + remote CLI install
 ```
 
 ### Embedded connect server
@@ -531,7 +535,7 @@ You can still run `git tag vX.Y.Z && git push origin vX.Y.Z` (a local push trigg
 Changes under `client/` trigger [Client Build Verify](../.github/workflows/client-verify.yml):
 
 - **Four platforms** (Linux, Windows, macOS, Android): `flutter analyze` and `dart run tool/run_tests.dart`.
-- **Linux integration** (`integration-linux` job): L2 + L3 via `dart run tool/run_tests.dart --tags "integration && linux-pty"` after `flutter build linux --debug`, global `claude` CLI, and a cached `Dockerfile.mixed` image.
+- **Linux integration** (`integration-linux` job): L2 + L3 via `flutter test test/integration --tags "integration && linux-pty"` after `flutter build linux --debug`, global `claude` CLI, and a cached `Dockerfile.mixed` image.
 
 ### Local packaging examples
 
