@@ -101,7 +101,7 @@ void main() {
 
       watcher.poke();
       watcher.poke();
-      await _waitFor(() => count == 1);
+      await _waitFor(() => count >= 1);
       expect(count, 1);
     });
 
@@ -139,12 +139,12 @@ void main() {
       fs.emit(FsChangeType.modified, '/repo/a.txt');
       fs.emit(FsChangeType.created, '/repo/b.txt');
 
-      await _waitFor(() => count == 1);
+      await _waitFor(() => count >= 1);
       expect(count, 1);
 
       // A later, separate burst yields another signal.
       fs.emit(FsChangeType.deleted, '/repo/a.txt');
-      await _waitFor(() => count == 2);
+      await _waitFor(() => count >= 2);
       expect(count, 2);
     });
 
@@ -273,7 +273,7 @@ void main() {
       var count = 0;
       watcher.onChanged.listen((_) => count++);
       fs.emit(FsChangeType.created, '/repo/a.txt');
-      await _waitFor(() => count == 1);
+      await _waitFor(() => count >= 1);
       expect(count, 1);
 
       await watcher.stopAndDispose();
@@ -297,7 +297,7 @@ void main() {
       watcher.onChanged.listen((_) => count++);
 
       fs.emit(FsChangeType.created, '/repo/a.txt');
-      await _waitFor(() => count == 1);
+      await _waitFor(() => count >= 1);
       expect(count, 1);
 
       watcher.suspend();
@@ -312,7 +312,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       fs.emit(FsChangeType.created, '/repo/c.txt');
-      await _waitFor(() => count == 2);
+      await _waitFor(() => count >= 2);
       expect(count, 2);
     });
 
@@ -353,7 +353,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       fs.emit(FsChangeType.created, '/repo/b.txt');
-      await _waitFor(() => count == 1);
+      await _waitFor(() => count >= 1);
       expect(count, 1);
     });
 
@@ -388,7 +388,7 @@ void main() {
         expect(fs.watchCount, 2, reason: 'watcher 应在流关闭后重新挂载原生 watch');
 
         fs.emit(FsChangeType.created, '/repo/b.txt');
-        await _waitFor(() => batches.length == 2);
+        await _waitFor(() => batches.length >= 2);
         expect(batches, hasLength(2));
       });
 
