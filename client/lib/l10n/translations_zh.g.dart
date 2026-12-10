@@ -7221,10 +7221,10 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetBadge' => '机器不可用',
 			'workspace.deadTargetRemap' => '重新映射…',
 			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
-			'workspace.deadTargetRemapConfirm' => '重新映射',
-			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapConfirm' => '重新映射',
+			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
 			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
 			'workspace.deadTargetRemapPickFrom' => '失效机器',

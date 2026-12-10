@@ -13655,10 +13655,10 @@ extension on AppLocalizations {
 			'workspace.deadTargetBadge' => 'Missing machine',
 			'workspace.deadTargetRemap' => 'Remap…',
 			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
-			'workspace.deadTargetRemapConfirm' => 'Remap',
-			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapConfirm' => 'Remap',
+			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
 			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
 			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
