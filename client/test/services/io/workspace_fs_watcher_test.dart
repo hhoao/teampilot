@@ -7,6 +7,21 @@ import 'package:teampilot/services/io/workspace_fs_watcher.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
+/// Polls [condition] until it holds. Debounce timers land on the event loop,
+/// so a fixed sleep races loaded CI runners; wait for the observable effect.
+Future<void> _waitFor(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('condition not met within $timeout');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 /// In-memory filesystem that can also push change events, used to drive
 /// [WorkspaceFsWatcher] without touching the real disk.
 ///
@@ -86,7 +101,7 @@ void main() {
 
       watcher.poke();
       watcher.poke();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 1);
       expect(count, 1);
     });
 
@@ -124,12 +139,12 @@ void main() {
       fs.emit(FsChangeType.modified, '/repo/a.txt');
       fs.emit(FsChangeType.created, '/repo/b.txt');
 
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 1);
       expect(count, 1);
 
       // A later, separate burst yields another signal.
       fs.emit(FsChangeType.deleted, '/repo/a.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 2);
       expect(count, 2);
     });
 
@@ -150,7 +165,7 @@ void main() {
       fs.emit(FsChangeType.created, '/repo/sub/b.txt');
       fs.emit(FsChangeType.modified, '/repo/sub/c.txt');
 
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => batches.isNotEmpty);
       expect(batches, hasLength(1));
       expect(batches.single.changedDirs, {'/repo', '/repo/sub'});
       expect(batches.single.structural, isTrue);
@@ -173,7 +188,7 @@ void main() {
 
       fs.emit(FsChangeType.modified, '/repo/a.txt');
       fs.emit(FsChangeType.modified, '/repo/sub/b.dart');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => batches.isNotEmpty);
       expect(batches.single.structural, isFalse);
       expect(batches.single.changedDirs, {'/repo', '/repo/sub'});
     });
@@ -193,7 +208,7 @@ void main() {
 
       fs.emit(FsChangeType.modified, '/repo/a.txt');
       fs.emit(FsChangeType.created, '/repo/b.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => batches.isNotEmpty);
       expect(batches.single.structural, isTrue);
     });
 
@@ -210,7 +225,7 @@ void main() {
       watcher.onChanged.listen(batches.add);
 
       watcher.poke();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => batches.isNotEmpty);
       expect(batches, hasLength(1));
       expect(batches.single.changedDirs, isEmpty);
       expect(
@@ -240,7 +255,7 @@ void main() {
 
       // A real source change still comes through.
       fs.emit(FsChangeType.created, '/repo/lib/main.dart');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => batches.isNotEmpty);
       expect(batches, hasLength(1));
       expect(batches.single.changedDirs, {'/repo/lib'});
       expect(batches.single.structural, isTrue);
@@ -258,7 +273,7 @@ void main() {
       var count = 0;
       watcher.onChanged.listen((_) => count++);
       fs.emit(FsChangeType.created, '/repo/a.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _waitFor(() => count == 1);
       expect(count, 1);
 
       await watcher.stopAndDispose();
@@ -282,7 +297,7 @@ void main() {
       watcher.onChanged.listen((_) => count++);
 
       fs.emit(FsChangeType.created, '/repo/a.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 1);
       expect(count, 1);
 
       watcher.suspend();
@@ -297,7 +312,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       fs.emit(FsChangeType.created, '/repo/c.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 2);
       expect(count, 2);
     });
 
@@ -338,7 +353,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       fs.emit(FsChangeType.created, '/repo/b.txt');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _waitFor(() => count == 1);
       expect(count, 1);
     });
 
@@ -362,7 +377,7 @@ void main() {
         watcher.onChanged.listen(batches.add);
 
         fs.emit(FsChangeType.created, '/repo/a.txt');
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await _waitFor(() => batches.isNotEmpty);
         expect(batches, hasLength(1));
 
         // The SDK kills the watch. Events on the same stream must still
@@ -373,7 +388,7 @@ void main() {
         expect(fs.watchCount, 2, reason: 'watcher 应在流关闭后重新挂载原生 watch');
 
         fs.emit(FsChangeType.created, '/repo/b.txt');
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await _waitFor(() => batches.length == 2);
         expect(batches, hasLength(2));
       });
 
@@ -464,7 +479,7 @@ void main() {
         expect(fs.watchCount, 2, reason: '根目录出现后应挂载 watch');
 
         fs.emit(FsChangeType.created, '/repo/b.txt');
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await _waitFor(() => batches.isNotEmpty);
         expect(batches, hasLength(1));
       });
     });
