@@ -112,6 +112,9 @@ final class CodebuddySessionHomeMaterializer
     if (fromMember.isNotEmpty) {
       final provider = await resolver.findById(fromMember);
       if (provider != null) return provider;
+      // A session pinned to a provider id must never silently launch another
+      // account: falling back here would run (and bill) the official default.
+      throw StateError('codebuddy provider not found: id=$fromMember');
     }
     final official = ctx.resolvedProviderId?.trim().isNotEmpty == true
         ? ctx.resolvedProviderId

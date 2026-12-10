@@ -44,7 +44,13 @@ class AppProviderRepository implements AppProviderCatalog {
   static const _tempInfix = '.tmp.';
   static const _staleTempAge = Duration(seconds: 60);
 
-  final Map<String, List<AppProviderConfig>> _diskCache = {};
+  /// Catalog rows keyed by base path + cli, stamped with the file's identity.
+  ///
+  /// The stamp makes the cache self-validating across repository instances:
+  /// provider rows are saved through whichever repository the settings UI
+  /// owns, so an instance that loaded earlier must notice the new file.
+  final Map<String, ({List<AppProviderConfig> providers, String stamp})>
+  _diskCache = {};
 
   String _diskCacheKey(AgentId cli) => '$_basePath:${cli.value}';
 
@@ -53,6 +59,18 @@ class AppProviderRepository implements AppProviderCatalog {
       _diskCache.remove(_diskCacheKey(cli));
     } else {
       _diskCache.clear();
+    }
+  }
+
+  /// File identity used to detect out-of-band rewrites, or null when stats are
+  /// unavailable — callers must bypass the cache instead of trusting it.
+  Future<String?> _fileStamp(String path) async {
+    try {
+      final stat = await _fs.stat(path);
+      if (!stat.isFile) return 'missing';
+      return '${stat.mtime?.microsecondsSinceEpoch ?? 0}:${stat.size ?? -1}';
+    } on Object {
+      return null;
     }
   }
 
@@ -122,17 +140,28 @@ class AppProviderRepository implements AppProviderCatalog {
   }
 
   Future<List<AppProviderConfig>> _loadProvidersFromDisk(AgentId cli) async {
-    final cached = _diskCache[_diskCacheKey(cli)];
-    if (cached != null) return cached;
-
+    final key = _diskCacheKey(cli);
     final path = providersPath(cli);
+    // Stat before reading: a write racing this load then stamps old content
+    // with the new file identity only until the next load re-stats, never the
+    // reverse.
+    final stamp = await _fileStamp(path);
+    if (stamp != null) {
+      final cached = _diskCache[key];
+      if (cached != null && cached.stamp == stamp) return cached.providers;
+    }
+
     final snapshot = await _readCatalogSnapshot(cli, path);
     if (snapshot != null) {
-      _diskCache[_diskCacheKey(cli)] = snapshot.providers;
+      if (stamp != null) {
+        _diskCache[key] = (providers: snapshot.providers, stamp: stamp);
+      }
       return snapshot.providers;
     }
     final recovered = await _recoverInterruptedSave(cli, path);
-    _diskCache[_diskCacheKey(cli)] = recovered;
+    if (stamp != null) {
+      _diskCache[key] = (providers: recovered, stamp: stamp);
+    }
     return recovered;
   }
 

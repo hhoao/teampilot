@@ -46,6 +46,25 @@ void main() {
         storage: storage,
       ),
     );
+    final providersPath = p.join(
+      base.path,
+      'providers',
+      'codebuddy',
+      'providers.json',
+    );
+    await fs.ensureDir(p.dirname(providersPath));
+    await fs.atomicWrite(
+      providersPath,
+      jsonEncode({
+        'providers': {
+          'custom-endpoint': {
+            'id': 'custom-endpoint',
+            'cli': 'codebuddy',
+            'name': 'Custom',
+          },
+        },
+      }),
+    );
 
     const member = TeamMemberConfig(
       id: 'm1',
@@ -606,5 +625,192 @@ void main() {
     expect(contribution.environment[CodebuddyRegion.envKey], isNull);
     expect(contribution.environment['CODEBUDDY_AUTH_TOKEN'], isNull);
     expect((await fs.stat(cacheEntry)).kind, FsEntityKind.notFound);
+  });
+
+  test('pins the member provider over the official default row', () async {
+    final base = await Directory.systemTemp.createTemp('codebuddy_cap_');
+    addTearDown(() async {
+      if (await base.exists()) await base.delete(recursive: true);
+    });
+
+    final fs = LocalFilesystem();
+    final memFs = InMemoryFilesystem();
+    final storage = fakeHomeStorage(filesystem: memFs, appDataRoot: base.path);
+    Future<void> writeAuth(String id, String token, String domain) async {
+      final path = memFs.pathContext.join(
+        base.path,
+        'providers',
+        'codebuddy',
+        '$id.auth.json',
+      );
+      await memFs.ensureDir(memFs.pathContext.dirname(path));
+      await memFs.atomicWrite(
+        path,
+        jsonEncode({
+          'accessToken': token,
+          'expiresAt': DateTime.now()
+              .add(const Duration(days: 10))
+              .millisecondsSinceEpoch,
+          'domain': domain,
+        }),
+      );
+    }
+
+    await writeAuth('codebuddy', 'tok-cn', 'www.codebuddy.cn');
+    await writeAuth('codebuddy-3', 'tok-ai', 'www.codebuddy.ai');
+    final providersPath = p.join(
+      base.path,
+      'providers',
+      'codebuddy',
+      'providers.json',
+    );
+    await fs.ensureDir(p.dirname(providersPath));
+    await fs.atomicWrite(
+      providersPath,
+      jsonEncode({
+        'providers': {
+          'codebuddy': {'id': 'codebuddy', 'cli': 'codebuddy', 'name': 'CB'},
+          'codebuddy-3': {
+            'id': 'codebuddy-3',
+            'cli': 'codebuddy',
+            'name': 'CB3',
+          },
+        },
+      }),
+    );
+
+    final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
+      basePath: base.path,
+      fs: fs,
+      layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
+      storage: storage,
+    );
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
+    const member = TeamMemberConfig(
+      id: 'm1',
+      name: 'Member',
+      provider: 'codebuddy-3',
+      model: 'deepseek-v4.1-flash',
+    );
+    final scope = resolveLaunchProfileScope(
+      workspaceId: 'workspace-1',
+      teamId: '',
+      appSessionId: 'session-1',
+      cliTeamName: 'session-1',
+    );
+
+    final contribution = await contribute(
+      capability,
+      ConfigProfileLaunchContext(
+        workspaceId: 'workspace-1',
+        teamId: '',
+        sessionId: scope.sessionId,
+        scope: scope,
+        member: member,
+        members: const [member],
+        workingDirectory: '/workspace/workspace',
+        paths: service,
+        catalog: service,
+      ),
+    );
+
+    expect(contribution.environment['CODEBUDDY_AUTH_TOKEN'], 'tok-ai');
+    expect(
+      contribution.environment[CodebuddyRegion.envKey],
+      CodebuddyRegion.external.value,
+    );
+    final configDir = contribution
+        .environment[CodebuddySessionHomeMaterializer.configDirEnvKey]!;
+    final settings =
+        jsonDecode((await fs.readString(p.join(configDir, 'settings.json')))!)
+            as Map<String, Object?>;
+    expect(settings['model'], 'deepseek-v4.1-flash');
+  });
+
+  test('rejects a pinned provider missing from the catalog', () async {
+    final base = await Directory.systemTemp.createTemp('codebuddy_cap_');
+    addTearDown(() async {
+      if (await base.exists()) await base.delete(recursive: true);
+    });
+
+    final fs = LocalFilesystem();
+    final storage = fakeHomeStorage(appDataRoot: base.path);
+    final providersPath = p.join(
+      base.path,
+      'providers',
+      'codebuddy',
+      'providers.json',
+    );
+    await fs.ensureDir(p.dirname(providersPath));
+    await fs.atomicWrite(
+      providersPath,
+      jsonEncode({
+        'providers': {
+          'codebuddy': {'id': 'codebuddy', 'cli': 'codebuddy', 'name': 'CB'},
+        },
+      }),
+    );
+
+    final service = ConfigProfileService(
+      cliRegistry: AgentCatalog.instance,
+      basePath: base.path,
+      fs: fs,
+      layout: RuntimeLayout(teampilotRoot: base.path, fs: fs),
+      storage: storage,
+    );
+    final capability = CodebuddyProviderHost(
+      storage: storage,
+      catalog: createAppProviderRepository(
+        linkedCredentialLookup: null,
+        basePath: base.path,
+        fs: fs,
+        storage: storage,
+      ),
+    );
+    const member = TeamMemberConfig(
+      id: 'm1',
+      name: 'Member',
+      provider: 'codebuddy-3',
+    );
+    final scope = resolveLaunchProfileScope(
+      workspaceId: 'workspace-1',
+      teamId: '',
+      appSessionId: 'session-1',
+      cliTeamName: 'session-1',
+    );
+
+    await expectLater(
+      contribute(
+        capability,
+        ConfigProfileLaunchContext(
+          workspaceId: 'workspace-1',
+          teamId: '',
+          sessionId: scope.sessionId,
+          scope: scope,
+          member: member,
+          members: const [member],
+          workingDirectory: '/workspace/workspace',
+          paths: service,
+          catalog: service,
+        ),
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('codebuddy-3'),
+        ),
+      ),
+      reason: 'a mismatched provider must not launch the official account',
+    );
   });
 }

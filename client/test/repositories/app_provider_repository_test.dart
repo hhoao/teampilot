@@ -39,6 +39,45 @@ void main() {
     expect(await repo.loadProviders(const AgentId('flashskyai')), isEmpty);
   });
 
+  test('sees rows saved through another repository instance', () async {
+    const first = AppProviderConfig(
+      id: 'first',
+      cli: AgentId('claude'),
+      name: 'First',
+    );
+    await repo.saveProviders(const AgentId('claude'), [first]);
+    expect(
+      (await repo.loadProviders(
+        const AgentId('claude'),
+        reconcileCredentials: false,
+      )).map((provider) => provider.id),
+      ['first'],
+    );
+
+    final other = createAppProviderRepository(
+      linkedCredentialLookup: null,
+      basePath: root.path,
+      storage: testHomeStorage,
+    );
+    await other.saveProviders(const AgentId('claude'), [
+      first,
+      const AppProviderConfig(
+        id: 'second',
+        cli: AgentId('claude'),
+        name: 'Second',
+      ),
+    ]);
+
+    expect(
+      (await repo.loadProviders(
+        const AgentId('claude'),
+        reconcileCredentials: false,
+      )).map((provider) => provider.id),
+      unorderedEquals(['first', 'second']),
+      reason: 'a cached snapshot must follow the file, not stay stale',
+    );
+  });
+
   test('recovers a catalog from an interrupted atomic write temp', () async {
     final dir = Directory(p.join(root.path, 'providers', 'claude'));
     await dir.create(recursive: true);
