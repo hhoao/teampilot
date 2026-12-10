@@ -285,6 +285,25 @@ class TeamInfoSectionState extends State<TeamInfoSection> {
                   ),
                 if (showForceWaitRow)
                   TpPreferenceRow(
+                    title: l10n.team.memberLoopReadTitle,
+                    subtitle: l10n.team.memberLoopReadSubtitle,
+                    trailing: Switch(
+                      value:
+                          widget.team.memberLoopMode == MemberLoopMode.read,
+                      onChanged: (value) => widget.cubit.updateSelected(
+                        widget.team.copyWith(
+                          memberLoopMode: value
+                              ? MemberLoopMode.read
+                              : MemberLoopMode.wait,
+                        ),
+                      ),
+                    ),
+                    showDividerBelow:
+                        widget.team.memberLoopMode == MemberLoopMode.wait,
+                  ),
+                if (showForceWaitRow &&
+                    widget.team.memberLoopMode == MemberLoopMode.wait)
+                  TpPreferenceRow(
                     title: l10n.team.forceWaitBeforeStopTitle,
                     subtitle: l10n.team.forceWaitBeforeStopSubtitle,
                     trailing: Switch(

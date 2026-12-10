@@ -40,6 +40,7 @@ class TeamBus implements CoordinationView {
     CoordinationPolicy? coordination,
     TaskQueue? taskQueue,
     this.maxHop = 8,
+    this.memberLoopMode = MemberLoopMode.wait,
     bool Function(String memberId)? reportsIdleViaReceiveWork,
     void Function(String memberId)? onWaitEntered,
   }) : _env = environment ?? BusEnvironment(ids: idGenerator, clock: clock),
@@ -86,8 +87,24 @@ class TeamBus implements CoordinationView {
       'Queued work is available — call wait_for_message now to '
       'claim and start your next task. (From the bus, not your operator.)';
 
+  /// Read-loop 团队没有 `wait_for_message`：先 list_tasks 再 claim_task。
+  static const _taskDoorbellNoticeBodyRead =
+      'Queued work is available — call list_tasks, then claim_task to '
+      'claim and start your next task. (From the bus, not your operator.)';
+
+  /// 成员空闲循环模式；read 模式下任务门铃指向 list_tasks + claim_task。
+  final MemberLoopMode memberLoopMode;
+
   static String get taskDoorbellNotice =>
       TeamBusPrompt.format(type: 'task', content: _taskDoorbellNoticeBody);
+
+  String get _taskDoorbell =>
+      memberLoopMode == MemberLoopMode.read
+      ? TeamBusPrompt.format(
+          type: 'task',
+          content: _taskDoorbellNoticeBodyRead,
+        )
+      : taskDoorbellNotice;
 
   /// [TeamMessage.from] when the human operator submits while the member waits.
   static const String userSenderId = 'user';
@@ -149,7 +166,7 @@ class TeamBus implements CoordinationView {
     }
     final queue = _taskQueue;
     if (queue != null && _hasEligiblePendingTask(node, queue)) {
-      return taskDoorbellNotice;
+      return _taskDoorbell;
     }
     return null;
   }
@@ -870,7 +887,13 @@ class TeamBus implements CoordinationView {
     }
     final reportsViaReceiveWork =
         _reportsIdleViaReceiveWork?.call(memberId) ?? false;
-    if (!reportsViaReceiveWork) {
+    final wasIdle = node.activity == MemberActivity.turnDoneReady;
+    if (memberLoopMode == MemberLoopMode.read) {
+      // Read-loop teams never park, so receiveWork cannot announce idleness.
+      // Every stop is the precise "worker is free" moment for the lead; skip
+      // duplicate idle edges (Stop hook + PTY quiet watch can both fire).
+      if (!wasIdle) _announceWorkerIdleToLead(node);
+    } else if (!reportsViaReceiveWork) {
       for (final msg in _coordination.onMemberIdle(this, memberId)) {
         _routeMail(msg.to, msg);
       }
@@ -894,7 +917,7 @@ class TeamBus implements CoordinationView {
     // 不再因 deliveryPhase.failed 短路——投递义务由 running+未读+未 park 决定,
     // 失败永远可重试(failed 在 MailDeliveryStarted 时自动重臂)。
     // Task doorbell still marks agent in-turn; mail notify uses delivery only.
-    if (notice == taskDoorbellNotice &&
+    if ((notice == taskDoorbellNotice || notice == _taskDoorbell) &&
         node.lifecycle == MemberLifecycle.running &&
         !node.waitingForMessage) {
       _apply(node, const TurnStarted());
@@ -1000,7 +1023,7 @@ class TeamBus implements CoordinationView {
           '[team-bus] task-doorbell member=${running.memberId} '
           'task=${task.id}',
         );
-        _ringDoorbell(running, taskDoorbellNotice);
+        _ringDoorbell(running, _taskDoorbell);
         continue;
       }
 
@@ -1021,7 +1044,7 @@ class TeamBus implements CoordinationView {
             id: _env.ids(),
             from: createdBy,
             to: declared.memberId,
-            content: taskDoorbellNotice,
+            content: _taskDoorbell,
           ),
         );
       }

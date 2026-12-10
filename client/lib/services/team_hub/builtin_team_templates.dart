@@ -45,7 +45,7 @@ final DiscoverableTeam kSuperpowersTrioTeamTemplate = DiscoverableTeam(
       'traceability (user ask ↔ design ↔ plan ↔ diff ↔ test evidence) before '
       'sign-off. Configure per-member CLI and models after cloning — '
       'coordination is always through the teammate bus '
-      '(wait_for_message / send_message).',
+      '(read_messages / send_message).',
   category: 'Workflow',
   author: 'TeamPilot',
   updatedAt: 1_781_654_400_000,

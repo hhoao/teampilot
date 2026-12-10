@@ -8,6 +8,7 @@ class TeammateBusToolContext {
     required this.idGenerator,
     this.artifacts,
     this.onEnteredWaitLoop,
+    this.allowBlockingWait = true,
   });
 
   final TeamBus bus;
@@ -16,4 +17,8 @@ class TeammateBusToolContext {
 
   /// Clears the idle-stop fuse when a member enters `wait_for_message`.
   final void Function(String memberId)? onEnteredWaitLoop;
+
+  /// Whether `wait_for_message` is advertised and dispatchable. False in
+  /// [MemberLoopMode.read] teams, which use `read_messages` + doorbells only.
+  final bool allowBlockingWait;
 }

@@ -26,6 +26,7 @@ class TeammateBusMcpHandler {
     required TeamBus bus,
     String Function()? idGenerator,
     this.forceWaitBeforeStop = true,
+    this.memberLoopMode = MemberLoopMode.wait,
     bool Function(String memberId)? forceWaitForMember,
     ArtifactTransferService? artifacts,
     WaitCancelRegistry? waitCancels,
@@ -39,6 +40,12 @@ class TeammateBusMcpHandler {
   /// [idleStopDecision])。false 时允许成员正常停止("休息")。
   final bool forceWaitBeforeStop;
 
+  /// 成员空闲循环模式。`read` 时不广告/不派发 `wait_for_message`，且 `/idle`
+  /// 一律放行，让成员停到 prompt 由门铃唤醒。
+  final MemberLoopMode memberLoopMode;
+
+  bool get _readLoop => memberLoopMode == MemberLoopMode.read;
+
   /// 成员级 forceWaitBeforeStop 解析（null=全员用 [forceWaitBeforeStop]）。门铃
   /// CLI（cursor）解析为 false：正常停到 idle-at-prompt，改由门铃投递。
   final bool Function(String memberId)? _forceWaitForMember;
@@ -50,7 +57,8 @@ class TeammateBusMcpHandler {
   /// prompt and never block in `wait_for_message`, so their `/idle` must end
   /// the bus turn. ForceWait CLIs are re-directed into `wait_for_message` on
   /// `/idle`; their turn ends only when they actually park there.
-  bool isPushDelivery(String memberId) => !_resolveForceWait(memberId);
+  bool isPushDelivery(String memberId) =>
+      _readLoop || !_resolveForceWait(memberId);
 
   static const protocolVersion = '2025-06-18';
 
@@ -86,6 +94,7 @@ class TeammateBusMcpHandler {
     idGenerator: idGenerator,
     artifacts: _artifacts,
     onEnteredWaitLoop: _noteEnteredWaitLoop,
+    allowBlockingWait: !_readLoop,
   );
 
   TeammateBusToolCall _toolCall(
@@ -114,6 +123,11 @@ class TeammateBusMcpHandler {
   /// 团队关掉 [forceWaitBeforeStop] 时直接回 `{}` 放行：成员可正常停止("休息")，
   /// 不再被推回 `wait_for_message`。
   String idleStopDecision(String memberId) {
+    // Read-loop teams never park: let the member stop and wait for a doorbell.
+    if (_readLoop) {
+      _idleStreak[memberId] = 0;
+      return '{}';
+    }
     if (!_resolveForceWait(memberId)) {
       _idleStreak[memberId] = 0;
       return '{}';
@@ -166,8 +180,10 @@ class TeammateBusMcpHandler {
     }
   }
 
-  /// wait_for_message 是长任务：返回 true 让传输层走 SSE。
+  /// wait_for_message 是长任务：返回 true 让传输层走 SSE。Read-loop 团队不再
+  /// 提供该工具，必须回到 [_callTool] 的普通分发以返回 unknown tool。
   bool isLongRunning(JsonRpcRequest req) =>
+      !_readLoop &&
       req.method == McpMethod.toolsCall &&
       req.toolName == TeammateBusToolName.waitForMessage;
 

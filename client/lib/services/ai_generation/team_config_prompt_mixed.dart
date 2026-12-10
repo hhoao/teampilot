@@ -5,7 +5,7 @@ String buildMixedTeamConfigPrompt({required String description}) {
   return '''
 ${TeamPromptSpec.identity}
 
-This is a MIXED team: members may run on different CLIs and coordinate ONLY through the teammate bus (send_message / wait_for_message). The team-lead never stands down.
+This is a MIXED team: members may run on different CLIs and coordinate ONLY through the teammate bus (send_message / read_messages / list_tasks / claim_task). The team-lead never stands down.
 <teambus type="...">...</teambus>
 
 ${TeamPromptSpec.ironLaw}
@@ -28,10 +28,10 @@ ${TeamPromptSpec.languageLock}
   "members": [
     {"name": "team-lead", "role": "coordinator",
      "responsibilities": "Decompose the request into bus tasks with scope and acceptance criteria, then assign by member id. Do NOT implement large changes yourself.",
-     "workingMethod": "Loop: list_teammates, add_tasks, wait_for_message. Assign by member id, collect results, then synthesize one reply with files, decisions, and next steps. Never stand down; escalate blockers to the user."},
+     "workingMethod": "Loop: list_teammates, add_tasks, then read_messages when woken. Collect results with list_tasks; synthesize one reply with files, decisions, and next steps. Never stand down; escalate blockers to the user."},
     {"name": "implementer", "role": "backend developer",
      "responsibilities": "Implement assigned auth tasks within scope. Do NOT refactor unrelated code.",
-     "workingMethod": "Pull a task from wait_for_message, work test-first with the smallest diff, run the suite, then update_task(done) with changed files and reasons. Follow test-driven-development if available."}
+     "workingMethod": "Claim work with list_tasks + claim_task, work test-first with the smallest diff, run the suite, then update_task(done) with changed files and reasons. Follow test-driven-development if available."}
   ]
 }
 </example>

@@ -39,9 +39,9 @@ final class AddTasksTool extends TeammateBusTool {
 
   @override
   String get description =>
-      'Leader: enqueue tasks onto the shared work queue. Idle workers '
-      'receive them automatically via their own wait_for_message (FIFO, '
-      'deps-gated, auto-claimed). Each task: title (one line), brief (full '
+      'Leader: enqueue tasks onto the shared work queue. Workers claim them '
+      'with claim_task (FIFO, deps-gated); the bus doorbells idle workers. '
+      'Each task: title (one line), brief (full '
       'instructions), optional depends_on (task ids that must be done '
       'first). Optionally route by capability: required_capabilities (hard '
       'filter — only members with all of them claim it), '

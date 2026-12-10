@@ -38,6 +38,8 @@
   "extraArgsHint": "--permission-mode acceptEdits",
   "forceWaitBeforeStopSubtitle": "When enabled, a member finishing a turn is pushed back into wait_for_message instead of stopping, so it stays available for new messages and tasks. Disable to let members rest (stop normally).",
   "forceWaitBeforeStopTitle": "Keep members in the wait loop",
+  "memberLoopReadSubtitle": "Hide wait_for_message. Members read mail when woken, claim tasks with list_tasks/claim_task, then stop; doorbells wake them.",
+  "memberLoopReadTitle": "Event-driven members (read_messages only)",
   "genApplied": "Draft applied. Review and adjust before creating.",
   "genButton": "Generate",
   "genDescriptionHint": "Describe the team you want (e.g. Flutter frontend with code review and tests)",

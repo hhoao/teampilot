@@ -22,8 +22,8 @@ final class ReadMessagesTool extends TeammateBusTool {
       '{"messages":[...],"total_unread":n,"has_more":bool} (unread by '
       'default) WITHOUT consuming. Use after_id from the previous page for '
       'pagination. Set mark_read=true to consume the returned page (mark '
-      'read + drop from the wait_for_message queue) instead of blocking in '
-      'wait_for_message.';
+      'read and drop it from the unread queue). Use it when the bus wakes '
+      'you or at a checkpoint, then stop and let the doorbell wake you.';
 
   @override
   Map<String, Object?> get inputSchema => McpSchema.object(

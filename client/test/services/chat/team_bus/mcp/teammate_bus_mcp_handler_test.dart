@@ -83,6 +83,48 @@ void main() {
     ]);
   });
 
+  test('tools/list in read mode omits wait_for_message', () async {
+    final handler = TeammateBusMcpHandler(
+      bus: TeamBus(launcher: FakeMemberLauncher()),
+      memberLoopMode: MemberLoopMode.read,
+    );
+    final res = await handler.handle(
+      'leader',
+      const JsonRpcRequest(id: 1, method: 'tools/list'),
+    );
+    final names = [
+      for (final t in res!.result!['tools'] as List) (t as Map)['name'],
+    ];
+    expect(names, ['list_teammates', 'send_message', 'read_messages']);
+  });
+
+  test('read mode rejects a direct wait_for_message call', () async {
+    final handler = TeammateBusMcpHandler(
+      bus: TeamBus(launcher: FakeMemberLauncher()),
+      memberLoopMode: MemberLoopMode.read,
+    );
+    final res = await handler.handle(
+      'leader',
+      const JsonRpcRequest(
+        id: 2,
+        method: 'tools/call',
+        params: {'name': 'wait_for_message', 'arguments': {}},
+      ),
+    );
+    expect(res!.error, isNotNull);
+    expect(res.error, contains('Unknown tool'));
+  });
+
+  test('read mode always allows stop even when forceWait is on', () {
+    final handler = TeammateBusMcpHandler(
+      bus: TeamBus(launcher: FakeMemberLauncher()),
+      memberLoopMode: MemberLoopMode.read,
+      forceWaitBeforeStop: true,
+    );
+    expect(handler.idleStopDecision('developer'), '{}');
+    expect(handler.isPushDelivery('developer'), isTrue);
+  });
+
   test('list_teammates returns roster with state and unread counts', () async {
     final bus = TeamBus(launcher: FakeMemberLauncher());
     final leader = AgentNode.test(

@@ -3561,6 +3561,8 @@ class _AppLocalizations$team$zh extends AppLocalizations$team$en {
 	@override String get extraArgsHint => '--permission-mode acceptEdits';
 	@override String get forceWaitBeforeStopSubtitle => '开启后,成员结束一个回合时会被推回 wait_for_message 而不是停止,从而持续待命接收新消息和任务。关闭则允许成员“休息”(正常停止)。';
 	@override String get forceWaitBeforeStopTitle => '让成员保持在等待循环';
+	@override String get memberLoopReadSubtitle => '隐藏 wait_for_message。成员被门铃唤醒后读消息、用 list_tasks/claim_task 认领任务，然后停止；门铃负责唤醒。';
+	@override String get memberLoopReadTitle => '成员事件驱动（只用 read_messages）';
 	@override String get genApplied => '草稿已应用，创建前请检查调整。';
 	@override String get genButton => '生成';
 	@override String get genDescriptionHint => '描述你想要的团队（例如：做 Flutter 前端、需要代码审查和测试）';
@@ -6887,6 +6889,8 @@ extension on AppLocalizationsZh {
 			'team.extraArgsHint' => '--permission-mode acceptEdits',
 			'team.forceWaitBeforeStopSubtitle' => '开启后,成员结束一个回合时会被推回 wait_for_message 而不是停止,从而持续待命接收新消息和任务。关闭则允许成员“休息”(正常停止)。',
 			'team.forceWaitBeforeStopTitle' => '让成员保持在等待循环',
+			'team.memberLoopReadSubtitle' => '隐藏 wait_for_message。成员被门铃唤醒后读消息、用 list_tasks/claim_task 认领任务，然后停止；门铃负责唤醒。',
+			'team.memberLoopReadTitle' => '成员事件驱动（只用 read_messages）',
 			'team.genApplied' => '草稿已应用，创建前请检查调整。',
 			'team.genButton' => '生成',
 			'team.genDescriptionHint' => '描述你想要的团队（例如：做 Flutter 前端、需要代码审查和测试）',

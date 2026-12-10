@@ -46,6 +46,34 @@ enum TeamMode {
   }
 }
 
+/// 成员空闲循环模式。
+///
+/// - [wait]：旧行为，成员常驻 `wait_for_message` 阻塞等待，由 Stop hook 推回。
+/// - [read]：事件驱动，只使用 `read_messages` + 门铃唤醒；成员空闲即停止，
+///   不再暴露 `wait_for_message`。
+enum MemberLoopMode {
+  wait('wait'),
+  read('read');
+
+  const MemberLoopMode(this.value);
+
+  final String value;
+
+  /// Absent field → [read]: event-driven is the product default, `wait` is the
+  /// opt-in legacy loop (persisted explicitly when a team turns it back on).
+  static MemberLoopMode decode(Object? raw) =>
+      tryParse(raw?.toString()) ?? read;
+
+  static MemberLoopMode? tryParse(String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final mode in MemberLoopMode.values) {
+      if (mode.value == normalized) return mode;
+    }
+    return null;
+  }
+}
+
 @immutable
 class TeamMemberConfig {
   const TeamMemberConfig({
@@ -307,6 +335,7 @@ class TeamProfile implements LaunchProfile {
     this.modelsByTool = const {},
     this.cli = kDefaultAgentId,
     this.teamMode = TeamMode.native,
+    this.memberLoopMode = MemberLoopMode.read,
     this.createdAt = 0,
     this.sortOrder = 0,
     this.loop,
@@ -407,6 +436,7 @@ class TeamProfile implements LaunchProfile {
           ? decodeAgentId(json['cli'], fallback: kDefaultAgentId.value)
           : kDefaultAgentId,
       teamMode: TeamMode.decode(json['teamMode']),
+      memberLoopMode: MemberLoopMode.decode(json['memberLoopMode']),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       loop: decodeLoop(json['loop']),
@@ -532,6 +562,9 @@ class TeamProfile implements LaunchProfile {
 
   /// 协调模式（默认 native；老 team 无此字段时回退 native）。
   final TeamMode teamMode;
+
+  /// 成员空闲循环模式（默认 read：事件驱动，靠门铃唤醒；显式切回 wait 才持久化）。
+  final MemberLoopMode memberLoopMode;
   final int createdAt;
 
   /// Sidebar display order; 0 means unset (fall back to [createdAt]).
@@ -597,6 +630,7 @@ class TeamProfile implements LaunchProfile {
     Map<String, String>? modelsByTool,
     AgentId? cli,
     TeamMode? teamMode,
+    MemberLoopMode? memberLoopMode,
     int? createdAt,
     int? sortOrder,
     bool? loop,
@@ -629,6 +663,7 @@ class TeamProfile implements LaunchProfile {
       modelsByTool: modelsByTool ?? this.modelsByTool,
       cli: cli ?? this.cli,
       teamMode: teamMode ?? this.teamMode,
+      memberLoopMode: memberLoopMode ?? this.memberLoopMode,
       createdAt: createdAt ?? this.createdAt,
       sortOrder: sortOrder ?? this.sortOrder,
       loop: updateLoop ? loop : this.loop,
@@ -667,6 +702,8 @@ class TeamProfile implements LaunchProfile {
       if (modelsByTool.isNotEmpty) 'modelsByTool': modelsByTool,
       'cli': cli.value,
       if (teamMode != TeamMode.native) 'teamMode': teamMode.value,
+      if (memberLoopMode != MemberLoopMode.read)
+        'memberLoopMode': memberLoopMode.value,
       'createdAt': createdAt,
       if (sortOrder > 0) 'sortOrder': sortOrder,
       if (loop != null) 'loop': loop!,
@@ -702,6 +739,7 @@ class TeamProfile implements LaunchProfile {
             mapEquals(modelsByTool, other.modelsByTool) &&
             cli == other.cli &&
             teamMode == other.teamMode &&
+            memberLoopMode == other.memberLoopMode &&
             createdAt == other.createdAt &&
             sortOrder == other.sortOrder &&
             loop == other.loop &&
@@ -732,6 +770,7 @@ class TeamProfile implements LaunchProfile {
     ),
     cli,
     teamMode,
+    memberLoopMode,
     createdAt,
     sortOrder,
     loop,

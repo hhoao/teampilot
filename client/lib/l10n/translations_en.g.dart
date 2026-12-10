@@ -9047,6 +9047,12 @@ class AppLocalizations$team$en {
 	/// en: 'Keep members in the wait loop'
 	String get forceWaitBeforeStopTitle => 'Keep members in the wait loop';
 
+	/// en: 'Hide wait_for_message. Members read mail when woken, claim tasks with list_tasks/claim_task, then stop; doorbells wake them.'
+	String get memberLoopReadSubtitle => 'Hide wait_for_message. Members read mail when woken, claim tasks with list_tasks/claim_task, then stop; doorbells wake them.';
+
+	/// en: 'Event-driven members (read_messages only)'
+	String get memberLoopReadTitle => 'Event-driven members (read_messages only)';
+
 	/// en: 'Draft applied. Review and adjust before creating.'
 	String get genApplied => 'Draft applied. Review and adjust before creating.';
 
@@ -13317,6 +13323,8 @@ extension on AppLocalizations {
 			'team.extraArgsHint' => '--permission-mode acceptEdits',
 			'team.forceWaitBeforeStopSubtitle' => 'When enabled, a member finishing a turn is pushed back into wait_for_message instead of stopping, so it stays available for new messages and tasks. Disable to let members rest (stop normally).',
 			'team.forceWaitBeforeStopTitle' => 'Keep members in the wait loop',
+			'team.memberLoopReadSubtitle' => 'Hide wait_for_message. Members read mail when woken, claim tasks with list_tasks/claim_task, then stop; doorbells wake them.',
+			'team.memberLoopReadTitle' => 'Event-driven members (read_messages only)',
 			'team.genApplied' => 'Draft applied. Review and adjust before creating.',
 			'team.genButton' => 'Generate',
 			'team.genDescriptionHint' => 'Describe the team you want (e.g. Flutter frontend with code review and tests)',

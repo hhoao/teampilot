@@ -1,5 +1,6 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/chat/team_bus/agent_node.dart';
 import 'package:teampilot/services/chat/team_bus/idle_notification.dart';
 import 'package:teampilot/services/chat/team_bus/tasks/task_queue.dart';
@@ -155,6 +156,45 @@ void main() {
       expect(launcher.woken.single.memberId, 'w1');
       expect(launcher.woken.single.notice, TeamBus.taskDoorbellNotice);
     });
+  });
+
+  test('read-loop teams doorbell with list_tasks + claim_task', () {
+    fakeAsync((async) {
+      final launcher = FakeMemberLauncher();
+      final bus = TeamBus(
+        launcher: launcher,
+        taskQueue: TaskQueue(),
+        memberLoopMode: MemberLoopMode.read,
+      );
+      bus.declareMember(_idleAtPromptWorker('w1'));
+
+      bus.addTasks('lead', [const TeamTaskDraft(title: 'a', brief: 'do a')]);
+      async.flushMicrotasks();
+
+      final notice = launcher.woken.single.notice;
+      expect(notice, contains('claim_task'));
+      expect(notice, isNot(contains('wait_for_message')));
+    });
+  });
+
+  test('read-loop worker stop announces idle to the lead', () {
+    final bus = TeamBus(
+      launcher: FakeMemberLauncher(),
+      memberLoopMode: MemberLoopMode.read,
+    );
+    bus.declareMember(
+      AgentNode.test(
+        memberId: 'lead',
+        isTeamLead: true,
+        lifecycle: MemberLifecycle.running,
+        activity: MemberActivity.active,
+      ),
+    );
+    bus.declareMember(_runningWorker('w1'));
+
+    bus.onMemberIdle('w1');
+
+    expect(bus.member('lead')!.inbox.unreadCount, 1);
   });
 
   test(

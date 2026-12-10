@@ -5,6 +5,7 @@ import '../toolkit/mcp_schema.dart';
 import '../toolkit/mcp_tool_response.dart';
 import '../toolkit/teammate_bus_tool.dart';
 import '../toolkit/teammate_bus_tool_call.dart';
+import '../toolkit/teammate_bus_tool_context.dart';
 import '../toolkit/teammate_bus_tool_format.dart';
 import '../toolkit/teammate_bus_tool_name.dart';
 import '../toolkit/wait_delivery.dart';
@@ -14,6 +15,11 @@ final class WaitForMessageTool extends TeammateBusTool {
 
   @override
   TeammateBusToolName get name => TeammateBusToolName.waitForMessage;
+
+  /// Deprecated in [MemberLoopMode.read] teams: keep the handler for old
+  /// sessions and direct calls, but do not advertise the blocking wait.
+  @override
+  bool isEnabled(TeammateBusToolContext ctx) => ctx.allowBlockingWait;
 
   @override
   String get description =>

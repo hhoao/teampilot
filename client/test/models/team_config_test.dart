@@ -322,6 +322,26 @@ void main() {
     expect(legacy.hubSourceKey, isNull);
   });
 
+  test('member loop mode defaults to read and round trips wait', () {
+    const legacy = TeamProfile(id: 't', name: 'T');
+    expect(legacy.memberLoopMode, MemberLoopMode.read);
+    expect(legacy.toJson().containsKey('memberLoopMode'), isFalse);
+    expect(
+      TeamProfile.fromJson(const {'id': 't', 'name': 'T'}).memberLoopMode,
+      MemberLoopMode.read,
+    );
+
+    const wait = TeamProfile(
+      id: 't',
+      name: 'T',
+      memberLoopMode: MemberLoopMode.wait,
+    );
+    expect(wait.toJson()['memberLoopMode'], 'wait');
+    final decoded = TeamProfile.fromJson(wait.toJson());
+    expect(decoded.memberLoopMode, MemberLoopMode.wait);
+    expect(decoded, wait);
+  });
+
   test('member.cli is stored for mixed custom overrides', () {
     const m = TeamMemberConfig(id: 'm', name: 'a', cli: AgentId('flashskyai'));
     const inherit = TeamMemberConfig(

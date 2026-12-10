@@ -130,8 +130,11 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
         teampilotRoot: _storage.appDataRoot,
       ),
       taskQueue: taskQueue,
+      memberLoopMode: team.memberLoopMode,
       reportsIdleViaReceiveWork: (memberId) =>
-          forceWaitByMember[memberId] ?? team.forceWaitBeforeStop,
+          team.memberLoopMode == MemberLoopMode.read
+          ? false
+          : (forceWaitByMember[memberId] ?? team.forceWaitBeforeStop),
       onWaitEntered: (memberId) {
         _onMemberWaitEntered?.call(session.sessionId, memberId);
       },
@@ -186,6 +189,7 @@ class TabTeamBusCoordinator implements TeamBusUserInputPort {
       bus: bus,
       artifacts: _artifactServiceFactory?.call(session),
       forceWaitBeforeStop: team.forceWaitBeforeStop,
+      memberLoopMode: team.memberLoopMode,
       // 成员级解析：门铃 CLI（cursor）硬关；其余跟随团队开关（默认关）。
       forceWaitForMember: (memberId) =>
           forceWaitByMember[memberId] ?? team.forceWaitBeforeStop,

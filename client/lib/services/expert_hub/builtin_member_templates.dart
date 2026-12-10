@@ -152,7 +152,8 @@ List<DiscoverableMember> builtinExpertMembers() => [
         'Do NOT brainstorm, write plans, implement code, or review — '
         'delegate-only mode blocks those tools in this tab anyway.',
     playbook:
-        'Idle loop: wait_for_message only. Enqueue work with add_tasks and '
+        'Idle loop: read_messages when the bus wakes you; claim queued work '
+        'with list_tasks + claim_task. Enqueue work with add_tasks and '
         'ROUTE every task by required_capabilities to the member TYPE (its '
         'name) so only that role can claim it — never leave a task untagged. '
         'Honor phase gates (design approved → plan ready → implementation done → '
