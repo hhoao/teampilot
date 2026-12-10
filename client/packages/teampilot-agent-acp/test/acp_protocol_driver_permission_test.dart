@@ -697,6 +697,107 @@ void main() {
     },
   );
 
+  test(
+    'permission without a title reuses the announced tool call title',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      final seat = await _attach(
+        PairByteChannel(agent.clientTransport),
+        LaunchSecurityPolicy.ask,
+      );
+      final signals = <SeatSignal>[];
+      final sub = seat.signals.listen(signals.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      final toolStarted = seat.events.firstWhere(
+        (event) => event.payload is ToolStarted,
+      );
+      agent.connection.notify(
+        'session/update',
+        params: const {
+          'sessionId': 'acp-1',
+          'update': {
+            'sessionUpdate': 'tool_call',
+            'toolCallId': 'call-bash',
+            'title': 'Bash: ls -la',
+            'kind': 'execute',
+            'status': 'pending',
+          },
+        },
+      );
+      await toolStarted.timeout(_testTimeout);
+
+      final reply = agent.connection.sendRequest<Object?>(
+        acpd.RequestPermissionRequest.methodName,
+        params: _codeBuddyBashPermission().toJson(),
+        mapResult: (result) => result,
+        timeout: _testTimeout,
+      );
+      final requested =
+          await seat.signals
+                  .firstWhere((signal) => signal is InteractionRequestedSignal)
+                  .timeout(_testTimeout)
+              as InteractionRequestedSignal;
+      expect(requested.interaction.title, 'Bash: ls -la');
+
+      await seat.respond(
+        const SeatInteractionResponse(
+          interactionId: 'call-bash',
+          payload: {'optionId': 'allow_always'},
+        ),
+      );
+      expect(await reply, {
+        'outcome': {'outcome': 'selected', 'optionId': 'allow_always'},
+      });
+    },
+  );
+
+  test(
+    'permission without a title or announced tool call summarizes raw input',
+    () async {
+      final agent = MockAgent();
+      _registerHandshake(agent);
+      final seat = await _attach(
+        PairByteChannel(agent.clientTransport),
+        LaunchSecurityPolicy.ask,
+      );
+      final sub = seat.signals.listen((_) {});
+      addTearDown(() async {
+        await sub.cancel();
+        await seat.close();
+        await agent.close();
+      });
+
+      final reply = agent.connection.sendRequest<Object?>(
+        acpd.RequestPermissionRequest.methodName,
+        params: _codeBuddyBashPermission().toJson(),
+        mapResult: (result) => result,
+        timeout: _testTimeout,
+      );
+      final requested =
+          await seat.signals
+                  .firstWhere((signal) => signal is InteractionRequestedSignal)
+                  .timeout(_testTimeout)
+              as InteractionRequestedSignal;
+      expect(requested.interaction.title, 'ls -la');
+
+      await seat.respond(
+        const SeatInteractionResponse(
+          interactionId: 'call-bash',
+          payload: {'optionId': 'allow_always'},
+        ),
+      );
+      expect(await reply, {
+        'outcome': {'outcome': 'selected', 'optionId': 'allow_always'},
+      });
+    },
+  );
+
   test('config.encodePermissionResponse overrides the wire shape', () async {
     final agent = MockAgent();
     final reply = Completer<Object?>();

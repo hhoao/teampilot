@@ -149,12 +149,14 @@ final class AcpPermissionManager {
     required bool Function() isClosed,
     required void Function(SeatSignal) emit,
     AcpPermissionEncoder encodeResponse = encodeAcpPermission,
+    String? Function(String toolCallId)? toolCallTitle,
   }) : _securityPolicy = securityPolicy,
        _timeout = timeout,
        _sessionId = sessionId,
        _isClosed = isClosed,
        _emit = emit,
-       _encodeResponse = encodeResponse;
+       _encodeResponse = encodeResponse,
+       _toolCallTitle = toolCallTitle;
 
   LaunchSecurityPolicy _securityPolicy;
 
@@ -170,6 +172,11 @@ final class AcpPermissionManager {
   final bool Function() _isClosed;
   final void Function(SeatSignal) _emit;
   final AcpPermissionEncoder _encodeResponse;
+
+  /// Last-resort title source for agents that omit `toolCall.title` from the
+  /// permission request (CodeBuddy sends only `toolCallId` + `rawInput`).
+  /// The seat channel supplies its already-announced tool-call snapshot.
+  final String? Function(String toolCallId)? _toolCallTitle;
   final _pending = <String, _PendingInteraction>{};
 
   void setSecurityPolicy(LaunchSecurityPolicy policy) {
@@ -222,7 +229,7 @@ final class AcpPermissionManager {
         SeatInteraction(
           id: toolCallId,
           kind: SeatInteractionKind.permission,
-          title: request.toolCall.title ?? toolCallId,
+          title: _permissionTitle(request.toolCall, toolCallId),
           options: [
             for (final option in request.options)
               SeatInteractionOption(
@@ -258,6 +265,20 @@ final class AcpPermissionManager {
     }
   }
 
+  /// ACP allows the permission request's `toolCall` to be a partial update.
+  /// Some agents (CodeBuddy) send only `toolCallId` + `rawInput`, so prefer the
+  /// already-announced tool-call title, then a raw-input summary, and only
+  /// fall back to the opaque call id.
+  String _permissionTitle(acpd.ToolCallUpdate toolCall, String toolCallId) {
+    final declared = toolCall.title?.trim() ?? '';
+    if (declared.isNotEmpty && declared != toolCallId) return declared;
+    final announced = _toolCallTitle?.call(toolCallId)?.trim() ?? '';
+    if (announced.isNotEmpty) return announced;
+    final summary = _rawInputSummary(toolCall.rawInput);
+    if (summary != null) return summary;
+    return declared.isNotEmpty ? declared : toolCallId;
+  }
+
   void resolve(String interactionId, SeatInteractionResponse response) {
     final pending = _pending.remove(interactionId);
     if (pending == null || pending.completer.isCompleted) return;
@@ -282,4 +303,25 @@ final class AcpPermissionManager {
         interactionId: interactionId,
         payload: const {'cancelled': true},
       );
+}
+
+/// Best-effort one-line summary of a tool call's raw arguments, used only
+/// when the agent supplies neither a title nor an announced tool call.
+String? _rawInputSummary(Object? rawInput) {
+  if (rawInput is! Map) return null;
+  for (final key in const [
+    'command',
+    'file_path',
+    'path',
+    'pattern',
+    'url',
+    'query',
+  ]) {
+    final value = rawInput[key];
+    if (value is String) {
+      final text = value.trim();
+      if (text.isNotEmpty) return text;
+    }
+  }
+  return null;
 }

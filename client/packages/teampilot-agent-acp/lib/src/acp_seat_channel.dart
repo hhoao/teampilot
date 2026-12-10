@@ -36,6 +36,7 @@ final class AcpSeatChannel implements SeatChannel {
       sessionId: () => _sessionId,
       isClosed: () => _closed,
       emit: emit,
+      toolCallTitle: (toolCallId) => _toolSnapshots[toolCallId]?.title,
       encodeResponse: (outcome) =>
           _config.encodePermissionResponse?.call(outcome) ??
           encodeAcpPermission(outcome),
