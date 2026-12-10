@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 
@@ -34,14 +33,17 @@ void main() {
   AppProviderConfig row(String id) =>
       AppProviderConfig(id: id, cli: AgentId('cursor'), name: 'Row $id');
 
-  ManagedProvider entry(String id, String source) => ManagedProvider(
+  ManagedProvider entry(String id, String rowId) => ManagedProvider(
     id: id,
     name: 'Entry $id',
     kind: ManagedProviderKind.subscriptionQuota,
-    adapterId: 'http-json',
+    queryId: 'http-json',
+    credentialSource: ManagedProviderCliLogin(
+      cli: const AgentId('cursor'),
+      rowId: rowId,
+    ),
     endpointConfig: ManagedProviderEndpointConfig(
       url: 'https://cursor.com/api/usage-summary',
-      credentialSource: source,
     ),
   );
 
@@ -105,7 +107,7 @@ void main() {
         fs: fs,
         basePath: '/tp',
         appProviderCubit: appCubit,
-      ).sweep(entries: [entry('managed-live', 'cli:cursor-mp-managed-live')]);
+      ).sweep(entries: [entry('managed-live', 'cursor-mp-managed-live')]);
 
       final remaining = appCubit.state
           .providersFor(const AgentId('cursor'))

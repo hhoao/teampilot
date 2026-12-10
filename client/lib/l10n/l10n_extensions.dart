@@ -2,10 +2,9 @@
 // Edit shared lib/i18n/*.i18n.json or agent-package i18n JSON,
 // then run `dart run tool/generate_l10n.dart` (see slang.yaml).
 
-import '../models/managed_provider.dart';
-import '../services/provider_usage/managed_provider_presets.dart';
 import '../services/editor/editor_messages.dart';
 import 'app_localizations.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 export 'app_localizations.dart';
 
@@ -68,26 +67,14 @@ extension AppLocalizationsX on AppLocalizations {
     );
   }
 
-  String managedProviderPresetLabel(String id) {
-    final preset = managedProviderPresetById(id);
-    if (preset != null) {
-      return translationText(preset.labelKey);
-    }
-    if (id == kManagedProviderQuickPresetCustomId) {
-      return translationText('managedProviders.quickPresetCustom');
-    }
-    return id;
+  String managedProviderPresetLabel(ManagedProviderPreset? preset) {
+    if (preset != null) return translationText(preset.labelKey);
+    return translationText('managedProviders.quickPresetCustom');
   }
 
-  String managedProviderPresetHint(String id) {
-    final preset = managedProviderPresetById(id);
-    if (preset != null) {
-      return translationText(preset.hintKey);
-    }
-    if (id == kManagedProviderQuickPresetCustomId) {
-      return translationText('managedProviders.quickPresetCustomHint');
-    }
-    return '';
+  String managedProviderPresetHint(ManagedProviderPreset? preset) {
+    if (preset != null) return translationText(preset.hintKey);
+    return translationText('managedProviders.quickPresetCustomHint');
   }
 
   String managedProviderKindLabel(ManagedProviderKind kind) => switch (kind) {

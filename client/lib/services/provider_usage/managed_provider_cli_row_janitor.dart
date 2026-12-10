@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../cli/agent_capability_catalog.dart';
-import '../../models/managed_provider.dart';
 import '../../cubits/app_provider_cubit.dart';
 import '../../utils/logging/logger.dart';
 import '../io/filesystem.dart';
@@ -65,10 +64,8 @@ class ManagedProviderCliRowJanitor {
   Future<void> sweep({required Iterable<ManagedProvider> entries}) async {
     final liveRowIds = <String>{
       for (final entry in entries)
-        _binding.rowIdForCredentialSource(
-              entry.endpointConfig.credentialSource.trim(),
-            ) ??
-            '',
+        if (entry.credentialSource case ManagedProviderCliLogin(:final rowId))
+          rowId.trim(),
     }..remove('');
     final sharedRowsSwept = await _hasSweptMarker();
     var allCatalogsLoaded = true;

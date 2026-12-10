@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_cli_row_janitor.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
@@ -28,20 +27,25 @@ void main() {
     );
   });
 
-  ManagedProvider entry({required String id, String source = 'cli:cursor'}) =>
-      ManagedProvider(
-        id: id,
-        name: 'Cursor Usage',
-        kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
-        endpointConfig: ManagedProviderEndpointConfig(
-          url: 'https://cursor.com/api/usage-summary',
-          credentialSource: source,
-          credentialName: 'Cookie',
-          credentialTemplate:
-              'WorkosCursorSessionToken={accountId}::{accessToken}',
-        ),
-      );
+  ManagedProvider entry({
+    required String id,
+    String rowId = '',
+  }) => ManagedProvider(
+    id: id,
+    name: 'Cursor Usage',
+    kind: ManagedProviderKind.subscriptionQuota,
+    queryId: 'http-json',
+    credentialSource: ManagedProviderCliLogin(
+      cli: const AgentId('cursor'),
+      rowId: rowId,
+    ),
+    endpointConfig: ManagedProviderEndpointConfig(
+      url: 'https://cursor.com/api/usage-summary',
+      credentialName: 'Cookie',
+      credentialTemplate:
+          'WorkosCursorSessionToken={accountId}::{accessToken}',
+    ),
+  );
 
   AppProviderCubit appCubit0() => AppProviderCubit(
     cliToolRegistry: AgentCatalog.instance,
@@ -65,7 +69,13 @@ void main() {
     await cubit.upsert(entry(id: 'managed-1'));
 
     final saved = cubit.state.providerFor('managed-1')!;
-    expect(saved.endpointConfig.credentialSource, 'cli:cursor-mp-managed-1');
+    expect(
+      saved.credentialSource,
+      const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: 'cursor-mp-managed-1',
+      ),
+    );
     expect(
       appCubit.state
           .providersFor(const AgentId('cursor'))
@@ -145,10 +155,8 @@ void main() {
     await appCubit.close();
   });
 
-  test('upsert leaves already per-entry sources unchanged', () async {
-    await repo.save([
-      entry(id: 'managed-2', source: 'cli:cursor-mp-managed-2'),
-    ]);
+  test('upsert leaves an explicit row binding unchanged', () async {
+    await repo.save([entry(id: 'managed-2', rowId: 'cursor-mp-managed-2')]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
       binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
@@ -158,13 +166,19 @@ void main() {
     await cubit.load();
 
     final loaded = cubit.state.providerFor('managed-2')!;
-    expect(loaded.endpointConfig.credentialSource, 'cli:cursor-mp-managed-2');
+    expect(
+      loaded.credentialSource,
+      const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: 'cursor-mp-managed-2',
+      ),
+    );
     await cubit.close();
     await appCubit.close();
   });
 
-  test('load leaves legacy-source entries untouched and un-migrated', () async {
-    await repo.save([entry(id: 'managed-3', source: 'cli:cursor-account')]);
+  test('load never rewrites a shared official row binding', () async {
+    await repo.save([entry(id: 'managed-3', rowId: 'cursor-account')]);
     final appCubit = appCubit0();
     final cubit = ManagedProviderCubit(
       binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
@@ -174,9 +188,15 @@ void main() {
     await cubit.load();
 
     final loaded = cubit.state.providerFor('managed-3')!;
-    // No migration, no row ensure: the entry stays exactly as on disk and
-    // no dedicated row is created for it.
-    expect(loaded.endpointConfig.credentialSource, 'cli:cursor-account');
+    // A shared official row is not an intent: the entry keeps that binding
+    // and no dedicated row is created for it.
+    expect(
+      loaded.credentialSource,
+      const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: 'cursor-account',
+      ),
+    );
     expect(
       appCubit.state
           .providersFor(const AgentId('cursor'))
@@ -185,8 +205,11 @@ void main() {
     );
     final persisted = await repo.load();
     expect(
-      persisted.first.endpointConfig.credentialSource,
-      'cli:cursor-account',
+      persisted.first.credentialSource,
+      const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: 'cursor-account',
+      ),
     );
     await cubit.close();
     await appCubit.close();
@@ -252,10 +275,12 @@ void main() {
         id: 'managed-5',
         name: 'API balance',
         kind: ManagedProviderKind.apiBalance,
-        adapterId: 'http-json',
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:managed-5',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://example.test/usage',
-          credentialSource: 'secret',
         ),
       ),
     ]);

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/managed_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../repositories/managed_provider_repository.dart';
 import '../services/provider_usage/managed_provider_cli_binding.dart';
 import '../services/provider_usage/managed_provider_cli_row_janitor.dart';
-import '../services/provider_usage/managed_provider_link_binding.dart';
 import 'app_provider_cubit.dart';
 
 enum ManagedProviderLoadStatus { initial, loading, ready, error }
@@ -153,15 +153,13 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
     final trimmed = provider.copyWith(id: provider.id.trim());
     // Cycle guard: a managed entry must not link a provider config whose
     // credentialLink points back at this entry (spec: credential sharing).
-    final link = managedProviderLinkSourceOf(
-      trimmed.endpointConfig.credentialSource,
-    );
-    if (link != null) {
+    final source = trimmed.credentialSource;
+    if (source is ManagedProviderLinkedProvider) {
       final appCubit = _appProviderCubit;
       if (appCubit != null) {
         final row = appCubit.state
-            .providersFor(link.cli)
-            .where((p) => p.id == link.providerId)
+            .providersFor(source.cli)
+            .where((p) => p.id == source.providerId)
             .firstOrNull;
         if (row != null && row.credentialLink.trim() == trimmed.id) {
           if (!isClosed) {
@@ -184,54 +182,41 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
     }, errorCode: ManagedProviderErrorCode.saveFailed);
   }
 
-  /// Expands a preset intent source (`cli:cursor`) to the per-entry source
-  /// and ensures the dedicated CLI provider row exists. Legacy and already
-  /// per-entry sources pass through unchanged.
+  /// Expands a preset's intent CLI login (empty `rowId`) to the entry's
+  /// dedicated provider row and ensures that row exists. A login that already
+  /// names a row is kept as-is.
   Future<ManagedProvider> _bindIntentSource(ManagedProvider provider) async {
-    final source = provider.endpointConfig.credentialSource.trim();
-    final next = _binding.resolveIntentSource(
-      source: source,
-      managedProviderId: provider.id,
-    );
-    if (next == null) {
-      await _ensureCliRow(provider);
+    final source = provider.credentialSource;
+    if (source is! ManagedProviderCliLogin) {
       return provider;
     }
-    final bound = provider.copyWith(
-      endpointConfig: _withCredentialSource(provider.endpointConfig, next),
-    );
+    final rowId = source.rowId.trim().isEmpty
+        ? managedProviderCliRowId(source.cli, provider.id)
+        : source.rowId.trim();
+    final bound = rowId == source.rowId
+        ? provider
+        : provider.copyWith(
+            credentialSource: ManagedProviderCliLogin(
+              cli: source.cli,
+              rowId: rowId,
+            ),
+          );
     await _ensureCliRow(bound);
     return bound;
   }
 
-  static ManagedProviderEndpointConfig _withCredentialSource(
-    ManagedProviderEndpointConfig config,
-    String credentialSource,
-  ) => ManagedProviderEndpointConfig(
-    url: config.url,
-    method: config.method,
-    responsePath: config.responsePath,
-    credentialField: config.credentialField,
-    credentialName: config.credentialName,
-    credentialPlacement: config.credentialPlacement,
-    credentialPrefix: config.credentialPrefix,
-    credentialSource: credentialSource,
-    credentialTemplate: config.credentialTemplate,
-    headers: config.headers,
-    body: config.body,
-    windows: config.windows,
-    hadUnsafeUrl: config.hadUnsafeUrl,
-    unknownFields: config.unknownFields,
-  );
-
   Future<void> _ensureCliRow(ManagedProvider provider) async {
     final appCubit = _appProviderCubit;
     if (appCubit == null) return;
-    final source = provider.endpointConfig.credentialSource.trim();
-    final cli = _binding.cliForCredentialSource(source);
-    if (cli == null) return;
-    final rowId = _binding.rowIdForCredentialSource(source);
-    if (rowId == null) return;
+    final source = provider.credentialSource;
+    if (source is! ManagedProviderCliLogin) return;
+    final cli = source.cli;
+    final rowId = source.rowId.trim();
+    if (rowId.isEmpty) return;
+    // Only the entry's own dedicated row is created/synced here. A shared
+    // official row (`claude-official`, …) belongs to the app-provider catalog
+    // and must never be renamed or removed by a usage entry.
+    if (rowId != managedProviderCliRowId(cli, provider.id)) return;
     final existing = appCubit.state
         .providersFor(cli)
         .where((row) => row.id == rowId)
@@ -285,7 +270,11 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
       final provider = state.providerFor(id);
       // A vault-backed row must be unlocked before either the row or its
       // entry is deleted; cancelling the prompt keeps both.
-      if ((provider?.vaultEntryId ?? '').trim().isNotEmpty) {
+      final vaultEntryId = switch (provider?.credentialSource) {
+        ManagedProviderOwnSecret(:final vaultEntryId) => vaultEntryId,
+        _ => null,
+      };
+      if ((vaultEntryId ?? '').trim().isNotEmpty) {
         final ensureUnlocked = _ensureVaultUnlocked;
         if (ensureUnlocked != null && !await ensureUnlocked()) return;
       }
@@ -316,11 +305,12 @@ class ManagedProviderCubit extends Cubit<ManagedProviderState> {
   Future<void> _removeDedicatedCliRow(ManagedProvider? provider) async {
     final janitor = _rowJanitor;
     if (janitor == null || provider == null) return;
-    final source = provider.endpointConfig.credentialSource.trim();
-    final cli = _binding.cliForCredentialSource(source);
-    final rowId = _binding.rowIdForCredentialSource(source);
-    if (cli == null || rowId == null) return;
-    await janitor.removeDedicatedRow(cli: cli, rowId: rowId);
+    final source = provider.credentialSource;
+    if (source is! ManagedProviderCliLogin) return;
+    final rowId = source.rowId.trim();
+    if (rowId.isEmpty) return;
+    if (rowId != managedProviderCliRowId(source.cli, provider.id)) return;
+    await janitor.removeDedicatedRow(cli: source.cli, rowId: rowId);
   }
 
   Future<void> _serializeMutation(

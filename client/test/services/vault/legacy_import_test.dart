@@ -4,14 +4,11 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/teampilot_agents_bundle.dart'
     show builtInAgentIds;
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
 import 'package:teampilot/services/github/github_credentials_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/vault/credential_capture.dart';
 import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
@@ -114,8 +111,6 @@ VaultLegacyImportService _importer(
   SshProfileRepository? sshProfiles,
   SshCredentialStore? sshCredentials,
   AppProviderRepository? appProviders,
-  ManagedProviderRepository? managedProviders,
-  ManagedProviderSecretStore? managedSecrets,
   GithubCredentialsStore? github,
 }) => VaultLegacyImportService(
   vault: vault ?? h.vault,
@@ -130,33 +125,8 @@ VaultLegacyImportService _importer(
         storage: h.storage,
         fs: h.fs,
       ),
-  managedProviders:
-      managedProviders ??
-      ManagedProviderRepository(
-        storage: h.storage,
-        fs: h.fs,
-        configPath: '/tp/managed.json',
-        onProvidersDeleted: (_) async {},
-      ),
-  managedSecrets: managedSecrets ?? ManagedProviderSecretStore(_FakeStore()),
   github: github ?? GithubCredentialsStore(kv: _FakeStore()),
   cliIds: builtInAgentIds,
-);
-
-ManagedProviderRepository _managedRepository(_Harness h) =>
-    ManagedProviderRepository(
-      storage: h.storage,
-      fs: h.fs,
-      configPath: '/tp/managed.json',
-      onProvidersDeleted: (_) async {},
-    );
-
-ManagedProvider _managedProvider(String id, {String? ref}) => ManagedProvider(
-  id: id,
-  name: id,
-  kind: ManagedProviderKind.apiBalance,
-  adapterId: 'http_json_mapping',
-  credentialRef: ref,
 );
 
 void main() {
@@ -183,24 +153,6 @@ void main() {
       ),
     ]);
 
-    final managedRepo = ManagedProviderRepository(
-      storage: h.storage,
-      fs: h.fs,
-      configPath: '/tp/managed.json',
-      onProvidersDeleted: (_) async {},
-    );
-    final managedSecrets = ManagedProviderSecretStore(_FakeStore());
-    await managedRepo.save([
-      ManagedProvider(
-        id: 'm1',
-        name: 'Usage',
-        kind: ManagedProviderKind.apiBalance,
-        adapterId: 'http_json_mapping',
-        credentialRef: 'managed-provider:m1',
-      ),
-    ]);
-    await managedSecrets.write('managed-provider:m1', {'apiKey': 'usage-key'});
-
     final githubKv = _FakeStore();
     await githubKv.write('teampilot.github.v1.token', 'ghp');
     await githubKv.write('teampilot.github.v1.login', 'me');
@@ -217,8 +169,6 @@ void main() {
       sshProfiles: sshProfiles,
       sshCredentials: sshCredentials,
       appProviders: appProviders,
-      managedProviders: managedRepo,
-      managedSecrets: managedSecrets,
       github: github,
     );
     await importer.runOnce();
@@ -230,13 +180,6 @@ void main() {
     )).single;
     expect(provider.credentialLink, startsWith('vault:'));
     expect(provider.apiKey, isEmpty);
-    final managed = (await managedRepo.load()).single;
-    expect(managed.vaultEntryId, isNotNull);
-    expect(
-      (await managedSecrets.read('managed-provider:m1')).isEmpty,
-      isTrue,
-      reason: 'the legacy scope is deleted after the reference is persisted',
-    );
     expect(
       (await h.vault.list()).any(
         (entry) => entry.extra['ownerKind'] == vaultOwnerKindGithub,
@@ -565,66 +508,6 @@ void main() {
     },
   );
 
-  test(
-    'two managed providers sharing a ref keep it until both migrate',
-    () async {
-      final h = await _harness();
-      final managedRepo = _managedRepository(h);
-      final managedSecrets = ManagedProviderSecretStore(_FakeStore());
-      await managedRepo.save([
-        _managedProvider('m1', ref: 'shared'),
-        _managedProvider('m2', ref: 'shared'),
-      ]);
-      await managedSecrets.write('shared', {'apiKey': 'shared-key'});
-
-      await _importer(
-        h,
-        capture: _FailingManagedCapture(h.vault, 'm2'),
-        managedProviders: managedRepo,
-        managedSecrets: managedSecrets,
-      ).runOnce();
-
-      final providers = {for (final p in await managedRepo.load()) p.id: p};
-      expect(providers['m1']!.vaultEntryId, isNotNull);
-      expect(providers['m2']!.vaultEntryId, isNull);
-      expect(
-        (await managedSecrets.read('shared')).isEmpty,
-        isFalse,
-        reason: 'a shared ref must survive while one owner is still unmigrated',
-      );
-      expect(h.vault.legacyImportVersion, 0);
-    },
-  );
-
-  test(
-    'a linked managed provider releases its legacy ref after the save',
-    () async {
-      final h = await _harness();
-      final managedRepo = _managedRepository(h);
-      final managedSecrets = ManagedProviderSecretStore(_FakeStore());
-      final provider = _managedProvider('m1', ref: 'shared');
-      await managedRepo.save([provider]);
-      await managedSecrets.write('shared', {'apiKey': 'shared-key'});
-      final captured = await h.capture.captureManaged(provider, {
-        'apiKey': 'shared-key',
-      });
-      await managedRepo.save([
-        provider.copyWith(vaultEntryId: captured.entryId),
-      ]);
-
-      await _importer(
-        h,
-        managedProviders: managedRepo,
-        managedSecrets: managedSecrets,
-      ).runOnce();
-
-      final linked = (await managedRepo.load()).single;
-      expect(linked.vaultEntryId, captured.entryId);
-      expect((await managedSecrets.read('shared')).isEmpty, isTrue);
-      expect(h.vault.legacyImportVersion, 1);
-    },
-  );
-
   test('a failure in one category does not stop the others', () async {
     final h = await _harness();
     final sshProfiles = SshProfileRepository(storage: h.storage);
@@ -662,17 +545,6 @@ void main() {
     expect(provider.apiKey, isEmpty);
     expect(await sshCredentials.loadPassword('bad'), 'pw');
     expect(h.vault.legacyImportVersion, 0);
-  });
-
-  test('an unusable managed ref does not block the marker', () async {
-    final h = await _harness();
-    final managedRepo = _managedRepository(h);
-    await managedRepo.save([_managedProvider('m1', ref: 'bad/ref')]);
-
-    await _importer(h, managedProviders: managedRepo).runOnce();
-
-    expect((await managedRepo.load()).single.vaultEntryId, isNull);
-    expect(h.vault.legacyImportVersion, 1);
   });
 
   test('a resolving GitHub pointer clears a stale plaintext token', () async {
@@ -838,24 +710,6 @@ class _FailingSshCapture extends VaultCredentialCapture {
       passphrase: passphrase,
       relayGrant: relayGrant,
     );
-  }
-}
-
-class _FailingManagedCapture extends VaultCredentialCapture {
-  _FailingManagedCapture(VaultService vault, this.failingId)
-    : super(vault: vault);
-
-  final String failingId;
-
-  @override
-  Future<VaultCaptureResult> captureManaged(
-    ManagedProvider provider,
-    Map<String, String> values,
-  ) async {
-    if (provider.id == failingId) {
-      throw const VaultCaptureException('injected');
-    }
-    return super.captureManaged(provider, values);
   }
 }
 

@@ -253,6 +253,7 @@ tool 列表。
 | `PromptCapability` | Prompt 目标物化；`PromptContributionProvider → PromptAssembler → materialize(document)`，staged launch 经 `CliResourceProvisioner` 编排，`PromptHubService` 仅作兼容 facade |
 | `HeadlessCapability` | 无头运行（一次性调用 + 供给） |
 | `AiHistoryCapability` | transcript 定位/解析、会话恢复、tool call 解析器 |
+| `ManagedProviderUsageCapability` | 余额与用量：agent 包自带预设（`presets`）、查询引擎（`queries`）与 CLI 登录凭据读取器（`credentialReader`）；app 通过 `ManagedProviderCatalog` 聚合，并按预设的 `appProviderPresetIds` 在官方供应商保存时自动创建、删除时回收条目 |
 | `TerminalObservationContributor` | 可选；在 `AgentDefinition.capabilities` 上用 `is` 扫描。PTY detect/scan/listen 注册到 `TerminalObservationBus`。`TerminalLaunchController` 中禁止 `if (cli == …)` |
 | `AcpCapability` | ACP spawn argv / env / translator. Optional. Claude/Codex/Antigravity use a separate adapter binary (`AntigravityAcpCapability` → `agy_acp_server.par`); Cursor/OpenCode/Gemini/CodeBuddy/Qoder pass `cli acp` / `--acp`; Grok passes `agent stdio`. |
 | `AgentManifest` | `supportedProtocols` / `supportedTransports` / `compatibleLaunches` 声明合法启动组合；kernel registry build 时校验。Gemini/CodeBuddy/Antigravity/Qoder/Grok 只声明 ACP（Antigravity、Qoder 与 Grok 是 ACP-only：`launchesAcpOnly` 为 true）；session create 与 compose 读 `AgentCatalog.launchesAcpOnly`，不比较 CLI 值。 |

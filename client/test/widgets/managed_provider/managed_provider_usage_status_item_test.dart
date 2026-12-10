@@ -6,29 +6,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     show ManagedProviderUsageCoordinator;
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_usage_panel.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_usage_status_item.dart';
 import 'package:teampilot/widgets/workspace_status_bar/workspace_status_bar.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(
       id: id,
       name: name,
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://example.test/usage',
       ),
@@ -57,7 +57,7 @@ ProviderUsageSnapshot _snapshot({
       : null,
 );
 
-class _Adapter implements ManagedProviderUsageAdapter {
+class _Adapter implements ManagedProviderUsageQuery {
   _Adapter(this.result);
 
   Future<ProviderUsageSnapshot> result;
@@ -68,11 +68,9 @@ class _Adapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     calls++;
     return result;
   }
@@ -115,9 +113,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     await providers.upsert(_provider());
     providerCubit = ManagedProviderCubit(
@@ -191,7 +191,10 @@ void main() {
         id: 'p1',
         name: 'Codex',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://chatgpt.com/backend-api/wham/usage',
         ),
@@ -200,7 +203,10 @@ void main() {
         id: 'p2',
         name: 'Claude',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://api.anthropic.com/api/oauth/usage',
         ),
@@ -329,7 +335,10 @@ void main() {
         id: 'p1',
         name: 'Codex',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://chatgpt.com/backend-api/wham/usage',
         ),
@@ -362,7 +371,10 @@ void main() {
         id: 'p1',
         name: 'Codex',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://chatgpt.com/backend-api/wham/usage',
         ),
@@ -390,7 +402,10 @@ void main() {
       id: 'p2',
       name: 'Disabled',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       enabled: false,
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://example.test/usage',
@@ -554,7 +569,10 @@ void main() {
       id: 'p1',
       name: 'CodeBuddy',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'codebuddy-credits',
+      queryId: 'codebuddy-credits',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://www.codebuddy.cn/billing/meter/get-user-resource-summary',
       ),

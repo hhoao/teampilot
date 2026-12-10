@@ -1,3 +1,4 @@
 {
-  "displayName": "Codex"
+  "displayName": "Codex",
+  "managedProviderCredentialsHint": "Query the 5-hour and weekly quotas with your Codex sign-in."
 }

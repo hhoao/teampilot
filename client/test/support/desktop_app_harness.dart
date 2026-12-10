@@ -35,7 +35,6 @@ import 'package:teampilot/cubits/workbench/workbench_cubit.dart';
 import 'package:teampilot/services/workbench/workbench_chat_bridge.dart';
 import 'package:teampilot/cubits/workspace_tools_cubit.dart';
 import 'package:teampilot/main.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/pages/home_workspace/workspace_chrome_commands.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
@@ -75,10 +74,8 @@ import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/plugin/plugin_repo_service.dart';
 import 'package:teampilot/services/install/install_job_registry.dart';
 import 'package:teampilot/services/chat/launch/config_profile_service.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
 import 'package:teampilot/services/run/workspace_run_platform_factory.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
@@ -102,7 +99,6 @@ import 'test_git_command_runner.dart';
 import 'test_home_target_controller.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 String desktopHarnessExecutable() => 'flashskyai';
 
@@ -242,9 +238,11 @@ Widget buildTestApp({
     coordinator: ManagedProviderUsageCoordinator(
       providerRepository: managedProviderRepository,
       usageRepository: managedUsageRepository,
-      registry: ManagedProviderUsageRegistry(),
+      catalog: ManagedProviderCatalog(registry: AgentCatalog.instance),
       credentials: _HarnessProviderCredentials(),
       http: _HarnessProviderHttp(),
+      fs: managedProviderFs,
+      basePath: '/tp',
     ),
   );
   // SessionChatView binds a History seat through the pod's HistoryStore when

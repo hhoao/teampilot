@@ -179,9 +179,13 @@ class _LlmProvidersRightPanel extends StatelessWidget {
                 await context.read<AppProviderCubit>().setSelectedCli(cli);
               },
               onCancel: onCloseEditor,
-              onSaved: (draft) async {
-                final id = await saveNewAppProvider(context, draft);
-                if (!context.mounted || id == null) return;
+              onSaved: (submit) async {
+                final saved = await saveNewAppProvider(
+                  context,
+                  submit.draft,
+                  presetId: submit.presetId,
+                );
+                if (!context.mounted || saved == null) return;
                 onAddSaved();
               },
             ),
@@ -203,11 +207,11 @@ class _LlmProvidersRightPanel extends StatelessWidget {
               registry: AgentCatalogScope.of(context),
               existing: selected,
               onCancel: onCloseEditor,
-              onSaved: (draft) async {
+              onSaved: (submit) async {
                 final saved = await saveExistingAppProvider(
                   context,
                   selected,
-                  draft: draft,
+                  draft: submit.draft,
                 );
                 if (!context.mounted || !saved) return;
                 onCloseEditor();

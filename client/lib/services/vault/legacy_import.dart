@@ -1,13 +1,10 @@
 import 'package:teampilot_common/agent_id.dart';
-import '../../models/managed_provider.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/app_provider_repository.dart';
-import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../utils/logging/logger.dart';
 import '../github/github_credentials_store.dart';
-import '../provider_usage/managed_provider_secret_store.dart';
 import '../ssh/ssh_connection_gate.dart';
 import 'credential_capture.dart';
 import 'vault_ref.dart';
@@ -26,17 +23,9 @@ class _OwnerImportFailure implements Exception {
   String toString() => 'legacy import incomplete for $owner ($failures failed)';
 }
 
-/// The catalog save returned without the reference actually reaching disk.
-class _ReferenceNotPersistedException implements Exception {
-  const _ReferenceNotPersistedException();
-
-  @override
-  String toString() => 'reference not persisted';
-}
-
 /// Imports every legacy secret into the vault exactly once.
 ///
-/// Order: GitHub → SSH → app providers → managed providers. Each owner is
+/// Order: GitHub → SSH → app providers. Each owner is
 /// isolated; a failed owner keeps its legacy value and blocks the completion
 /// marker so the next run retries only unfinished owners. The marker is
 /// written only when a full pass has zero failures.
@@ -51,8 +40,6 @@ class VaultLegacyImportService {
     required SshProfileRepository sshProfiles,
     required SshCredentialStore sshCredentials,
     required AppProviderRepository appProviders,
-    required ManagedProviderRepository managedProviders,
-    required ManagedProviderSecretStore managedSecrets,
     required GithubCredentialsStore github,
     required Iterable<AgentId> cliIds,
   }) : _vault = vault,
@@ -61,8 +48,6 @@ class VaultLegacyImportService {
        _sshProfiles = sshProfiles,
        _sshCredentials = sshCredentials,
        _appProviders = appProviders,
-       _managedProviders = managedProviders,
-       _managedSecrets = managedSecrets,
        _github = github,
        _cliIds = cliIds;
 
@@ -80,8 +65,6 @@ class VaultLegacyImportService {
   final SshProfileRepository _sshProfiles;
   final SshCredentialStore _sshCredentials;
   final AppProviderRepository _appProviders;
-  final ManagedProviderRepository _managedProviders;
-  final ManagedProviderSecretStore _managedSecrets;
   final GithubCredentialsStore _github;
   final Iterable<AgentId> _cliIds;
 
@@ -153,7 +136,6 @@ class VaultLegacyImportService {
           ) ||
           failed;
     }
-    failed = !await _guard('managedProvider', _importManaged) || failed;
 
     if (!markComplete) {
       if (failed) {
@@ -372,135 +354,6 @@ class VaultLegacyImportService {
     if (changed) await _appProviders.saveProviders(cli, providers);
     if (failures > 0) {
       throw _OwnerImportFailure('appProvider:${cli.value}', failures);
-    }
-  }
-
-  Future<void> _importManaged() async {
-    final providers = await _managedProviders.load();
-
-    // A legacy ref is shared state: it may only be deleted once every provider
-    // that points at it has a verified vault entry, otherwise deleting it would
-    // destroy the only copy for the other owners.
-    final refOwners = <String, int>{};
-    for (final provider in providers) {
-      final ref = provider.credentialRef?.trim() ?? '';
-      if (ref.isNotEmpty) refOwners[ref] = (refOwners[ref] ?? 0) + 1;
-    }
-
-    final updated = <ManagedProvider>[];
-    final verifiedRefs = <String, int>{};
-    final captured = <({String id, String ref})>[];
-    var failures = 0;
-    var changed = false;
-
-    void verify(String ref) {
-      if (ref.isEmpty) return;
-      verifiedRefs[ref] = (verifiedRefs[ref] ?? 0) + 1;
-    }
-
-    for (final provider in providers) {
-      final ref = provider.credentialRef?.trim() ?? '';
-      try {
-        final entryId = (provider.vaultEntryId ?? '').trim();
-        if (entryId.isNotEmpty) {
-          final fields = await _capture.existingManagedFields(provider);
-          if (fields.isNotEmpty) {
-            updated.add(provider);
-            verify(ref);
-            continue;
-          }
-          // Dangling/incomplete link: fall through and re-capture from the ref
-          // instead of deleting the legacy scope behind it.
-        }
-        if (ref.isEmpty) {
-          updated.add(provider);
-          continue;
-        }
-        final scope = await _readManagedScope(ref);
-        if (scope == null || scope.isEmpty) {
-          // Nothing stored under this ref, so there is nothing to migrate and
-          // nothing that could leak; leave the provider untouched.
-          updated.add(provider);
-          continue;
-        }
-        final values = {
-          for (final field in scope.fields)
-            if ((scope.valueFor(field) ?? '').isNotEmpty)
-              field: scope.valueFor(field)!,
-        };
-        final result = await _capture.captureManaged(provider, values);
-        updated.add(provider.copyWith(vaultEntryId: result.entryId));
-        captured.add((id: provider.id, ref: ref));
-        changed = true;
-      } on Object catch (error, stackTrace) {
-        failures++;
-        _warn('managed ${provider.id}', error, stackTrace);
-        updated.add(provider);
-      }
-    }
-
-    // Save the catalog before deleting anything: a save failure throws here,
-    // so a legacy scope is never removed before its reference is persisted.
-    if (changed) {
-      await _managedProviders.save(updated);
-      // A silent save failure would otherwise let the deletion below destroy
-      // the only copy, so confirm the references reached disk first.
-      final persisted = {
-        for (final provider in await _managedProviders.load())
-          provider.id: (provider.vaultEntryId ?? '').trim(),
-      };
-      for (final capture in captured) {
-        if ((persisted[capture.id] ?? '').isNotEmpty) {
-          verify(capture.ref);
-        } else {
-          failures++;
-          _warn(
-            'managed ${capture.id}',
-            const _ReferenceNotPersistedException(),
-            StackTrace.current,
-          );
-        }
-      }
-    }
-
-    for (final entry in refOwners.entries) {
-      if (verifiedRefs[entry.key] != entry.value) continue;
-      if (!await _deleteManagedRef(entry.key)) failures++;
-    }
-
-    if (failures > 0) {
-      throw _OwnerImportFailure('managedProvider', failures);
-    }
-  }
-
-  /// Reads a managed-provider scope. An unusable reference can never address
-  /// stored data, so it reads as "nothing stored" instead of a failure.
-  Future<ProviderCredentialScope?> _readManagedScope(String ref) async {
-    try {
-      return await _managedSecrets.read(ref);
-    } on ManagedProviderCredentialError catch (error) {
-      if (error.code == ManagedProviderCredentialErrorCode.invalidReference) {
-        return null;
-      }
-      rethrow;
-    }
-  }
-
-  /// Deletes a legacy scope; returns false only for a real storage failure.
-  Future<bool> _deleteManagedRef(String ref) async {
-    try {
-      await _managedSecrets.delete(ref);
-      return true;
-    } on ManagedProviderCredentialError catch (error, stackTrace) {
-      // An unusable reference never had anything stored, so it cannot leak.
-      if (error.code == ManagedProviderCredentialErrorCode.invalidReference) {
-        return true;
-      }
-      _warn('managed ref $ref', error, stackTrace);
-      return false;
-    } on Object catch (error, stackTrace) {
-      _warn('managed ref $ref', error, stackTrace);
-      return false;
     }
   }
 

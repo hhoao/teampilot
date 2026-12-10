@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:equatable/equatable.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 
 enum ManagedProviderKind {
   apiBalance('apiBalance'),
@@ -130,7 +131,6 @@ class ManagedProviderEndpointConfig extends Equatable {
     String? credentialName,
     String credentialPlacement = 'header',
     String? credentialPrefix,
-    String credentialSource = 'secret',
     String? credentialTemplate,
     Map<String, String> headers = const {},
     Map<String, Object?> body = const {},
@@ -145,7 +145,6 @@ class ManagedProviderEndpointConfig extends Equatable {
     credentialName: _sanitizeOptionalText(credentialName),
     credentialPlacement: credentialPlacement.trim().toLowerCase(),
     credentialPrefix: _sanitizeOptionalText(credentialPrefix),
-    credentialSource: credentialSource.trim(),
     credentialTemplate: _sanitizeOptionalText(credentialTemplate),
     headers: _freezeRequestHeaders(headers),
     body: _freezeFields(body, rejectCli: true),
@@ -162,7 +161,6 @@ class ManagedProviderEndpointConfig extends Equatable {
     this.credentialName,
     required this.credentialPlacement,
     this.credentialPrefix,
-    this.credentialSource = 'secret',
     this.credentialTemplate,
     this.headers = const {},
     this.body = const {},
@@ -180,7 +178,6 @@ class ManagedProviderEndpointConfig extends Equatable {
       credentialName: json['credentialName'] as String?,
       credentialPlacement: json['credentialPlacement'] as String? ?? 'header',
       credentialPrefix: json['credentialPrefix'] as String?,
-      credentialSource: json['credentialSource'] as String? ?? 'secret',
       credentialTemplate: json['credentialTemplate'] as String?,
       headers: _parseStringMap(json['headers']),
       body: _parseObjectMap(json['body']),
@@ -194,7 +191,6 @@ class ManagedProviderEndpointConfig extends Equatable {
         'credentialName',
         'credentialPlacement',
         'credentialPrefix',
-        'credentialSource',
         'credentialTemplate',
         'headers',
         'body',
@@ -211,7 +207,6 @@ class ManagedProviderEndpointConfig extends Equatable {
   final String? credentialName;
   final String credentialPlacement;
   final String? credentialPrefix;
-  final String credentialSource;
   final String? credentialTemplate;
   final Map<String, String> headers;
   final Map<String, Object?> body;
@@ -228,7 +223,6 @@ class ManagedProviderEndpointConfig extends Equatable {
     if (credentialName != null) 'credentialName': credentialName,
     'credentialPlacement': credentialPlacement,
     if (credentialPrefix != null) 'credentialPrefix': credentialPrefix,
-    if (credentialSource != 'secret') 'credentialSource': credentialSource,
     if (credentialTemplate != null) 'credentialTemplate': credentialTemplate,
     if (headers.isNotEmpty) 'headers': Map<String, String>.from(headers),
     if (body.isNotEmpty) 'body': _thawFields(body, rejectCli: true),
@@ -246,7 +240,6 @@ class ManagedProviderEndpointConfig extends Equatable {
     credentialName,
     credentialPlacement,
     credentialPrefix,
-    credentialSource,
     credentialTemplate,
     headers,
     body,
@@ -318,23 +311,126 @@ class ManagedProviderDisplayConfig extends Equatable {
   ];
 }
 
+/// Where a managed provider's query credential comes from.
+///
+/// The host resolves this at request time through `ProviderCredentialResolver`;
+/// a managed provider never stores a secret value.
+sealed class ManagedProviderCredentialSource extends Equatable {
+  const ManagedProviderCredentialSource();
+
+  factory ManagedProviderCredentialSource.fromJson(Map<String, Object?> json) {
+    switch ('${json['type'] ?? ''}'.trim()) {
+      case 'cliLogin':
+        final cli = tryDecodeAgentId(json['cli']);
+        if (cli != null) {
+          return ManagedProviderCliLogin(
+            cli: cli,
+            rowId: json['rowId'] as String? ?? '',
+          );
+        }
+        break;
+      case 'linkedProvider':
+        final cli = tryDecodeAgentId(json['cli']);
+        final providerId = json['providerId'] as String? ?? '';
+        if (cli != null && providerId.isNotEmpty) {
+          return ManagedProviderLinkedProvider(
+            cli: cli,
+            providerId: providerId,
+          );
+        }
+        break;
+      case 'ownSecret':
+        break;
+    }
+    // A malformed CLI identity cannot resolve any credential; degrade to an
+    // unconfigured own secret rather than inventing a CLI.
+    return ManagedProviderOwnSecret(
+      secretRef: json['secretRef'] as String? ?? '',
+      vaultEntryId: json['vaultEntryId'] as String?,
+    );
+  }
+
+  Map<String, Object?> toJson();
+}
+
+/// The entry's own secret, stored in the host secret store or vault.
+final class ManagedProviderOwnSecret extends ManagedProviderCredentialSource {
+  const ManagedProviderOwnSecret({required this.secretRef, this.vaultEntryId});
+
+  /// Opaque reference inside the host's managed-provider secret store.
+  final String secretRef;
+
+  /// Opaque host vault entry id; null when the secret lives in the store.
+  final String? vaultEntryId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ownSecret',
+    'secretRef': secretRef,
+    if (vaultEntryId != null) 'vaultEntryId': vaultEntryId,
+  };
+
+  @override
+  List<Object?> get props => [secretRef, vaultEntryId];
+}
+
+/// A provider row's CLI login (OAuth/session files under the row's HOME).
+final class ManagedProviderCliLogin extends ManagedProviderCredentialSource {
+  const ManagedProviderCliLogin({required this.cli, required this.rowId});
+
+  final AgentId cli;
+
+  /// Any app-provider row id, shared official or dedicated.
+  final String rowId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'cliLogin',
+    'cli': cli.value,
+    'rowId': rowId,
+  };
+
+  @override
+  List<Object?> get props => [cli, rowId];
+}
+
+/// Live reference to an app-provider row's apiKey.
+final class ManagedProviderLinkedProvider
+    extends ManagedProviderCredentialSource {
+  const ManagedProviderLinkedProvider({
+    required this.cli,
+    required this.providerId,
+  });
+
+  final AgentId cli;
+  final String providerId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'linkedProvider',
+    'cli': cli.value,
+    'providerId': providerId,
+  };
+
+  @override
+  List<Object?> get props => [cli, providerId];
+}
+
 @immutable
 class ManagedProvider extends Equatable {
   factory ManagedProvider({
     required String id,
     required String name,
     required ManagedProviderKind kind,
-    required String adapterId,
+    required String queryId,
+    required ManagedProviderCredentialSource credentialSource,
     ManagedProviderBrand? brand,
     String websiteUrl = '',
     ManagedProviderEndpointConfig? endpointConfig,
-    String? credentialRef,
-    String? vaultEntryId,
     ManagedProviderDisplayConfig? displayConfig,
     bool enabled = true,
     int createdAt = 0,
     int updatedAt = 0,
-    int schemaVersion = 1,
     Map<String, Object?> unknownFields = const {},
   }) => ManagedProvider._(
     id: id,
@@ -342,15 +438,13 @@ class ManagedProvider extends Equatable {
     brand: brand ?? ManagedProviderBrand(),
     websiteUrl: _sanitizeUrl(websiteUrl),
     kind: kind,
-    adapterId: _sanitizeRequiredText(adapterId),
+    queryId: _sanitizeRequiredText(queryId),
     endpointConfig: endpointConfig ?? ManagedProviderEndpointConfig(),
-    credentialRef: credentialRef,
-    vaultEntryId: vaultEntryId,
+    credentialSource: credentialSource,
     displayConfig: displayConfig ?? ManagedProviderDisplayConfig(),
     enabled: enabled,
     createdAt: createdAt,
     updatedAt: updatedAt,
-    schemaVersion: schemaVersion,
     unknownFields: _freezeFields(unknownFields, rejectCli: true),
   );
 
@@ -360,15 +454,13 @@ class ManagedProvider extends Equatable {
     required this.brand,
     required this.websiteUrl,
     required this.kind,
-    required this.adapterId,
+    required this.queryId,
     required this.endpointConfig,
-    this.credentialRef,
-    this.vaultEntryId,
+    required this.credentialSource,
     required this.displayConfig,
     required this.enabled,
     required this.createdAt,
     required this.updatedAt,
-    required this.schemaVersion,
     required this.unknownFields,
   });
 
@@ -383,14 +475,17 @@ class ManagedProvider extends Equatable {
             : null,
         websiteUrl: json['websiteUrl'] as String? ?? '',
         kind: ManagedProviderKind.fromJson(json['kind']),
-        adapterId: json['adapterId'] as String? ?? '',
+        queryId: json['queryId'] as String? ?? '',
         endpointConfig: json['endpointConfig'] is Map
             ? ManagedProviderEndpointConfig.fromJson(
                 Map<String, Object?>.from(json['endpointConfig'] as Map),
               )
             : null,
-        credentialRef: json['credentialRef'] as String?,
-        vaultEntryId: json['vaultEntryId'] as String?,
+        credentialSource: json['credentialSource'] is Map
+            ? ManagedProviderCredentialSource.fromJson(
+                Map<String, Object?>.from(json['credentialSource'] as Map),
+              )
+            : const ManagedProviderOwnSecret(secretRef: ''),
         displayConfig: json['displayConfig'] is Map
             ? ManagedProviderDisplayConfig.fromJson(
                 Map<String, Object?>.from(json['displayConfig'] as Map),
@@ -399,22 +494,19 @@ class ManagedProvider extends Equatable {
         enabled: json['enabled'] as bool? ?? true,
         createdAt: _parseIntegralInt(json['createdAt']) ?? 0,
         updatedAt: _parseIntegralInt(json['updatedAt']) ?? 0,
-        schemaVersion: _parseIntegralInt(json['schemaVersion']) ?? 1,
         unknownFields: _unknownFields(json, const {
           'id',
           'name',
           'brand',
           'websiteUrl',
           'kind',
-          'adapterId',
+          'queryId',
           'endpointConfig',
-          'credentialRef',
-          'vaultEntryId',
+          'credentialSource',
           'displayConfig',
           'enabled',
           'createdAt',
           'updatedAt',
-          'schemaVersion',
         }, rejectCli: true),
       );
 
@@ -423,15 +515,16 @@ class ManagedProvider extends Equatable {
   final ManagedProviderBrand brand;
   final String websiteUrl;
   final ManagedProviderKind kind;
-  final String adapterId;
+
+  /// Id of the query engine that fetches this entry's usage.
+  final String queryId;
+
   final ManagedProviderEndpointConfig endpointConfig;
-  final String? credentialRef;
-  final String? vaultEntryId;
+  final ManagedProviderCredentialSource credentialSource;
   final ManagedProviderDisplayConfig displayConfig;
   final bool enabled;
   final int createdAt;
   final int updatedAt;
-  final int schemaVersion;
   final Map<String, Object?> unknownFields;
 
   ManagedProvider copyWith({
@@ -440,15 +533,13 @@ class ManagedProvider extends Equatable {
     ManagedProviderBrand? brand,
     String? websiteUrl,
     ManagedProviderKind? kind,
-    String? adapterId,
+    String? queryId,
     ManagedProviderEndpointConfig? endpointConfig,
-    String? credentialRef,
-    String? vaultEntryId,
+    ManagedProviderCredentialSource? credentialSource,
     ManagedProviderDisplayConfig? displayConfig,
     bool? enabled,
     int? createdAt,
     int? updatedAt,
-    int? schemaVersion,
     Map<String, Object?>? unknownFields,
   }) => ManagedProvider(
     id: id ?? this.id,
@@ -456,15 +547,13 @@ class ManagedProvider extends Equatable {
     brand: brand ?? this.brand,
     websiteUrl: websiteUrl ?? this.websiteUrl,
     kind: kind ?? this.kind,
-    adapterId: adapterId ?? this.adapterId,
+    queryId: queryId ?? this.queryId,
     endpointConfig: endpointConfig ?? this.endpointConfig,
-    credentialRef: credentialRef ?? this.credentialRef,
-    vaultEntryId: vaultEntryId ?? this.vaultEntryId,
+    credentialSource: credentialSource ?? this.credentialSource,
     displayConfig: displayConfig ?? this.displayConfig,
     enabled: enabled ?? this.enabled,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
-    schemaVersion: schemaVersion ?? this.schemaVersion,
     unknownFields: unknownFields ?? this.unknownFields,
   );
 
@@ -475,15 +564,13 @@ class ManagedProvider extends Equatable {
     'brand': brand.toJson(),
     'websiteUrl': websiteUrl,
     'kind': kind.value,
-    'adapterId': adapterId,
+    'queryId': queryId,
     'endpointConfig': endpointConfig.toJson(),
-    if (credentialRef != null) 'credentialRef': credentialRef,
-    if (vaultEntryId != null) 'vaultEntryId': vaultEntryId,
+    'credentialSource': credentialSource.toJson(),
     'displayConfig': displayConfig.toJson(),
     'enabled': enabled,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
-    'schemaVersion': schemaVersion,
   };
 
   @override
@@ -493,15 +580,13 @@ class ManagedProvider extends Equatable {
     brand,
     websiteUrl,
     kind,
-    adapterId,
+    queryId,
     endpointConfig,
-    credentialRef,
-    vaultEntryId,
+    credentialSource,
     displayConfig,
     enabled,
     createdAt,
     updatedAt,
-    schemaVersion,
     unknownFields,
   ];
 }

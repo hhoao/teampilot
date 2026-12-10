@@ -2,27 +2,25 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider(
   String id, {
   String name = 'Example',
-  int schemaVersion = 1,
   Map<String, Object?> unknownFields = const {},
 }) => ManagedProvider(
   id: id,
   name: name,
   kind: ManagedProviderKind.apiBalance,
-  adapterId: 'http-json',
+  queryId: 'http-json',
+  credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
   endpointConfig: ManagedProviderEndpointConfig(url: 'https://example.test'),
-  schemaVersion: schemaVersion,
   unknownFields: unknownFields,
 );
 
@@ -87,7 +85,7 @@ void main() {
         await fs.writeString(
           path,
           jsonEncode({
-            'schemaVersion': 1,
+            'schemaVersion': ManagedProviderRepository.schemaVersion,
             'providers': {
               'valid': valid,
               'broken': {'name': 42},
@@ -105,7 +103,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 1,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'futureCatalogFlag': true,
           'providers': {
             'p1': {
@@ -144,7 +142,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 7,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'providers': {'p1': original},
         }),
       );
@@ -166,7 +164,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 1,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'futureConfig': {
             'apiKey': 'document-api-secret',
             'token': 'document-token-secret',
@@ -193,7 +191,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 1,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'providers': {
             'valid': _provider('valid').toJson(),
             'broken': {'name': 42},
@@ -216,7 +214,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 1,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'providers': {
             'valid': _provider('valid').toJson(),
             ' p1 ': {
@@ -250,7 +248,7 @@ void main() {
         await fs.writeString(
           path,
           jsonEncode({
-            'schemaVersion': 1,
+            'schemaVersion': ManagedProviderRepository.schemaVersion,
             'providers': {
               'p1': _provider('p1').toJson(),
               ' p1 ': {'name': 42},
@@ -275,7 +273,7 @@ void main() {
         await fs.writeString(
           path,
           jsonEncode({
-            'schemaVersion': 1,
+            'schemaVersion': ManagedProviderRepository.schemaVersion,
             'providers': {
               ' p1 ': {'name': 42},
               'p2': _provider('p2').toJson(),
@@ -301,7 +299,7 @@ void main() {
       },
     );
 
-    test('preserves the existing top-level schema version on update', () async {
+    test('ignores documents from another schema version', () async {
       await fs.writeString(
         path,
         jsonEncode({'schemaVersion': 7, 'providers': {}}),
@@ -310,23 +308,9 @@ void main() {
       await repo.upsert(_provider('p1'));
 
       final raw = await fs.readString(path);
-      expect((jsonDecode(raw!) as Map)['schemaVersion'], 7);
+      final json = jsonDecode(raw!) as Map;
+      expect(json['schemaVersion'], ManagedProviderRepository.schemaVersion);
     });
-
-    test(
-      'preserves the newer provider entity schema version on merge',
-      () async {
-        await repo.save([_provider('p1', schemaVersion: 4)]);
-
-        await repo.upsert(_provider('p1', name: 'Older', schemaVersion: 2));
-        var loaded = (await repo.load()).single;
-        expect(loaded.schemaVersion, 4);
-
-        await repo.upsert(_provider('p1', name: 'Newer', schemaVersion: 5));
-        loaded = (await repo.load()).single;
-        expect(loaded.schemaVersion, 5);
-      },
-    );
 
     test(
       'preserves complete endpoint request configuration on merge',
@@ -339,7 +323,6 @@ void main() {
           credentialName: 'X-API-Key',
           credentialPlacement: 'header',
           credentialPrefix: 'Bearer ',
-          credentialSource: 'secret',
           credentialTemplate: null,
           headers: {'X-Region': 'us'},
           body: {'scope': 'all'},
@@ -700,7 +683,7 @@ void main() {
       await fs.writeString(
         path,
         jsonEncode({
-          'schemaVersion': 1,
+          'schemaVersion': ManagedProviderRepository.schemaVersion,
           'providers': {
             ' p1 ': {'name': 42},
             'p2': _provider('p2').toJson(),

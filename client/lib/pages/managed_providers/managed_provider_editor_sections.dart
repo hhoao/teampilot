@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
-import '../../models/managed_provider_editor_schema.dart';
-import '../../services/provider_usage/managed_provider_presets.dart';
+import '../../services/provider_usage/managed_provider_catalog.dart';
 import '../../widgets/tp_password_input.dart';
 import 'managed_provider_editor_field_examples.dart';
 import 'managed_provider_editor_validation.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class ManagedProviderBasicsSection extends StatelessWidget {
   const ManagedProviderBasicsSection({
+    required this.catalog,
     required this.schema,
     required this.showPresetSelector,
     required this.selectedPreset,
@@ -26,6 +26,7 @@ class ManagedProviderBasicsSection extends StatelessWidget {
     super.key,
   });
 
+  final ManagedProviderCatalog catalog;
   final ManagedProviderEditorSchema schema;
   final bool showPresetSelector;
   final ManagedProviderPreset? selectedPreset;
@@ -58,9 +59,10 @@ class ManagedProviderBasicsSection extends StatelessWidget {
               children: [
                 TpSelect<String>(
                   key: const Key('managed-provider-quick-preset'),
-                  items: managedProviderQuickPresetOptionIds,
+                  items: catalog.quickPresetOptionIds,
                   initialItem: selectedQuickPresetId,
-                  itemLabel: l10n.managedProviderPresetLabel,
+                  itemLabel: (id) =>
+                      l10n.managedProviderPresetLabel(catalog.presetById(id)),
                   listItemKey: (id) => Key('managed-provider-quick-preset-$id'),
                   onChanged: (id) {
                     if (id != null) onQuickPresetChanged(id);
@@ -72,7 +74,9 @@ class ManagedProviderBasicsSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  l10n.managedProviderPresetHint(selectedQuickPresetId),
+                  l10n.managedProviderPresetHint(
+                    catalog.presetById(selectedQuickPresetId),
+                  ),
                   style: TpTextStyles.of(
                     context,
                   ).smColored(Theme.of(context).colorScheme.onSurfaceVariant),
@@ -315,11 +319,11 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
     required this.credentialNameController,
     required this.credentialFieldController,
     required this.credentialPlacementController,
-    required this.credentialSourceController,
     required this.credentialTemplateController,
     required this.credentialConfigured,
     this.onCredentialFieldChanged,
     this.credentialLinkModeSelector,
+    this.linkedProviderSummary,
     super.key,
   });
 
@@ -327,7 +331,6 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
   final TextEditingController credentialNameController;
   final TextEditingController credentialFieldController;
   final TextEditingController credentialPlacementController;
-  final TextEditingController credentialSourceController;
   final TextEditingController credentialTemplateController;
   final bool credentialConfigured;
   final ValueChanged<String>? onCredentialFieldChanged;
@@ -336,6 +339,10 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
   /// secret and a provider-config reference (`provider:<cli>:<id>` source).
   final Widget? credentialLinkModeSelector;
 
+  /// Read-only chip naming the linked provider row, shown when the entry
+  /// reads its credential from another provider row.
+  final Widget? linkedProviderSummary;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -343,13 +350,16 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
         schema.isFieldEditable('endpointConfig.credentialName') ||
         schema.isFieldEditable('endpointConfig.credentialField') ||
         schema.isFieldEditable('endpointConfig.credentialPlacement') ||
-        schema.isFieldEditable('endpointConfig.credentialSource') ||
         schema.isFieldEditable('endpointConfig.credentialTemplate');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (credentialLinkModeSelector != null) ...[
           credentialLinkModeSelector!,
+          const SizedBox(height: 12),
+        ],
+        if (linkedProviderSummary != null) ...[
+          linkedProviderSummary!,
           const SizedBox(height: 12),
         ],
         Text(
@@ -399,22 +409,6 @@ class ManagedProviderCredentialsSection extends StatelessWidget {
               l10n,
               explanation: l10n.managedProviders.credentialPlacementHelper,
               example: 'header',
-            ),
-          ),
-        ],
-        if (schema.isFieldEditable('endpointConfig.credentialSource')) ...[
-          const SizedBox(height: 12),
-          _ManagedProviderTextField(
-            fieldKey: const Key('managed-provider-credential-source'),
-            label: l10n.managedProviders.credentialSource,
-            controller: credentialSourceController,
-            hint: l10n.managedProviders.credentialSourceHint,
-            tip: managedProviderFieldTip(
-              l10n,
-              explanation: l10n.managedProviders.credentialSourceHelper,
-              example: 'cli:<agent>-mp-<entry>',
-              seeAlso:
-                  l10n.managedProviders.templateVariablesSeeAlsoCredentials,
             ),
           ),
         ],
@@ -571,14 +565,14 @@ class ManagedProviderAdvancedSection extends StatelessWidget {
   const ManagedProviderAdvancedSection({
     required this.schema,
     required this.kind,
-    required this.adapterController,
+    required this.queryController,
     required this.onKindChanged,
     super.key,
   });
 
   final ManagedProviderEditorSchema schema;
   final ManagedProviderKind kind;
-  final TextEditingController adapterController;
+  final TextEditingController queryController;
   final ValueChanged<ManagedProviderKind> onKindChanged;
 
   @override
@@ -611,12 +605,12 @@ class ManagedProviderAdvancedSection extends StatelessWidget {
               ),
             ),
           ),
-        if (schema.isFieldEditable('adapterId')) ...[
+        if (schema.isFieldEditable('queryId')) ...[
           if (schema.isFieldEditable('kind')) const SizedBox(height: 12),
           TpInputFormField(
             key: const Key('managed-provider-adapter'),
             label: Text(l10n.managedProviders.adapter),
-            controller: adapterController,
+            controller: queryController,
             decoration: InputDecoration(
               hintText: l10n.managedProviders.adapterHint,
             ),

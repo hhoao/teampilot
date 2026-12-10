@@ -1,8 +1,6 @@
 import 'dart:convert';
 
-import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
-
-import '../models/managed_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
 import 'managed_provider_id_deletion_barrier.dart';
@@ -16,6 +14,9 @@ import 'managed_provider_id_deletion_barrier.dart';
 /// rolled back, so callers should treat such a failure as requiring
 /// reconciliation.
 class ManagedProviderRepository {
+  /// Current on-disk catalog schema. Older documents are ignored, not migrated.
+  static const schemaVersion = 2;
+
   ManagedProviderRepository({
     required HomeStorage storage,
     Filesystem? fs,
@@ -170,6 +171,8 @@ class ManagedProviderRepository {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return const _ManagedProviderStore();
       final json = Map<String, Object?>.from(decoded);
+      final version = json['schemaVersion'];
+      if (version != schemaVersion) return const _ManagedProviderStore();
       final rawProviders = json['providers'];
       final providers = <String, ManagedProvider>{};
       final rawProviderEntries = <String, Object?>{};
@@ -200,9 +203,7 @@ class ManagedProviderRepository {
           for (final entry in rawProviderEntries.entries)
             if (!providers.containsKey(entry.key)) entry.key: entry.value,
         },
-        schemaVersion: json.containsKey('schemaVersion')
-            ? json['schemaVersion']
-            : 1,
+        schemaVersion: schemaVersion,
         unknownFields: _sanitizeDocumentFields({
           for (final entry in json.entries)
             if (entry.key != 'providers' && entry.key != 'schemaVersion')
@@ -245,7 +246,8 @@ class ManagedProviderRepository {
       id: rawField,
       name: rawField,
       kind: ManagedProviderKind.unknown,
-      adapterId: rawField,
+      queryId: rawField,
+      credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
       unknownFields: {rawField: value},
     );
     return holder.unknownFields[rawField];
@@ -262,9 +264,6 @@ class ManagedProviderRepository {
     ManagedProvider previous,
     ManagedProvider next,
   ) => next.copyWith(
-    schemaVersion: previous.schemaVersion >= next.schemaVersion
-        ? previous.schemaVersion
-        : next.schemaVersion,
     brand: ManagedProviderBrand(
       name: next.brand.name,
       iconUrl: next.brand.iconUrl,
@@ -282,7 +281,6 @@ class ManagedProviderRepository {
       credentialName: next.endpointConfig.credentialName,
       credentialPlacement: next.endpointConfig.credentialPlacement,
       credentialPrefix: next.endpointConfig.credentialPrefix,
-      credentialSource: next.endpointConfig.credentialSource,
       credentialTemplate: next.endpointConfig.credentialTemplate,
       headers: next.endpointConfig.headers,
       body: next.endpointConfig.body,
@@ -321,7 +319,7 @@ class _ManagedProviderStore {
   const _ManagedProviderStore({
     this.providers = const {},
     this.rawProviderEntries = const {},
-    this.schemaVersion = 1,
+    this.schemaVersion = ManagedProviderRepository.schemaVersion,
     this.unknownFields = const {},
   });
 

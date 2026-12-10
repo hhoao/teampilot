@@ -1,3 +1,4 @@
 {
-  "displayName": "Cursor"
+  "displayName": "Cursor",
+  "managedProviderCredentialsHint": "Query plan usage and balance with your Cursor sign-in."
 }

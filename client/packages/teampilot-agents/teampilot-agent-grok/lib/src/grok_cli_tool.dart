@@ -17,6 +17,7 @@ import 'mcp.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
 import 'session_usage.dart';
+import 'managed_provider_usage.dart';
 
 /// Official Grok Build CLI (`grok`), ACP-only.
 ///
@@ -46,6 +47,7 @@ final class GrokCliTool implements CliToolDefinition {
     this.headless = const GrokHeadlessCapability(),
     GrokAcpCapability? acp,
     this.rewindExclude = const GrokRewindExclude(),
+    this.managedProviderUsage = const GrokManagedProviderUsageCapability(),
   }) : acp = acp ?? const GrokAcpCapability();
 
   final TeamBehaviorCapability teamBehavior;
@@ -68,6 +70,7 @@ final class GrokCliTool implements CliToolDefinition {
   final HeadlessCapability headless;
   final AcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('grok');
@@ -103,5 +106,6 @@ final class GrokCliTool implements CliToolDefinition {
     acp,
     const GrokAcpUsageLog(),
     rewindExclude,
+    managedProviderUsage,
   ];
 }

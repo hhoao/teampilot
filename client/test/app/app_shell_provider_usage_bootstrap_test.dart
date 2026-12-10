@@ -3,22 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/app/bootstrap/managed_provider_control_plane.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/host/provider_usage/codebuddy_credits_adapter.dart';
-import 'package:teampilot/services/provider_usage/adapters/claude_official_subscription_auth.dart';
-import 'package:teampilot/services/provider_usage/adapters/grok_dashboard_usage_adapter.dart';
-import 'package:teampilot/services/provider_usage/adapters/http_json_mapping_adapter.dart';
-import 'package:teampilot/services/provider_usage/adapters/qoder_usage_adapter.dart';
-import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     as coordinator;
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
@@ -26,137 +17,66 @@ import '../support/test_runtime_context.dart';
 import '../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 
 void main() {
   tearDown(resetTestHomeStorage);
 
-  test('default registry exposes http-json, grok, and qoder adapters', () {
-    final registry = buildDefaultManagedProviderUsageRegistry();
+  test('agent packages contribute the built-in query engines', () {
+    final catalog = ManagedProviderCatalog(registry: AgentCatalog.instance);
 
-    expect(registry.adapterFor('http-json'), isA<HttpJsonMappingAdapter>());
-    expect(
-      registry.adapterFor('grok-dashboard-usage'),
-      isA<GrokDashboardUsageAdapter>(),
-    );
-    expect(registry.adapterFor('qoder-usage'), isA<QoderUsageAdapter>());
-    expect(registry.adapterFor('codebuddy-credits'), isNull);
-    expect(registry.adapterFor('official-claude-subscription'), isNull);
-    expect(registry.adapterFor('official-codex-subscription'), isNull);
+    expect(catalog.queryById(httpJsonMappingQueryId), isNotNull);
+    expect(catalog.queryById('grok-dashboard-usage'), isNotNull);
+    expect(catalog.queryById('qoder-usage'), isNotNull);
+    expect(catalog.queryById('codebuddy-credits'), isNotNull);
   });
 
-  test(
-    'registry registers codebuddy credits when auth storage is available',
-    () {
-      final registry = buildDefaultManagedProviderUsageRegistry(
-        fs: InMemoryFilesystem(),
-        basePath: '/tp',
-      );
+  test('agent packages contribute their presets', () {
+    final catalog = ManagedProviderCatalog(registry: AgentCatalog.instance);
 
+    for (final id in [
+      'claude-code',
+      'deepseek',
+      'codex',
+      'cursor',
+      'grok-x',
+      'opencode-go',
+    ]) {
+      expect(catalog.presetById(id), isNotNull, reason: id);
+    }
+  });
+
+  test('CLI-login presets contribute a credential reader', () {
+    final catalog = ManagedProviderCatalog(registry: AgentCatalog.instance);
+
+    for (final cli in ['claude', 'codex', 'cursor', 'codebuddy']) {
       expect(
-        registry.adapterFor('codebuddy-credits'),
-        isA<CodebuddyCreditsUsageAdapter>(),
+        catalog.credentialReaderFor(AgentId(cli)),
+        isNotNull,
+        reason: cli,
       );
-    },
-  );
+    }
+    expect(catalog.credentialReaderFor(const AgentId('grok')), isNull);
+  });
 
-  test(
-    'http-json adapter without cli credentials fails closed for cli sources',
-    () async {
-      final registry = buildDefaultManagedProviderUsageRegistry();
-      final adapter = registry.adapterFor('http-json')!;
+  test('official presets map to the app-provider preset they track', () {
+    final catalog = ManagedProviderCatalog(registry: AgentCatalog.instance);
 
-      await expectLater(
-        adapter.fetch(
-          ManagedProvider(
-            id: 'cursor',
-            name: 'Cursor',
-            kind: ManagedProviderKind.subscriptionQuota,
-            adapterId: 'http-json',
-            endpointConfig: ManagedProviderEndpointConfig(
-              url: 'https://cursor.com/api/usage-summary',
-              credentialSource: 'cli:cursor-account',
-              credentialName: 'Cookie',
-              credentialTemplate:
-                  'WorkosCursorSessionToken={accountId}::{accessToken}',
-              windows: const [
-                ManagedProviderUsageWindow(
-                  label: 'Plan',
-                  used: r'$.individualUsage.plan.totalPercentUsed',
-                  unit: '%',
-                ),
-              ],
-            ),
-          ),
-          credentials: _EmptyCredentials(),
-          http: _UnusedHttpClient(),
-          now: DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000),
-        ),
-        throwsA(
-          isA<ManagedProviderUsageQueryError>().having(
-            (error) => error.code,
-            'code',
-            ManagedProviderUsageQueryErrorCode.missingCredential,
-          ),
-        ),
-      );
-    },
-  );
-
-  test(
-    'file-backed cli auth resolves credentials for http-json fetch',
-    () async {
-      final fs = InMemoryFilesystem();
-      final registry = buildDefaultManagedProviderUsageRegistry(
-        cliCredentials: CliCredentialSourceResolver(
-          registry: AgentCatalog.instance,
-          readers: {
-            'claude': ClaudeOfficialSubscriptionAuthReader(
-              fs: fs,
-              basePath: '/tp',
-            ),
-          },
-        ),
-      );
-      final adapter = registry.adapterFor('http-json')!;
-
-      await expectLater(
-        adapter.fetch(
-          ManagedProvider(
-            id: 'claude',
-            name: 'Claude',
-            kind: ManagedProviderKind.subscriptionQuota,
-            adapterId: 'http-json',
-            endpointConfig: ManagedProviderEndpointConfig(
-              url: 'https://api.anthropic.com/api/oauth/usage',
-              credentialSource: 'cli:claude-mp-p1',
-              credentialField: 'accessToken',
-              credentialName: 'Authorization',
-              credentialPrefix: 'Bearer ',
-              windows: const [
-                ManagedProviderUsageWindow(
-                  label: '5h',
-                  used: r'$.five_hour.utilization',
-                  unit: '%',
-                ),
-              ],
-            ),
-          ),
-          credentials: _EmptyCredentials(),
-          http: _UnusedHttpClient(),
-          now: DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000),
-        ),
-        throwsA(
-          isA<ManagedProviderUsageQueryError>().having(
-            (error) => error.code,
-            'code',
-            ManagedProviderUsageQueryErrorCode.missingCredential,
-          ),
-        ),
-      );
-    },
-  );
+    expect(
+      catalog
+          .presetsForAppProviderPreset('claude-official')
+          .map((preset) => preset.id),
+      contains('claude-code'),
+    );
+    expect(
+      catalog
+          .presetsForAppProviderPreset('deepseek')
+          .map((preset) => preset.id),
+      contains('deepseek'),
+    );
+  });
 
   test('default repositories follow the current AppStorage binding', () async {
     final firstFs = InMemoryFilesystem();
@@ -167,7 +87,8 @@ void main() {
       id: 'p1',
       name: 'One',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
+      credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
     );
     final snapshot = ProviderUsageSnapshot(
       providerId: 'p1',
@@ -222,7 +143,7 @@ void main() {
           storage: fakeHomeStorage(),
         ),
         secretStore: ManagedProviderSecretStore(_EmptySecureStore()),
-        usageRegistry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog(registry: AgentCatalog.instance),
         usageCoordinator: coordinator,
         providerCubit: providerCubit,
         usageCubit: usageCubit,
@@ -264,7 +185,7 @@ void main() {
         storage: fakeHomeStorage(),
       ),
       secretStore: ManagedProviderSecretStore(_EmptySecureStore()),
-      usageRegistry: ManagedProviderUsageRegistry(),
+      catalog: ManagedProviderCatalog(registry: AgentCatalog.instance),
       usageCoordinator: usageCoordinator,
       providerCubit: providerCubit,
       usageCubit: usageCubit,
@@ -302,7 +223,7 @@ void main() {
           storage: fakeHomeStorage(),
         ),
         secretStore: ManagedProviderSecretStore(_EmptySecureStore()),
-        usageRegistry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog(registry: AgentCatalog.instance),
         usageCoordinator: usageCoordinator,
         providerCubit: providerCubit,
         usageCubit: usageCubit,
@@ -333,7 +254,7 @@ void main() {
           storage: fakeHomeStorage(),
         ),
         secretStore: ManagedProviderSecretStore(_EmptySecureStore()),
-        usageRegistry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog(registry: AgentCatalog.instance),
         usageCoordinator: transferredCoordinator,
         providerCubit: transferredProviderCubit,
         usageCubit: transferredUsageCubit,
@@ -368,7 +289,8 @@ class _FakeManagedProviderRepository extends ManagedProviderRepository {
         id: 'p1',
         name: 'Example',
         kind: ManagedProviderKind.apiBalance,
-        adapterId: 'fake',
+        queryId: 'fake',
+        credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
       ),
     ];
   }
@@ -382,9 +304,11 @@ class _FakeManagedProviderUsageCoordinator
         usageRepository: ManagedProviderUsageRepository(
           storage: fakeHomeStorage(),
         ),
-        registry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog.fromContributions(),
         credentials: _EmptyCredentials(),
         http: _UnusedHttpClient(),
+        fs: InMemoryFilesystem(),
+        basePath: '/tp',
       );
 
   int loadCalls = 0;

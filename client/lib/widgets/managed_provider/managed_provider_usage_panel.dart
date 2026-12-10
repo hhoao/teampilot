@@ -7,12 +7,11 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
-import '../../models/provider_usage_snapshot.dart';
 import '../../utils/managed_provider_error_localization.dart';
 import 'managed_provider_brand_icon.dart';
 import 'managed_provider_quota_meter.dart';
 import 'managed_provider_reset_countdown.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Cached Managed Provider usage popover content.
 ///

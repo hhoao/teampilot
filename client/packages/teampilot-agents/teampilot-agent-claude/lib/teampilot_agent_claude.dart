@@ -49,3 +49,4 @@ export 'src/widgets/claude_provider_form_section.dart';
 export 'src/widgets/claude_credential_binding_field.dart';
 export 'src/widgets/claude_member_agent_preset_field.dart';
 export 'src/bootstrap_entry.dart';
+export 'src/managed_provider_usage.dart';

@@ -15,6 +15,7 @@ import 'hook_writer.dart';
 import 'mcp.dart';
 import 'prompt.dart';
 import 'qoder_flavor.dart';
+import 'managed_provider_usage.dart';
 import 'session_usage.dart';
 
 /// Qoder CLI (`qodercli` or `qoderclicn`), ACP-only.
@@ -45,6 +46,7 @@ final class QoderCliTool implements CliToolDefinition {
     QoderAcpCapability? acp,
     this.rewindExclude = const QoderRewindExclude(),
   }) : _flavor = flavor,
+       managedProviderUsage = QoderManagedProviderUsageCapability(flavor),
        teamBehavior = teamBehavior,
        executable = executable ?? qoderExecutableForFlavor(flavor),
        session = session,
@@ -93,6 +95,7 @@ final class QoderCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final QoderManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => _flavor.cli;
@@ -126,6 +129,7 @@ final class QoderCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     rewindExclude,
+    managedProviderUsage,
   ];
 }
 

@@ -2,7 +2,6 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/vault_entry.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
@@ -156,7 +155,8 @@ void main() {
       id: 'm1',
       name: 'Usage',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http_json_mapping',
+      queryId: 'http_json_mapping',
+      credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
     );
 
     final first = await capture.captureManaged(provider, {'apiKey': 'a'});
@@ -211,10 +211,16 @@ void main() {
       id: 'm1',
       name: 'Usage',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http_json_mapping',
+      queryId: 'http_json_mapping',
+      credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
     );
     final result = await capture.captureManaged(provider, {'apiKey': 'a'});
-    final linked = provider.copyWith(vaultEntryId: result.entryId);
+    final linked = provider.copyWith(
+      credentialSource: ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:m1',
+        vaultEntryId: result.entryId,
+      ),
+    );
     expect(await capture.existingManagedFields(linked), {'apiKey': 'a'});
     expect(
       await capture.existingManagedFields(provider),

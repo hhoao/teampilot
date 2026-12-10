@@ -172,7 +172,7 @@ void main() {
             baseUrl: 'https://api.test',
           ),
           onCancel: () {},
-          onSaved: (provider) => saved = provider,
+          onSaved: (submit) => saved = submit.draft,
         ),
       ),
     );
@@ -222,7 +222,7 @@ void main() {
           registry: AgentCatalog.instance,
           cli: const AgentId('codebuddy'),
           onCancel: () {},
-          onSaved: (provider) => saved = provider,
+          onSaved: (submit) => saved = submit.draft,
         ),
       ),
     );
@@ -323,7 +323,7 @@ void main() {
           registry: AgentCatalog.instance,
           cli: const AgentId('grok'),
           onCancel: () {},
-          onSaved: (provider) => saved = provider,
+          onSaved: (submit) => saved = submit.draft,
         ),
       ),
     );
@@ -385,7 +385,7 @@ void main() {
           registry: AgentCatalog.instance,
           cli: const AgentId('grok'),
           onCancel: () {},
-          onSaved: (provider) => saved = provider,
+          onSaved: (submit) => saved = submit.draft,
         ),
       ),
     );
@@ -450,7 +450,7 @@ void main() {
             isOfficial: true,
           ),
           onCancel: () {},
-          onSaved: (provider) => saved = provider,
+          onSaved: (submit) => saved = submit.draft,
         ),
       ),
     );

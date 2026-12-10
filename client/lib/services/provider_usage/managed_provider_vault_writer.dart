@@ -1,4 +1,4 @@
-import '../../models/managed_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../vault/credential_capture.dart';
 import '../vault/vault_capture_guard.dart';
 import '../vault/vault_unlock_gate.dart';
@@ -28,7 +28,16 @@ Future<ManagedProvider> saveManagedProviderWithVault({
     captureEntry: () =>
         capture.captureManaged(provider, {...existingValues, ...secretValues}),
     persist: (result) async {
-      final saved = provider.copyWith(vaultEntryId: result.entryId);
+      final source = provider.credentialSource;
+      final secretRef = source is ManagedProviderOwnSecret
+          ? source.secretRef
+          : provider.id;
+      final saved = provider.copyWith(
+        credentialSource: ManagedProviderOwnSecret(
+          secretRef: secretRef,
+          vaultEntryId: result.entryId,
+        ),
+      );
       await persist(saved);
       return saved;
     },

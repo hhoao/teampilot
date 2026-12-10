@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import '../../models/managed_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../../models/managed_provider_usage_status_bar_preferences.dart';
-import '../../models/provider_usage_snapshot.dart';
 import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/managed_provider_usage_repository.dart';
-import 'managed_provider_usage_adapter.dart';
-import 'managed_provider_usage_registry.dart';
+import 'managed_provider_catalog.dart';
 import 'managed_provider_usage_status_bar.dart';
 
 enum ManagedProviderUsageInvalidationCode {
@@ -80,22 +79,28 @@ class ManagedProviderUsageCoordinator {
   ManagedProviderUsageCoordinator({
     required ManagedProviderRepository providerRepository,
     required ManagedProviderUsageRepository usageRepository,
-    required ManagedProviderUsageRegistry registry,
+    required ManagedProviderCatalog catalog,
     required ProviderCredentialResolver credentials,
     required ProviderUsageHttpClient http,
+    required AgentWritableFileSystem fs,
+    required String basePath,
     DateTime Function()? now,
   }) : _providerRepository = providerRepository,
        _usageRepository = usageRepository,
-       _registry = registry,
+       _catalog = catalog,
        _credentials = credentials,
        _http = http,
+       _fs = fs,
+       _basePath = basePath,
        _now = now ?? DateTime.now;
 
   final ManagedProviderRepository _providerRepository;
   final ManagedProviderUsageRepository _usageRepository;
-  final ManagedProviderUsageRegistry _registry;
+  final ManagedProviderCatalog _catalog;
   final ProviderCredentialResolver _credentials;
   final ProviderUsageHttpClient _http;
+  final AgentWritableFileSystem _fs;
+  final String _basePath;
   final DateTime Function() _now;
 
   final Map<String, ManagedProvider> _providers = {};
@@ -313,6 +318,15 @@ class ManagedProviderUsageCoordinator {
     return future;
   }
 
+  ManagedProviderQueryContext _context(ProviderCredentialResolver credentials) =>
+      ManagedProviderQueryContext(
+        fs: _fs,
+        basePath: _basePath,
+        credentials: credentials,
+        http: _http,
+        now: _now(),
+      );
+
   Future<ProviderUsageSnapshot> _queryProviderInternal(
     ManagedProvider provider,
     int storageContextGeneration, {
@@ -327,14 +341,14 @@ class ManagedProviderUsageCoordinator {
         : _CredentialOverrideResolver(credentialOverride, _credentials);
 
     try {
-      final adapter = _registry.adapterFor(provider.adapterId);
-      if (adapter == null) {
+      final query = _catalog.queryById(provider.queryId);
+      if (query == null) {
         throw const ManagedProviderUsageQueryError(
           ManagedProviderUsageQueryErrorCode.unsupported,
         );
       }
-      final result = await adapter
-          .fetch(provider, credentials: credentials, http: _http, now: _now())
+      final result = await query
+          .fetch(provider, _context(credentials))
           .timeout(queryTimeout);
       _ensureStorageContextCurrent(storageContextGeneration, providerId: id);
       return result.copyWith(providerId: id, status: ProviderUsageStatus.ready);
@@ -739,18 +753,13 @@ class ManagedProviderUsageCoordinator {
 
     ProviderUsageSnapshot result;
     try {
-      final adapter = _registry.adapterFor(provider.adapterId);
-      if (adapter == null) {
+      final query = _catalog.queryById(provider.queryId);
+      if (query == null) {
         throw const ManagedProviderUsageQueryError(
           ManagedProviderUsageQueryErrorCode.unsupported,
         );
       }
-      result = await adapter.fetch(
-        provider,
-        credentials: _credentials,
-        http: _http,
-        now: _now(),
-      );
+      result = await query.fetch(provider, _context(_credentials));
       result = result.copyWith(
         providerId: provider.id,
         status: ProviderUsageStatus.ready,

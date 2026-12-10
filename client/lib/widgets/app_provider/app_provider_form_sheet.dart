@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:teampilot_common/agent_id.dart';
+import 'package:teampilot_common/teampilot_common.dart'
+    show CredentialActionResult;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_ui/shared_ui.dart';
@@ -13,9 +15,7 @@ import '../../cubits/managed_provider_cubit.dart';
 import '../../l10n/agent_localization.dart';
 import '../../services/cli/cli_display_name.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/managed_provider.dart';
 import '../../services/provider/credential_binding.dart';
-import '../../services/provider_usage/managed_provider_link_binding.dart';
 import '../../services/vault/vault_ref.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/debounce/debounce.dart';
@@ -26,6 +26,11 @@ import 'provider_credential_messages.dart';
 import 'provider_models_editor.dart';
 
 enum _ProviderAuthMethod { login, apiKey }
+
+/// What the form hands to its host on Save: the built draft plus the
+/// app-provider preset it was built from (the preset id, not a usage entry —
+/// hosts use it to provision the matching balance & usage entries).
+typedef AppProviderFormSubmit = ({AppProviderConfig draft, String presetId});
 
 class AppProviderFormPage extends StatefulWidget {
   const AppProviderFormPage({
@@ -43,7 +48,7 @@ class AppProviderFormPage extends StatefulWidget {
   final AppProviderConfig? existing;
   final ValueChanged<AgentId>? onCliChanged;
   final VoidCallback onCancel;
-  final ValueChanged<AppProviderConfig> onSaved;
+  final ValueChanged<AppProviderFormSubmit> onSaved;
 
   @override
   State<AppProviderFormPage> createState() => _AppProviderFormPageState();
@@ -77,10 +82,16 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   String? _prospectiveIdName;
   String? _prospectivePresetId;
 
-  /// Id of the row a form-side credential action already persisted. Once set,
-  /// the draft keeps targeting that row: recomputing the id after a rename or
-  /// preset change would save a second, credential-less provider.
-  String? _persistedProviderId;
+  /// Id a form-side credential action wrote credentials for. Once set, the
+  /// draft keeps targeting that id: recomputing it after a rename would save
+  /// the row under an id whose credential store was never written.
+  String? _pinnedProviderId;
+
+  /// Set after a successful credential action on an entry that is not saved
+  /// yet. Credential IO is keyed by provider id, not by a catalog row, so the
+  /// badge and the saved row read the result here until Save persists it.
+  var _credentialReady = false;
+  var _credentialUpdatedAt = 0;
 
   bool get _isEditing => widget.existing != null;
 
@@ -157,6 +168,10 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
     _prospectiveId = null;
     _prospectiveIdName = null;
     _prospectivePresetId = null;
+    // A credential action on the previous CLI wrote into that CLI's store.
+    _pinnedProviderId = null;
+    _credentialReady = false;
+    _credentialUpdatedAt = 0;
   }
 
   @override
@@ -276,7 +291,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
   }
 
   String _resolvedId() =>
-      widget.existing?.id ?? _persistedProviderId ?? _prospectiveIdForNewRow();
+      widget.existing?.id ?? _pinnedProviderId ?? _prospectiveIdForNewRow();
 
   AppProviderConfig _buildNormalDraft() {
     final name = _nameCtl.text.trim();
@@ -306,8 +321,11 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       config: config,
       createdAt: widget.existing?.createdAt ?? now,
       updatedAt: now,
-      credentialStatus: widget.existing?.credentialStatus ?? 'missing',
-      credentialUpdatedAt: widget.existing?.credentialUpdatedAt ?? 0,
+      credentialStatus:
+          widget.existing?.credentialStatus ??
+          (_credentialReady ? 'ready' : 'missing'),
+      credentialUpdatedAt:
+          widget.existing?.credentialUpdatedAt ?? _credentialUpdatedAt,
       unknownFields: widget.existing?.unknownFields ?? const {},
     );
     final bindingCap = widget.registry.capability<ProviderCapability>(
@@ -351,6 +369,28 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
         .where((p) => p.id == draft.id)
         .firstOrNull;
     return saved ?? draft;
+  }
+
+  /// Mirrors the sign-in result locally so the credential bar shows it before
+  /// Save creates the row.
+  void _onCredentialActionCompleted(
+    CredentialActionResult result,
+    ProviderCredentialActionKind kind,
+  ) {
+    if (!result.ok || widget.existing != null || !mounted) return;
+    setState(() {
+      switch (kind) {
+        case ProviderCredentialActionKind.login:
+        case ProviderCredentialActionKind.importGlobal:
+        case ProviderCredentialActionKind.importFile:
+        case ProviderCredentialActionKind.importDirectory:
+          _credentialReady = true;
+          _credentialUpdatedAt = DateTime.now().millisecondsSinceEpoch;
+        case ProviderCredentialActionKind.revoke:
+          _credentialReady = false;
+          _credentialUpdatedAt = 0;
+      }
+    });
   }
 
   AppProviderConfig? _buildResult() {
@@ -548,21 +588,37 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                     builder: (context, state) {
                       return ProviderCredentialActionBar(
                         provider: _credentialProvider(state),
-                        ensureSaved: () async {
-                          final next = _buildNormalDraft();
-                          if (next.name.trim().isEmpty) return null;
-                          final cubit = context.read<AppProviderCubit>();
-                          await cubit.upsertProvider(next);
-                          final saved = cubit.state
-                              .providersFor(widget.cli)
-                              .where((p) => p.id == next.id)
-                              .firstOrNull;
-                          // Credential IO just persisted this row. Pin its id
-                          // so a later Save updates it instead of recomputing
-                          // a fresh id whose credentials were never written.
-                          _persistedProviderId = saved?.id ?? next.id;
-                          return saved ?? next;
-                        },
+                        // Credential IO binds to the provider id's isolated
+                        // store, so a login on the add form needs no catalog
+                        // row; Save creates it. Editing keeps the old path
+                        // because the row already exists.
+                        persistProvider: widget.existing != null,
+                        ensureSaved: widget.existing == null
+                            ? () async {
+                                final draft = _buildNormalDraft();
+                                if (draft.name.trim().isEmpty) return null;
+                                // Pin the id the credentials land in so a
+                                // later rename saves the same row.
+                                _pinnedProviderId = draft.id;
+                                return draft;
+                              }
+                            : () async {
+                                final next = _buildNormalDraft();
+                                if (next.name.trim().isEmpty) return null;
+                                final cubit = context.read<AppProviderCubit>();
+                                await cubit.upsertProvider(next);
+                                final saved = cubit.state
+                                    .providersFor(widget.cli)
+                                    .where((p) => p.id == next.id)
+                                    .firstOrNull;
+                                // Credential IO just persisted this row. Pin
+                                // its id so a later Save updates it instead of
+                                // recomputing a fresh id whose credentials were
+                                // never written.
+                                _pinnedProviderId = saved?.id ?? next.id;
+                                return saved ?? next;
+                              },
+                        onActionCompleted: _onCredentialActionCompleted,
                       );
                     },
                   ),
@@ -714,7 +770,7 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                             );
                             return;
                           }
-                          widget.onSaved(result);
+                          widget.onSaved((draft: result, presetId: _presetId));
                         },
                       ),
                       icon: Icon(Icons.check),
@@ -862,18 +918,18 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
       ('', l10n.appProvider.credentialLinkOwnKey),
     ];
     for (final entry in managed) {
-      final ref = entry.credentialRef?.trim() ?? '';
-      final vaultEntryId = entry.vaultEntryId?.trim() ?? '';
+      final entrySource = entry.credentialSource;
+      if (entrySource is! ManagedProviderOwnSecret) continue;
+      final ref = entrySource.secretRef.trim();
+      final vaultEntryId = entrySource.vaultEntryId?.trim() ?? '';
       if (ref.isEmpty && vaultEntryId.isEmpty) continue;
       if (entry.kind != ManagedProviderKind.apiBalance &&
           entry.kind != ManagedProviderKind.customHttp) {
         continue;
       }
-      final backLink = managedProviderLinkSourceOf(
-        entry.endpointConfig.credentialSource,
-      );
+      final backLink = entry.credentialSource;
       // Ids are per-CLI catalogs: both cli and id must match for a cycle.
-      if (backLink != null &&
+      if (backLink is ManagedProviderLinkedProvider &&
           backLink.cli == widget.cli &&
           backLink.providerId == ownId) {
         continue;

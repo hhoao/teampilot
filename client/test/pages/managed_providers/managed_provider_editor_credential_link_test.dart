@@ -180,8 +180,12 @@ void main() {
     expect(managedProviderCubit.state.providers, hasLength(1));
     final saved = managedProviderCubit.state.providers.single;
     expect(saved.name, 'DeepSeek balance');
-    expect(saved.endpointConfig.credentialSource, 'provider:claude:deepseek');
-    expect(saved.credentialRef, isNull);
+    expect(
+      saved.credentialSource,
+      isA<ManagedProviderLinkedProvider>()
+          .having((source) => source.cli, 'cli', const AgentId('claude'))
+          .having((source) => source.providerId, 'providerId', 'deepseek'),
+    );
 
     // Dispose the tree and let the success toast's timers expire.
     await tester.pumpWidget(const SizedBox());

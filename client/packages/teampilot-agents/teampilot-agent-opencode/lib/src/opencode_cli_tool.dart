@@ -23,6 +23,7 @@ import 'prompt.dart';
 import 'session_usage.dart';
 import 'team_behavior.dart';
 import 'terminal_behavior.dart';
+import 'managed_provider_usage.dart';
 
 /// Opencode CLI registry-facing tool definition.
 ///
@@ -55,6 +56,7 @@ final class OpencodeCliTool implements CliToolDefinition {
     this.prompt = const OpencodePromptCapability(),
     this.acp = const OpencodeAcpCapability(),
     this.rewindExclude = const OpencodeRewindExclude(),
+    this.managedProviderUsage = const OpencodeManagedProviderUsageCapability(),
   }) : executable =
            executable ?? OpencodeExecutableCapability(environment: environment),
        aiHistory =
@@ -83,6 +85,7 @@ final class OpencodeCliTool implements CliToolDefinition {
   final PromptCapability prompt;
   final OpencodeAcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('opencode');
@@ -116,5 +119,6 @@ final class OpencodeCliTool implements CliToolDefinition {
     prompt,
     acp,
     rewindExclude,
+    managedProviderUsage,
   ];
 }

@@ -26,6 +26,7 @@ import 'prompt.dart';
 import 'session_usage.dart';
 import 'team_behavior.dart';
 import 'terminal_behavior.dart';
+import 'managed_provider_usage.dart';
 
 /// Codex CLI registry-facing tool definition.
 ///
@@ -62,6 +63,7 @@ final class CodexCliTool implements CliToolDefinition {
     ),
     this.headless,
     this.rewindExclude = const CodexRewindExclude(),
+    this.managedProviderUsage = const CodexManagedProviderUsageCapability(),
   }) : plugin = plugin ?? CodexPluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? CodexAiHistoryCapability(environment: environment);
@@ -90,6 +92,7 @@ final class CodexCliTool implements CliToolDefinition {
   final AcpSettingsCapability acpSettings;
   final HeadlessCapability? headless;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('codex');
@@ -129,6 +132,7 @@ final class CodexCliTool implements CliToolDefinition {
     acpSettings,
     codexCacheLayout,
     rewindExclude,
+    managedProviderUsage,
     if (headless != null) headless!,
   ];
 }

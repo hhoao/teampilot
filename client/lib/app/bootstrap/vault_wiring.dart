@@ -4,11 +4,9 @@ import '../../cubits/github_account_cubit.dart';
 import '../../cubits/vault_cubit.dart';
 import '../../pages/vault/vault_status_section.dart'
     show promptVaultUnlockFromRouter;
-import '../../repositories/managed_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/github/github_credentials_store.dart';
-import '../../services/provider_usage/managed_provider_secret_store.dart';
 import '../../services/storage/device_local_control_plane.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/cli/agent_capability_catalog.dart';
@@ -160,8 +158,6 @@ VaultStateWiring wireVaultState({
   required SshCredentialStore sshCredentialStore,
   required VaultCredentialCapture vaultCredentialCapture,
   required String nativeAppDataPath,
-  required ManagedProviderRepository resolvedManagedProviderRepository,
-  required ManagedProviderSecretStore resolvedManagedProviderSecretStore,
   required VaultCubit vaultCubit,
   required HomeVaultScope? Function() homeVaultScope,
 }) {
@@ -179,8 +175,6 @@ VaultStateWiring wireVaultState({
       linkedCredentialLookup: null,
       storage: homeStorage,
     ),
-    managedProviders: resolvedManagedProviderRepository,
-    managedSecrets: resolvedManagedProviderSecretStore,
     github: githubCredentialsStore,
     cliIds: registry.all.map((definition) => definition.id),
   );

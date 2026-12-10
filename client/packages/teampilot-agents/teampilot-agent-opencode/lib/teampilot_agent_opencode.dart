@@ -55,3 +55,4 @@ export 'src/capabilities/hook_events.dart';
 export 'src/capabilities/opencode_hook_writer.dart';
 export 'src/widgets/opencode_provider_form_section.dart';
 export 'src/bootstrap_entry.dart';
+export 'src/managed_provider_usage.dart';

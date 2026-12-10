@@ -31,3 +31,4 @@ export 'src/widgets/grok_login_dialog.dart';
 export 'src/provider/grok_credential_adapter.dart';
 export 'src/bootstrap_entry.dart';
 export 'src/provider/grok_provider_host.dart';
+export 'src/managed_provider_usage.dart';

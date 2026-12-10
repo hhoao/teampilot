@@ -2,40 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/managed_provider.dart';
+import 'package:teampilot_common/teampilot_common.dart';
 import '../../repositories/app_provider_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../vault/vault_access.dart';
-import 'managed_provider_link_binding.dart';
-
-/// A request-scoped view of managed-provider credentials.
-///
-/// Credential values are available only through this explicit scope. Its
-/// diagnostic representation never includes field values.
-abstract interface class ProviderCredentialScope {
-  bool get isEmpty;
-  Iterable<String> get fields;
-  String? valueFor(String field);
-}
-
-class ManagedProviderCredentialScope implements ProviderCredentialScope {
-  ManagedProviderCredentialScope(Map<String, String> values)
-    : _values = Map.unmodifiable(values);
-
-  final Map<String, String> _values;
-
-  @override
-  bool get isEmpty => _values.isEmpty;
-
-  @override
-  Iterable<String> get fields => _values.keys;
-
-  @override
-  String? valueFor(String field) => _values[field];
-
-  @override
-  String toString() => 'ManagedProviderCredentialScope(<redacted>)';
-}
+import 'managed_provider_catalog.dart';
 
 enum ManagedProviderCredentialErrorCode {
   invalidReference,
@@ -61,12 +32,7 @@ class ManagedProviderCredentialError implements Exception {
   String toString() => 'ManagedProviderCredentialError: $message';
 }
 
-/// Resolves the credentials needed by one managed-provider request.
-abstract interface class ProviderCredentialResolver {
-  Future<ProviderCredentialScope?> resolve(ManagedProvider provider);
-}
-
-/// Securely stores credentials referenced by [ManagedProvider.credentialRef].
+/// Securely stores credentials for an entry's own secret (`ownSecret` source).
 ///
 /// The field manifest contains field names only. Secret values are kept in the
 /// injected secure backend and are never part of a managed-provider model or
@@ -549,55 +515,100 @@ class _CredentialRefLock {
   }
 }
 
-/// Resolves a managed provider's reference only for the current request.
+/// Resolves a managed provider's credentials for the current request.
 ///
-/// A `provider:<cli>:<providerId>` credential source resolves the referenced
-/// app provider config's apiKey live at request time; all other sources read
-/// this entry's secret-store reference.
+/// The entry's typed [ManagedProviderCredentialSource] decides where values
+/// come from: its own secret store / vault, a provider row's CLI login (read
+/// through the owning agent package's reader), or a linked provider row's
+/// apiKey. Nothing is cached; every query re-reads the live value.
 class ManagedProviderCredentialResolver implements ProviderCredentialResolver {
   ManagedProviderCredentialResolver(
     this._store, {
     AppProviderRepository? appProviders,
     VaultAccess? vault,
+    ManagedProviderCatalog? catalog,
+    AgentWritableFileSystem? fs,
+    String? basePath,
   }) : _appProviders = appProviders,
-       _vault = vault;
+       _vault = vault,
+       _catalog = catalog,
+       _fs = fs,
+       _basePath = basePath;
 
   final ManagedProviderSecretStore _store;
   final AppProviderRepository? _appProviders;
   final VaultAccess? _vault;
+  final ManagedProviderCatalog? _catalog;
+  final AgentWritableFileSystem? _fs;
+  final String? _basePath;
 
   @override
   Future<ProviderCredentialScope?> resolve(ManagedProvider provider) async {
-    final link = managedProviderLinkSourceOf(
-      provider.endpointConfig.credentialSource,
-    );
-    if (link != null) return _resolveLinkedProvider(link, provider);
-    final vaultEntryId = provider.vaultEntryId?.trim() ?? '';
-    if (vaultEntryId.isNotEmpty) {
-      final entry = await _vault?.functionalEntry(vaultEntryId);
+    switch (provider.credentialSource) {
+      case ManagedProviderCliLogin(:final cli, :final rowId):
+        return _resolveCliLogin(cli, rowId);
+      case ManagedProviderLinkedProvider(:final cli, :final providerId):
+        return _resolveLinkedProvider(cli, providerId, provider);
+      case ManagedProviderOwnSecret(:final secretRef, :final vaultEntryId):
+        return _resolveOwnSecret(secretRef, vaultEntryId);
+    }
+  }
+
+  Future<ProviderCredentialScope?> _resolveOwnSecret(
+    String secretRef,
+    String? vaultEntryId,
+  ) async {
+    final vaultId = vaultEntryId?.trim() ?? '';
+    if (vaultId.isNotEmpty) {
+      final entry = await _vault?.functionalEntry(vaultId);
       if (entry == null || entry.fields.isEmpty) return null;
       return ManagedProviderCredentialScope({
         for (final field in entry.fields.entries)
           if (field.value.isNotEmpty) field.key: field.value,
       });
     }
-    final ref = provider.credentialRef?.trim();
-    if (ref == null || ref.isEmpty) return null;
-
+    final ref = secretRef.trim();
+    if (ref.isEmpty) return null;
     final credentials = await _store.read(ref);
     if (credentials.isEmpty) return null;
     return credentials;
   }
 
+  Future<ProviderCredentialScope?> _resolveCliLogin(
+    AgentId cli,
+    String rowId,
+  ) async {
+    final reader = _catalog?.credentialReaderFor(cli);
+    final fs = _fs;
+    final basePath = _basePath;
+    final repo = _appProviders;
+    if (reader == null || fs == null || basePath == null || repo == null) {
+      return null;
+    }
+    final AppProviderConfig? row;
+    try {
+      row = await repo.findById(cli, rowId.trim());
+    } on Object {
+      return null;
+    }
+    if (row == null) return null;
+    try {
+      return await reader.read(fs: fs, basePath: basePath, row: row);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<ProviderCredentialScope?> _resolveLinkedProvider(
-    ManagedProviderLinkSource link,
+    AgentId cli,
+    String providerId,
     ManagedProvider provider,
   ) async {
     final repo = _appProviders;
     if (repo == null) return null;
     final AppProviderConfig? row;
     try {
-      row = await repo.findById(link.cli, link.providerId);
+      row = await repo.findById(cli, providerId);
     } on Object {
       return null;
     }

@@ -6,11 +6,9 @@ import 'package:path/path.dart' as p;
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_link_binding.dart';
 import 'package:teampilot/services/provider/credential_login_progress.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 import 'package:teampilot/services/vault/credential_capture.dart';
@@ -96,12 +94,10 @@ void main() {
         id: 'm1',
         name: 'M1',
         kind: ManagedProviderKind.apiBalance,
-        adapterId: 'http-json',
-        endpointConfig: ManagedProviderEndpointConfig(
-          credentialSource: managedProviderLinkSourceValue(
-            const AgentId('claude'),
-            'deepseek',
-          ),
+        queryId: 'http-json',
+        credentialSource: const ManagedProviderLinkedProvider(
+          cli: AgentId('claude'),
+          providerId: 'deepseek',
         ),
       ),
     );

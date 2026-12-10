@@ -1,7 +1,6 @@
 import 'package:uuid/uuid.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import '../../models/managed_provider.dart';
 import '../../models/vault_entry.dart';
 import 'vault_service.dart';
 
@@ -149,7 +148,10 @@ class VaultCredentialCapture {
   Future<Map<String, String>> existingManagedFields(
     ManagedProvider provider,
   ) async {
-    final entryId = provider.vaultEntryId?.trim() ?? '';
+    final entryId = switch (provider.credentialSource) {
+      ManagedProviderOwnSecret(:final vaultEntryId) => vaultEntryId?.trim() ?? '',
+      _ => '',
+    };
     if (entryId.isEmpty) return const {};
     final entry = await _vault.get(entryId);
     return entry?.fields ?? const {};

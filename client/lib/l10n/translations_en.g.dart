@@ -2290,6 +2290,15 @@ class AppLocalizations$claude$en {
 	/// en: 'Claude Official login'
 	String get officialCredentialsTitle => 'Claude Official login';
 
+	/// en: 'Query the 5-hour and weekly quotas with your Claude sign-in.'
+	String get managedProviderCredentialsHint => 'Query the 5-hour and weekly quotas with your Claude sign-in.';
+
+	/// en: 'DeepSeek'
+	String get quickPresetDeepSeek => 'DeepSeek';
+
+	/// en: 'Balance API preset; add a secret.'
+	String get quickPresetDeepSeekHint => 'Balance API preset; add a secret.';
+
 	/// en: 'Written to the Claude team roster as agentType; leave empty to use the member id.'
 	String get memberPresetSubtitle => 'Written to the Claude team roster as agentType; leave empty to use the member id.';
 
@@ -2631,6 +2640,9 @@ class AppLocalizations$codex$en {
 
 	/// en: 'Codex'
 	String get displayName => 'Codex';
+
+	/// en: 'Query the 5-hour and weekly quotas with your Codex sign-in.'
+	String get managedProviderCredentialsHint => 'Query the 5-hour and weekly quotas with your Codex sign-in.';
 }
 
 // Path: compose
@@ -2952,6 +2964,9 @@ class AppLocalizations$cursor$en {
 
 	/// en: 'Cursor'
 	String get displayName => 'Cursor';
+
+	/// en: 'Query plan usage and balance with your Cursor sign-in.'
+	String get managedProviderCredentialsHint => 'Query plan usage and balance with your Cursor sign-in.';
 }
 
 // Path: delete
@@ -5361,12 +5376,6 @@ class AppLocalizations$managedProviders$en {
 	/// en: 'header or query'
 	String get credentialPlacementHint => 'header or query';
 
-	/// en: 'Credential reference'
-	String get credentialRef => 'Credential reference';
-
-	/// en: 'Reference only; secret values are never shown'
-	String get credentialRefHint => 'Reference only; secret values are never shown';
-
 	/// en: 'Unable to save provider credentials securely.'
 	String get credentialSaveFailed => 'Unable to save provider credentials securely.';
 
@@ -5606,12 +5615,6 @@ class AppLocalizations$managedProviders$en {
 
 	/// en: 'Configure endpoint, credentials, and display from scratch.'
 	String get quickPresetCustomHint => 'Configure endpoint, credentials, and display from scratch.';
-
-	/// en: 'DeepSeek'
-	String get quickPresetDeepSeek => 'DeepSeek';
-
-	/// en: 'Balance API preset; add a secret.'
-	String get quickPresetDeepSeekHint => 'Balance API preset; add a secret.';
 
 	/// en: 'Starts with safe defaults; add your credential before querying.'
 	String get quickPresetHint => 'Starts with safe defaults; add your credential before querying.';
@@ -11242,6 +11245,9 @@ extension on AppLocalizations {
 			'claude.authFieldOptions.ANTHROPIC_API_KEY' => 'ANTHROPIC_API_KEY',
 			'claude.authFieldOptions.ANTHROPIC_AUTH_TOKEN' => 'ANTHROPIC_AUTH_TOKEN (default)',
 			'claude.officialCredentialsTitle' => 'Claude Official login',
+			'claude.managedProviderCredentialsHint' => 'Query the 5-hour and weekly quotas with your Claude sign-in.',
+			'claude.quickPresetDeepSeek' => 'DeepSeek',
+			'claude.quickPresetDeepSeekHint' => 'Balance API preset; add a secret.',
 			'claude.memberPresetSubtitle' => 'Written to the Claude team roster as agentType; leave empty to use the member id.',
 			'claude.memberPresetAgentTypeHint' => 'e.g. Explore, Plan, or a custom type',
 			'claude.rootSandboxEnvSubtitle' => 'Keep skip-permissions when Claude runs as root.',
@@ -11342,6 +11348,7 @@ extension on AppLocalizations {
 			'codebuddy.configPermissionMode' => 'Permission Mode',
 			'codebuddy.configDeepThinking' => 'Deep Thinking',
 			'codex.displayName' => 'Codex',
+			'codex.managedProviderCredentialsHint' => 'Query the 5-hour and weekly quotas with your Codex sign-in.',
 			'compose.cascadeCustomModelId' => 'Custom model ID…',
 			'compose.cascadeCustomModelIdTitle' => 'Custom model ID',
 			'compose.cascadeDefaultEffort' => 'Default',
@@ -11434,6 +11441,7 @@ extension on AppLocalizations {
 			'credentialLogin.title' => ({required String cliName}) => 'Sign in to ${cliName}',
 			'credentialLogin.waiting' => 'Waiting for the browser to confirm the sign-in…',
 			'cursor.displayName' => 'Cursor',
+			'cursor.managedProviderCredentialsHint' => 'Query plan usage and balance with your Cursor sign-in.',
 			'delete.delete' => 'Delete',
 			'delete.conversation' => 'Delete conversation',
 			'delete.conversationConfirm' => ({required String name}) => 'Delete conversation "${name}"? This cannot be undone.',
@@ -11582,13 +11590,13 @@ extension on AppLocalizations {
 			'expert.hubFavoritesEmptyHint' => 'Tap the star on an expert to save it here.',
 			'expert.hubFavoritesEmptyTitle' => 'No favorites yet',
 			'expert.hubFromTeams' => 'From teams',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubIgnoredInTeamMode' => 'Experts are only available in Simple mode. Switch to Simple to summon an expert.',
 			'expert.hubLaunchInWorkspace' => 'Launch in workspace',
 			'expert.hubLoadError' => 'Could not load experts.',
 			'expert.hubMyTemplates' => 'My templates',
 			'expert.hubNav' => 'Expert Hub',
-			_ => null,
-		} ?? switch (path) {
 			'expert.hubNoneSelected' => 'No expert',
 			'expert.hubNotFound' => 'Expert not found.',
 			'expert.hubPlaybook' => 'Playbook',
@@ -12096,13 +12104,13 @@ extension on AppLocalizations {
 			'log.viewerAllCopied' => 'All filtered logs copied',
 			'log.viewerClearDone' => 'Old log files removed',
 			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'log.viewerClearOld' => 'Remove old logs',
 			'log.viewerCompactView' => 'Compact view',
 			'log.viewerCopyAll' => 'Copy all logs',
 			'log.viewerCopyPath' => 'Copy log path',
 			'log.viewerEmpty' => 'No log files yet',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerEmptyHint' => 'Logs are created while the app runs.',
 			'log.viewerFileLabel' => 'Log file',
 			'log.viewerFilterLevel' => 'Level',
@@ -12147,8 +12155,6 @@ extension on AppLocalizations {
 			'managedProviders.credentialPlacement' => 'Credential placement',
 			'managedProviders.credentialPlacementHelper' => 'header or query.',
 			'managedProviders.credentialPlacementHint' => 'header or query',
-			'managedProviders.credentialRef' => 'Credential reference',
-			'managedProviders.credentialRefHint' => 'Reference only; secret values are never shown',
 			'managedProviders.credentialSaveFailed' => 'Unable to save provider credentials securely.',
 			'managedProviders.credentialSecret' => 'API key / token',
 			'managedProviders.credentialSecretExistingHint' => 'Leave blank to keep the stored secret',
@@ -12229,8 +12235,6 @@ extension on AppLocalizations {
 			'managedProviders.queryUnsupported' => 'Query unsupported',
 			'managedProviders.quickPresetCustom' => 'Custom',
 			'managedProviders.quickPresetCustomHint' => 'Configure endpoint, credentials, and display from scratch.',
-			'managedProviders.quickPresetDeepSeek' => 'DeepSeek',
-			'managedProviders.quickPresetDeepSeekHint' => 'Balance API preset; add a secret.',
 			'managedProviders.quickPresetHint' => 'Starts with safe defaults; add your credential before querying.',
 			'managedProviders.quickPresetTitle' => 'Quick preset',
 			'managedProviders.referenceSyntaxHelper' => '\$ — read from the HTTP response JSON\n\$ is the whole response; \$.field descends with dots.\nE.g. \$.data, \$.balance_infos[0].total_balance, \$.rate_limit.used_percent\n\nUse \$ in response root and quota windows (used / total / remaining / resetsAt).\n\nBraces — fill dynamic values into the request (not from the response)\nPut a variable name inside braces; it is replaced when the request is sent.\n• accessToken — access token\n• accountId — account id\n• jwt.sub — JWT sub\n\nUsed in headers, cookies, and credential templates. Values come from cli:… login.',
@@ -12614,9 +12618,9 @@ extension on AppLocalizations {
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
-			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
 			'provider.credentialsImportDirectory' => 'Import directory…',
 			'provider.credentialsImportExisting' => 'Import existing login',
@@ -13128,9 +13132,9 @@ extension on AppLocalizations {
 			'skills.marketplaceLoadMore' => 'Load more',
 			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
-			'skills.navDiscovery' => 'Discovery',
 			_ => null,
 		} ?? switch (path) {
+			'skills.navDiscovery' => 'Discovery',
 			'skills.navInstalled' => 'Installed',
 			'skills.navRegistries' => 'Registries',
 			'skills.navRepos' => 'Repos',
@@ -13642,9 +13646,9 @@ extension on AppLocalizations {
 			'workspace.deadTargetRemapConfirm' => 'Remap',
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
-			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapNothing' => 'Nothing to remap.',
 			'workspace.deadTargetRemapPickFrom' => 'Dead machine',
 			'workspace.deadTargetRemapPickTo' => 'Replacement machine',
 			'workspace.deadTargetRemapTitle' => 'Remap machine',

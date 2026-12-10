@@ -7,13 +7,13 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import '../../widgets/settings/workspace_pane_header.dart';
 import '../../widgets/settings/workspace_pane_insets.dart';
 import 'managed_provider_editor_page.dart';
 import '../../utils/managed_provider_error_localization.dart';
 import 'managed_provider_list.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class ManagedProviderManagementPage extends StatefulWidget {
   const ManagedProviderManagementPage({this.embedded = false, super.key});

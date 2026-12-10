@@ -1,12 +1,13 @@
 import 'package:http/http.dart' as http;
 
-import '../../services/provider_usage/managed_provider_usage_adapter.dart';
-import '../../services/provider_usage/managed_provider_usage_coordinator.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Production transport for the provider-usage adapter boundary. Keeping the
 /// `http` package behind this interface means adapters and tests never depend
 /// on a concrete client, and no UI layer can accidentally perform I/O.
 class DefaultProviderUsageHttpClient implements ProviderUsageHttpClient {
+  static const requestTimeout = Duration(seconds: 30);
+
   DefaultProviderUsageHttpClient({http.Client? client})
     : _client = client ?? http.Client();
 
@@ -23,7 +24,7 @@ class DefaultProviderUsageHttpClient implements ProviderUsageHttpClient {
     if (request.body != null) outgoing.body = request.body!;
     final response = await _client
         .send(outgoing)
-        .timeout(ManagedProviderUsageCoordinator.queryTimeout);
+        .timeout(requestTimeout);
     return ProviderUsageHttpResponse(
       statusCode: response.statusCode,
       body: await response.stream.bytesToString(),

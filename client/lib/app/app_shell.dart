@@ -186,11 +186,9 @@ import '../pages/home_workspace/workspace_chrome_commands.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/host/host_interactive_shell.dart';
 import '../services/host/host_shell_path_resolver.dart';
+import '../services/provider_usage/managed_provider_catalog.dart';
 import '../services/provider_usage/managed_provider_secret_store.dart';
-import '../services/provider_usage/managed_provider_usage_adapter.dart';
 import '../services/provider_usage/managed_provider_usage_coordinator.dart';
-import '../services/provider_usage/managed_provider_usage_registry.dart';
-import '../services/provider_usage/cli_credential_source.dart';
 import '../services/app/connection_mode_service.dart';
 import '../cubits/home_connection_cubit.dart';
 import '../services/storage/home_connect_attempt.dart';
@@ -305,7 +303,7 @@ class AppShell {
     required this.managedProviderRepository,
     required this.managedProviderUsageRepository,
     required this.managedProviderSecretStore,
-    required this.managedProviderUsageRegistry,
+    required this.managedProviderCatalog,
     required this.managedProviderUsageCoordinator,
     required this.managedProviderCubit,
     required this.managedProviderUsageCubit,
@@ -446,7 +444,7 @@ class AppShell {
   final ManagedProviderRepository managedProviderRepository;
   final ManagedProviderUsageRepository managedProviderUsageRepository;
   final ManagedProviderSecretStore managedProviderSecretStore;
-  final ManagedProviderUsageRegistry managedProviderUsageRegistry;
+  final ManagedProviderCatalog managedProviderCatalog;
   final ManagedProviderUsageCoordinator managedProviderUsageCoordinator;
   final ManagedProviderCubit managedProviderCubit;
   final ManagedProviderUsageCubit managedProviderUsageCubit;
@@ -563,12 +561,11 @@ Future<AppShell> buildAppShell({
   ManagedProviderRepository? managedProviderRepository,
   ManagedProviderUsageRepository? managedProviderUsageRepository,
   ManagedProviderSecretStore? managedProviderSecretStore,
-  ManagedProviderUsageRegistry? managedProviderUsageRegistry,
+  ManagedProviderCatalog? managedProviderCatalog,
   ManagedProviderUsageCoordinator? managedProviderUsageCoordinator,
   ManagedProviderCubit? managedProviderCubit,
   ManagedProviderUsageCubit? managedProviderUsageCubit,
   ProviderUsageHttpClient? managedProviderUsageHttpClient,
-  CliCredentialSourceResolver? managedProviderCliCredentials,
   // Pushed presence events: the app-lifetime projection (registered on the
   // bootstrap state's dispatcher) and a narrow sink onto that same dispatcher.
   // Null keeps the cubit on the legacy poll-derived path (tests, early boot).
@@ -933,12 +930,11 @@ Future<AppShell> buildAppShell({
     repositoryOverride: managedProviderRepository,
     usageRepositoryOverride: managedProviderUsageRepository,
     secretStoreOverride: managedProviderSecretStore,
-    usageRegistryOverride: managedProviderUsageRegistry,
+    catalogOverride: managedProviderCatalog,
     usageCoordinatorOverride: managedProviderUsageCoordinator,
     cubitOverride: managedProviderCubit,
     usageCubitOverride: managedProviderUsageCubit,
     httpClientOverride: managedProviderUsageHttpClient,
-    cliCredentialsOverride: managedProviderCliCredentials,
   );
   appProviderCubit = managedProv.appProviderCubit;
   final managedProviderControlPlane = managedProv.controlPlane;
@@ -956,8 +952,8 @@ Future<AppShell> buildAppShell({
       managedProviderControlPlane.usageRepository;
   final resolvedManagedProviderSecretStore =
       managedProviderControlPlane.secretStore;
-  final resolvedManagedProviderUsageRegistry =
-      managedProviderControlPlane.usageRegistry;
+  final resolvedManagedProviderCatalog =
+      managedProviderControlPlane.catalog;
   final resolvedManagedProviderUsageCoordinator =
       managedProviderControlPlane.usageCoordinator;
 
@@ -971,8 +967,6 @@ Future<AppShell> buildAppShell({
     sshCredentialStore: sshCredentialStore,
     vaultCredentialCapture: vaultCredentialCapture,
     nativeAppDataPath: nativeAppDataPath,
-    resolvedManagedProviderRepository: resolvedManagedProviderRepository,
-    resolvedManagedProviderSecretStore: resolvedManagedProviderSecretStore,
     vaultCubit: vaultCubit,
     homeVaultScope: () => homeVaultScope,
   );
@@ -2514,7 +2508,7 @@ Future<AppShell> buildAppShell({
       managedProviderRepository: resolvedManagedProviderRepository,
       managedProviderUsageRepository: resolvedManagedProviderUsageRepository,
       managedProviderSecretStore: resolvedManagedProviderSecretStore,
-      managedProviderUsageRegistry: resolvedManagedProviderUsageRegistry,
+      managedProviderCatalog: resolvedManagedProviderCatalog,
       managedProviderUsageCoordinator: resolvedManagedProviderUsageCoordinator,
       managedProviderCubit: resolvedManagedProviderCubit,
       managedProviderUsageCubit: resolvedManagedProviderUsageCubit,

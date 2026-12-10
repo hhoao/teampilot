@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../managed_provider_usage_adapter.dart';
+import 'managed_provider_usage_query.dart';
 
 void throwOfficialHttpStatus(int statusCode) {
   if (statusCode == 401 || statusCode == 403) {

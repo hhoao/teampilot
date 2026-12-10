@@ -1,7 +1,7 @@
 import '../cubits/managed_provider_cubit.dart';
 import '../cubits/managed_provider_usage_cubit.dart';
 import '../l10n/app_localizations.dart';
-import '../models/provider_usage_snapshot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 String managedProviderErrorMessage(
   AppLocalizations l10n, {

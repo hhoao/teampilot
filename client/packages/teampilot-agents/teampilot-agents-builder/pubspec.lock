@@ -315,6 +315,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.1.1"
+  listen:
+    dependency: transitive
+    description:
+      name: listen
+      sha256: "47501a08016a43fcad79252439d723f50f14f88fa7bfd8a177e0a417e5c9e1f2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.1"
   logging:
     dependency: transitive
     description:
@@ -561,6 +569,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../teampilot-common"
+      relative: true
+    source: path
+    version: "0.1.0"
+  teampilot_isolate:
+    dependency: transitive
+    description:
+      path: "../../teampilot_isolate"
       relative: true
     source: path
     version: "0.1.0"

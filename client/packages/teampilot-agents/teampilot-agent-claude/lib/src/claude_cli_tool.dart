@@ -20,6 +20,7 @@ import 'hook_support.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
 import 'session_usage.dart';
+import 'managed_provider_usage.dart';
 import 'team_behavior.dart';
 import 'terminal_behavior.dart';
 import 'widgets/claude_member_agent_preset_field.dart';
@@ -61,6 +62,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     this.headless,
     HookCapability? hookWriter,
     this.rewindExclude = const ClaudeRewindExclude(),
+    this.managedProviderUsage = const ClaudeManagedProviderUsageCapability(),
   }) : plugin = plugin ?? ClaudePluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? ClaudeAiHistoryCapability(environment: environment),
@@ -93,6 +95,7 @@ final class ClaudeCliTool implements CliToolDefinition {
   final ClaudeAcpCapability acp;
   final AcpSettingsCapability acpSettings;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('claude');
@@ -132,6 +135,7 @@ final class ClaudeCliTool implements CliToolDefinition {
     acp,
     acpSettings,
     rewindExclude,
+    managedProviderUsage,
     if (headless != null) headless!,
   ];
 }

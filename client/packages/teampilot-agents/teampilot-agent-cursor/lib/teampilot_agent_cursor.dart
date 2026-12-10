@@ -61,3 +61,4 @@ export 'src/bootstrap_entry.dart';
 export 'src/provider/cursor_provider_id_resolver.dart';
 export 'src/capabilities/session_lifecycle.dart';
 export 'src/capabilities/terminal_behavior.dart';
+export 'src/managed_provider_usage.dart';

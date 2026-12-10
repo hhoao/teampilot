@@ -3,6 +3,7 @@ import 'package:teampilot/l10n/agent_localization.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 
 void main() {
   setUpAll(AgentCatalog.instance.configureForTestWithNoopPorts);
@@ -136,9 +137,19 @@ void main() {
       ),
       contains('Claude as root on devbox'),
     );
-    expect(en.managedProviderPresetLabel('claude-code'), 'Claude Code');
-    expect(en.managedProviderPresetLabel('qoder-cn'), 'Qoder CN');
-    expect(en.managedProviderPresetHint('grok-x'), contains('Cursor sign-in'));
+    final catalog = ManagedProviderCatalog(registry: AgentCatalog.instance);
+    expect(
+      en.managedProviderPresetLabel(catalog.presetById('claude-code')),
+      'Claude Code',
+    );
+    expect(
+      en.managedProviderPresetLabel(catalog.presetById('qoder-cn')),
+      'Qoder CN',
+    );
+    expect(
+      en.managedProviderPresetHint(catalog.presetById('grok-x')),
+      contains('Cursor sign-in'),
+    );
   });
 
   test('ACP copy parameters resolve shared messages in both locales', () {

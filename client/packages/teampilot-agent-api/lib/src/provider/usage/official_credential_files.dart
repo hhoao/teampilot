@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import '../../io/filesystem.dart';
-import '../managed_provider_usage_adapter.dart';
+import 'package:teampilot_agent_contracts/teampilot_agent_contracts.dart'
+    show AgentWritableFileSystem;
+
+import 'managed_provider_usage_query.dart';
 
 Future<Map<String, Object?>?> readOfficialCredentialJson(
-  Filesystem fs,
+  AgentWritableFileSystem fs,
   String path,
 ) async {
   final bytes = await fs.readBytes(path);

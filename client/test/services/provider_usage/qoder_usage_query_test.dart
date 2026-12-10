@@ -1,13 +1,19 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
-import 'package:teampilot/services/provider_usage/adapters/qoder_usage_adapter.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'managed_provider_query_support.dart';
 
 void main() {
   final now = DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000);
+  final query = AgentCatalog.instance
+      .capabilitiesOf<ManagedProviderUsageCapability>(const AgentId('qoder'))
+      .single
+      .queries
+      .singleWhere((query) => query.id == 'qoder-usage');
 
   ManagedProvider provider({
     String url = 'https://openapi.qoder.sh/api/v2/quota/usage',
@@ -15,7 +21,8 @@ void main() {
     id: 'qoder-1',
     name: 'Qoder',
     kind: ManagedProviderKind.subscriptionQuota,
-    adapterId: 'qoder-usage',
+    queryId: 'qoder-usage',
+    credentialSource: const ManagedProviderOwnSecret(secretRef: 'managed-provider:qoder-1'),
     endpointConfig: ManagedProviderEndpointConfig(
       url: url,
       method: 'GET',
@@ -31,11 +38,15 @@ void main() {
     _QueueHttp http, {
     Map<String, String> credentials = const {'apiKey': 'pt-test'},
     String url = 'https://openapi.qoder.sh/api/v2/quota/usage',
-  }) => QoderUsageAdapter().fetch(
+  }) => query.fetch(
     provider(url: url),
-    credentials: _Credentials(credentials),
-    http: http,
-    now: now,
+    ManagedProviderQueryContext(
+      fs: const UnusedAgentFileSystem(),
+      basePath: '/base',
+      credentials: FakeCredentialResolver(FakeCredentialScope(credentials)),
+      http: http,
+      now: now,
+    ),
   );
 
   Matcher queryError(ManagedProviderUsageQueryErrorCode code) =>
@@ -349,31 +360,6 @@ const _usageOk = ProviderUsageHttpResponse(
   "orgResourcePackage": {"cap": 100, "used": 10, "remaining": 90, "unit": "credits"}
 }''',
 );
-
-class _Scope implements ProviderCredentialScope {
-  _Scope(this._values);
-
-  final Map<String, String> _values;
-
-  @override
-  bool get isEmpty => _values.isEmpty;
-
-  @override
-  Iterable<String> get fields => _values.keys;
-
-  @override
-  String? valueFor(String field) => _values[field];
-}
-
-class _Credentials implements ProviderCredentialResolver {
-  _Credentials(this.values);
-
-  final Map<String, String> values;
-
-  @override
-  Future<ProviderCredentialScope?> resolve(ManagedProvider provider) async =>
-      _Scope(values);
-}
 
 class _QueueHttp implements ProviderUsageHttpClient {
   _QueueHttp(this.responses);

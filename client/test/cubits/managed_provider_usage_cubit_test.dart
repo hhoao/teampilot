@@ -3,25 +3,25 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     show ManagedProviderUsageCoordinator;
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({String id = 'p1', bool enabled = true}) =>
     ManagedProvider(
       id: id,
       name: id,
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       enabled: enabled,
     );
 
@@ -44,7 +44,7 @@ ProviderUsageSnapshot _ready({
   staleAt: staleAt,
 );
 
-class _Adapter implements ManagedProviderUsageAdapter {
+class _Adapter implements ManagedProviderUsageQuery {
   _Adapter(this.result);
 
   Future<ProviderUsageSnapshot> result;
@@ -56,11 +56,9 @@ class _Adapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     calls++;
     if (error != null) throw error!;
     return result;
@@ -104,9 +102,11 @@ void main() {
     coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
   });
 

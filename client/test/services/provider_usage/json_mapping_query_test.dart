@@ -1,14 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_presets.dart';
-import 'package:teampilot/services/provider_usage/adapters/http_json_mapping_adapter.dart';
-import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
-import 'package:teampilot/services/host/agent_catalog.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
 
-import 'http_json_mapping_test_support.dart';
+import 'managed_provider_query_support.dart';
 
 void main() {
   final now = DateTime.fromMillisecondsSinceEpoch(1700000000000, isUtc: true);
@@ -23,7 +17,7 @@ void main() {
               '{"data":[{"planName":"5h","remaining":"12.50","total":"20.00","unit":"USD"},{"planName":"weekly","remaining":"0.75","total":"10.00","unit":"USD"}]}',
         ),
       );
-      final adapter = HttpJsonMappingAdapter(
+      final adapter = TestMappingQuery(
         config: mappingConfig(
           url: 'https://example.test/v1/balance',
           windows: [
@@ -45,7 +39,7 @@ void main() {
 
       final snapshot = await adapter.fetch(
         _provider(),
-        credentials: const _Resolver(_Credentials({'apiKey': 'secret'})),
+        credentials: const FakeCredentialResolver(FakeCredentialScope({'apiKey': 'secret'})),
         http: fakeHttp,
         now: now,
       );
@@ -65,13 +59,13 @@ void main() {
   test(
     'marks a successful HTTP/JSON snapshot stale after ten minutes',
     () async {
-      final adapter = HttpJsonMappingAdapter(
+      final adapter = TestMappingQuery(
         config: mappingConfig(url: 'https://example.test/usage'),
       );
 
       final snapshot = await adapter.fetch(
         _provider(),
-        credentials: const _Resolver(null),
+        credentials: const FakeCredentialResolver(null),
         http: FakeProviderUsageHttpClient(
           response: const ProviderUsageHttpResponse(
             statusCode: 200,
@@ -97,7 +91,7 @@ void main() {
           body: '{"remaining":"3.25"}',
         ),
       );
-      final adapter = HttpJsonMappingAdapter(
+      final adapter = TestMappingQuery(
         config: mappingConfig(
           method: 'POST',
           url: 'https://example.test/usage',
@@ -111,7 +105,7 @@ void main() {
 
       final snapshot = await adapter.fetch(
         _provider(),
-        credentials: const _Resolver(_Credentials({'apiKey': 'do-not-log'})),
+        credentials: const FakeCredentialResolver(FakeCredentialScope({'apiKey': 'do-not-log'})),
         http: fakeHttp,
         now: now,
       );
@@ -140,7 +134,7 @@ void main() {
             body: '{"remaining":"3.25"}',
           ),
         );
-        final adapter = HttpJsonMappingAdapter(
+        final adapter = TestMappingQuery(
           config: mappingConfig(
             url: 'https://example.test/usage?region=us',
             credential: HttpJsonCredentialConfig(
@@ -153,7 +147,7 @@ void main() {
 
         await adapter.fetch(
           _provider(),
-          credentials: const _Resolver(_Credentials({'apiKey': 'secret-key'})),
+          credentials: const FakeCredentialResolver(FakeCredentialScope({'apiKey': 'secret-key'})),
           http: fakeHttp,
           now: now,
         );
@@ -171,7 +165,7 @@ void main() {
   );
 
   test('supports window paths, unit, and reset timestamps', () async {
-    final adapter = HttpJsonMappingAdapter(
+    final adapter = TestMappingQuery(
       config: mappingConfig(
         url: 'https://example.test/usage',
         responsePath: r'$.result',
@@ -189,7 +183,7 @@ void main() {
 
     final snapshot = await adapter.fetch(
       _provider(),
-      credentials: const _Resolver(null),
+      credentials: const FakeCredentialResolver(null),
       http: FakeProviderUsageHttpClient(
         response: const ProviderUsageHttpResponse(
           statusCode: 200,
@@ -213,7 +207,7 @@ void main() {
 
   test('accepts integral finite numeric reset timestamps', () async {
     final snapshot =
-        await HttpJsonMappingAdapter(
+        await TestMappingQuery(
           config: mappingConfig(
             url: 'https://example.test/usage',
             windows: [
@@ -222,7 +216,7 @@ void main() {
           ),
         ).fetch(
           _provider(),
-          credentials: const _Resolver(null),
+          credentials: const FakeCredentialResolver(null),
           http: FakeProviderUsageHttpClient(
             response: const ProviderUsageHttpResponse(
               statusCode: 200,
@@ -237,11 +231,11 @@ void main() {
 
   test('skips windows without numeric values', () async {
     final exactSnapshot =
-        await HttpJsonMappingAdapter(
+        await TestMappingQuery(
           config: mappingConfig(url: 'https://example.test/usage'),
         ).fetch(
           _provider(),
-          credentials: const _Resolver(null),
+          credentials: const FakeCredentialResolver(null),
           http: FakeProviderUsageHttpClient(
             response: const ProviderUsageHttpResponse(
               statusCode: 200,
@@ -254,11 +248,11 @@ void main() {
 
     final error = await _capture(
       () =>
-          HttpJsonMappingAdapter(
+          TestMappingQuery(
             config: mappingConfig(url: 'https://example.test/usage'),
           ).fetch(
             _provider(),
-            credentials: const _Resolver(null),
+            credentials: const FakeCredentialResolver(null),
             http: FakeProviderUsageHttpClient(
               response: const ProviderUsageHttpResponse(
                 statusCode: 200,
@@ -280,7 +274,7 @@ void main() {
     final fakeHttp = FakeProviderUsageHttpClient(
       response: const ProviderUsageHttpResponse(statusCode: 200, body: '{}'),
     );
-    final adapter = HttpJsonMappingAdapter(
+    final adapter = TestMappingQuery(
       config: mappingConfig(
         url: 'http://example.test/usage',
         windows: const [],
@@ -290,7 +284,7 @@ void main() {
     await expectLater(
       adapter.fetch(
         _provider(),
-        credentials: const _Resolver(null),
+        credentials: const FakeCredentialResolver(null),
         http: fakeHttp,
         now: now,
       ),
@@ -338,11 +332,11 @@ void main() {
       );
       final error = await _capture(
         () =>
-            HttpJsonMappingAdapter(
+            TestMappingQuery(
               config: mappingConfig(url: url, windows: const []),
             ).fetch(
               _provider(),
-              credentials: const _Resolver(null),
+              credentials: const FakeCredentialResolver(null),
               http: fakeHttp,
               now: now,
             ),
@@ -366,13 +360,13 @@ void main() {
       ),
     );
 
-    await HttpJsonMappingAdapter(
+    await TestMappingQuery(
       config: mappingConfig(
         url: 'https://example.test/usage?tokenCount=2&region=us',
       ),
     ).fetch(
       _provider(),
-      credentials: const _Resolver(null),
+      credentials: const FakeCredentialResolver(null),
       http: fakeHttp,
       now: now,
     );
@@ -398,9 +392,9 @@ void main() {
 
     expect(provider.endpointConfig.hadUnsafeUrl, isTrue);
     final error = await _capture(
-      () => HttpJsonMappingAdapter().fetch(
+      () => TestMappingQuery().fetch(
         provider,
-        credentials: const _Resolver(null),
+        credentials: const FakeCredentialResolver(null),
         http: fakeHttp,
         now: now,
       ),
@@ -427,9 +421,9 @@ void main() {
           body: '{"remaining":"1.00"}',
         ),
       );
-      await HttpJsonMappingAdapter(config: mappingConfig(url: url)).fetch(
+      await TestMappingQuery(config: mappingConfig(url: url)).fetch(
         _provider(),
-        credentials: const _Resolver(null),
+        credentials: const FakeCredentialResolver(null),
         http: fakeHttp,
         now: now,
       );
@@ -446,14 +440,14 @@ void main() {
     );
     final error = await _capture(
       () =>
-          HttpJsonMappingAdapter(
+          TestMappingQuery(
             config: mappingConfig(
               url: 'https://example.test/usage',
               windows: [usageWindow(remaining: r'$.data[0]junk')],
             ),
           ).fetch(
             _provider(),
-            credentials: const _Resolver(null),
+            credentials: const FakeCredentialResolver(null),
             http: fakeHttp,
             now: now,
           ),
@@ -484,9 +478,9 @@ void main() {
 
       for (var i = 0; i < cases.length; i++) {
         final error = await _capture(
-          () => HttpJsonMappingAdapter(config: cases[i]).fetch(
+          () => TestMappingQuery(config: cases[i]).fetch(
             _provider(),
-            credentials: const _Resolver(null),
+            credentials: const FakeCredentialResolver(null),
             http: FakeProviderUsageHttpClient(
               response: ProviderUsageHttpResponse(
                 statusCode: 200,
@@ -506,7 +500,7 @@ void main() {
   );
 
   test('maps missing credentials to a typed redacted error', () async {
-    final adapter = HttpJsonMappingAdapter(
+    final adapter = TestMappingQuery(
       config: mappingConfig(
         url: 'https://example.test/usage',
         credential: const HttpJsonCredentialConfig(field: 'apiKey'),
@@ -516,7 +510,7 @@ void main() {
     final error = await _capture(
       () => adapter.fetch(
         _provider(),
-        credentials: const _Resolver(null),
+        credentials: const FakeCredentialResolver(null),
         http: FakeProviderUsageHttpClient(
           response: const ProviderUsageHttpResponse(
             statusCode: 200,
@@ -575,11 +569,11 @@ void main() {
       for (final item in configs) {
         final error = await _capture(
           () =>
-              HttpJsonMappingAdapter(
+              TestMappingQuery(
                 config: mappingConfig(url: 'https://example.test/usage'),
               ).fetch(
                 _provider(),
-                credentials: const _Resolver(null),
+                credentials: const FakeCredentialResolver(null),
                 http: item.$1,
                 now: now,
               ),
@@ -597,7 +591,7 @@ void main() {
     () async {
       final resolverError = await _capture(
         () =>
-            HttpJsonMappingAdapter(
+            TestMappingQuery(
               config: mappingConfig(
                 url: 'https://example.test/usage',
                 credential: const HttpJsonCredentialConfig(field: 'apiKey'),
@@ -623,7 +617,7 @@ void main() {
 
       final bodyError = await _capture(
         () =>
-            HttpJsonMappingAdapter(
+            TestMappingQuery(
               config: mappingConfig(
                 method: 'POST',
                 url: 'https://example.test/usage',
@@ -631,7 +625,7 @@ void main() {
               ),
             ).fetch(
               _provider(),
-              credentials: const _Resolver(null),
+              credentials: const FakeCredentialResolver(null),
               http: FakeProviderUsageHttpClient(
                 response: const ProviderUsageHttpResponse(
                   statusCode: 200,
@@ -668,7 +662,7 @@ void main() {
         ),
       ]) {
         final error = await _capture(
-          () => HttpJsonMappingAdapter(config: config).fetch(
+          () => TestMappingQuery(config: config).fetch(
             _provider(),
             credentials: const _ThrowingResolver(),
             http: FakeProviderUsageHttpClient(
@@ -719,9 +713,9 @@ void main() {
       ];
       for (final config in configs) {
         final error = await _capture(
-          () => HttpJsonMappingAdapter(config: config).fetch(
+          () => TestMappingQuery(config: config).fetch(
             _provider(),
-            credentials: const _Resolver(_Credentials({'apiKey': 'secret'})),
+            credentials: const FakeCredentialResolver(FakeCredentialScope({'apiKey': 'secret'})),
             http: FakeProviderUsageHttpClient(
               response: const ProviderUsageHttpResponse(
                 statusCode: 200,
@@ -741,15 +735,15 @@ void main() {
 
       final valueError = await _capture(
         () =>
-            HttpJsonMappingAdapter(
+            TestMappingQuery(
               config: mappingConfig(
                 url: 'https://example.test/usage',
                 credential: const HttpJsonCredentialConfig(field: 'apiKey'),
               ),
             ).fetch(
               _provider(),
-              credentials: const _Resolver(
-                _Credentials({'apiKey': 'secret\nInjected: yes'}),
+              credentials: const FakeCredentialResolver(
+                FakeCredentialScope({'apiKey': 'secret\nInjected: yes'}),
               ),
               http: FakeProviderUsageHttpClient(
                 response: const ProviderUsageHttpResponse(
@@ -773,7 +767,9 @@ void main() {
     'fromProvider preserves and consumes safe request configuration',
     () async {
       final provider = _provider().copyWith(
-        credentialRef: 'managed-provider:p1',
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://example.test/usage?region=us',
           method: 'POST',
@@ -798,9 +794,9 @@ void main() {
         ),
       );
 
-      final snapshot = await HttpJsonMappingAdapter().fetch(
+      final snapshot = await TestMappingQuery().fetch(
         provider,
-        credentials: const _Resolver(_Credentials({'apiKey': 'secret-key'})),
+        credentials: const FakeCredentialResolver(FakeCredentialScope({'apiKey': 'secret-key'})),
         http: fakeHttp,
         now: now,
       );
@@ -817,12 +813,15 @@ void main() {
   );
 
   test('maps named windows and skips paths that have no numbers', () async {
-    final adapter = HttpJsonMappingAdapter();
+    final adapter = TestMappingQuery();
     final provider = ManagedProvider(
       id: 'p1',
       name: 'Cursor',
       kind: ManagedProviderKind.subscriptionQuota,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://cursor.com/api/usage-summary',
         windows: const [
@@ -842,7 +841,7 @@ void main() {
     );
     final snapshot = await adapter.fetch(
       provider,
-      credentials: const _Resolver(null),
+      credentials: const FakeCredentialResolver(null),
       http: FakeProviderUsageHttpClient(
         response: const ProviderUsageHttpResponse(
           statusCode: 200,
@@ -862,12 +861,15 @@ void main() {
   test(
     'throws responseParseFailed when all named windows are missing numbers',
     () async {
-      final adapter = HttpJsonMappingAdapter();
+      final adapter = TestMappingQuery();
       final provider = ManagedProvider(
         id: 'p1',
         name: 'Cursor',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: httpJsonMappingQueryId,
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://cursor.com/api/usage-summary',
 
@@ -888,7 +890,7 @@ void main() {
       final error = await _capture(
         () => adapter.fetch(
           provider,
-          credentials: const _Resolver(null),
+          credentials: const FakeCredentialResolver(null),
           http: FakeProviderUsageHttpClient(
             response: const ProviderUsageHttpResponse(
               statusCode: 200,
@@ -913,12 +915,15 @@ void main() {
         body: '{"remaining":"1"}',
       ),
     );
-    await HttpJsonMappingAdapter().fetch(
+    await TestMappingQuery().fetch(
       ManagedProvider(
         id: 'p1',
         name: 'Codex',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: httpJsonMappingQueryId,
+        credentialSource: const ManagedProviderOwnSecret(
+          secretRef: 'managed-provider:p1',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://chatgpt.com/backend-api/wham/usage',
           credentialField: 'accessToken',
@@ -936,7 +941,7 @@ void main() {
           },
         ),
       ),
-      credentials: const _Resolver(_Credentials({'accessToken': 'tok'})),
+      credentials: const FakeCredentialResolver(FakeCredentialScope({'accessToken': 'tok'})),
       http: http,
       now: now,
     );
@@ -948,34 +953,25 @@ void main() {
     expect(http.requests.single.headers['Accept'], 'application/json');
   });
 
-  test('builds cursor cookie from cli credential source', () async {
+  test('builds cursor cookie from resolved CLI login values', () async {
     final http = FakeProviderUsageHttpClient(
       response: const ProviderUsageHttpResponse(
         statusCode: 200,
         body: '{"individualUsage":{"plan":{"totalPercentUsed":30}}}',
       ),
     );
-    await HttpJsonMappingAdapter(
-      cliCredentials: CliCredentialSourceResolver(
-        registry: AgentCatalog.instance,
-        readers: {
-          'cursor': _CliReader(
-            const _Credentials({
-              'accessToken': 'jwt-token',
-              'accountId': 'user',
-            }),
-          ),
-        },
-      ),
-    ).fetch(
+    await TestMappingQuery().fetch(
       ManagedProvider(
         id: 'p1',
         name: 'Cursor',
         kind: ManagedProviderKind.subscriptionQuota,
-        adapterId: 'http-json',
+        queryId: httpJsonMappingQueryId,
+        credentialSource: const ManagedProviderCliLogin(
+          cli: AgentId('cursor'),
+          rowId: 'cursor-official',
+        ),
         endpointConfig: ManagedProviderEndpointConfig(
           url: 'https://cursor.com/api/usage-summary',
-          credentialSource: 'cli:cursor-mp-p1',
           credentialName: 'Cookie',
           credentialTemplate:
               'WorkosCursorSessionToken={accountId}::{accessToken}',
@@ -988,7 +984,9 @@ void main() {
           ],
         ),
       ),
-      credentials: const _Resolver(null),
+      credentials: const FakeCredentialResolver(
+        FakeCredentialScope({'accessToken': 'jwt-token', 'accountId': 'user'}),
+      ),
       http: http,
       now: now,
     );
@@ -996,193 +994,6 @@ void main() {
       http.requests.single.headers['Cookie'],
       'WorkosCursorSessionToken=user::jwt-token',
     );
-  });
-
-  test('custom provider matches cursor cookie template behavior', () async {
-    final http = FakeProviderUsageHttpClient(
-      response: const ProviderUsageHttpResponse(
-        statusCode: 200,
-        body: '{"individualUsage":{"plan":{"totalPercentUsed":30}}}',
-      ),
-    );
-    await HttpJsonMappingAdapter(
-      cliCredentials: CliCredentialSourceResolver(
-        registry: AgentCatalog.instance,
-        readers: {
-          'cursor': _CliReader(
-            const _Credentials({
-              'accessToken': 'jwt-token',
-              'accountId': 'user',
-            }),
-          ),
-        },
-      ),
-    ).fetch(
-      ManagedProvider(
-        id: 'custom-cursor',
-        name: 'My Cursor',
-        kind: ManagedProviderKind.customHttp,
-        adapterId: 'http-json',
-        endpointConfig: ManagedProviderEndpointConfig(
-          url: 'https://cursor.com/api/usage-summary',
-          credentialSource: 'cli:cursor-mp-p1',
-          credentialName: 'Cookie',
-          credentialTemplate:
-              'WorkosCursorSessionToken={accountId}::{accessToken}',
-          windows: const [
-            ManagedProviderUsageWindow(
-              label: 'Plan',
-              used: r'$.individualUsage.plan.totalPercentUsed',
-              unit: '%',
-            ),
-          ],
-        ),
-      ),
-      credentials: const _Resolver(null),
-      http: http,
-      now: now,
-    );
-    expect(
-      http.requests.single.headers['Cookie'],
-      'WorkosCursorSessionToken=user::jwt-token',
-    );
-  });
-
-  test('cursor preset template maps Plan Auto API windows', () async {
-    final preset = managedProviderPresetById('cursor')!;
-    final snapshot =
-        await HttpJsonMappingAdapter(
-          cliCredentials: CliCredentialSourceResolver(
-            registry: AgentCatalog.instance,
-            readers: {
-              'cursor': _CliReader(
-                const _Credentials({
-                  'accessToken': 'jwt-token',
-                  'accountId': 'user',
-                }),
-              ),
-            },
-          ),
-        ).fetch(
-          preset.template.copyWith(
-            id: 'cursor',
-            endpointConfig: _withCredentialSource(
-              preset.template.endpointConfig,
-              'cli:cursor-mp-p1',
-            ),
-          ),
-          credentials: const _Resolver(null),
-          http: FakeProviderUsageHttpClient(
-            response: const ProviderUsageHttpResponse(
-              statusCode: 200,
-              body:
-                  '{"billingCycleEnd":"2026-04-01T00:00:00Z","individualUsage":{"plan":{"totalPercentUsed":30,"autoPercentUsed":10,"apiPercentUsed":5}}}',
-            ),
-          ),
-          now: now,
-        );
-
-    expect(snapshot.measures.map((measure) => measure.label), [
-      'Plan',
-      'Auto',
-      'API',
-    ]);
-    expect(snapshot.measures.map((measure) => measure.used), ['30', '10', '5']);
-  });
-
-  test('claude preset template maps five hour and weekly windows', () async {
-    final preset = managedProviderPresetById('claude-code')!;
-    final snapshot =
-        await HttpJsonMappingAdapter(
-          cliCredentials: CliCredentialSourceResolver(
-            registry: AgentCatalog.instance,
-            readers: {
-              'claude': _CliReader(
-                const _Credentials({'accessToken': 'token'}),
-              ),
-            },
-          ),
-        ).fetch(
-          preset.template.copyWith(
-            id: 'claude',
-            endpointConfig: _withCredentialSource(
-              preset.template.endpointConfig,
-              'cli:claude-mp-p1',
-            ),
-          ),
-          credentials: const _Resolver(null),
-          http: FakeProviderUsageHttpClient(
-            response: const ProviderUsageHttpResponse(
-              statusCode: 200,
-              body:
-                  '{"five_hour":{"utilization":20,"resets_at":"2026-04-01T00:00:00Z"},"seven_day":{"utilization":40,"resets_at":"2026-04-08T00:00:00Z"}}',
-            ),
-          ),
-          now: now,
-        );
-
-    expect(snapshot.measures.map((measure) => measure.label), ['5h', 'Weekly']);
-    expect(snapshot.measures.map((measure) => measure.used), ['20', '40']);
-  });
-
-  test(
-    'codex preset template maps primary secondary and monthly windows',
-    () async {
-      final preset = managedProviderPresetById('codex')!;
-      final snapshot =
-          await HttpJsonMappingAdapter(
-            cliCredentials: CliCredentialSourceResolver(
-              registry: AgentCatalog.instance,
-              readers: {
-                'codex': _CliReader(
-                  const _Credentials({
-                    'accessToken': 'token',
-                    'accountId': 'acct',
-                  }),
-                ),
-              },
-            ),
-          ).fetch(
-            preset.template.copyWith(
-              id: 'codex',
-              endpointConfig: _withCredentialSource(
-                preset.template.endpointConfig,
-                'cli:codex-mp-p1',
-              ),
-            ),
-            credentials: const _Resolver(null),
-            http: FakeProviderUsageHttpClient(
-              response: const ProviderUsageHttpResponse(
-                statusCode: 200,
-                body:
-                    '{"rate_limit":{"primary_window":{"used_percent":15,"reset_at":1711929600},"secondary_window":{"used_percent":25,"reset_at":1712534400}},"spend_control":{"individual_limit":{"used_percent":35,"reset_at":1714521600}}}',
-              ),
-            ),
-            now: now,
-          );
-
-      expect(snapshot.measures.map((measure) => measure.label), [
-        '5h',
-        'Weekly',
-        'Monthly',
-      ]);
-      expect(snapshot.measures.map((measure) => measure.used), [
-        '15',
-        '25',
-        '35',
-      ]);
-    },
-  );
-
-  test('registry rejects duplicate IDs and exposes registered adapters', () {
-    final first = _Adapter('http-json');
-    final second = _Adapter('http-json');
-    final registry = ManagedProviderUsageRegistry([first]);
-
-    expect(registry.adapterFor('http-json'), same(first));
-    expect(registry.all, [first]);
-    expect(() => registry.all.add(second), throwsUnsupportedError);
-    expect(() => registry.register(second), throwsStateError);
   });
 }
 
@@ -1190,7 +1001,10 @@ ManagedProvider _provider() => ManagedProvider(
   id: 'p1',
   name: 'Example',
   kind: ManagedProviderKind.customHttp,
-  adapterId: 'http-json',
+  queryId: httpJsonMappingQueryId,
+  credentialSource: const ManagedProviderOwnSecret(
+    secretRef: 'managed-provider:p1',
+  ),
 );
 
 Future<Object> _capture(Future<Object> Function() action) async {
@@ -1202,48 +1016,6 @@ Future<Object> _capture(Future<Object> Function() action) async {
   }
 }
 
-class FakeProviderUsageHttpClient implements ProviderUsageHttpClient {
-  FakeProviderUsageHttpClient({this.response, this.error});
-
-  final ProviderUsageHttpResponse? response;
-  final Object? error;
-  final requests = <ProviderUsageHttpRequest>[];
-
-  @override
-  Future<ProviderUsageHttpResponse> send(
-    ProviderUsageHttpRequest request,
-  ) async {
-    requests.add(request);
-    if (error != null) throw error!;
-    return response!;
-  }
-}
-
-class _Credentials implements ProviderCredentialScope {
-  const _Credentials(this.values);
-
-  final Map<String, String> values;
-
-  @override
-  Iterable<String> get fields => values.keys;
-
-  @override
-  bool get isEmpty => values.isEmpty;
-
-  @override
-  String? valueFor(String field) => values[field];
-}
-
-class _Resolver implements ProviderCredentialResolver {
-  const _Resolver(this.scope);
-
-  final ProviderCredentialScope? scope;
-
-  @override
-  Future<ProviderCredentialScope?> resolve(ManagedProvider provider) async =>
-      scope;
-}
-
 class _ThrowingResolver implements ProviderCredentialResolver {
   const _ThrowingResolver();
 
@@ -1252,55 +1024,8 @@ class _ThrowingResolver implements ProviderCredentialResolver {
     throw StateError('resolver-secret');
   }
 }
-
-class _CliReader implements OfficialSubscriptionAuthReader {
-  const _CliReader(this.scope);
-
-  final ProviderCredentialScope scope;
-
-  @override
-  Future<ProviderCredentialScope?> read(ManagedProvider provider) async =>
-      scope;
-}
-
-/// Preset templates carry the intent source (`cli:cursor`); tests resolve
-/// credentials, so they must fetch with the per-entry form instead.
-ManagedProviderEndpointConfig _withCredentialSource(
-  ManagedProviderEndpointConfig config,
-  String credentialSource,
-) => ManagedProviderEndpointConfig(
-  url: config.url,
-  method: config.method,
-  responsePath: config.responsePath,
-  credentialField: config.credentialField,
-  credentialName: config.credentialName,
-  credentialPlacement: config.credentialPlacement,
-  credentialPrefix: config.credentialPrefix,
-  credentialSource: credentialSource,
-  credentialTemplate: config.credentialTemplate,
-  headers: config.headers,
-  body: config.body,
-  windows: config.windows,
-  hadUnsafeUrl: config.hadUnsafeUrl,
-  unknownFields: config.unknownFields,
-);
-
 class _NonJsonValue {
   @override
   String toString() => 'body-secret';
 }
 
-class _Adapter implements ManagedProviderUsageAdapter {
-  const _Adapter(this.id);
-
-  @override
-  final String id;
-
-  @override
-  Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) => throw UnimplementedError();
-}

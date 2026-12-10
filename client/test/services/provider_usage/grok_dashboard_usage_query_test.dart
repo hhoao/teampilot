@@ -1,59 +1,51 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
-import 'package:teampilot/services/provider_usage/adapters/grok_dashboard_usage_adapter.dart';
-import 'package:teampilot/services/provider_usage/cli_credential_source.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+import 'managed_provider_query_support.dart';
 
 void main() {
   final now = DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000);
+  final query = AgentCatalog.instance
+      .capabilitiesOf<ManagedProviderUsageCapability>(const AgentId('grok'))
+      .single
+      .queries
+      .singleWhere((query) => query.id == 'grok-dashboard-usage');
 
   ManagedProvider provider({
     String url =
         'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
-    String credentialSource = 'cli:cursor-mp-p1',
   }) => ManagedProvider(
     id: 'p1',
     name: 'Grok / Cursor / X',
     kind: ManagedProviderKind.subscriptionQuota,
-    adapterId: 'grok-dashboard-usage',
-    endpointConfig: ManagedProviderEndpointConfig(
-      url: url,
-      method: 'GET',
-      credentialSource: credentialSource,
+    queryId: 'grok-dashboard-usage',
+    credentialSource: const ManagedProviderCliLogin(
+      cli: AgentId('cursor'),
+      rowId: 'cursor-account',
     ),
-  );
-
-  GrokDashboardUsageAdapter adapter({
-    OfficialSubscriptionAuthReader? reader = const _CursorReader(
-      _Scope({'accessToken': 'jwt-token', 'accountId': 'user'}),
-    ),
-    bool withCliCredentials = true,
-  }) => GrokDashboardUsageAdapter(
-    cliCredentials: withCliCredentials
-        ? CliCredentialSourceResolver(
-            registry: AgentCatalog.instance,
-            readers: {if (reader != null) 'cursor': reader},
-          )
-        : null,
+    endpointConfig: ManagedProviderEndpointConfig(url: url, method: 'GET'),
   );
 
   Future<ProviderUsageSnapshot> fetch(
     ProviderUsageHttpClient http, {
     String url =
         'https://grok.com/dashboard/api/dashboard/v2/usage-status?scope=user',
-    OfficialSubscriptionAuthReader? reader = const _CursorReader(
-      _Scope({'accessToken': 'jwt-token', 'accountId': 'user'}),
+    ProviderCredentialResolver credentials = const FakeCredentialResolver(
+      FakeCredentialScope({'accessToken': 'jwt-token', 'accountId': 'user'}),
     ),
-    bool withCliCredentials = true,
-  }) => adapter(reader: reader, withCliCredentials: withCliCredentials).fetch(
+  }) => query.fetch(
     provider(url: url),
-    credentials: const _UnusedCredentials(),
-    http: http,
-    now: now,
+    ManagedProviderQueryContext(
+      fs: const UnusedAgentFileSystem(),
+      basePath: '/base',
+      credentials: credentials,
+      http: http,
+      now: now,
+    ),
   );
 
   Matcher queryError(ManagedProviderUsageQueryErrorCode code) =>
@@ -221,7 +213,7 @@ void main() {
     final http = _QueueHttp([_usageOk, _prepaidOk]);
 
     await expectLater(
-      fetch(http, withCliCredentials: false),
+      fetch(http, credentials: const FakeCredentialResolver(null)),
       throwsA(queryError(ManagedProviderUsageQueryErrorCode.missingCredential)),
     );
     expect(http.requests, isEmpty);
@@ -231,7 +223,7 @@ void main() {
     final http = _QueueHttp([_usageOk, _prepaidOk]);
 
     await expectLater(
-      fetch(http, reader: const _CursorReader(_Scope({'accountId': 'user'}))),
+      fetch(http, credentials: const FakeCredentialResolver(FakeCredentialScope({'accountId': 'user'}))),
       throwsA(queryError(ManagedProviderUsageQueryErrorCode.missingCredential)),
     );
     expect(http.requests, isEmpty);
@@ -244,7 +236,7 @@ void main() {
     final jwt = 'eyJhbGciOiJub25lIn0.$payload.sig';
     final http = _QueueHttp([_usageOk, _prepaidOk]);
 
-    await fetch(http, reader: _CursorReader(_Scope({'accessToken': jwt})));
+    await fetch(http, credentials: FakeCredentialResolver(FakeCredentialScope({'accessToken': jwt})));
 
     expect(
       http.requests.first.headers['Cookie'],
@@ -257,7 +249,9 @@ void main() {
 
     await fetch(
       http,
-      reader: const _CursorReader(_Scope({'accessToken': 'tok'})),
+      credentials: const FakeCredentialResolver(
+        FakeCredentialScope({'accessToken': 'tok'}),
+      ),
     );
 
     expect(
@@ -490,39 +484,6 @@ const _prepaidOk = ProviderUsageHttpResponse(
   body:
       '{"billingMode":"PREPAID_BILLING_MODE_PREPAID","eligible":true,"availableCents":1250}',
 );
-
-class _Scope implements ProviderCredentialScope {
-  const _Scope(this._values);
-
-  final Map<String, String> _values;
-
-  @override
-  bool get isEmpty => _values.isEmpty;
-
-  @override
-  Iterable<String> get fields => _values.keys;
-
-  @override
-  String? valueFor(String field) => _values[field];
-}
-
-class _CursorReader implements OfficialSubscriptionAuthReader {
-  const _CursorReader(this.scope);
-
-  final ProviderCredentialScope scope;
-
-  @override
-  Future<ProviderCredentialScope?> read(ManagedProvider provider) async =>
-      scope;
-}
-
-class _UnusedCredentials implements ProviderCredentialResolver {
-  const _UnusedCredentials();
-
-  @override
-  Future<ProviderCredentialScope?> resolve(ManagedProvider provider) async =>
-      null;
-}
 
 class _QueueHttp implements ProviderUsageHttpClient {
   _QueueHttp(this.responses);

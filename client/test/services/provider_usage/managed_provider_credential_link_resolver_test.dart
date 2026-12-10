@@ -4,12 +4,10 @@ import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/vault_entry.dart';
 import 'package:teampilot/repositories/app_provider_repository.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_link_binding.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
 import 'package:teampilot/services/vault/encrypted_vault_backend.dart';
 import 'package:teampilot/services/vault/keychain_vault_backend.dart';
@@ -41,19 +39,17 @@ ManagedProvider _linkedEntry(AgentId cli, String providerId) => ManagedProvider(
   id: 'm1',
   name: 'M1',
   kind: ManagedProviderKind.apiBalance,
-  adapterId: 'http-json',
-  endpointConfig: ManagedProviderEndpointConfig(
-    credentialSource: managedProviderLinkSourceValue(cli, providerId),
-    credentialField: 'apiKey',
-  ),
+  queryId: 'http-json',
+  credentialSource: ManagedProviderLinkedProvider(cli: cli, providerId: providerId),
+  endpointConfig: ManagedProviderEndpointConfig(credentialField: 'apiKey'),
 );
 
 ManagedProvider _secretEntry() => ManagedProvider(
   id: 'm2',
   name: 'M2',
   kind: ManagedProviderKind.apiBalance,
-  adapterId: 'http-json',
-  credentialRef: 'managed-provider:m2',
+  queryId: 'http-json',
+  credentialSource: ManagedProviderOwnSecret(secretRef: 'managed-provider:m2'),
   endpointConfig: ManagedProviderEndpointConfig(credentialField: 'apiKey'),
 );
 
@@ -182,7 +178,12 @@ void main() {
       store,
       vault: VaultAccess(vault),
     );
-    final provider = _secretEntry().copyWith(vaultEntryId: 'v1');
+    final provider = _secretEntry().copyWith(
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:m2',
+        vaultEntryId: 'v1',
+      ),
+    );
 
     final scope = await resolver.resolve(provider);
     expect(scope?.valueFor('apiKey'), 'from-vault');

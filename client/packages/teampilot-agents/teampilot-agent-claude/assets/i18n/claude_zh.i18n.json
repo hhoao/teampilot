@@ -7,6 +7,9 @@
     "ANTHROPIC_AUTH_TOKEN": "ANTHROPIC_AUTH_TOKEN（默认）"
   },
   "officialCredentialsTitle": "Claude Official 登录",
+  "managedProviderCredentialsHint": "用 Claude 登录态查询 5 小时与每周配额。",
+  "quickPresetDeepSeek": "DeepSeek",
+  "quickPresetDeepSeekHint": "已配余额接口，需填密钥。",
   "memberPresetSubtitle": "写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。",
   "memberPresetAgentTypeHint": "例如 Explore、Plan 或自定义类型",
   "rootSandboxEnvSubtitle": "root 启动 Claude 时保留 skip-permissions。",

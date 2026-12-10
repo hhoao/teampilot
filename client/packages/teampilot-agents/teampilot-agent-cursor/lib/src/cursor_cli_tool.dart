@@ -22,6 +22,7 @@ import 'mcp.dart';
 import 'native_commands.dart';
 import 'prompt.dart';
 import 'team_behavior.dart';
+import 'managed_provider_usage.dart';
 
 /// Cursor CLI (`cursor-agent`). Standalone and mixed-mode (HOME isolation +
 /// provider auth) embedded terminal.
@@ -53,6 +54,7 @@ final class CursorCliTool implements CliToolDefinition {
     this.prompt = const CursorPromptCapability(),
     CursorAcpCapability? acp,
     this.rewindExclude = const CursorRewindExclude(),
+    this.managedProviderUsage = const CursorManagedProviderUsageCapability(),
   }) : plugin = plugin ?? CursorPluginCapability(environment: environment),
        aiHistory =
            aiHistory ?? CursorAiHistoryCapability(environment: environment),
@@ -79,6 +81,7 @@ final class CursorCliTool implements CliToolDefinition {
   final PromptCapability prompt;
   final CursorAcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('cursor');
@@ -114,5 +117,6 @@ final class CursorCliTool implements CliToolDefinition {
     plugin,
     acp,
     rewindExclude,
+    managedProviderUsage,
   ];
 }

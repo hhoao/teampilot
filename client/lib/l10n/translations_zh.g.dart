@@ -930,6 +930,9 @@ class _AppLocalizations$claude$zh extends AppLocalizations$claude$en {
 	@override String get authFieldHint => '选择写入 settings 的认证环境变量。';
 	@override late final _AppLocalizations$claude$authFieldOptions$zh authFieldOptions = _AppLocalizations$claude$authFieldOptions$zh._(_root);
 	@override String get officialCredentialsTitle => 'Claude Official 登录';
+	@override String get managedProviderCredentialsHint => '用 Claude 登录态查询 5 小时与每周配额。';
+	@override String get quickPresetDeepSeek => 'DeepSeek';
+	@override String get quickPresetDeepSeekHint => '已配余额接口，需填密钥。';
 	@override String get memberPresetSubtitle => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。';
 	@override String get memberPresetAgentTypeHint => '例如 Explore、Plan 或自定义类型';
 	@override String get rootSandboxEnvSubtitle => 'root 启动 Claude 时保留 skip-permissions。';
@@ -1075,6 +1078,7 @@ class _AppLocalizations$codex$zh extends AppLocalizations$codex$en {
 
 	// Translations
 	@override String get displayName => 'Codex';
+	@override String get managedProviderCredentialsHint => '用 Codex 登录态查询 5 小时与每周配额。';
 }
 
 // Path: compose
@@ -1212,6 +1216,7 @@ class _AppLocalizations$cursor$zh extends AppLocalizations$cursor$en {
 
 	// Translations
 	@override String get displayName => 'Cursor';
+	@override String get managedProviderCredentialsHint => '用 Cursor 登录态查询套餐用量与余额。';
 }
 
 // Path: delete
@@ -2198,8 +2203,6 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get credentialPlacement => '凭据位置';
 	@override String get credentialPlacementHelper => 'header 或 query。';
 	@override String get credentialPlacementHint => 'header 或 query';
-	@override String get credentialRef => '凭据引用';
-	@override String get credentialRefHint => '仅保存引用，不会显示密钥';
 	@override String get credentialSaveFailed => '无法安全保存 Provider 凭据。';
 	@override String get credentialSecret => 'API Key / Token';
 	@override String get credentialSecretExistingHint => '留空保留已保存密钥';
@@ -2280,8 +2283,6 @@ class _AppLocalizations$managedProviders$zh extends AppLocalizations$managedProv
 	@override String get queryUnsupported => '不支持查询';
 	@override String get quickPresetCustom => '自定义';
 	@override String get quickPresetCustomHint => '从零配置接口、凭据与显示格式。';
-	@override String get quickPresetDeepSeek => 'DeepSeek';
-	@override String get quickPresetDeepSeekHint => '已配余额接口，需填密钥。';
 	@override String get quickPresetHint => '使用安全默认值开始；查询前请补充凭据。';
 	@override String get quickPresetTitle => '快速预设';
 	@override String get referenceSyntaxHelper => '\$ — 从 HTTP 响应的 JSON 里读数\n\$ 表示整段响应，\$.字段名 用点号一层层往下取。\n例：\$.data、\$.balance_infos[0].total_balance、\$.rate_limit.used_percent\n\n用于「响应根路径」和额度窗口里的 used / total / remaining / resetsAt 等字段。\n\n花括号 — 往请求里填动态值（不是读响应）\n花括号内写变量名，发送时替换为凭据里的值。\n• accessToken — 访问令牌\n• accountId — 账号 ID\n• jwt.sub — JWT 的 sub\n\n用于请求头、Cookie、凭据模板。cli:… 登录后才有这些值。';
@@ -4816,6 +4817,9 @@ extension on AppLocalizationsZh {
 			'claude.authFieldOptions.ANTHROPIC_API_KEY' => 'ANTHROPIC_API_KEY',
 			'claude.authFieldOptions.ANTHROPIC_AUTH_TOKEN' => 'ANTHROPIC_AUTH_TOKEN（默认）',
 			'claude.officialCredentialsTitle' => 'Claude Official 登录',
+			'claude.managedProviderCredentialsHint' => '用 Claude 登录态查询 5 小时与每周配额。',
+			'claude.quickPresetDeepSeek' => 'DeepSeek',
+			'claude.quickPresetDeepSeekHint' => '已配余额接口，需填密钥。',
 			'claude.memberPresetSubtitle' => '写入 Claude 团队 roster 的 agentType；留空则使用成员 ID。',
 			'claude.memberPresetAgentTypeHint' => '例如 Explore、Plan 或自定义类型',
 			'claude.rootSandboxEnvSubtitle' => 'root 启动 Claude 时保留 skip-permissions。',
@@ -4916,6 +4920,7 @@ extension on AppLocalizationsZh {
 			'codebuddy.configPermissionMode' => '权限模式',
 			'codebuddy.configDeepThinking' => '深度思考',
 			'codex.displayName' => 'Codex',
+			'codex.managedProviderCredentialsHint' => '用 Codex 登录态查询 5 小时与每周配额。',
 			'compose.cascadeCustomModelId' => '自定义模型 ID…',
 			'compose.cascadeCustomModelIdTitle' => '自定义模型 ID',
 			'compose.cascadeDefaultEffort' => '默认',
@@ -5008,6 +5013,7 @@ extension on AppLocalizationsZh {
 			'credentialLogin.title' => ({required String cliName}) => '登录 ${cliName}',
 			'credentialLogin.waiting' => '等待浏览器确认登录…',
 			'cursor.displayName' => 'Cursor',
+			'cursor.managedProviderCredentialsHint' => '用 Cursor 登录态查询套餐用量与余额。',
 			'delete.delete' => '删除',
 			'delete.conversation' => '删除对话',
 			'delete.conversationConfirm' => ({required String name}) => '删除对话 "${name}"？此操作不可撤销。',
@@ -5156,13 +5162,13 @@ extension on AppLocalizationsZh {
 			'expert.hubFavoritesEmptyHint' => '点击专家卡片上的星标即可收藏。',
 			'expert.hubFavoritesEmptyTitle' => '暂无收藏',
 			'expert.hubFromTeams' => '来自团队',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubIgnoredInTeamMode' => '专家仅在简单模式下可用。请切换到简单模式以召唤专家。',
 			'expert.hubLaunchInWorkspace' => '在工作区启动',
 			'expert.hubLoadError' => '无法加载专家。',
 			'expert.hubMyTemplates' => '我的模板',
 			'expert.hubNav' => '专家中心',
-			_ => null,
-		} ?? switch (path) {
 			'expert.hubNoneSelected' => '未选择专家',
 			'expert.hubNotFound' => '未找到该专家。',
 			'expert.hubPlaybook' => '工作手册',
@@ -5670,13 +5676,13 @@ extension on AppLocalizationsZh {
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
 			'log.viewerClearDone' => '已清理过期日志',
 			'log.viewerClearFailed' => ({required String error}) => '清理失败：${error}',
+			_ => null,
+		} ?? switch (path) {
 			'log.viewerClearOld' => '清理过期日志',
 			'log.viewerCompactView' => '简洁视图',
 			'log.viewerCopyAll' => '复制全部日志',
 			'log.viewerCopyPath' => '复制日志路径',
 			'log.viewerEmpty' => '暂无日志文件',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerEmptyHint' => '应用运行后会在此生成日志。',
 			'log.viewerFileLabel' => '日志文件',
 			'log.viewerFilterLevel' => '级别',
@@ -5721,8 +5727,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.credentialPlacement' => '凭据位置',
 			'managedProviders.credentialPlacementHelper' => 'header 或 query。',
 			'managedProviders.credentialPlacementHint' => 'header 或 query',
-			'managedProviders.credentialRef' => '凭据引用',
-			'managedProviders.credentialRefHint' => '仅保存引用，不会显示密钥',
 			'managedProviders.credentialSaveFailed' => '无法安全保存 Provider 凭据。',
 			'managedProviders.credentialSecret' => 'API Key / Token',
 			'managedProviders.credentialSecretExistingHint' => '留空保留已保存密钥',
@@ -5803,8 +5807,6 @@ extension on AppLocalizationsZh {
 			'managedProviders.queryUnsupported' => '不支持查询',
 			'managedProviders.quickPresetCustom' => '自定义',
 			'managedProviders.quickPresetCustomHint' => '从零配置接口、凭据与显示格式。',
-			'managedProviders.quickPresetDeepSeek' => 'DeepSeek',
-			'managedProviders.quickPresetDeepSeekHint' => '已配余额接口，需填密钥。',
 			'managedProviders.quickPresetHint' => '使用安全默认值开始；查询前请补充凭据。',
 			'managedProviders.quickPresetTitle' => '快速预设',
 			'managedProviders.referenceSyntaxHelper' => '\$ — 从 HTTP 响应的 JSON 里读数\n\$ 表示整段响应，\$.字段名 用点号一层层往下取。\n例：\$.data、\$.balance_infos[0].total_balance、\$.rate_limit.used_percent\n\n用于「响应根路径」和额度窗口里的 used / total / remaining / resetsAt 等字段。\n\n花括号 — 往请求里填动态值（不是读响应）\n花括号内写变量名，发送时替换为凭据里的值。\n• accessToken — 访问令牌\n• accountId — 账号 ID\n• jwt.sub — JWT 的 sub\n\n用于请求头、Cookie、凭据模板。cli:… 登录后才有这些值。',
@@ -6188,9 +6190,9 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
-			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
 			'provider.credentialsImportDirectory' => '导入目录…',
 			'provider.credentialsImportExisting' => '导入已有登录',
@@ -6702,9 +6704,9 @@ extension on AppLocalizationsZh {
 			'skills.marketplaceLoadMore' => '加载更多',
 			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
 			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
-			'skills.navDiscovery' => '发现',
 			_ => null,
 		} ?? switch (path) {
+			'skills.navDiscovery' => '发现',
 			'skills.navInstalled' => '已安装',
 			'skills.navRegistries' => '注册中心',
 			'skills.navRepos' => '仓库',
@@ -7216,9 +7218,9 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetRemapConfirm' => '重新映射',
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
-			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapNothing' => '没有可映射的目标。',
 			'workspace.deadTargetRemapPickFrom' => '失效机器',
 			'workspace.deadTargetRemapPickTo' => '替换为',
 			'workspace.deadTargetRemapTitle' => '重新映射机器',

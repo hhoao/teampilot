@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../models/managed_provider.dart';
-import '../../../models/provider_usage_snapshot.dart';
-import '../cli_credential_source.dart';
-import '../http_json_template.dart';
-import '../managed_provider_usage_adapter.dart';
+import 'http_json_template.dart';
+import 'managed_provider.dart';
+import 'managed_provider_usage_query.dart';
 import 'official_subscription_parse.dart';
+import 'provider_usage_snapshot.dart';
 
 enum HttpJsonCredentialPlacement { header, query, jsonBody, unsupported }
 
@@ -34,7 +33,6 @@ class HttpJsonMappingConfig {
     this.url = '',
     this.responsePath,
     this.credential,
-    this.credentialSource = 'secret',
     this.credentialTemplate,
     this.credentialName,
     this.credentialPlacement = 'header',
@@ -49,7 +47,6 @@ class HttpJsonMappingConfig {
   final String url;
   final String? responsePath;
   final HttpJsonCredentialConfig? credential;
-  final String credentialSource;
   final String? credentialTemplate;
   final String? credentialName;
   final String credentialPlacement;
@@ -73,7 +70,6 @@ class HttpJsonMappingConfig {
               placement: _credentialPlacement(endpoint.credentialPlacement),
               prefix: endpoint.credentialPrefix,
             ),
-      credentialSource: endpoint.credentialSource,
       credentialTemplate: endpoint.credentialTemplate,
       credentialName: endpoint.credentialName,
       credentialPlacement: endpoint.credentialPlacement,
@@ -92,28 +88,36 @@ class HttpJsonMappingConfig {
       };
 }
 
-class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
-  HttpJsonMappingAdapter({this.config, this.cliCredentials});
+/// Stable id of the declarative engine, matched against
+/// [ManagedProvider.queryId].
+const httpJsonMappingQueryId = 'http-json';
 
+/// The declarative `http-json` query engine.
+///
+/// Credential values always arrive through [ManagedProviderQueryContext]
+/// `credentials`; how a login or linked provider becomes a value is the host's
+/// concern, so this engine never parses a credential-source string.
+class HttpJsonMappingQuery implements ManagedProviderUsageQuery {
+  const HttpJsonMappingQuery({this.config});
+
+  /// Fixed mapping for a package-owned engine; when null the mapping is read
+  /// from the entry's endpoint config.
   final HttpJsonMappingConfig? config;
-  final CliCredentialSourceResolver? cliCredentials;
 
   @override
-  String get id => 'http-json';
+  String get id => httpJsonMappingQueryId;
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     final mapping = config ?? HttpJsonMappingConfig.fromProvider(provider);
     _validatePaths(mapping);
     final uri = _validatedUri(mapping.url);
     late final ProviderUsageHttpRequest request;
     try {
-      request = await _buildRequest(mapping, provider, credentials, uri);
+      request = await _buildRequest(mapping, provider, context, uri);
     } on ManagedProviderUsageQueryError {
       rethrow;
     } on Object {
@@ -124,7 +128,7 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
 
     late final ProviderUsageHttpResponse response;
     try {
-      response = await http.send(request);
+      response = await context.http.send(request);
     } on ManagedProviderUsageQueryError {
       rethrow;
     } on Object {
@@ -185,6 +189,7 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
       );
     }
 
+    final now = context.now;
     return ProviderUsageSnapshot(
       providerId: provider.id,
       status: ProviderUsageStatus.ready,
@@ -200,7 +205,7 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
   Future<ProviderUsageHttpRequest> _buildRequest(
     HttpJsonMappingConfig mapping,
     ManagedProvider provider,
-    ProviderCredentialResolver credentials,
+    ManagedProviderQueryContext context,
     Uri uri,
   ) async {
     final method = mapping.method.trim().toUpperCase();
@@ -226,17 +231,12 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
     final credential = mapping.credential;
     final needsCredentialScope =
         credential != null ||
-        mapping.credentialSource.startsWith('cli:') ||
         (mapping.credentialTemplate != null &&
             mapping.credentialTemplate!.trim().isNotEmpty) ||
         mapping.headers.values.any((value) => value.contains('{'));
     if (needsCredentialScope) {
       try {
-        final scope = await _resolveCredentialScope(
-          mapping,
-          provider,
-          credentials,
-        );
+        final scope = await _resolveCredentials(context.credentials, provider);
         final values = fillAccountIdFromJwt(_scopeToValues(scope));
         for (final entry in mapping.headers.entries) {
           final expanded = expandHttpJsonTemplate(entry.value, values);
@@ -337,23 +337,6 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
     }
   }
 
-  Future<ProviderCredentialScope> _resolveCredentialScope(
-    HttpJsonMappingConfig mapping,
-    ManagedProvider provider,
-    ProviderCredentialResolver credentials,
-  ) async {
-    if (mapping.credentialSource.startsWith('cli:')) {
-      final resolver = cliCredentials;
-      if (resolver == null) {
-        throw const ManagedProviderUsageQueryError(
-          ManagedProviderUsageQueryErrorCode.missingCredential,
-        );
-      }
-      return resolver.read(mapping.credentialSource);
-    }
-    return _resolveCredentials(credentials, provider);
-  }
-
   static Map<String, String> _scopeToValues(ProviderCredentialScope scope) {
     final values = <String, String>{};
     for (final field in scope.fields) {
@@ -389,7 +372,7 @@ class HttpJsonMappingAdapter implements ManagedProviderUsageAdapter {
     return '${credential.prefix ?? ''}$value';
   }
 
-  Future<ProviderCredentialScope> _resolveCredentials(
+  static Future<ProviderCredentialScope> _resolveCredentials(
     ProviderCredentialResolver resolver,
     ManagedProvider provider,
   ) async {

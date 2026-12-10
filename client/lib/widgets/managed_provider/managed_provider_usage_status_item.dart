@@ -7,13 +7,12 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../cubits/managed_provider_cubit.dart';
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
 import '../../models/managed_provider_usage_status_bar_preferences.dart';
-import '../../models/provider_usage_snapshot.dart';
 import '../../services/provider_usage/managed_provider_usage_status_bar.dart';
 import '../workspace_status_bar/workspace_status_bar.dart';
 import 'managed_provider_brand_icon.dart';
 import 'managed_provider_usage_panel.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Lower-left cached usage summaries and their refresh/navigation panel.
 class ManagedProviderUsageStatusItem implements WorkspaceStatusBarItem {

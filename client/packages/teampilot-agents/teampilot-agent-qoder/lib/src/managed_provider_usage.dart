@@ -1,9 +1,57 @@
 import 'dart:convert';
 
-import '../../../models/managed_provider.dart';
-import '../../../models/provider_usage_snapshot.dart';
-import '../managed_provider_usage_adapter.dart';
-import 'official_subscription_parse.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import 'qoder_flavor.dart';
+
+/// Qoder's balance & usage contribution for one distribution flavor.
+class QoderManagedProviderUsageCapability
+    implements ManagedProviderUsageCapability {
+  const QoderManagedProviderUsageCapability(this.flavor);
+
+  final QoderFlavor flavor;
+
+  @override
+  List<ManagedProviderPreset> get presets => [
+    ManagedProviderPreset(
+      id: flavor.providerId,
+      labelKey: flavor.isCn ? 'qoder.displayNameCn' : 'qoder.displayName',
+      hintKey: flavor.isCn
+          ? 'qoder.managedProviderCnHint'
+          : 'qoder.managedProviderHint',
+      firstQuery: true,
+      appProviderPresetIds: [flavor.providerId],
+      template: ManagedProvider(
+        id: '',
+        name: flavor.isCn ? 'Qoder CN' : 'Qoder',
+        kind: ManagedProviderKind.subscriptionQuota,
+        queryId: qoderUsageQueryId,
+        credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
+        endpointConfig: ManagedProviderEndpointConfig(
+          url: flavor.isCn
+              ? 'https://openapi.qoder.com.cn/api/v2/quota/usage'
+              : 'https://openapi.qoder.sh/api/v2/quota/usage',
+          method: 'GET',
+          credentialField: 'apiKey',
+        ),
+        displayConfig: ManagedProviderDisplayConfig(
+          unit: 'credits',
+          decimalPlaces: 2,
+        ),
+      ),
+    ),
+  ];
+
+  @override
+  List<ManagedProviderUsageQuery> get queries => const [QoderUsageQuery()];
+
+  @override
+  ManagedProviderCliCredentialReader? get credentialReader => null;
+}
+
+/// Stable id of Qoder's usage engine, matched against
+/// [ManagedProvider.queryId].
+const qoderUsageQueryId = 'qoder-usage';
 
 /// Qoder plan, add-on, and organization credits.
 ///
@@ -11,8 +59,8 @@ import 'official_subscription_parse.dart';
 /// short-lived job token, which then authenticates the quota query. The preset
 /// URL selects the region, so both requests are derived from that one
 /// allowlisted host.
-class QoderUsageAdapter implements ManagedProviderUsageAdapter {
-  static const adapterId = 'qoder-usage';
+class QoderUsageQuery implements ManagedProviderUsageQuery {
+  const QoderUsageQuery();
 
   static const _usagePath = '/api/v2/quota/usage';
   static const _exchangePath = '/api/v1/jobToken/exchange';
@@ -25,19 +73,17 @@ class QoderUsageAdapter implements ManagedProviderUsageAdapter {
   static const _cosyClientType = '5';
 
   @override
-  String get id => adapterId;
+  String get id => qoderUsageQueryId;
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
-    final pat = await _readPat(provider, credentials);
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
+    final pat = await _readPat(provider, context.credentials);
     final usageUri = _validatedUsageUri(provider.endpointConfig.url);
-    final jobToken = await _exchange(pat, usageUri, http);
-    final root = await _fetchUsage(jobToken, usageUri, http);
+    final jobToken = await _exchange(pat, usageUri, context.http);
+    final root = await _fetchUsage(jobToken, usageUri, context.http);
     final measures = _measures(root, provider);
     if (measures.isEmpty) {
       throw const ManagedProviderUsageQueryError(
@@ -48,7 +94,7 @@ class QoderUsageAdapter implements ManagedProviderUsageAdapter {
       providerId: provider.id,
       status: ProviderUsageStatus.ready,
       measures: measures,
-      fetchedAt: now.millisecondsSinceEpoch,
+      fetchedAt: context.now.millisecondsSinceEpoch,
     );
   }
 

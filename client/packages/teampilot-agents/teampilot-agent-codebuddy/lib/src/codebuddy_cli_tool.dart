@@ -14,6 +14,7 @@ import 'hook_support.dart';
 import 'mcp.dart';
 import 'prompt.dart';
 import 'session_usage.dart';
+import 'managed_provider_usage.dart';
 
 /// CodeBuddy CLI (`codebuddy`, alias `cbc`).
 ///
@@ -41,6 +42,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
     this.launchSecurity = const AcpAskFullAccessCliLaunchSecurityCapability(),
     this.acp = const CodebuddyAcpCapability(),
     this.rewindExclude = const CodebuddyRewindExclude(),
+    this.managedProviderUsage = const CodebuddyManagedProviderUsageCapability(),
   });
 
   final CliSessionCapability session;
@@ -62,6 +64,7 @@ final class CodebuddyCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final ManagedProviderUsageCapability managedProviderUsage;
 
   @override
   AgentId get id => const AgentId('codebuddy');
@@ -95,5 +98,6 @@ final class CodebuddyCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     rewindExclude,
+    managedProviderUsage,
   ];
 }

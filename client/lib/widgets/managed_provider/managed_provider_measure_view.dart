@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
-import '../../models/provider_usage_snapshot.dart';
 import '../../utils/managed_provider_error_localization.dart';
-import '../../services/provider_usage/adapters/official_subscription_parse.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Formats and presents cached Managed Provider usage without performing I/O.
 class ManagedProviderMeasureView extends StatelessWidget {

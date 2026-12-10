@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_credential_transaction.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class _MemorySecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};

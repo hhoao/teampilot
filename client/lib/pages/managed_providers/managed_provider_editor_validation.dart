@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-import '../../models/managed_provider.dart';
 
 Map<String, Object?>? decodeJsonObject(String raw) {
   final trimmed = raw.trim();

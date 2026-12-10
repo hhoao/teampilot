@@ -14,13 +14,17 @@ import '../../widgets/cli/agent_catalog_scope.dart';
 /// so login lands in that entry's isolated HOME.
 class ManagedProviderOfficialCredentials extends StatefulWidget {
   const ManagedProviderOfficialCredentials({
-    required this.credentialSource,
+    required this.cli,
+    required this.rowId,
     required this.managedProviderId,
     required this.managedProviderName,
     super.key,
   });
 
-  final String credentialSource;
+  final AgentId cli;
+
+  /// The entry's dedicated row id (`<cli>-mp-<entryId>`).
+  final String rowId;
   final String managedProviderId;
   final String managedProviderName;
 
@@ -41,9 +45,10 @@ class _ManagedProviderOfficialCredentialsState
   var _signedIn = false;
 
   AppProviderConfig? _dedicatedRow() {
-    final cli = _binding.cliForCredentialSource(widget.credentialSource);
-    if (cli == null) return null;
-    final rowId = managedProviderCliRowId(cli, widget.managedProviderId);
+    final cli = widget.cli;
+    final rowId = widget.rowId.trim().isEmpty
+        ? managedProviderCliRowId(cli, widget.managedProviderId)
+        : widget.rowId.trim();
     final existing = context
         .read<AppProviderCubit>()
         .state

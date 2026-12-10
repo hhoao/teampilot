@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class _FakeSecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -116,8 +116,10 @@ ManagedProvider _provider({String? credentialRef = 'managed-provider:p1'}) =>
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'example',
-      credentialRef: credentialRef,
+      queryId: 'example',
+      credentialSource: ManagedProviderOwnSecret(
+        secretRef: credentialRef ?? '',
+      ),
     );
 
 void expectScope(ProviderCredentialScope scope, Map<String, String> expected) {
@@ -519,7 +521,10 @@ void main() {
       final json = provider.toJson();
       final encoded = jsonEncode(json);
 
-      expect(json['credentialRef'], 'managed-provider:p1');
+      expect(
+        (json['credentialSource'] as Map)['secretRef'],
+        'managed-provider:p1',
+      );
       expect(encoded, isNot(contains(secret)));
       expect(encoded, isNot(contains('Bearer')));
       expect(json.keys, isNot(contains('apiKey')));

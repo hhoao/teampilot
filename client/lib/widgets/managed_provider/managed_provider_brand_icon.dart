@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/managed_provider.dart';
 import '../app_provider/provider_brand_icon.dart';
 import '../app_provider/provider_icon_registry.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 sealed class ManagedProviderBrandIconSpec {
   const ManagedProviderBrandIconSpec();

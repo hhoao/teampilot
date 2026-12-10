@@ -26,3 +26,4 @@ export 'src/provider/codebuddy_provider.dart';
 export 'src/widgets/codebuddy_login_dialog.dart';
 export 'src/capabilities/session_home_materializer.dart';
 export 'src/provider/codebuddy_provider_host.dart';
+export 'src/managed_provider_usage.dart';

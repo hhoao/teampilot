@@ -158,11 +158,15 @@ class LlmProviderAddPage extends StatelessWidget {
           registry: AgentCatalogScope.of(context),
           onCliChanged: (nextCli) => context.go(llmProviderAddRoute(nextCli)),
           onCancel: () => context.go(llmCliRoute(cli)),
-          onSaved: (draft) async {
-            final id = await saveNewAppProvider(context, draft);
-            if (!context.mounted || id == null) return;
-            appCubit.selectProvider(id);
-            context.go(llmProviderConfigRoute(draft.cli, id));
+          onSaved: (submit) async {
+            final saved = await saveNewAppProvider(
+              context,
+              submit.draft,
+              presetId: submit.presetId,
+            );
+            if (!context.mounted || saved == null) return;
+            appCubit.selectProvider(saved.id);
+            context.go(llmProviderConfigRoute(saved.cli, saved.id));
           },
         ),
       ),
@@ -202,11 +206,11 @@ class LlmProviderEditPage extends StatelessWidget {
                 existing: provider,
                 onCancel: () =>
                     context.go(llmProviderConfigRoute(cli, provider.id)),
-                onSaved: (draft) async {
+                onSaved: (submit) async {
                   final saved = await saveExistingAppProvider(
                     context,
                     provider,
-                    draft: draft,
+                    draft: submit.draft,
                   );
                   if (!context.mounted || !saved) return;
                   context.go(llmProviderConfigRoute(cli, provider.id));

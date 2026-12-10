@@ -45,7 +45,6 @@ import 'package:teampilot/utils/session/workspace_tab_session_scope.dart';
 import 'package:teampilot/app/ui_zoom_baseline.dart';
 import 'package:teampilot/main.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/pages/home_workspace/workspace_chrome_commands.dart';
 import 'package:teampilot/repositories/extension_repository.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
@@ -77,10 +76,8 @@ import 'package:teampilot/services/run/workspace_run_platform_factory.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
 import 'package:teampilot/services/storage/home_target_controller.dart';
 import 'package:teampilot/services/workspace/repo_clone_service.dart';
 import 'package:teampilot/services/terminal/terminal_session.dart';
@@ -431,9 +428,13 @@ class PerformanceScenarioApp {
                 coordinator: ManagedProviderUsageCoordinator(
                   providerRepository: managedProviderRepository,
                   usageRepository: managedUsageRepository,
-                  registry: ManagedProviderUsageRegistry(),
+                  catalog: ManagedProviderCatalog(
+                    registry: AgentCatalog.instance,
+                  ),
                   credentials: _ScenarioProviderCredentials(),
                   http: _ScenarioProviderHttp(),
+                  fs: managedProviderFs,
+                  basePath: '/test',
                 ),
               ),
             ),

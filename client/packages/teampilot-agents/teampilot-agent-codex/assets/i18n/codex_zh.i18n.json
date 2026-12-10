@@ -1,3 +1,4 @@
 {
-  "displayName": "Codex"
+  "displayName": "Codex",
+  "managedProviderCredentialsHint": "用 Codex 登录态查询 5 小时与每周配额。"
 }

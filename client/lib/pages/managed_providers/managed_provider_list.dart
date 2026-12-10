@@ -4,12 +4,11 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../cubits/managed_provider_usage_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../models/managed_provider.dart';
-import '../../models/provider_usage_snapshot.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/managed_provider_error_localization.dart';
 import '../../widgets/managed_provider/managed_provider_brand_icon.dart';
 import '../../widgets/managed_provider/managed_provider_measure_view.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 const _cardPadding = EdgeInsets.fromLTRB(16, 12, 12, 12);
 const _leadingWidth = 32.0;

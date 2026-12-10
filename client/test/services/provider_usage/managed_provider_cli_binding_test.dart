@@ -1,8 +1,8 @@
-import 'package:teampilot_common/agent_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_cli_binding.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 void main() {
   final binding = ManagedProviderCliBinding(registry: AgentCatalog.instance);
@@ -24,116 +24,33 @@ void main() {
       managedProviderCliRowId(const AgentId('codebuddy'), 'managed-123'),
       'codebuddy-mp-managed-123',
     );
-  });
-
-  test('cliForCredentialSource recognizes only per-entry sources', () {
     expect(
-      binding.cliForCredentialSource('cli:cursor-mp-managed-1'),
-      const AgentId('cursor'),
-    );
-    expect(
-      binding.cliForCredentialSource('cli:claude-mp-m-1'),
-      const AgentId('claude'),
-    );
-    expect(
-      binding.cliForCredentialSource('cli:codex-mp-m-1'),
-      const AgentId('codex'),
-    );
-    expect(
-      binding.cliForCredentialSource('cli:codebuddy-mp-m-1'),
-      const AgentId('codebuddy'),
-    );
-    // Legacy shared sources are no longer recognized.
-    expect(binding.cliForCredentialSource('cli:cursor-account'), isNull);
-    expect(binding.cliForCredentialSource('cli:claude-official'), isNull);
-    expect(binding.cliForCredentialSource('cli:openai-official'), isNull);
-    // Intent sources are not row sources.
-    expect(binding.cliForCredentialSource('cli:cursor'), isNull);
-    expect(binding.cliForCredentialSource('secret'), isNull);
-    expect(binding.cliForCredentialSource('cli:nope'), isNull);
-    expect(binding.cliForCredentialSource('cli:cursor-mp-'), isNull);
-  });
-
-  test('intentCliForSource matches exact cli intent sources', () {
-    expect(binding.intentCliForSource('cli:cursor'), const AgentId('cursor'));
-    expect(binding.intentCliForSource('cli:claude'), const AgentId('claude'));
-    expect(binding.intentCliForSource('cli:codex'), const AgentId('codex'));
-    expect(
-      binding.intentCliForSource('cli:codebuddy'),
-      const AgentId('codebuddy'),
-    );
-    expect(binding.intentCliForSource('cli:cursor-mp-x'), isNull);
-    expect(binding.intentCliForSource('cli:cursor-account'), isNull);
-    expect(binding.intentCliForSource('secret'), isNull);
-    expect(binding.intentCliForSource('cli:flashskyai'), isNull);
-  });
-
-  test('resolveIntentSource expands intent to per-entry', () {
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:cursor',
-        managedProviderId: 'managed-9',
-      ),
-      'cli:cursor-mp-managed-9',
-    );
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:claude',
-        managedProviderId: 'managed-9',
-      ),
-      'cli:claude-mp-managed-9',
-    );
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:codex',
-        managedProviderId: 'managed-9',
-      ),
-      'cli:codex-mp-managed-9',
-    );
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:codebuddy',
-        managedProviderId: 'managed-9',
-      ),
-      'cli:codebuddy-mp-managed-9',
-    );
-    // Already per-entry, legacy, and non-cli sources return null.
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:cursor-mp-managed-9',
-        managedProviderId: 'managed-9',
-      ),
-      isNull,
-    );
-    expect(
-      binding.resolveIntentSource(
-        source: 'cli:cursor-account',
-        managedProviderId: 'managed-9',
-      ),
-      isNull,
-    );
-    expect(
-      binding.resolveIntentSource(
-        source: 'secret',
-        managedProviderId: 'managed-9',
-      ),
-      isNull,
+      managedProviderCliRowId(const AgentId('cursor'), '  managed-123  '),
+      'cursor-mp-managed-123',
     );
   });
 
-  test('rowIdForCredentialSource extracts row id', () {
+  test('supported CLIs are those whose preset names an official row', () {
+    final supported = binding.supportedClis.map((cli) => cli.value).toSet();
     expect(
-      binding.rowIdForCredentialSource('cli:cursor-mp-managed-1'),
-      'cursor-mp-managed-1',
+      supported,
+      containsAll(<String>['claude', 'codex', 'cursor', 'codebuddy']),
     );
-    expect(
-      binding.rowIdForCredentialSource('cli:cursor-account'),
-      'cursor-account',
-    );
-    expect(binding.rowIdForCredentialSource('secret'), isNull);
+    expect(supported, isNot(contains('opencode')));
   });
 
-  test('rowTemplateFor derives dedicated row from official preset', () {
+  test('sharedRowIdFor reports the CLI official row', () {
+    expect(
+      binding.sharedRowIdFor(const AgentId('claude')),
+      'claude-official',
+    );
+    expect(binding.sharedRowIdFor(const AgentId('codex')), 'openai-official');
+    expect(binding.sharedRowIdFor(const AgentId('cursor')), 'cursor-account');
+    expect(binding.sharedRowIdFor(const AgentId('codebuddy')), isNull);
+    expect(binding.sharedRowIdFor(const AgentId('opencode')), isNull);
+  });
+
+  test('rowTemplateFor derives the dedicated row from the official preset', () {
     final template = binding.rowTemplateFor(
       const AgentId('cursor'),
       'managed-1',

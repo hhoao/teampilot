@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 import 'managed_provider.dart';
 
@@ -35,6 +35,12 @@ class ManagedProviderEditorField extends Equatable {
   List<Object?> get props => [key, kind, required, defaultValue, readOnly];
 }
 
+/// Declarative description of the managed-provider editor for one entry.
+///
+/// A preset may ship its own schema (a package knows which fields its query
+/// engine needs); otherwise [ManagedProviderEditorSchema.fromProvider] derives
+/// a generic one from the entry's shape. The app renders it and never
+/// special-cases an agent.
 @immutable
 class ManagedProviderEditorSchema extends Equatable {
   const ManagedProviderEditorSchema({
@@ -45,6 +51,8 @@ class ManagedProviderEditorSchema extends Equatable {
 
   final Set<ManagedProviderEditorSection> sections;
   final List<ManagedProviderEditorField> fields;
+
+  /// Run one query right after the entry is first saved.
   final bool firstQuery;
 
   bool hasSection(ManagedProviderEditorSection section) =>
@@ -66,7 +74,14 @@ class ManagedProviderEditorSchema extends Equatable {
   }
 
   bool get hasEditableAdvancedFields =>
-      isFieldEditable('kind') || isFieldEditable('adapterId');
+      isFieldEditable('kind') || isFieldEditable('queryId');
+
+  ManagedProviderEditorSchema withFirstQuery(bool value) =>
+      ManagedProviderEditorSchema(
+        sections: sections,
+        fields: fields,
+        firstQuery: value,
+      );
 
   static ManagedProviderEditorSchema fromProvider(ManagedProvider provider) {
     final usesHttpEditor = _usesHttpEditor(provider);
@@ -94,10 +109,10 @@ class ManagedProviderEditorSchema extends Equatable {
         readOnly: provider.kind != ManagedProviderKind.customHttp,
       ),
       ManagedProviderEditorField(
-        key: 'adapterId',
+        key: 'queryId',
         kind: ManagedProviderEditorFieldKind.text,
         required: true,
-        defaultValue: _defaultText(provider.adapterId),
+        defaultValue: _defaultText(provider.queryId),
         readOnly: provider.kind != ManagedProviderKind.customHttp,
       ),
       if (hasQuery)
@@ -132,7 +147,7 @@ List<ManagedProviderEditorField> _queryFields(
   ManagedProviderEndpointConfig endpoint, {
   required bool metadataEditable,
 }) {
-  final fields = <ManagedProviderEditorField>[
+  return [
     ManagedProviderEditorField(
       key: 'endpointConfig.url',
       kind: ManagedProviderEditorFieldKind.url,
@@ -166,13 +181,6 @@ List<ManagedProviderEditorField> _queryFields(
       ),
     ),
     ManagedProviderEditorField(
-      key: 'endpointConfig.credentialSource',
-      kind: ManagedProviderEditorFieldKind.text,
-      required: false,
-      defaultValue: _defaultText(endpoint.credentialSource),
-      readOnly: !metadataEditable,
-    ),
-    ManagedProviderEditorField(
       key: 'endpointConfig.credentialTemplate',
       kind: ManagedProviderEditorFieldKind.text,
       required: false,
@@ -190,7 +198,6 @@ List<ManagedProviderEditorField> _queryFields(
             ),
     ),
   ];
-  return fields;
 }
 
 List<ManagedProviderEditorField> _credentialFields(
@@ -200,9 +207,9 @@ List<ManagedProviderEditorField> _credentialFields(
   final endpoint = provider.endpointConfig;
   final metadataEditable = provider.kind == ManagedProviderKind.customHttp;
   final fields = <ManagedProviderEditorField>[];
-  final isCliSource = endpoint.credentialSource.startsWith('cli:');
+  final usesOwnSecret = provider.credentialSource is ManagedProviderOwnSecret;
   final includeSecretField =
-      !isCliSource &&
+      usesOwnSecret &&
       endpoint.credentialField != null &&
       endpoint.credentialField!.isNotEmpty;
   if (includeSecretField) {
@@ -295,7 +302,7 @@ List<ManagedProviderEditorField> _displayFields(
 ];
 
 bool _usesHttpEditor(ManagedProvider provider) =>
-    provider.adapterId == 'http-json' ||
+    provider.queryId == 'http-json' ||
     provider.kind == ManagedProviderKind.customHttp;
 
 bool _hasEndpointDeclaration(ManagedProviderEndpointConfig endpoint) =>
@@ -305,7 +312,6 @@ bool _hasEndpointDeclaration(ManagedProviderEndpointConfig endpoint) =>
     endpoint.body.isNotEmpty ||
     endpoint.headers.isNotEmpty ||
     endpoint.windows.isNotEmpty ||
-    endpoint.credentialSource != 'secret' ||
     (endpoint.credentialTemplate != null &&
         endpoint.credentialTemplate!.isNotEmpty);
 

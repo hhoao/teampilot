@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_status_bar.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _p(String id) => ManagedProvider(
   id: id,
   name: id,
   kind: ManagedProviderKind.apiBalance,
-  adapterId: 'fake',
+  queryId: 'fake',
+  credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
   endpointConfig: ManagedProviderEndpointConfig(
     url: 'https://example.test/usage',
   ),

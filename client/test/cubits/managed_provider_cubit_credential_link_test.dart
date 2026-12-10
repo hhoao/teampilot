@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_link_binding.dart';
 
 import '../support/in_memory_filesystem.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
@@ -50,12 +48,15 @@ void main() {
     await appCubit.close();
   });
 
-  ManagedProvider entry(String id, String source) => ManagedProvider(
+  ManagedProvider entry(
+    String id,
+    ManagedProviderCredentialSource source,
+  ) => ManagedProvider(
     id: id,
     name: 'Entry $id',
     kind: ManagedProviderKind.apiBalance,
-    adapterId: 'http-json',
-    endpointConfig: ManagedProviderEndpointConfig(credentialSource: source),
+    queryId: 'http-json',
+    credentialSource: source,
   );
 
   test(
@@ -74,7 +75,7 @@ void main() {
       await managedCubit.upsert(
         entry(
           'm1',
-          managedProviderLinkSourceValue(const AgentId('claude'), 'deepseek'),
+          const ManagedProviderLinkedProvider(cli: AgentId('claude'), providerId: 'deepseek'),
         ),
       );
       // The cycle-forming upsert was rejected: entry not persisted.
@@ -95,7 +96,7 @@ void main() {
     await managedCubit.upsert(
       entry(
         'm1',
-        managedProviderLinkSourceValue(const AgentId('claude'), 'deepseek'),
+        const ManagedProviderLinkedProvider(cli: AgentId('claude'), providerId: 'deepseek'),
       ),
     );
     expect(managedCubit.state.providerFor('m1'), isNotNull);

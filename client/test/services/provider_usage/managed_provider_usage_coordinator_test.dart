@@ -2,21 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/models/managed_provider_usage_status_bar_preferences.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../../support/test_runtime_context.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
-class _FakeAdapter implements ManagedProviderUsageAdapter {
+class _FakeAdapter implements ManagedProviderUsageQuery {
   _FakeAdapter(this.result, {this.error});
 
   final Future<ProviderUsageSnapshot> result;
@@ -28,11 +25,9 @@ class _FakeAdapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) {
     calls++;
     return _fetch();
   }
@@ -43,7 +38,7 @@ class _FakeAdapter implements ManagedProviderUsageAdapter {
   }
 }
 
-class _QueuedAdapter implements ManagedProviderUsageAdapter {
+class _QueuedAdapter implements ManagedProviderUsageQuery {
   _QueuedAdapter(this.results);
 
   final List<Future<ProviderUsageSnapshot>> results;
@@ -54,11 +49,9 @@ class _QueuedAdapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) {
     final result = results[calls];
     calls++;
     return result;
@@ -67,7 +60,7 @@ class _QueuedAdapter implements ManagedProviderUsageAdapter {
 
 /// Records the credential scope the coordinator hands to the adapter so a
 /// test can assert which secret a transient query actually used.
-class _CredentialRecordingAdapter implements ManagedProviderUsageAdapter {
+class _CredentialRecordingAdapter implements ManagedProviderUsageQuery {
   _CredentialRecordingAdapter(this.result);
 
   final Future<ProviderUsageSnapshot> result;
@@ -79,18 +72,16 @@ class _CredentialRecordingAdapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     calls++;
-    resolved = await credentials.resolve(provider);
+    resolved = await context.credentials.resolve(provider);
     return result;
   }
 }
 
-class _PerProviderAdapter implements ManagedProviderUsageAdapter {
+class _PerProviderAdapter implements ManagedProviderUsageQuery {
   _PerProviderAdapter(this.results);
 
   final Map<String, ProviderUsageSnapshot> results;
@@ -101,11 +92,9 @@ class _PerProviderAdapter implements ManagedProviderUsageAdapter {
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     calls++;
     return results[provider.id] ?? _ready(id: provider.id);
   }
@@ -116,7 +105,10 @@ ManagedProvider _provider({String id = 'p1', bool enabled = true}) =>
       id: id,
       name: id.toUpperCase(),
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       enabled: enabled,
     );
 
@@ -168,9 +160,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final first = coordinator.refreshOne('p1');
@@ -189,9 +183,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final result = await coordinator.queryOne('p1');
@@ -208,9 +204,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       await coordinator.queryProvider(
@@ -229,9 +227,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await coordinator.queryProvider(
@@ -248,9 +248,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final first = coordinator.queryProvider(
@@ -299,9 +301,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: dynamicProviders,
         usageRepository: dynamicUsage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final oldRequest = coordinator.refreshOne('p1');
@@ -340,9 +344,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final result = await coordinator.refreshOne('p1');
@@ -365,9 +371,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final result = await coordinator.queryOne('p1');
@@ -389,9 +397,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final result = await coordinator.refreshAll();
@@ -407,9 +417,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final targeted = coordinator.refreshOne('p1');
@@ -435,9 +447,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final loaded = await coordinator.load();
@@ -464,9 +478,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await coordinator.refreshAll();
@@ -490,9 +506,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await coordinator.refreshAll();
@@ -523,9 +541,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: localProviders,
       usageRepository: blockingUsage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
     await coordinator.load();
     blockingUsage.blockLoads = true;
@@ -547,9 +567,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry(),
+      catalog: ManagedProviderCatalog.fromContributions(),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await coordinator.setStatusBarProviderCount(2);
@@ -576,9 +598,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await coordinator.refreshOne('a');
@@ -599,9 +623,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog.fromContributions(),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final loaded = await coordinator.load();
@@ -619,9 +645,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final pending = coordinator.refreshOne('p1');
@@ -660,9 +688,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([adapter]),
+        catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final oldRequest = coordinator.refreshOne('p1');
@@ -674,7 +704,11 @@ void main() {
         onProvidersDeleted: usage.deleteMany,
       );
       await externalProviders.upsert(
-        _provider().copyWith(credentialRef: 'managed-provider:p1-new'),
+        _provider().copyWith(
+          credentialSource: const ManagedProviderOwnSecret(
+            secretRef: 'managed-provider:p1-new',
+          ),
+        ),
       );
       final replacement = coordinator.refreshOne('p1');
       final oldInvalidation = expectLater(
@@ -705,9 +739,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final pending = coordinator.refreshOne('p1');
@@ -737,9 +773,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final cancelled = coordinator.refreshOne('p1');
@@ -778,9 +816,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: blockingUsage,
-      registry: ManagedProviderUsageRegistry([adapter]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [adapter]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     final oldResult = coordinator.refreshOne('p1');
@@ -823,11 +863,13 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: failingUsage,
-        registry: ManagedProviderUsageRegistry([
+        catalog: ManagedProviderCatalog.fromContributions(queries: [
           _FakeAdapter(Future.value(_ready())),
         ]),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final oldResult = coordinator.refreshOne('p1');
@@ -857,11 +899,13 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: failingUsage,
-      registry: ManagedProviderUsageRegistry([
+      catalog: ManagedProviderCatalog.fromContributions(queries: [
         _FakeAdapter(Future.value(_ready())),
       ]),
       credentials: _NoCredentials(),
       http: _UnusedHttpClient(),
+      fs: fs,
+      basePath: '/tp',
     );
 
     await expectLater(
@@ -892,9 +936,11 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: disabledProviders,
         usageRepository: blockingUsage,
-        registry: ManagedProviderUsageRegistry(),
+        catalog: ManagedProviderCatalog.fromContributions(),
         credentials: _NoCredentials(),
         http: _UnusedHttpClient(),
+        fs: fs,
+        basePath: '/tp',
       );
 
       final refresh = coordinator.refreshAll();

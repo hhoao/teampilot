@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_vault_writer.dart';
@@ -12,6 +11,7 @@ import 'package:teampilot/services/vault/vault_service.dart';
 import 'package:teampilot/services/vault/vault_unlock_gate.dart';
 
 import '../../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 class _FakeStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -61,12 +61,20 @@ Future<(VaultService, VaultService)> _encryptedVaultPair() async {
   return (unlocked, locked);
 }
 
+String? _vaultEntryId(ManagedProvider provider) => switch (
+  provider.credentialSource
+) {
+  ManagedProviderOwnSecret(:final vaultEntryId) => vaultEntryId,
+  _ => null,
+};
+
 void main() {
   final provider = ManagedProvider(
     id: 'm1',
     name: 'Usage',
     kind: ManagedProviderKind.apiBalance,
-    adapterId: 'http_json_mapping',
+    queryId: 'http_json_mapping',
+    credentialSource: const ManagedProviderOwnSecret(secretRef: ''),
   );
 
   test('captures secrets, links the provider and persists', () async {
@@ -83,9 +91,12 @@ void main() {
       persist: (value) async => persisted = value,
     );
 
-    expect(saved.vaultEntryId, isNotNull);
-    expect(persisted?.vaultEntryId, saved.vaultEntryId);
-    expect(await vault.readField(saved.vaultEntryId!, 'apiKey'), 'a');
+    expect(_vaultEntryId(saved), isNotNull);
+    expect(
+      persisted == null ? null : _vaultEntryId(persisted!),
+      _vaultEntryId(saved),
+    );
+    expect(await vault.readField(_vaultEntryId(saved)!, 'apiKey'), 'a');
   });
 
   test('merges existing fields on update', () async {
@@ -107,7 +118,7 @@ void main() {
       unlockGate: VaultUnlockGate(vault: vault, prompt: () async => true),
       persist: (_) async {},
     );
-    final entry = (await vault.get(first.vaultEntryId!))!;
+    final entry = (await vault.get(_vaultEntryId(first)!))!;
     expect(entry.fields, {'apiKey': 'a', 'secretKey': 'b'});
   });
 
@@ -124,7 +135,7 @@ void main() {
       persist: (_) async {},
     );
 
-    final entry = (await vault.get(saved.vaultEntryId!))!;
+    final entry = (await vault.get(_vaultEntryId(saved)!))!;
     expect(entry.fields, {'apiKey': 'legacy', 'secretKey': 'new'});
   });
 
@@ -194,7 +205,7 @@ void main() {
       ),
       throwsA(isA<StateError>()),
     );
-    final entry = (await vault.get(first.vaultEntryId!))!;
+    final entry = (await vault.get(_vaultEntryId(first)!))!;
     expect(entry.fields, {'apiKey': 'a'});
   });
 }

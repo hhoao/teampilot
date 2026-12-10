@@ -1,6 +1,5 @@
-import '../../models/managed_provider.dart';
 import '../../models/managed_provider_usage_status_bar_preferences.dart';
-import '../../models/provider_usage_snapshot.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProviderUsageStatusBarPreferences resolveManagedProviderUsageStatusBar({
   required List<ManagedProvider> enabledProviders,

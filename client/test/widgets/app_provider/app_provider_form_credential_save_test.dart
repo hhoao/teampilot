@@ -20,7 +20,7 @@ import 'package:teampilot/l10n/l10n_compat.dart';
 
 void main() {
   testWidgets(
-    'save after a form-side credential action keeps the created row id',
+    'a form-side credential action waits for Save to create the provider row',
     (tester) async {
       final storage = fakeHomeStorage();
       final repository = createAppProviderRepository(
@@ -60,7 +60,7 @@ void main() {
                       registry: AgentCatalog.instance,
                       cli: const AgentId('codex'),
                       onCancel: () {},
-                      onSaved: (draft) => saved = draft,
+                      onSaved: (submit) => saved = submit.draft,
                     ),
                   ),
                 ),
@@ -73,24 +73,30 @@ void main() {
 
       // The add form opens on the CLI's first preset (OpenAI Official), which
       // is the OAuth provider, so the credential action bar is shown already.
-      // A credential action persists the draft row before credential IO.
       await tester.tap(find.text('Import from ~/.codex'));
       // The action also shows a toast; advance past its 5s auto-close timer
       // so no timer is left pending when the test tears down.
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
-      final rows = cubit.state.providersFor(const AgentId('codex'));
-      expect(rows, hasLength(1));
-      final createdId = rows.single.id;
 
-      // Editing the display name must not turn save into a second row.
+      // Credential IO is keyed by provider id, so importing must not add a
+      // provider row behind the user's back; only Save creates one.
+      expect(cubit.state.providersFor(const AgentId('codex')), isEmpty);
+
+      // Editing the display name must not re-derive the id the action already
+      // targeted: the row has to keep the credential path it was written to.
       await tester.enterText(find.byType(TpInput).first, 'My Work Account');
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pump();
 
       expect(saved, isNotNull);
-      expect(saved!.id, createdId);
+      expect(saved!.id, 'openai-official');
+      expect(saved!.name, 'My Work Account');
+      // The import found no source in this test home, so the draft must not
+      // claim readiness on its own.
+      expect(saved!.credentialStatus, 'missing');
+      expect(saved!.credentialUpdatedAt, 0);
     },
   );
 }

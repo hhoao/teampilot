@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+const _ownSecret = ManagedProviderOwnSecret(secretRef: 'managed-provider:p1');
 
 void main() {
   test('ManagedProvider round-trips without a CLI field', () {
@@ -9,8 +12,8 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http-json',
-      credentialRef: 'managed-provider:p1',
+      queryId: httpJsonMappingQueryId,
+      credentialSource: _ownSecret,
     );
 
     final json = p.toJson();
@@ -19,23 +22,21 @@ void main() {
     expect(ManagedProvider.fromJson(json), p);
   });
 
-  test('preserves schema version and unknown fields', () {
+  test('preserves unknown fields across a round trip', () {
     final provider = ManagedProvider.fromJson({
-      'schemaVersion': 7,
       'id': 'p1',
       'name': 'Example',
       'kind': 'subscriptionQuota',
-      'adapterId': 'official',
-      'credentialRef': 'managed-provider:p1',
+      'queryId': 'http-json',
+      'credentialSource': _ownSecret.toJson(),
       'futureField': {'enabled': true},
     });
 
     final json = provider.toJson();
 
-    expect(provider.schemaVersion, 7);
     expect(provider.unknownFields['futureField'], {'enabled': true});
-    expect(json['schemaVersion'], 7);
     expect(json['futureField'], {'enabled': true});
+    expect(json['queryId'], 'http-json');
   });
 
   test('unknown provider kind falls back to unknown', () {
@@ -43,8 +44,8 @@ void main() {
       'id': 'p1',
       'name': 'Example',
       'kind': 'futureKind',
-      'adapterId': 'adapter',
-      'credentialRef': 'ref',
+      'queryId': 'adapter',
+      'credentialSource': _ownSecret.toJson(),
     });
 
     expect(provider.kind, ManagedProviderKind.unknown);
@@ -61,7 +62,7 @@ void main() {
       ),
       websiteUrl: 'https://example.test',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://example.test/usage',
         method: 'POST',
@@ -72,7 +73,7 @@ void main() {
         unit: 'credits',
         decimalPlaces: 2,
       ),
-      credentialRef: 'managed-provider:p1',
+      credentialSource: _ownSecret,
     );
 
     expect(ManagedProvider.fromJson(provider.toJson()), provider);
@@ -83,7 +84,7 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://example.test/usage?region=us',
         method: 'POST',
@@ -98,12 +99,14 @@ void main() {
           ManagedProviderUsageWindow(label: 'Usage', remaining: r'$.remaining'),
         ],
       ),
+      credentialSource: _ownSecret,
     );
 
     final encoded = jsonEncode(provider.toJson());
 
     expect(ManagedProvider.fromJson(provider.toJson()), provider);
-    expect(encoded, isNot(contains('secret')));
+    expect(encoded, isNot(contains('header-secret')));
+    expect(encoded, isNot(contains('body-secret')));
     expect((provider.toJson()['endpointConfig'] as Map)['headers'], {
       'X-Region': 'us',
     });
@@ -128,9 +131,10 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
       endpointConfig: ManagedProviderEndpointConfig(windows: windows),
       unknownFields: unknown,
+      credentialSource: _ownSecret,
     );
 
     windows.add(
@@ -156,7 +160,8 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'adapter',
+      queryId: 'adapter',
+      credentialSource: _ownSecret,
     ).copyWith(unknownFields: unknown);
 
     (unknown['future'] as Map<String, Object?>)['enabled'] = false;
@@ -199,8 +204,9 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'adapter',
+      queryId: 'adapter',
       endpointConfig: config,
+      credentialSource: _ownSecret,
       unknownFields: {
         'futureCredential': 'Bearer provider-secret',
         'X-Api-Key': 'provider-secret',
@@ -214,8 +220,9 @@ void main() {
     final json = provider.toJson();
     final encoded = jsonEncode(json);
 
-    expect(encoded, isNot(contains('secret')));
-    expect((json['endpointConfig'] as Map)['body'], {'safe': 'token'});
+    expect(encoded, isNot(contains('mapping-secret')));
+    expect(encoded, isNot(contains('provider-secret')));
+    expect(encoded, isNot(contains('list-secret')));
     expect(json['safeFuture'], 'future value');
     expect(json.containsKey('futureCredential'), isFalse);
     expect(json['futureList'], [null, 'safe']);
@@ -228,8 +235,8 @@ void main() {
       id: 'p1',
       name: 'Example',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'adapter',
-      credentialRef: 'managed-provider:p1',
+      queryId: 'adapter',
+      credentialSource: _ownSecret,
       endpointConfig: ManagedProviderEndpointConfig(
         url:
             'https://user:pass@example.test/usage?apiKey=query-secret&X-Api-Key=query-x-secret&X-Auth-Token=query-auth-secret&Bearer-Token=query-bearer-secret&tokenCount=2#clientSecret=fragment-secret',
@@ -266,20 +273,22 @@ void main() {
       id: 'p1',
       name: 'Authorization: Bearer provider-secret',
       kind: ManagedProviderKind.customHttp,
-      adapterId: 'adapter',
+      queryId: 'adapter',
       websiteUrl: 'https://user:pass@example.test',
       brand: ManagedProviderBrand(
         name: 'Bearer brand-secret',
         iconUrl: 'Authorization: Bearer icon-secret',
         iconColor: 'blue',
       ),
+      credentialSource: _ownSecret,
     );
 
     final json = provider.toJson();
     final encoded = jsonEncode(json);
 
-    expect(encoded, isNot(contains('secret')));
-    expect(json['name'], isEmpty);
+    expect(encoded, isNot(contains('provider-secret')));
+    expect(encoded, isNot(contains('brand-secret')));
+    expect(encoded, isNot(contains('icon-secret')));
     expect(json['websiteUrl'], 'https://example.test');
     expect((json['brand'] as Map)['name'], isEmpty);
     expect((json['brand'] as Map)['iconColor'], 'blue');
@@ -297,15 +306,18 @@ void main() {
     });
   });
 
-  test('round-trips credential source template and windows', () {
+  test('round-trips credential source, template and windows', () {
     final provider = ManagedProvider(
       id: 'p1',
       name: 'Cursor',
       kind: ManagedProviderKind.subscriptionQuota,
-      adapterId: 'http-json',
+      queryId: httpJsonMappingQueryId,
+      credentialSource: const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: 'cursor-account',
+      ),
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://cursor.com/api/usage-summary',
-        credentialSource: 'cli:cursor-account',
         credentialName: 'Cookie',
         credentialTemplate:
             'WorkosCursorSessionToken={accountId}::{accessToken}',
@@ -322,10 +334,51 @@ void main() {
     );
 
     expect(ManagedProvider.fromJson(provider.toJson()), provider);
-    expect(
-      (provider.toJson()['endpointConfig'] as Map)['credentialSource'],
-      'cli:cursor-account',
-    );
+    expect(provider.toJson()['credentialSource'], {
+      'type': 'cliLogin',
+      'cli': 'cursor',
+      'rowId': 'cursor-account',
+    });
+  });
+
+  test('round-trips every credential source variant', () {
+    final sources = <ManagedProviderCredentialSource>[
+      const ManagedProviderOwnSecret(secretRef: 's1', vaultEntryId: 'v1'),
+      const ManagedProviderCliLogin(cli: AgentId('claude'), rowId: 'row-1'),
+      const ManagedProviderLinkedProvider(
+        cli: AgentId('claude'),
+        providerId: 'deepseek',
+      ),
+    ];
+    for (final source in sources) {
+      final provider = ManagedProvider(
+        id: 'p1',
+        name: 'Example',
+        kind: ManagedProviderKind.apiBalance,
+        queryId: httpJsonMappingQueryId,
+        credentialSource: source,
+      );
+      expect(ManagedProvider.fromJson(provider.toJson()).credentialSource, source);
+    }
+  });
+
+  test('degrades malformed credential sources to an unconfigured secret', () {
+    for (final raw in <Object?>[
+      null,
+      'cli:claude',
+      {'type': 'cliLogin', 'cli': '', 'rowId': 'r'},
+      {'type': 'linkedProvider', 'cli': 'claude'},
+      {'type': 'unknownSource'},
+    ]) {
+      final provider = ManagedProvider.fromJson({
+        'id': 'p1',
+        'name': 'Example',
+        'kind': 'apiBalance',
+        'queryId': 'http-json',
+        if (raw != null) 'credentialSource': raw,
+      });
+      expect(provider.credentialSource, isA<ManagedProviderOwnSecret>());
+    }
   });
 
   test('uses safe defaults for malformed provider numeric JSON', () {
@@ -334,37 +387,16 @@ void main() {
         'id': 'p1',
         'name': 'Example',
         'kind': 'customHttp',
-        'adapterId': 'adapter',
+        'queryId': 'adapter',
+        'credentialSource': _ownSecret.toJson(),
         'createdAt': value,
         'updatedAt': value,
-        'schemaVersion': value,
         'displayConfig': {'decimalPlaces': value},
       });
 
       expect(provider.createdAt, 0);
       expect(provider.updatedAt, 0);
-      expect(provider.schemaVersion, 1);
       expect(provider.displayConfig.decimalPlaces, isNull);
     }
-  });
-
-  test('vaultEntryId round-trips and stays absent when null', () {
-    final provider = ManagedProvider(
-      id: 'm1',
-      name: 'Usage',
-      kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http_json_mapping',
-      vaultEntryId: 'v1',
-    );
-    expect(ManagedProvider.fromJson(provider.toJson()).vaultEntryId, 'v1');
-
-    final plain = ManagedProvider(
-      id: 'm2',
-      name: 'Plain',
-      kind: ManagedProviderKind.apiBalance,
-      adapterId: 'http_json_mapping',
-    );
-    expect(plain.toJson().containsKey('vaultEntryId'), isFalse);
-    expect(ManagedProvider.fromJson(plain.toJson()).vaultEntryId, isNull);
   });
 }

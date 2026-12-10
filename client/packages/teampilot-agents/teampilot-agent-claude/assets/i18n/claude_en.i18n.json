@@ -7,6 +7,9 @@
     "ANTHROPIC_AUTH_TOKEN": "ANTHROPIC_AUTH_TOKEN (default)"
   },
   "officialCredentialsTitle": "Claude Official login",
+  "managedProviderCredentialsHint": "Query the 5-hour and weekly quotas with your Claude sign-in.",
+  "quickPresetDeepSeek": "DeepSeek",
+  "quickPresetDeepSeekHint": "Balance API preset; add a secret.",
   "memberPresetSubtitle": "Written to the Claude team roster as agentType; leave empty to use the member id.",
   "memberPresetAgentTypeHint": "e.g. Explore, Plan, or a custom type",
   "rootSandboxEnvSubtitle": "Keep skip-permissions when Claude runs as root.",

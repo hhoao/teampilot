@@ -67,7 +67,11 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () async {
-                  savedId = await saveNewAppProvider(context, draft);
+                  savedId = (await saveNewAppProvider(
+                    context,
+                    draft,
+                    presetId: 'openai-official',
+                  ))?.id;
                 },
                 child: const Text('save'),
               ),

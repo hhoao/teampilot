@@ -2,15 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/app_provider_cubit.dart';
+import '../../cubits/managed_provider_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/provider_usage/managed_provider_catalog.dart';
+import '../../services/provider_usage/managed_provider_provisioner.dart';
 import '../../widgets/app_toast/app_toast.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-Future<String?> saveNewAppProvider(
+/// Saves a new provider row and provisions the balance & usage entries the
+/// originating agent preset declares for it. Returns the stored row, or null
+/// when the save was blocked (e.g. locked vault).
+Future<AppProviderConfig?> saveNewAppProvider(
   BuildContext context,
-  AppProviderConfig draft,
-) async {
+  AppProviderConfig draft, {
+  required String presetId,
+}) async {
   final appCubit = context.read<AppProviderCubit>();
 
   final existing = appCubit.state.providersFor(draft.cli);
@@ -43,7 +51,47 @@ Future<String?> saveNewAppProvider(
     }
     return null;
   }
-  return id;
+  final savedRow =
+      appCubit.state.providersFor(draft.cli).where((p) => p.id == id).firstOrNull ??
+      provider;
+  final provisioner = _managedProvisioner(context);
+  if (provisioner != null) {
+    await provisioner.provisionForSavedProvider(
+      appProviderPresetId: presetId,
+      savedRow: savedRow,
+    );
+  }
+  return savedRow;
+}
+
+/// Retires the balance & usage entries that read from [row] before the row is
+/// deleted, so no usage entry outlives its credential source.
+Future<void> retireManagedProvidersForRow(
+  BuildContext context,
+  AppProviderConfig row,
+) async {
+  await _managedProvisioner(context)?.retireForDeletedRow(
+    deletedCli: row.cli,
+    deletedRowId: row.id,
+  );
+}
+
+/// Null when the host did not mount the managed-provider catalog (narrow
+/// test wraps); saving an app provider then simply provisions nothing.
+ManagedProviderProvisioner? _managedProvisioner(BuildContext context) {
+  final registry = context.getInheritedWidgetOfExactType<AgentCatalogScope>()
+      ?.registry;
+  if (registry == null) return null;
+  final ManagedProviderCubit cubit;
+  try {
+    cubit = context.read<ManagedProviderCubit>();
+  } on ProviderNotFoundException {
+    return null;
+  }
+  return ManagedProviderProvisioner(
+    catalog: ManagedProviderCatalog(registry: registry),
+    cubit: cubit,
+  );
 }
 
 Future<bool> saveExistingAppProvider(
@@ -111,6 +159,11 @@ Future<void> confirmDeleteAppProvider(BuildContext context, String id) async {
     ),
   );
   if (confirmed == true && context.mounted) {
-    await context.read<AppProviderCubit>().deleteProvider(id);
+    if (provider != null) {
+      await retireManagedProvidersForRow(context, provider);
+    }
+    if (context.mounted) {
+      await context.read<AppProviderCubit>().deleteProvider(id);
+    }
   }
 }

@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../models/managed_provider.dart';
 import '../models/managed_provider_usage_status_bar_preferences.dart';
-import '../models/provider_usage_snapshot.dart';
-import '../services/provider_usage/managed_provider_usage_adapter.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
 import '../services/provider_usage/managed_provider_usage_coordinator.dart'
     as coordinator;
 

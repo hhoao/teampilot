@@ -11,7 +11,6 @@ import 'package:teampilot/cubits/app_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/l10n/l10n_extensions.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
@@ -56,8 +55,8 @@ void main() {
     id: 'm1',
     name: 'Entry m1',
     kind: ManagedProviderKind.apiBalance,
-    adapterId: 'http-json',
-    credentialRef: 'managed-provider:m1',
+    queryId: 'http-json',
+    credentialSource: ManagedProviderOwnSecret(secretRef: 'managed-provider:m1'),
   );
 
   Widget wrapForm(Widget form) {
@@ -109,7 +108,7 @@ void main() {
             registry: AgentCatalog.instance,
             cli: const AgentId('claude'),
             onCancel: () {},
-            onSaved: (provider) => saved = provider,
+            onSaved: (submit) => saved = submit.draft,
           ),
         ),
       );

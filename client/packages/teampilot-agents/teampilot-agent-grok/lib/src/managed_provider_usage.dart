@@ -1,21 +1,64 @@
 import 'dart:convert';
 
-import '../../../models/managed_provider.dart';
-import '../../../models/provider_usage_snapshot.dart';
-import '../cli_credential_source.dart';
-import '../http_json_template.dart';
-import '../managed_provider_usage_adapter.dart';
-import 'official_subscription_parse.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot_common/agent_id.dart';
+
+/// Grok's balance & usage contribution.
+///
+/// The X Subscription dashboard is only reachable with a Cursor session
+/// cookie, so this preset's credential source is a Cursor CLI login; the query
+/// engine itself is Grok's.
+class GrokManagedProviderUsageCapability
+    implements ManagedProviderUsageCapability {
+  const GrokManagedProviderUsageCapability();
+
+  @override
+  List<ManagedProviderPreset> get presets => _grokPresets;
+
+  @override
+  List<ManagedProviderUsageQuery> get queries => const [
+    GrokDashboardUsageQuery(),
+  ];
+
+  @override
+  ManagedProviderCliCredentialReader? get credentialReader => null;
+}
+
+final List<ManagedProviderPreset> _grokPresets = List.unmodifiable([
+  ManagedProviderPreset(
+    id: 'grok-x',
+    labelKey: 'grok.managedProviderGrokXLabel',
+    hintKey: 'grok.managedProviderGrokXHint',
+    appProviderPresetIds: const ['cursor-account'],
+    template: ManagedProvider(
+      id: '',
+      name: 'Grok / Cursor / X',
+      kind: ManagedProviderKind.subscriptionQuota,
+      queryId: grokDashboardQueryId,
+      credentialSource: const ManagedProviderCliLogin(
+        cli: AgentId('cursor'),
+        rowId: '',
+      ),
+      endpointConfig: ManagedProviderEndpointConfig(
+        url:
+            'https://grok.com/dashboard/api/dashboard/v2/usage-status'
+            '?scope=user',
+      ),
+    ),
+  ),
+]);
+
+/// Stable id of this engine, matched against [ManagedProvider.queryId].
+const grokDashboardQueryId = 'grok-dashboard-usage';
 
 /// Weekly quota and prepaid balance for The X Subscription.
 ///
 /// grok.com's dashboard API is behind Cloudflare, so Cursor CLI cookies never
 /// reach it. The same dashboard lives on cursor.com and accepts the Cursor
 /// session cookie. Saved grok.com preset URLs are rewritten onto that host.
-class GrokDashboardUsageAdapter implements ManagedProviderUsageAdapter {
-  GrokDashboardUsageAdapter({this.cliCredentials});
+class GrokDashboardUsageQuery implements ManagedProviderUsageQuery {
+  const GrokDashboardUsageQuery();
 
-  static const adapterId = 'grok-dashboard-usage';
   static const _cursorHost = 'cursor.com';
   static const _grokHost = 'grok.com';
   static const _cursorUsagePath = '/api/dashboard/v2/usage-status';
@@ -23,24 +66,20 @@ class GrokDashboardUsageAdapter implements ManagedProviderUsageAdapter {
   static const _prepaidPath = '/api/dashboard/get-user-prepaid-billing';
   static const _sandPath = '/api/dashboard/get-sand-usage-status';
 
-  final CliCredentialSourceResolver? cliCredentials;
-
   @override
-  String get id => adapterId;
+  String get id => grokDashboardQueryId;
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
-    final cookie = await _sessionCookie(provider);
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
+    final cookie = await _sessionCookie(provider, context);
     _validatedUsageUri(provider.endpointConfig);
-    final usage = await _fetchUsage(http, cookie);
+    final usage = await _fetchUsage(context.http, cookie);
     final measures = <ProviderUsageMeasure>[
-      ?_weeklyMeasure(usage) ?? await _fetchSandWeekly(http, cookie),
-      ?await _fetchPrepaid(http, cookie),
+      ?_weeklyMeasure(usage) ?? await _fetchSandWeekly(context.http, cookie),
+      ?await _fetchPrepaid(context.http, cookie),
     ];
     if (measures.isEmpty) {
       throw const ManagedProviderUsageQueryError(
@@ -51,23 +90,25 @@ class GrokDashboardUsageAdapter implements ManagedProviderUsageAdapter {
       providerId: provider.id,
       status: ProviderUsageStatus.ready,
       measures: measures,
-      fetchedAt: now.millisecondsSinceEpoch,
+      fetchedAt: context.now.millisecondsSinceEpoch,
     );
   }
 
-  Future<String> _sessionCookie(ManagedProvider provider) async {
-    final resolver = cliCredentials;
-    if (resolver == null) {
+  Future<String> _sessionCookie(
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
+    late final ProviderCredentialScope? scope;
+    try {
+      scope = await context.credentials.resolve(provider);
+    } on ManagedProviderUsageQueryError {
+      rethrow;
+    } on Object {
       throw const ManagedProviderUsageQueryError(
         ManagedProviderUsageQueryErrorCode.missingCredential,
       );
     }
-    late final ProviderCredentialScope scope;
-    try {
-      scope = await resolver.read(provider.endpointConfig.credentialSource);
-    } on ManagedProviderUsageQueryError {
-      rethrow;
-    } on Object {
+    if (scope == null || scope.isEmpty) {
       throw const ManagedProviderUsageQueryError(
         ManagedProviderUsageQueryErrorCode.missingCredential,
       );

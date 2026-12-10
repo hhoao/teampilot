@@ -1,3 +1,4 @@
 {
-  "displayName": "Cursor"
+  "displayName": "Cursor",
+  "managedProviderCredentialsHint": "用 Cursor 登录态查询套餐用量与余额。"
 }

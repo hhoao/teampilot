@@ -5,24 +5,28 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 
 import '../support/in_memory_filesystem.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({
   String id = 'p1',
   String name = 'Provider 1',
   bool enabled = true,
+  String secretRef = 'ref-1',
   String? vaultEntryId,
 }) => ManagedProvider(
   id: id,
   name: name,
   kind: ManagedProviderKind.apiBalance,
-  adapterId: 'fake',
+  queryId: 'fake',
   enabled: enabled,
-  vaultEntryId: vaultEntryId,
+  credentialSource: ManagedProviderOwnSecret(
+    secretRef: secretRef,
+    vaultEntryId: vaultEntryId,
+  ),
 );
 
 class _BlockingConfigReadFilesystem extends InMemoryFilesystem {
@@ -135,12 +139,16 @@ void main() {
         configPath: '/tp/providers.json',
         onProvidersDeleted: (_) async {},
       );
-      await repo.upsert(_provider().copyWith(credentialRef: 'ref-1'));
+      await repo.upsert(_provider());
       final cubit = ManagedProviderCubit(
         binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
         repository: repo,
         onProviderDeletedCredentialCleanup: (provider) async {
-          events.add('${provider.id}:${provider.credentialRef}');
+          final source = provider.credentialSource;
+          events.add(
+            '${provider.id}:'
+            '${source is ManagedProviderOwnSecret ? source.secretRef : ''}',
+          );
         },
       );
       addTearDown(cubit.close);

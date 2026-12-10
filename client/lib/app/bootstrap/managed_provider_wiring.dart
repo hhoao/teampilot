@@ -15,17 +15,12 @@ import '../../repositories/managed_provider_usage_repository.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_profile_repository.dart';
 import '../../services/github/github_credentials_store.dart';
-import '../../services/provider_usage/adapters/claude_official_subscription_auth.dart';
-import '../../services/provider_usage/adapters/codex_official_subscription_auth.dart';
-import '../../services/host/provider_usage/cursor_official_subscription_auth.dart';
-import '../../services/provider_usage/cli_credential_source.dart';
+import '../../services/provider_usage/managed_provider_catalog.dart';
 import '../../services/provider_usage/managed_provider_cli_binding.dart';
 import '../../services/provider_usage/managed_provider_cli_row_janitor.dart';
 import '../../services/provider_usage/managed_provider_link_janitor.dart';
 import '../../services/provider_usage/managed_provider_secret_store.dart';
-import '../../services/provider_usage/managed_provider_usage_adapter.dart';
 import '../../services/provider_usage/managed_provider_usage_coordinator.dart';
-import '../../services/provider_usage/managed_provider_usage_registry.dart';
 import '../../services/ssh/ssh_connection_gate.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/vault/credential_capture.dart';
@@ -40,6 +35,7 @@ import 'managed_provider_control_plane.dart';
 import 'provider_usage_http_client.dart';
 import 'package:teampilot/services/provider/provider_import_service.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// The managed-provider graph owned by the home/control plane.
 ///
@@ -79,12 +75,11 @@ ManagedProviderWiring wireManagedProviders({
   required ManagedProviderRepository? repositoryOverride,
   required ManagedProviderUsageRepository? usageRepositoryOverride,
   required ManagedProviderSecretStore? secretStoreOverride,
-  required ManagedProviderUsageRegistry? usageRegistryOverride,
+  required ManagedProviderCatalog? catalogOverride,
   required ManagedProviderUsageCoordinator? usageCoordinatorOverride,
   required ManagedProviderCubit? cubitOverride,
   required ManagedProviderUsageCubit? usageCubitOverride,
   required ProviderUsageHttpClient? httpClientOverride,
-  required CliCredentialSourceResolver? cliCredentialsOverride,
 }) {
   final resolvedManagedProviderSecretStore =
       secretStoreOverride ??
@@ -137,7 +132,7 @@ ManagedProviderWiring wireManagedProviders({
         final entries = await resolvedManagedProviderRepository.load();
         return [
           for (final entry in entries)
-            if ((entry.vaultEntryId ?? '').trim() == entryId)
+            if (_vaultEntryIdOf(entry) == entryId)
               VaultReference(
                 kind: VaultReferenceKind.managedProvider,
                 id: entry.id,
@@ -165,31 +160,8 @@ ManagedProviderWiring wireManagedProviders({
       (usageCoordinatorOverride == null
           ? DefaultProviderUsageHttpClient()
           : null);
-  final resolvedManagedProviderUsageRegistry =
-      usageRegistryOverride ??
-      buildDefaultManagedProviderUsageRegistry(
-        fs: storage.fs,
-        basePath: storage.paths.basePath,
-        cliCredentials:
-            cliCredentialsOverride ??
-            CliCredentialSourceResolver(
-              registry: registry,
-              readers: {
-                'claude': ClaudeOfficialSubscriptionAuthReader(
-                  fs: storage.fs,
-                  basePath: storage.paths.basePath,
-                ),
-                'codex': CodexOfficialSubscriptionAuthReader(
-                  fs: storage.fs,
-                  basePath: storage.paths.basePath,
-                ),
-                'cursor': CursorOfficialSubscriptionAuthReader(
-                  fs: storage.fs,
-                  basePath: storage.paths.basePath,
-                ),
-              },
-            ),
-      );
+  final resolvedManagedProviderCatalog =
+      catalogOverride ?? ManagedProviderCatalog(registry: registry);
   // Resolves a provider config's `credentialLink` to the linked managed
   // entry's stored secret (spec: reverse direction). Secret-free failure: a
   // missing entry or secret resolves to null, never throws.
@@ -205,7 +177,9 @@ ManagedProviderWiring wireManagedProviders({
     final entries = await resolvedManagedProviderRepository.load();
     final entry = entries.where((e) => e.id == link.trim()).firstOrNull;
     if (entry == null) return null;
-    final entryVaultEntryId = entry.vaultEntryId?.trim() ?? '';
+    final source = entry.credentialSource;
+    if (source is! ManagedProviderOwnSecret) return null;
+    final entryVaultEntryId = source.vaultEntryId?.trim() ?? '';
     if (entryVaultEntryId.isNotEmpty) {
       final field = entry.endpointConfig.credentialField ?? 'apiKey';
       try {
@@ -214,8 +188,8 @@ ManagedProviderWiring wireManagedProviders({
         return null;
       }
     }
-    final ref = entry.credentialRef?.trim();
-    if (ref == null || ref.isEmpty) return null;
+    final ref = source.secretRef.trim();
+    if (ref.isEmpty) return null;
     final scope = await resolvedManagedProviderSecretStore.read(ref);
     final field = entry.endpointConfig.credentialField ?? 'apiKey';
     final value = scope.valueFor(field);
@@ -227,20 +201,24 @@ ManagedProviderWiring wireManagedProviders({
       ManagedProviderUsageCoordinator(
         providerRepository: resolvedManagedProviderRepository,
         usageRepository: resolvedManagedProviderUsageRepository,
-        registry: resolvedManagedProviderUsageRegistry,
+        catalog: resolvedManagedProviderCatalog,
         credentials: ManagedProviderCredentialResolver(
           resolvedManagedProviderSecretStore,
-          // Live `provider:<cli>:<id>` credential sources read the app
-          // provider catalog; a dedicated repository instance avoids the
-          // (later-constructed) cubit's load-order dependency. Same disk,
-          // same cache-free reads.
+          // Live linked-provider sources read the app provider catalog; a
+          // dedicated repository instance avoids the (later-constructed)
+          // cubit's load-order dependency. Same disk, same cache-free reads.
           appProviders: createAppProviderRepository(
             linkedCredentialLookup: appProviderLinkedCredentialLookup,
             storage: storage,
           ),
           vault: vaultAccess,
+          catalog: resolvedManagedProviderCatalog,
+          fs: storage.fs,
+          basePath: storage.paths.basePath,
         ),
         http: resolvedManagedProviderHttpClient!,
+        fs: storage.fs,
+        basePath: storage.paths.basePath,
       );
   final resolvedManagedProviderUsageCubit =
       usageCubitOverride ??
@@ -298,7 +276,10 @@ ManagedProviderWiring wireManagedProviders({
         onProviderDeletedState:
             resolvedManagedProviderUsageCubit.removeProvider,
         onProviderDeletedCredentialCleanup: (provider) async {
-          final vaultEntryId = provider.vaultEntryId?.trim() ?? '';
+          final source = provider.credentialSource;
+          final vaultEntryId = source is ManagedProviderOwnSecret
+              ? source.vaultEntryId?.trim() ?? ''
+              : '';
           if (vaultEntryId.isNotEmpty) {
             try {
               await vaultService.delete(vaultEntryId);
@@ -310,8 +291,10 @@ ManagedProviderWiring wireManagedProviders({
               );
             }
           }
-          final ref = provider.credentialRef?.trim();
-          if (ref != null && ref.isNotEmpty) {
+          final ref = source is ManagedProviderOwnSecret
+              ? source.secretRef.trim()
+              : '';
+          if (ref.isNotEmpty) {
             await resolvedManagedProviderSecretStore.delete(ref);
           }
           // Clear provider-config rows that referenced this entry's secret.
@@ -325,7 +308,7 @@ ManagedProviderWiring wireManagedProviders({
     providerRepository: resolvedManagedProviderRepository,
     usageRepository: resolvedManagedProviderUsageRepository,
     secretStore: resolvedManagedProviderSecretStore,
-    usageRegistry: resolvedManagedProviderUsageRegistry,
+    catalog: resolvedManagedProviderCatalog,
     usageCoordinator: resolvedManagedProviderUsageCoordinator,
     providerCubit: resolvedManagedProviderCubit,
     usageCubit: resolvedManagedProviderUsageCubit,
@@ -389,4 +372,11 @@ ManagedProviderWiring wireManagedProviders({
     linkedCredentialLookup: appProviderLinkedCredentialLookup,
     hydrate: hydrate,
   );
+}
+
+String? _vaultEntryIdOf(ManagedProvider provider) {
+  final source = provider.credentialSource;
+  if (source is! ManagedProviderOwnSecret) return null;
+  final value = source.vaultEntryId?.trim() ?? '';
+  return value.isEmpty ? null : value;
 }

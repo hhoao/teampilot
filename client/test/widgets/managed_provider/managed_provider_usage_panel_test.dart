@@ -7,26 +7,26 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
 import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     show ManagedProviderUsageCoordinator;
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_usage_panel.dart';
 
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(
       id: id,
       name: name,
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
     );
 
 ProviderUsageSnapshot _snapshot({
@@ -48,17 +48,15 @@ ProviderUsageSnapshot _snapshot({
   lastErrorMessage: status == ProviderUsageStatus.error ? 'network' : null,
 );
 
-class _Adapter implements ManagedProviderUsageAdapter {
+class _Adapter implements ManagedProviderUsageQuery {
   @override
   String get id => 'fake';
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async => _snapshot(id: provider.id);
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async => _snapshot(id: provider.id);
 }
 
 class _NoCredentials implements ProviderCredentialResolver {
@@ -77,10 +75,12 @@ ManagedProvider _codexProvider() => ManagedProvider(
   id: 'p1',
   name: 'Codex',
   kind: ManagedProviderKind.subscriptionQuota,
-  adapterId: 'http-json',
+  queryId: 'http-json',
+  credentialSource: const ManagedProviderOwnSecret(
+    secretRef: 'managed-provider:p1',
+  ),
   endpointConfig: ManagedProviderEndpointConfig(
     url: 'https://chatgpt.com/backend-api/wham/usage',
-    credentialSource: 'cli:openai-official',
   ),
 );
 
@@ -103,9 +103,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providerCubit =
         ManagedProviderCubit(
@@ -181,9 +183,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providerCubit =
         ManagedProviderCubit(
@@ -268,9 +272,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providerCubit =
         ManagedProviderCubit(
@@ -365,15 +371,20 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final disabledProvider = ManagedProvider(
       id: 'p2',
       name: 'Disabled',
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       enabled: false,
     );
     final providerCubit =
@@ -440,9 +451,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providers,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providerCubit =
         ManagedProviderCubit(
@@ -509,9 +522,13 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([_Adapter()]),
+        catalog: ManagedProviderCatalog.fromContributions(
+          queries: [_Adapter()],
+        ),
         credentials: _NoCredentials(),
         http: _NoHttp(),
+        fs: fs,
+        basePath: '/tp',
       );
       final providerCubit =
           ManagedProviderCubit(
@@ -599,9 +616,13 @@ void main() {
       final coordinator = ManagedProviderUsageCoordinator(
         providerRepository: providers,
         usageRepository: usage,
-        registry: ManagedProviderUsageRegistry([_Adapter()]),
+        catalog: ManagedProviderCatalog.fromContributions(
+          queries: [_Adapter()],
+        ),
         credentials: _NoCredentials(),
         http: _NoHttp(),
+        fs: fs,
+        basePath: '/tp',
       );
       final providerCubit =
           ManagedProviderCubit(
@@ -704,9 +725,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providersRepo,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providerCubit = ManagedProviderCubit(
       repository: providersRepo,
@@ -794,9 +817,11 @@ void main() {
     final coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providersRepo,
       usageRepository: usage,
-      registry: ManagedProviderUsageRegistry([_Adapter()]),
+      catalog: ManagedProviderCatalog.fromContributions(queries: [_Adapter()]),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     final providers = [
       for (var i = 0; i < 12; i++) _provider(id: 'p$i', name: 'Provider $i'),

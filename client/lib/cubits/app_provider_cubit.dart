@@ -9,7 +9,6 @@ import '../repositories/managed_provider_repository.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import '../services/provider/credential_login_progress.dart';
 import '../services/provider/provider_import_service.dart';
-import '../services/provider_usage/managed_provider_link_binding.dart';
 import '../services/vault/credential_capture.dart';
 import '../services/vault/vault_ref.dart';
 import '../utils/logging/logger.dart';
@@ -313,12 +312,8 @@ class AppProviderCubit extends Cubit<AppProviderState> {
       if (managedRepo != null) {
         final entries = await managedRepo.load();
         final entry = entries.where((e) => e.id == link).firstOrNull;
-        final backLink = entry == null
-            ? null
-            : managedProviderLinkSourceOf(
-                entry.endpointConfig.credentialSource,
-              );
-        if (backLink != null &&
+        final backLink = entry == null ? null : entry.credentialSource;
+        if (backLink is ManagedProviderLinkedProvider &&
             backLink.cli == cli &&
             backLink.providerId == trimmedId) {
           return false;

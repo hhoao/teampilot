@@ -1,16 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teampilot/models/managed_provider.dart';
 import 'package:teampilot/widgets/managed_provider/managed_provider_brand_icon.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({
-  String adapterId = 'http-json',
+  String queryId = 'http-json',
   String name = 'Example',
   String url = 'https://example.test/usage',
 }) => ManagedProvider(
   id: 'p1',
   name: name,
   kind: ManagedProviderKind.apiBalance,
-  adapterId: adapterId,
+  queryId: queryId,
+  credentialSource: const ManagedProviderOwnSecret(
+    secretRef: 'managed-provider:p1',
+  ),
   endpointConfig: ManagedProviderEndpointConfig(url: url),
 );
 

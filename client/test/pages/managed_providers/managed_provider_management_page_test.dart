@@ -9,8 +9,6 @@ import 'package:teampilot/cubits/layout_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_cubit.dart';
 import 'package:teampilot/cubits/managed_provider_usage_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
-import 'package:teampilot/models/managed_provider.dart';
-import 'package:teampilot/models/provider_usage_snapshot.dart';
 import 'package:teampilot/pages/managed_providers/managed_provider_management_page.dart';
 import 'package:teampilot/widgets/settings/workspace_pane_header.dart';
 import 'package:teampilot/repositories/managed_provider_repository.dart';
@@ -18,10 +16,9 @@ import 'package:teampilot/repositories/managed_provider_usage_repository.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_secret_store.dart';
-import 'package:teampilot/services/provider_usage/managed_provider_usage_adapter.dart';
 import 'package:teampilot/services/provider_usage/managed_provider_usage_coordinator.dart'
     hide ManagedProviderUsageState;
-import 'package:teampilot/services/provider_usage/managed_provider_usage_registry.dart';
+import 'package:teampilot/services/provider_usage/managed_provider_catalog.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/vault_repository.dart';
 import 'package:teampilot/services/vault/credential_capture.dart';
@@ -36,13 +33,17 @@ import '../../support/in_memory_filesystem.dart';
 import '../../support/post_frame_test_harness.dart';
 import 'package:teampilot/services/host/app_provider_repository_factory.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 ManagedProvider _provider({String id = 'p1', String name = 'Example'}) =>
     ManagedProvider(
       id: id,
       name: name,
       kind: ManagedProviderKind.apiBalance,
-      adapterId: 'fake',
+      queryId: 'fake',
+      credentialSource: const ManagedProviderOwnSecret(
+        secretRef: 'managed-provider:p1',
+      ),
       endpointConfig: ManagedProviderEndpointConfig(
         url: 'https://example.test/usage',
       ),
@@ -69,29 +70,27 @@ ProviderUsageSnapshot _snapshot({
       : null,
 );
 
-class _Adapter implements ManagedProviderUsageAdapter {
-  _Adapter(this.result, {this.adapterId = 'fake'});
+class _Adapter implements ManagedProviderUsageQuery {
+  _Adapter(this.result, {this.queryId = 'fake'});
 
   Future<ProviderUsageSnapshot> result;
-  final String adapterId;
+  final String queryId;
   Object? error;
   int calls = 0;
   ProviderCredentialScope? resolvedCredentials;
   ManagedProvider? resolvedProvider;
 
   @override
-  String get id => adapterId;
+  String get id => queryId;
 
   @override
   Future<ProviderUsageSnapshot> fetch(
-    ManagedProvider provider, {
-    required ProviderCredentialResolver credentials,
-    required ProviderUsageHttpClient http,
-    required DateTime now,
-  }) async {
+    ManagedProvider provider,
+    ManagedProviderQueryContext context,
+  ) async {
     calls++;
     resolvedProvider = provider;
-    resolvedCredentials = await credentials.resolve(provider);
+    resolvedCredentials = await context.credentials.resolve(provider);
     final error = this.error;
     if (error != null) throw error;
     return result;
@@ -143,6 +142,21 @@ Future<void> _scrollToEditorTop(WidgetTester tester) async {
   scrollable.position.jumpTo(0);
   await tester.pumpAndSettle();
 }
+
+
+String? _vaultEntryId(ManagedProvider provider) => switch (
+  provider.credentialSource
+) {
+  ManagedProviderOwnSecret(:final vaultEntryId) => vaultEntryId,
+  _ => null,
+};
+
+String _secretRef(ManagedProvider provider) => switch (
+  provider.credentialSource
+) {
+  ManagedProviderOwnSecret(:final secretRef) => secretRef,
+  _ => '',
+};
 
 class _MemorySecureKeyValueStore implements SecureKeyValueStore {
   final values = <String, String>{};
@@ -197,7 +211,7 @@ void main() {
     adapter = _Adapter(Future.value(_snapshot()));
     httpJsonAdapter = _Adapter(
       Future.value(_snapshot()),
-      adapterId: 'http-json',
+      queryId: 'http-json',
     );
     navigatorObserver = _RecordingNavigatorObserver();
     secureStore = _MemorySecureKeyValueStore();
@@ -216,9 +230,13 @@ void main() {
     coordinator = ManagedProviderUsageCoordinator(
       providerRepository: providerRepository,
       usageRepository: usageRepository,
-      registry: ManagedProviderUsageRegistry([adapter, httpJsonAdapter]),
+      catalog: ManagedProviderCatalog.fromContributions(
+        queries: [adapter, httpJsonAdapter],
+      ),
       credentials: _NoCredentials(),
       http: _NoHttp(),
+      fs: fs,
+      basePath: '/tp',
     );
     providerCubit = ManagedProviderCubit(
       binding: ManagedProviderCliBinding(registry: AgentCatalog.instance),
@@ -384,10 +402,13 @@ void main() {
             id: 'codex',
             name: 'Codex',
             kind: ManagedProviderKind.subscriptionQuota,
-            adapterId: 'http-json',
+            queryId: 'http-json',
+            credentialSource: const ManagedProviderCliLogin(
+              cli: AgentId('codex'),
+              rowId: 'openai-official',
+            ),
             endpointConfig: ManagedProviderEndpointConfig(
               url: 'https://chatgpt.com/backend-api/wham/usage',
-              credentialSource: 'cli:openai-official',
             ),
           ),
         ],
@@ -831,10 +852,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final provider = providerCubit.state.providers.single;
-    expect(provider.vaultEntryId, isNotNull);
+    expect(_vaultEntryId(provider), isNotNull);
     expect(provider.toJson().toString(), isNot(contains('sk-test-secret')));
     expect(
-      await vaultService.readField(provider.vaultEntryId!, 'apiKey'),
+      await vaultService.readField(_vaultEntryId(provider)!, 'apiKey'),
       'sk-test-secret',
     );
     expect(
@@ -943,10 +964,13 @@ void main() {
     expect(find.byKey(const Key('managed-provider-editor-page')), findsNothing);
     expect(find.text('12.50 USD'), findsOneWidget);
     final saved = providerCubit.state.providers.single;
-    expect(saved.vaultEntryId, isNotNull);
+    expect(_vaultEntryId(saved), isNotNull);
     // The first query must see the persisted row (vault link included), not
     // the pre-capture draft.
-    expect(httpJsonAdapter.resolvedProvider?.vaultEntryId, saved.vaultEntryId);
+    expect(
+      _vaultEntryId(httpJsonAdapter.resolvedProvider!),
+      _vaultEntryId(saved),
+    );
   });
 
   testWidgets(
@@ -988,9 +1012,9 @@ void main() {
       );
       expect(find.text('Provider network request failed.'), findsOneWidget);
       final provider = providerCubit.state.providers.single;
-      expect(provider.vaultEntryId, isNotNull);
+      expect(_vaultEntryId(provider), isNotNull);
       expect(
-        await vaultService.readField(provider.vaultEntryId!, 'apiKey'),
+        await vaultService.readField(_vaultEntryId(provider)!, 'apiKey'),
         'sk-test-secret',
       );
     },
@@ -1000,7 +1024,7 @@ void main() {
     tester,
   ) async {
     final existing = _provider().copyWith(
-      credentialRef: 'managed-provider:p1',
+      credentialSource: ManagedProviderOwnSecret(secretRef: 'managed-provider:p1'),
       endpointConfig: ManagedProviderEndpointConfig(
         url: _provider().endpointConfig.url,
         credentialField: 'apiKey',
@@ -1008,7 +1032,7 @@ void main() {
     );
     await ManagedProviderSecretStore(
       secureStore,
-    ).write(existing.credentialRef!, {'apiKey': 'sk-existing'});
+    ).write(_secretRef(existing), {'apiKey': 'sk-existing'});
     providerCubit.emit(
       ManagedProviderState(
         status: ManagedProviderLoadStatus.ready,
@@ -1042,10 +1066,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final saved = providerCubit.state.providers.single;
-    expect(saved.credentialRef, existing.credentialRef);
+    expect(_secretRef(saved), _secretRef(existing));
     final scope = await ManagedProviderSecretStore(
       secureStore,
-    ).read(existing.credentialRef!);
+    ).read(_secretRef(existing));
     expect(scope.valueFor('apiKey'), 'sk-existing');
   });
 
@@ -1053,7 +1077,7 @@ void main() {
     'editing with an empty API key requires the existing stored secret',
     (tester) async {
       final existing = _provider().copyWith(
-        credentialRef: 'managed-provider:p1',
+        credentialSource: ManagedProviderOwnSecret(secretRef: 'managed-provider:p1'),
         endpointConfig: ManagedProviderEndpointConfig(
           url: _provider().endpointConfig.url,
           credentialField: 'apiKey',
@@ -1169,10 +1193,10 @@ void main() {
 
       final provider = providerCubit.state.providers.single;
       expect(provider.name, 'Custom');
-      expect(provider.vaultEntryId, isNotNull);
+      expect(_vaultEntryId(provider), isNotNull);
       expect(provider.toJson().toString(), isNot(contains('sk-custom')));
       expect(
-        await vaultService.readField(provider.vaultEntryId!, 'apiKey'),
+        await vaultService.readField(_vaultEntryId(provider)!, 'apiKey'),
         'sk-custom',
       );
     },
@@ -1585,10 +1609,13 @@ void main() {
             id: 'p1',
             name: 'Codex',
             kind: ManagedProviderKind.subscriptionQuota,
-            adapterId: 'http-json',
+            queryId: 'http-json',
+            credentialSource: const ManagedProviderCliLogin(
+              cli: AgentId('codex'),
+              rowId: 'openai-official',
+            ),
             endpointConfig: ManagedProviderEndpointConfig(
               url: 'https://chatgpt.com/backend-api/wham/usage',
-              credentialSource: 'cli:openai-official',
             ),
           ),
         ],
@@ -1742,7 +1769,14 @@ void main() {
     );
     expect(cursorRows.any((row) => row.id.startsWith('cursor-mp-')), isTrue);
     final saved = providerCubit.state.providers.first;
-    expect(saved.endpointConfig.credentialSource, startsWith('cli:cursor-mp-'));
+    expect(
+      saved.credentialSource,
+      isA<ManagedProviderCliLogin>().having(
+        (source) => source.rowId,
+        'rowId',
+        startsWith('cursor-mp-'),
+      ),
+    );
   });
 
   testWidgets(
@@ -1779,8 +1813,12 @@ void main() {
 
       final saved = providerCubit.state.providers.single;
       expect(
-        saved.endpointConfig.credentialSource,
-        startsWith('cli:cursor-mp-'),
+        saved.credentialSource,
+        isA<ManagedProviderCliLogin>().having(
+          (source) => source.rowId,
+          'rowId',
+          startsWith('cursor-mp-'),
+        ),
       );
 
       // Re-open the editor for the saved per-entry provider from the list.

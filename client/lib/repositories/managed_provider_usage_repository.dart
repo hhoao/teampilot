@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart' show LockPool;
 
 import '../models/managed_provider_usage_status_bar_preferences.dart';
-import '../models/provider_usage_snapshot.dart';
 import '../services/io/filesystem.dart';
 import '../services/storage/home_storage.dart';
 import 'managed_provider_id_deletion_barrier.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 /// Persists normalized usage snapshots and status-bar preferences independently
 /// from provider config.
