@@ -56,9 +56,15 @@ class StorageCleanupService {
         continue;
       }
       try {
-        await catalog.deleteSession(sessionId);
-        releasedBytes += candidate.bytes;
-        deletedSessions++;
+        // Re-check right before the delete: the session may have started
+        // since the loop began.
+        if (isBusy(sessionId)) {
+          skippedBusy++;
+        } else {
+          await catalog.deleteSession(sessionId);
+          releasedBytes += candidate.bytes;
+          deletedSessions++;
+        }
       } on Object catch (error) {
         failures.add(
           CleanupFailure(path: candidate.ref.dir, message: '$error'),
@@ -92,13 +98,27 @@ class StorageCleanupService {
         onProgress?.call(CleanupProgress(done: i + 1, total: sessions.length));
         continue;
       }
+      var becameBusy = false;
       for (final category in categories) {
+        if (becameBusy) break;
         if (category == StorageCategory.oldSessions) continue;
-        final targets = await _targets(session.dir, category, isCancelled);
+        final List<String> targets;
+        try {
+          targets = await _targets(session.dir, category, isCancelled);
+        } on Object catch (error) {
+          failures.add(CleanupFailure(path: session.dir, message: '$error'));
+          continue;
+        }
         for (final target in targets) {
           if (isCancelled?.call() ?? false) break;
           try {
             final measure = await sizer.measure(_fs, target);
+            // Re-check right before the removal: the session may have started
+            // while this run was measuring the tree.
+            if (isBusy(session.sessionId)) {
+              becameBusy = true;
+              break;
+            }
             await _fs.removeRecursive(target);
             releasedBytes += measure.bytes;
             deletedPaths++;
@@ -107,6 +127,7 @@ class StorageCleanupService {
           }
         }
       }
+      if (becameBusy) skippedBusy++;
       onProgress?.call(CleanupProgress(done: i + 1, total: sessions.length));
     }
     if (failures.isNotEmpty) {

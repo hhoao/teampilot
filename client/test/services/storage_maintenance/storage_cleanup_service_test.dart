@@ -33,6 +33,20 @@ class _FakeCatalog implements SessionCatalogPort {
 const root = '/root';
 const sessionDir = '$root/workspace/workspaces/w1/sessions/s1';
 
+class _FaultyFilesystem extends InMemoryFilesystem {
+  _FaultyFilesystem({this.failOn});
+
+  final String? failOn;
+  int removals = 0;
+
+  @override
+  Future<void> removeRecursive(String path) async {
+    if (path == failOn) throw StateError('cannot remove $path');
+    removals++;
+    return super.removeRecursive(path);
+  }
+}
+
 void main() {
   late InMemoryFilesystem fs;
   late HomeStorage storage;
@@ -203,5 +217,88 @@ void main() {
 
     expect(report.releasedBytes, 0);
     expect((await fs.stat('$sessionDir/runtime/codex/logs')).exists, isTrue);
+  });
+
+  test(
+    'deleteSessions skips a busy candidate without touching the catalog',
+    () async {
+      final catalog = _FakeCatalog(const {});
+      final service = StorageCleanupService(
+        storage: storage,
+        catalog: catalog,
+        isBusy: (id) => id == 's1',
+      );
+      final candidates = [
+        SessionUsage(ref: ref(), bytes: 100, logBytes: 6, cacheBytes: 7),
+      ];
+
+      final report = await service.deleteSessions(candidates);
+
+      expect(catalog.deleted, isEmpty);
+      expect(report.deletedSessions, 0);
+      expect(report.releasedBytes, 0);
+      expect(report.skippedBusy, 1);
+    },
+  );
+
+  test('clearDisposable keeps going after one target fails', () async {
+    final faulty = _FaultyFilesystem(failOn: '$sessionDir/runtime/codex/logs');
+    final faultyStorage = HomeStorage.forTesting(
+      filesystem: faulty,
+      paths: const AppPaths(root),
+    );
+    await faulty.writeString('$sessionDir/runtime/codex/logs/a.log', 'aaaa');
+    await faulty.writeString('$sessionDir/runtime/codex/traces/t.json', 'bb');
+    final service = StorageCleanupService(
+      storage: faultyStorage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (_) => false,
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref()],
+    );
+
+    expect(report.failures, hasLength(1));
+    expect(report.failures.single.path, '$sessionDir/runtime/codex/logs');
+    expect(
+      (await faulty.stat('$sessionDir/runtime/codex/logs/a.log')).exists,
+      isTrue,
+    );
+    expect(
+      (await faulty.stat('$sessionDir/runtime/codex/traces/t.json')).exists,
+      isFalse,
+    );
+  });
+
+  test('cancellation stops before the second target', () async {
+    final faulty = _FaultyFilesystem();
+    final faultyStorage = HomeStorage.forTesting(
+      filesystem: faulty,
+      paths: const AppPaths(root),
+    );
+    await faulty.writeString('$sessionDir/runtime/codex/logs/a.log', 'aaaa');
+    await faulty.writeString('$sessionDir/runtime/codex/traces/t.json', 'bb');
+    final service = StorageCleanupService(
+      storage: faultyStorage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (_) => false,
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref()],
+      isCancelled: () => faulty.removals >= 1,
+    );
+
+    expect(report.deletedPaths, 1);
+    final logsGone = !(await faulty.stat(
+      '$sessionDir/runtime/codex/logs',
+    )).exists;
+    final tracesGone = !(await faulty.stat(
+      '$sessionDir/runtime/codex/traces',
+    )).exists;
+    expect(logsGone ^ tracesGone, isTrue);
   });
 }
