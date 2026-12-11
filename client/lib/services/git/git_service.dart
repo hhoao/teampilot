@@ -436,6 +436,25 @@ class GitService {
     return joined;
   }
 
+  /// Concatenated index-vs-HEAD diffs for [paths], used to build a commit
+  /// message prompt from exactly what will be committed. Truncated to
+  /// [_diffPromptMaxChars].
+  Future<String> diffStagedPaths(String dir, List<String> paths) async {
+    if (paths.isEmpty) return '';
+    final joined = await _runDiff(dir, [
+      'diff',
+      '--cached',
+      '--no-color',
+      '--',
+      ...paths,
+    ]);
+    if (joined.length > _diffPromptMaxChars) {
+      return '${joined.substring(0, _diffPromptMaxChars)}\n[diff truncated: '
+          '${joined.length - _diffPromptMaxChars} more characters]';
+    }
+    return joined;
+  }
+
   /// Initializes [dir] as a Git repository.
   Future<void> init(String dir) async {
     await _run(dir, ['init']);
