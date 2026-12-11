@@ -499,27 +499,6 @@ class GitCubit extends Cubit<GitState> {
     }
   }
 
-  // The staged section is the source of truth for checkboxes now. These entry
-  // points stay as no-ops so the tree list keeps compiling until Task 9
-  // rewires its callbacks to the stage/unstage operations.
-  Future<void> selectPath(String path) async {}
-
-  Future<void> deselectPath(String path) async {}
-
-  Future<void> selectFolder(
-    String folderPath,
-    GitChangesSection section,
-  ) async {}
-
-  Future<void> deselectFolder(
-    String folderPath,
-    GitChangesSection section,
-  ) async {}
-
-  Future<void> selectAll(GitChangesSection section) async {}
-
-  Future<void> selectNone(GitChangesSection section) async {}
-
   /// Initializes the current root as a repository, then reloads its status.
   Future<bool> initializeRepository() {
     final dir = state.repoRoot;

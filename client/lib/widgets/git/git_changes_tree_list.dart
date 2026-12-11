@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../cubits/git_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
@@ -13,16 +12,24 @@ import '../tree_indent_guides.dart';
 import 'git_change_folder_tile.dart';
 import 'git_change_tile.dart';
 
-/// Flattened git changes tree (Changes + Unversioned Files sections), mirroring
-/// [_FileTreeList] in [FileTreePanel].
+/// A selected change plus the section it lives in. The same path can appear in
+/// more than one section, so the section is part of the identity.
+typedef GitChangeSelection = ({
+  GitFileChange change,
+  GitChangesSection section,
+});
+
+/// Flattened git changes tree (Staged + Changes + Unversioned Files sections),
+/// mirroring [_FileTreeList] in [FileTreePanel].
 class GitChangesTreeList extends StatefulWidget {
   const GitChangesTreeList({
+    required this.stagedTreeView,
     required this.changesTreeView,
     required this.unversionedTreeView,
     required this.cubit,
     required this.listScrollController,
     this.horizontalScrollEnabled = true,
-    this.selectedPath,
+    this.selected,
     this.onSelect = _noopSelect,
     required this.onOpenDiff,
     required this.onConfirmDiscard,
@@ -31,18 +38,18 @@ class GitChangesTreeList extends StatefulWidget {
     super.key,
   });
 
+  final GitChangesTreeViewData stagedTreeView;
   final GitChangesTreeViewData changesTreeView;
   final GitChangesTreeViewData unversionedTreeView;
   final GitCubit cubit;
   final ScrollController listScrollController;
   final bool horizontalScrollEnabled;
 
-  /// Currently selected change path (highlights the matching file row), or
-  /// null when nothing is selected.
-  final String? selectedPath;
+  /// Currently selected change, or null when nothing is selected.
+  final GitChangeSelection? selected;
 
-  /// Called with the change path when a file row is single-clicked.
-  final ValueChanged<String> onSelect;
+  /// Called with the change and its section when a file row is single-clicked.
+  final ValueChanged<GitChangeSelection>? onSelect;
   final ValueChanged<GitFileChange> onOpenDiff;
   final ValueChanged<GitFileChange> onConfirmDiscard;
   final ValueChanged<GitFileChange>? onOpenFile;
@@ -124,25 +131,26 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final minContentWidth = math.max(
-          gitChangesMinContentWidth(
-            rows: widget.changesTreeView.rows,
-            fileLabelStyle: TpTextStyles.of(context).md,
-            folderLabelStyle: TpTextStyles.of(context).md,
-            textScaler: MediaQuery.textScalerOf(context),
-          ),
-          widget.unversionedTreeView.rows.isEmpty
-              ? 0.0
-              : gitChangesMinContentWidth(
-                  rows: widget.unversionedTreeView.rows,
-                  fileLabelStyle: TpTextStyles.of(context).md,
-                  folderLabelStyle: TpTextStyles.of(context).md,
-                  textScaler: MediaQuery.textScalerOf(context),
-                ),
-        );
+        final minContentWidth = [
+          widget.stagedTreeView,
+          widget.changesTreeView,
+          widget.unversionedTreeView,
+        ].fold<double>(0, (width, view) {
+          if (view.rows.isEmpty) return width;
+          return math.max(
+            width,
+            gitChangesMinContentWidth(
+              rows: view.rows,
+              fileLabelStyle: TpTextStyles.of(context).md,
+              folderLabelStyle: TpTextStyles.of(context).md,
+              textScaler: MediaQuery.textScalerOf(context),
+            ),
+          );
+        });
         final scrollExtent = widget.horizontalScrollEnabled
             ? math.max(0.0, minContentWidth - constraints.maxWidth)
             : 0.0;
+        final stagedGuideLayout = _guideLayout(widget.stagedTreeView);
         final changesGuideLayout = _guideLayout(widget.changesTreeView);
         final unversionedGuideLayout = _guideLayout(widget.unversionedTreeView);
 
@@ -155,6 +163,13 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
               scrollCacheExtent: ScrollCacheExtent.pixels(400),
               controller: widget.listScrollController,
               slivers: [
+                if (widget.stagedTreeView.totalCount > 0)
+                  ..._sectionSlivers(
+                    view: widget.stagedTreeView,
+                    section: GitChangesSection.staged,
+                    scrollExtent: scrollExtent,
+                    guideLayout: stagedGuideLayout,
+                  ),
                 if (widget.changesTreeView.totalCount > 0)
                   ..._sectionSlivers(
                     view: widget.changesTreeView,
@@ -204,17 +219,19 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
       SliverToBoxAdapter(
         child: _GitChangesRootHeader(
           section: section,
-          title: section == GitChangesSection.changes
-              ? context.l10n.git.changes
-              : context.l10n.git.unversionedFiles,
+          title: switch (section) {
+            GitChangesSection.staged => context.l10n.git.stagedChanges,
+            GitChangesSection.changes => context.l10n.git.changes,
+            GitChangesSection.unversioned => context.l10n.git.unversionedFiles,
+          },
           totalCount: view.totalCount,
           allSelected: view.allSelected,
           noneSelected: view.noneSelected,
           onToggleAll: () {
-            if (view.allSelected) {
-              unawaited(widget.cubit.selectNone(section));
+            if (section == GitChangesSection.staged) {
+              unawaited(widget.cubit.unstageSection(section));
             } else {
-              unawaited(widget.cubit.selectAll(section));
+              unawaited(widget.cubit.stageSection(section));
             }
           },
         ),
@@ -268,9 +285,11 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
     GitChangesSection section,
     double scrollExtent,
   ) {
-    final keyPrefix = section == GitChangesSection.changes
-        ? 'changes'
-        : 'unversioned';
+    final keyPrefix = switch (section) {
+      GitChangesSection.staged => 'staged',
+      GitChangesSection.changes => 'changes',
+      GitChangesSection.unversioned => 'unversioned',
+    };
     final horizontalController =
         widget.horizontalScrollEnabled && scrollExtent > 0
         ? _horizontalScrollController
@@ -287,12 +306,15 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
         hoverEnabled: _hoverEnabled,
         horizontalScrollController: horizontalController,
         scrollExtent: scrollExtent,
-        onStage: () =>
-            unawaited(widget.cubit.selectFolder(row.folderPath!, section)),
-        onUnstage: () =>
-            unawaited(widget.cubit.deselectFolder(row.folderPath!, section)),
-        onDiscardFolder: () =>
-            unawaited(_confirmDiscardFolder(row.folderPath!)),
+        onStage: () => unawaited(
+          widget.cubit.stageFolder(row.folderPath!, section),
+        ),
+        onUnstage: () => unawaited(
+          widget.cubit.unstageFolder(row.folderPath!, section),
+        ),
+        onDiscardFolder: section == GitChangesSection.staged
+            ? null
+            : () => unawaited(_confirmDiscardFolder(row.folderPath!)),
       );
     }
 
@@ -303,16 +325,20 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
       key: ValueKey('$keyPrefix:file:${change.path}'),
       change: change,
       depth: row.depth,
-      selected: widget.selectedPath == change.path,
+      selected:
+          widget.selected?.section == section &&
+          widget.selected?.change.path == change.path,
       hoverEnabled: _hoverEnabled,
       horizontalScrollController: horizontalController,
       scrollExtent: scrollExtent,
-      onSelect: () => widget.onSelect(change.path),
+      onSelect: () => widget.onSelect?.call((change: change, section: section)),
       onOpenDiff: () => widget.onOpenDiff(change),
       onOpenFile: canOpenFile ? () => widget.onOpenFile!(change) : null,
-      onStage: () => unawaited(widget.cubit.selectPath(change.path)),
-      onUnstage: () => unawaited(widget.cubit.deselectPath(change.path)),
-      onDiscard: () => widget.onConfirmDiscard(change),
+      onStage: () => unawaited(widget.cubit.stageFile(change)),
+      onUnstage: () => unawaited(widget.cubit.unstageFile(change)),
+      onDiscard: section == GitChangesSection.staged
+          ? null
+          : () => widget.onConfirmDiscard(change),
     );
   }
 }
@@ -402,8 +428,8 @@ class _SynchronizedHorizontalScrollController extends ScrollController {
 }
 
 /// Default [GitChangesTreeList.onSelect] when a caller does not wire selection
-/// yet (the panel owns the selected path; unmodified call sites stay valid).
-void _noopSelect(String _) {}
+/// yet (the panel owns the selected change; unmodified call sites stay valid).
+void _noopSelect(GitChangeSelection _) {}
 
 /// Top-level section header: a tri-state select-all checkbox plus the change
 /// count badge, rendered as the first sliver of each section group.

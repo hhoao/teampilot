@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_ui/shared_ui.dart';
 import '../app_toast/app_toast.dart';
 
@@ -22,6 +24,7 @@ import '../../services/git/git_repo_store.dart';
 import '../../services/storage/app_paths.dart';
 import '../../services/storage/runtime_context.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
+import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/right_tools/right_tools_lifecycle.dart';
 import 'git_changes_tree_list.dart';
 import 'git_operation_activity.dart';
@@ -681,9 +684,9 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
   var _changesListReady = false;
   var _initializingSubmodule = false;
 
-  /// Currently selected change path (IDEA-style row selection), or null when
-  /// nothing is selected. Enables "Discard Selected Change" in the toolbar.
-  String? _selectedPath;
+  /// Currently selected change (section-aware), or null when nothing is
+  /// selected. Enables "Discard Selected Change" in the toolbar.
+  GitChangeSelection? _selection;
 
   void _pinListener() {}
 
@@ -714,28 +717,56 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
     super.dispose();
   }
 
-  Future<void> _openDiff(GitFileChange change) async {
+  Future<void> _openDiff(GitFileChange change, GitChangesSection section) async {
     if (change.isSubmodule) {
       widget.onOpenSubmodule?.call(change.path);
       return;
     }
-    // Match DiffViewer's default (limited context) so the first paint needs no
-    // reload after mount; "show all lines" fetches the full file on demand.
-    // Show working tree vs HEAD (selection model has no index split anymore).
-    final diff = await _cubit.diffAgainstHead(change.path);
-    if (!mounted || diff == null) return;
     final absolutePath = _absoluteChangePath(change);
+    final resolved = resolveScmDiffContext(context, absolutePath);
+    if (resolved == null) return;
+    final git = resolved.git;
+    final ctx = resolved.workContext.filesystem.pathContext;
+    final relative = scmRelativePathFor(
+      absolutePath,
+      git.state.repoRoot,
+      ctx,
+    );
+    if (relative.isEmpty) return;
+    final mode = switch (section) {
+      GitChangesSection.staged => ScmDiffMode.staged,
+      GitChangesSection.changes => ScmDiffMode.unstaged,
+      GitChangesSection.unversioned => ScmDiffMode.unversioned,
+    };
+    Future<String?> load(bool ignoreWhitespace, bool fullContext) =>
+        switch (mode) {
+          ScmDiffMode.staged => git.diffStagedPath(
+            relative,
+            ignoreWhitespace: ignoreWhitespace,
+            fullContext: fullContext,
+          ),
+          _ => git.diffUnstagedPath(
+            relative,
+            ignoreWhitespace: ignoreWhitespace,
+            fullContext: fullContext,
+            untracked: change.kind == GitChangeKind.untracked,
+          ),
+        };
+    final diff = await load(false, false);
+    if (!mounted || diff == null) return;
     context.read<WorkbenchEditorOpener>().openDiff(
       workspaceId: widget.workspaceId,
-      identity: ScmDiffIdentity(absolutePath, ScmDiffMode.changes),
+      identity: ScmDiffIdentity(
+        absolutePath,
+        mode,
+        repoRoot: git.state.repoRoot,
+        targetId: resolved.targetId,
+      ),
       title: change.path,
       diffText: diff,
-      reloadDiff: (ignoreWhitespace, fullContext) => _cubit.diffAgainstHead(
-        change.path,
-        ignoreWhitespace: ignoreWhitespace,
-        fullContext: fullContext,
-      ),
-      onWorkingTreeWritten: () => _cubit.refresh(),
+      reloadDiff: (ignoreWhitespace, fullContext) =>
+          load(ignoreWhitespace, fullContext),
+      onWorkingTreeWritten: () => git.refresh(),
     );
   }
 
@@ -878,50 +909,33 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
     return ok ?? false;
   }
 
-  Future<void> _discardSelected() async {
-    final path = _selectedPath;
-    if (path == null) return;
-    final change = _findChange(path);
-    if (change == null) return;
-    await _confirmDiscard(change);
+  Future<void> _discardSelected(GitChangeSelection selection) async {
+    if (selection.section == GitChangesSection.staged) return;
+    await _confirmDiscard(selection.change);
   }
 
-  GitFileChange? _findChange(String path) {
-    for (final c in _cubit.state.status.staged) {
-      if (c.path == path) return c;
-    }
-    for (final c in _cubit.state.status.unstaged) {
-      if (c.path == path) return c;
-    }
-    return null;
-  }
-
-  /// Clears [_selectedPath] when its change is no longer staged/unstaged, so
+  /// Clears [_selection] when its change is no longer in its section, so
   /// "Discard Selected Change" never stays enabled for a vanished path.
-  void _syncSelectedPath(GitState state) {
-    final selected = _selectedPath;
-    if (selected == null) return;
-    final stillPresent =
-        state.status.staged.any((c) => c.path == selected) ||
-        state.status.unstaged.any((c) => c.path == selected);
-    if (!stillPresent) setState(() => _selectedPath = null);
+  void _syncSelection() {
+    final selection = _selection;
+    if (selection == null) return;
+    final paths = switch (selection.section) {
+      GitChangesSection.staged => _cubit.state.status.staged,
+      GitChangesSection.changes => _cubit.state.status.unstaged
+          .where((c) => c.kind != GitChangeKind.untracked)
+          .toList(),
+      GitChangesSection.unversioned => _cubit.state.status.unstaged
+          .where((c) => c.kind == GitChangeKind.untracked)
+          .toList(),
+    };
+    final stillThere = paths.any((c) => c.path == selection.change.path);
+    if (!stillThere) setState(() => _selection = null);
   }
 
-  /// True when the set of change paths (staged ∪ unstaged) is identical, i.e.
-  /// the status refresh did not add/remove any rows that could invalidate the
-  /// current [_selectedPath].
-  bool _statusPathsEqual(GitRepoStatus a, GitRepoStatus b) {
-    final aPaths = <String>{
-      for (final c in a.staged) c.path,
-      for (final c in a.unstaged) c.path,
-    };
-    final bPaths = <String>{
-      for (final c in b.staged) c.path,
-      for (final c in b.unstaged) c.path,
-    };
-    if (aPaths.length != bPaths.length) return false;
-    return aPaths.containsAll(bPaths);
-  }
+  Set<String> _changePaths(GitRepoStatus status) => {
+    for (final c in status.staged) c.path,
+    for (final c in status.unstaged) c.path,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -932,7 +946,10 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
             (prev.errorMessage != next.errorMessage &&
                 next.errorMessage != null) ||
             prev.commitMessage != next.commitMessage ||
-            !_statusPathsEqual(prev.status, next.status),
+            !const SetEquality<String>().equals(
+              _changePaths(prev.status),
+              _changePaths(next.status),
+            ),
         listener: (context, state) {
           if (state.errorMessage != null) {
             AppToast.show(
@@ -946,7 +963,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
           if (_commitController.text != state.commitMessage) {
             _commitController.text = state.commitMessage;
           }
-          _syncSelectedPath(state);
+          _syncSelection();
         },
         buildWhen: (prev, next) =>
             prev.gitAvailable != next.gitAvailable ||
@@ -1169,9 +1186,9 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                   workspaceId: widget.workspaceId,
                   repoRoot: _cubit.state.repoRoot,
                 ),
-                onDiscardSelected: _selectedPath == null
+                onDiscardSelected: _selection == null
                     ? null
-                    : () => unawaited(_discardSelected()),
+                    : () => unawaited(_discardSelected(_selection!)),
                 onDiscardAll: () => unawaited(_confirmDiscardAll()),
               );
             },
@@ -1249,16 +1266,26 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                 BlocSelector<
                   GitCubit,
                   GitState,
-                  (bool, GitChangesTreeViewData, GitChangesTreeViewData)
+                  (
+                    bool,
+                    GitChangesTreeViewData,
+                    GitChangesTreeViewData,
+                    GitChangesTreeViewData,
+                  )
                 >(
                   selector: (state) => (
                     state.status.hasChanges,
+                    state.stagedTreeView,
                     state.changesTreeView,
                     state.unversionedTreeView,
                   ),
                   builder: (context, data) {
-                    final (hasChanges, changesTreeView, unversionedTreeView) =
-                        data;
+                    final (
+                      hasChanges,
+                      stagedTreeView,
+                      changesTreeView,
+                      unversionedTreeView,
+                    ) = data;
                     if (!hasChanges) {
                       final cs = Theme.of(context).colorScheme;
                       return Center(
@@ -1274,20 +1301,25 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                       return const SizedBox.shrink();
                     }
                     return GitChangesTreeList(
+                      stagedTreeView: stagedTreeView,
                       changesTreeView: changesTreeView,
                       unversionedTreeView: unversionedTreeView,
                       cubit: _cubit,
                       listScrollController: _changesScrollController,
                       horizontalScrollEnabled: widget.horizontalScrollEnabled,
-                      selectedPath: _selectedPath,
-                      onSelect: (path) {
-                        setState(() => _selectedPath = path);
-                        final change = _findChange(path);
-                        if (change != null) unawaited(_openDiff(change));
+                      selected: _selection,
+                      onSelect: (selection) {
+                        setState(() => _selection = selection);
+                        unawaited(
+                          _openDiff(selection.change, selection.section),
+                        );
                       },
-                      onOpenDiff: (change) => unawaited(_openDiff(change)),
-                      onConfirmDiscard: (change) =>
-                          unawaited(_confirmDiscard(change)),
+                      onOpenDiff: (change) {
+                        final section = _selection?.section ??
+                            GitChangesSection.changes;
+                        unawaited(_openDiff(change, section));
+                      },
+                      onConfirmDiscard: _confirmDiscard,
                       onOpenFile: _openFile,
                       treeIndentGuidesVisible: widget.treeIndentGuidesVisible,
                     );
@@ -1298,6 +1330,53 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
       ),
     );
   }
+}
+
+/// Repo-relative, `/`-separated path for [absolutePath] under [repoRoot], or an
+/// empty string when the path is the root itself or outside the repo.
+String scmRelativePathFor(
+  String absolutePath,
+  String repoRoot,
+  p.Context pathContext,
+) {
+  final normalized = pathContext.normalize(absolutePath);
+  final root = pathContext.normalize(repoRoot);
+  if (normalized == root) return '';
+  if (!pathContext.isWithin(root, normalized)) return '';
+  return p.posix.joinAll(
+    pathContext.split(pathContext.relative(normalized, from: root)),
+  );
+}
+
+/// Resolves which repo cubit and work-plane target own [absolutePath], using
+/// the deepest workspace root that contains it.
+({GitCubit git, RuntimeContext workContext, String targetId})?
+resolveScmDiffContext(BuildContext context, String absolutePath) {
+  final scope = WorkspaceToolsScope.maybeOf(context);
+  if (scope == null) return null;
+  WorkspaceTargetSlice? bestSlice;
+  String? bestRoot;
+  var bestLen = -1;
+  for (final slice in scope.targetSlices) {
+    final ctx = slice.tools.context.filesystem.pathContext;
+    for (final root in slice.roots) {
+      final normalized = ctx.normalize(absolutePath);
+      final nRoot = ctx.normalize(root);
+      if ((normalized == nRoot || ctx.isWithin(nRoot, normalized)) &&
+          nRoot.length > bestLen) {
+        bestSlice = slice;
+        bestRoot = root;
+        bestLen = nRoot.length;
+      }
+    }
+  }
+  if (bestSlice == null || bestRoot == null) return null;
+  final workContext = bestSlice.tools.context;
+  final git = context.read<GitRepoStore>().cubitFor(
+    bestRoot,
+    workContext: workContext,
+  );
+  return (git: git, workContext: workContext, targetId: bestSlice.targetId);
 }
 
 class _GitCenteredHint extends StatelessWidget {

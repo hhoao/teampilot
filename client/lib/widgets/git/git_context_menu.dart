@@ -15,7 +15,7 @@ abstract final class GitFileContextMenu {
     required VoidCallback onOpenDiff,
     required VoidCallback onStage,
     required VoidCallback onUnstage,
-    required VoidCallback onDiscard,
+    VoidCallback? onDiscard,
     bool discardEnabled = true,
     String? discardTooltip,
   }) async {
@@ -36,16 +36,17 @@ abstract final class GitFileContextMenu {
       TpActionMenuSpec.item(
         value: staged ? 'unstage' : 'stage',
         icon: staged ? Icons.remove : Icons.add,
-        label: staged ? l10n.git.excludeFromCommit : l10n.git.includeInCommit,
+        label: staged ? l10n.git.unstage : l10n.git.stage,
       ),
-      TpActionMenuSpec.item(
-        value: 'discard',
-        icon: Icons.undo,
-        label: l10n.git.discard,
-        destructive: true,
-        enabled: discardEnabled,
-        tooltip: discardTooltip,
-      ),
+      if (onDiscard != null)
+        TpActionMenuSpec.item(
+          value: 'discard',
+          icon: Icons.undo,
+          label: l10n.git.discard,
+          destructive: true,
+          enabled: discardEnabled,
+          tooltip: discardTooltip,
+        ),
       const TpActionMenuSpec.divider(),
       TpActionMenuSpec.item(
         value: 'copy_path',
@@ -69,7 +70,7 @@ abstract final class GitFileContextMenu {
       case 'unstage':
         onUnstage();
       case 'discard':
-        onDiscard();
+        onDiscard?.call();
       case 'copy_path':
         await Clipboard.setData(ClipboardData(text: path));
     }
@@ -84,26 +85,27 @@ abstract final class GitFolderContextMenu {
     required String folderPath,
     required VoidCallback onStage,
     required VoidCallback onUnstage,
-    required VoidCallback onDiscardFolder,
+    VoidCallback? onDiscardFolder,
   }) async {
     final l10n = context.l10n;
     final specs = <TpActionMenuSpec>[
       TpActionMenuSpec.item(
         value: 'stage',
         icon: Icons.add,
-        label: l10n.git.includeFolderInCommit,
+        label: l10n.git.stageFolder,
       ),
       TpActionMenuSpec.item(
         value: 'unstage',
         icon: Icons.remove,
-        label: l10n.git.excludeFolderFromCommit,
+        label: l10n.git.unstageFolder,
       ),
-      TpActionMenuSpec.item(
-        value: 'discard',
-        icon: Icons.undo,
-        label: l10n.git.discardFolder,
-        destructive: true,
-      ),
+      if (onDiscardFolder != null)
+        TpActionMenuSpec.item(
+          value: 'discard',
+          icon: Icons.undo,
+          label: l10n.git.discardFolder,
+          destructive: true,
+        ),
       const TpActionMenuSpec.divider(),
       TpActionMenuSpec.item(
         value: 'copy_path',
@@ -123,7 +125,7 @@ abstract final class GitFolderContextMenu {
       case 'unstage':
         onUnstage();
       case 'discard':
-        onDiscardFolder();
+        onDiscardFolder?.call();
       case 'copy_path':
         await Clipboard.setData(ClipboardData(text: folderPath));
     }

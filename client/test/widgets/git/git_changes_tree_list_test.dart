@@ -162,19 +162,20 @@ void main() {
 
   Widget buildTreeList({
     required GitCubit cubit,
-    String? selectedPath,
-    ValueChanged<String>? onSelect,
+    GitChangeSelection? selected,
+    ValueChanged<GitChangeSelection>? onSelect,
     bool treeIndentGuidesVisible = true,
     bool horizontalScrollEnabled = true,
     double? width,
     ValueChanged<ScrollNotification>? onScrollNotification,
   }) {
     final list = GitChangesTreeList(
+      stagedTreeView: cubit.state.stagedTreeView,
       changesTreeView: cubit.state.changesTreeView,
       unversionedTreeView: cubit.state.unversionedTreeView,
       cubit: cubit,
       listScrollController: ScrollController(),
-      selectedPath: selectedPath,
+      selected: selected,
       onSelect: onSelect ?? (_) {},
       onOpenDiff: (_) {},
       onConfirmDiscard: (_) {},
@@ -561,11 +562,12 @@ void main() {
           value: cubit, // folder tiles read expanded state via context
           child: Scaffold(
             body: GitChangesTreeList(
+              stagedTreeView: cubit.state.stagedTreeView,
               changesTreeView: treeView,
               unversionedTreeView: cubit.state.unversionedTreeView,
               cubit: cubit,
               listScrollController: ScrollController(),
-              selectedPath: null,
+              selected: null,
               onSelect: (_) {},
               onOpenDiff: (_) {},
               onConfirmDiscard: (_) {},
@@ -607,7 +609,7 @@ void main() {
     expect(find.text('brand_new.dart'), findsOneWidget);
   });
 
-  testWidgets('single click on a row calls onSelect with the change path', (
+  testWidgets('single click on a row calls onSelect with the change', (
     tester,
   ) async {
     final cubit = GitCubit(
@@ -616,10 +618,13 @@ void main() {
     );
     addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
-    final selected = <String>[];
+    final selected = <GitChangeSelection>[];
     await runOnDesktop(tester, () async {
       await tester.pumpWidget(
-        buildTreeList(cubit: cubit, onSelect: (path) => selected.add(path)),
+        buildTreeList(
+          cubit: cubit,
+          onSelect: (selection) => selected.add(selection),
+        ),
       );
       await tester.pump();
 
@@ -627,11 +632,13 @@ void main() {
       // Both onTap and onDoubleTap registered → tap fires after the
       // double-tap window expires.
       await tester.pump(const Duration(milliseconds: 400));
-      expect(selected, ['a.java']);
+      expect(selected, hasLength(1));
+      expect(selected.single.change.path, 'a.java');
+      expect(selected.single.section, GitChangesSection.staged);
     });
   });
 
-  testWidgets('selectedPath highlights the matching file row', (tester) async {
+  testWidgets('selected highlights the matching file row', (tester) async {
     final cubit = GitCubit(
       registry: AgentCatalog.instance,
       service: _TreeStub(),
@@ -639,7 +646,17 @@ void main() {
     addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
     await tester.pumpWidget(
-      buildTreeList(cubit: cubit, selectedPath: 'a.java'),
+      buildTreeList(
+        cubit: cubit,
+        selected: (
+          change: const GitFileChange(
+            path: 'a.java',
+            kind: GitChangeKind.added,
+            staged: true,
+          ),
+          section: GitChangesSection.staged,
+        ),
+      ),
     );
     await tester.pump();
 
@@ -650,34 +667,7 @@ void main() {
     expect(tileOf('b.dart').selected, isFalse);
   });
 
-  testWidgets(
-    'root select-all is checked when all selected; tapping it clears the selection',
-    (tester) async {
-      final cubit = GitCubit(
-        registry: AgentCatalog.instance,
-        service: _TreeStub(),
-      );
-      addTearDown(cubit.close);
-      await cubit.setRepoRoot(
-        '/repo',
-      ); // a.java + b.dart auto-selected; new.cpp not
-      await tester.pumpWidget(buildTreeList(cubit: cubit));
-      await tester.pump();
-
-      final changesToggle = find.byKey(
-        const ValueKey('git-section-toggle-changes'),
-      );
-      expect(tester.widget<Checkbox>(changesToggle).value, isTrue);
-
-      await tester.tap(changesToggle);
-      await tester.pump();
-      // selectNone(changes) is a pure selection op now, so the tracked
-      // selection clears; new.cpp was never selected.
-      expect(cubit.state.selectedPaths, isEmpty);
-    },
-  );
-
-  testWidgets('unversioned section select-all adds unversioned files', (
+  testWidgets('renders staged, changes and unversioned sections', (
     tester,
   ) async {
     final cubit = GitCubit(
@@ -685,19 +675,41 @@ void main() {
       service: _TreeStub(),
     );
     addTearDown(cubit.close);
-    await cubit.setRepoRoot('/repo'); // new.cpp unchecked by default
+    await cubit.setRepoRoot('/repo');
     await tester.pumpWidget(buildTreeList(cubit: cubit));
     await tester.pump();
 
-    final unversionedToggle = find.byKey(
-      const ValueKey('git-section-toggle-unversioned'),
+    expect(find.byKey(const ValueKey('staged:file:a.java')), findsOneWidget);
+    expect(find.byKey(const ValueKey('changes:file:b.dart')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('unversioned:file:new.cpp')),
+      findsOneWidget,
     );
-    expect(tester.widget<Checkbox>(unversionedToggle).value, isFalse);
+    expect(find.text('a.java'), findsOneWidget);
+    expect(find.text('b.dart'), findsOneWidget);
+    expect(find.text('new.cpp'), findsOneWidget);
+  });
 
-    await tester.tap(unversionedToggle);
+  testWidgets('staged rows render a checked index checkbox', (tester) async {
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _TreeStub(),
+    );
+    addTearDown(cubit.close);
+    await cubit.setRepoRoot('/repo');
+    await tester.pumpWidget(buildTreeList(cubit: cubit));
     await tester.pump();
-    // selectAll(section) is additive: tracked a.java + b.dart stay selected,
-    // only the unversioned file is newly added.
-    expect(cubit.state.selectedPaths, {'a.java', 'b.dart', 'new.cpp'});
+
+    final checkbox = find.descendant(
+      of: find.byKey(const ValueKey('staged:file:a.java')),
+      matching: find.byType(Checkbox),
+    );
+    expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+
+    final changesBox = find.descendant(
+      of: find.byKey(const ValueKey('changes:file:b.dart')),
+      matching: find.byType(Checkbox),
+    );
+    expect(tester.widget<Checkbox>(changesBox).value, isFalse);
   });
 }

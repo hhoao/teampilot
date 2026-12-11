@@ -42,7 +42,10 @@ class GitChangeTile extends StatelessWidget {
   final VoidCallback? onOpenFile;
   final VoidCallback onStage;
   final VoidCallback onUnstage;
-  final VoidCallback onDiscard;
+
+  /// Discards the working-tree change. Null for staged rows, whose only
+  /// reversible action is unstage; the menu then hides the discard item.
+  final VoidCallback? onDiscard;
 
   /// Whether the hover highlight is live. A listenable because it flips while
   /// the list scrolls — listeners rebuild only the hover surface, not the row.
@@ -177,7 +180,7 @@ class GitChangeTile extends StatelessWidget {
               onStage: onStage,
               onUnstage: onUnstage,
               onDiscard: onDiscard,
-              discardEnabled: !change.isSubmodule,
+              discardEnabled: onDiscard != null && !change.isSubmodule,
               discardTooltip: change.isSubmodule
                   ? context.l10n.git.discardSubmoduleHint
                   : null,

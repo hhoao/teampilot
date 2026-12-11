@@ -37,7 +37,10 @@ class GitChangeFolderTile extends StatelessWidget {
   final GitCubit cubit;
   final VoidCallback onStage;
   final VoidCallback onUnstage;
-  final VoidCallback onDiscardFolder;
+
+  /// Discards the folder's working-tree changes. Null for staged folders, whose
+  /// only reversible action is unstage; the menu then hides the discard item.
+  final VoidCallback? onDiscardFolder;
 
   /// Whether the hover highlight is live. A listenable because it flips while
   /// the list scrolls — listeners rebuild only the hover surface, not the row.
