@@ -174,8 +174,12 @@ class StorageMaintenanceView extends StatelessWidget {
                   ),
                   child: StorageCutoffChips(
                     state: state,
-                    enabled: oldSelected,
-                    onCutoff: onCutoff,
+                    onCutoff: (days) {
+                      onCutoff(days);
+                      if (!oldSelected) {
+                        onToggleCategory(StorageCategory.oldSessions, true);
+                      }
+                    },
                   ),
                 ),
                 StorageCategoryRow(

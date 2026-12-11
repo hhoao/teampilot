@@ -3529,6 +3529,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String headerTotalRemote({required int sessions}) => '${sessions} 个会话';
 	@override String scanning({required int done, required int total}) => '正在计算… ${done}/${total}';
 	@override String enumerating({required int done, required int total}) => '正在枚举会话… ${done}/${total}';
+	@override String get loadingSessionList => '正在读取会话列表…';
 	@override String get scanFailed => '无法统计存储占用。';
 	@override String get remoteNoSizes => '远程主机不逐文件统计，只显示数量。';
 	@override String get cutoff7 => '早于 7 天';
@@ -6913,6 +6914,7 @@ extension on AppLocalizationsZh {
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} 个会话',
 			'storage.scanning' => ({required int done, required int total}) => '正在计算… ${done}/${total}',
 			'storage.enumerating' => ({required int done, required int total}) => '正在枚举会话… ${done}/${total}',
+			'storage.loadingSessionList' => '正在读取会话列表…',
 			'storage.scanFailed' => '无法统计存储占用。',
 			'storage.remoteNoSizes' => '远程主机不逐文件统计，只显示数量。',
 			'storage.cutoff7' => '早于 7 天',
@@ -7277,9 +7279,9 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingConnectApps' => '连应用',
 			'workspace.chatLandingCustomLaunch' => '自定义…',
 			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
-			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
 			'workspace.chatLandingModeSimple' => '简单对话',
 			'workspace.chatLandingModeTeam' => '团队',
 			'workspace.chatLandingSelectLaunchDirectory' => '选择目录 >',

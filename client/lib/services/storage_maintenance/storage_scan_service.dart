@@ -48,6 +48,10 @@ class StorageScanService {
   /// Flush measured cursors in batches so a kill loses at most this many.
   static const int _cursorFlushEvery = 25;
 
+  /// A session that takes longer than this is logged so a slow walk is easy
+  /// to spot in the log without profiling.
+  static const int _slowSessionMs = 2000;
+
   Filesystem get _fs => storage.fs;
 
   Future<List<SessionRef>> listSessions({
@@ -105,48 +109,84 @@ class StorageScanService {
     bool force = false,
   }) async {
     final now = clock();
-    final refs = await listSessions(
-      isCancelled: isCancelled,
-      onWorkspace: (done, total) => onProgress?.call(
-        StorageScanProgress(
-          stage: StorageScanStage.enumerating,
-          done: done,
-          total: total,
-          bytes: 0,
+    final stopwatch = Stopwatch()..start();
+    var totalSessions = 0;
+    var finalStage = 'enumerating';
+    StorageUsage? result;
+    try {
+      final refs = await listSessions(
+        isCancelled: isCancelled,
+        onWorkspace: (done, total) => onProgress?.call(
+          StorageScanProgress(
+            stage: StorageScanStage.enumerating,
+            done: done,
+            total: total,
+            bytes: 0,
+          ),
         ),
-      ),
-    );
-    final measurable = !_fs.isRemote;
-    final cursors = (!force && measurable && cursorStore != null)
-        ? await cursorStore!.readAll()
-        : const <String, StorageScanCursor>{};
-    if (measurable && workerClient != null && refs.isNotEmpty) {
-      try {
-        return await _scanWithWorker(
-          refs,
-          cursors: cursors,
-          force: force,
-          now: now,
-          onProgress: onProgress,
-          isCancelled: isCancelled,
+      );
+      totalSessions = refs.length;
+      final measurable = !_fs.isRemote;
+      final cursors = (!force && measurable && cursorStore != null)
+          ? await cursorStore!.readAll()
+          : const <String, StorageScanCursor>{};
+      // Leave the enumerating stage as soon as the session count is known, so
+      // the header switches from an indeterminate bar to 0/N before the first
+      // (possibly slow) session is measured.
+      if (refs.isNotEmpty) {
+        onProgress?.call(
+          StorageScanProgress(
+            stage: StorageScanStage.measuring,
+            done: 0,
+            total: refs.length,
+            bytes: 0,
+          ),
         );
-      } on Object catch (error, stackTrace) {
-        appLogger.w(
-          '[storage] scan worker failed; falling back to in-process walk',
-          error: error,
-          stackTrace: stackTrace,
-        );
+        finalStage = 'measuring';
       }
+      if (measurable && workerClient != null && refs.isNotEmpty) {
+        try {
+          result = await _scanWithWorker(
+            refs,
+            cursors: cursors,
+            force: force,
+            now: now,
+            onProgress: onProgress,
+            isCancelled: isCancelled,
+          );
+        } on Object catch (error, stackTrace) {
+          appLogger.w(
+            '[storage] scan worker failed; falling back to in-process walk',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }
+      }
+      result ??= await _scanWithPort(
+        refs,
+        cursors: cursors,
+        force: force,
+        measurable: measurable,
+        now: now,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
+      if (isCancelled?.call() ?? false) finalStage = 'cancelled';
+      return result;
+    } on Object {
+      finalStage = 'failed';
+      rethrow;
+    } finally {
+      stopwatch.stop();
+      final usage = result;
+      final cached = usage?.cacheHits ?? 0;
+      final measured = usage == null ? 0 : usage.sessionCount - cached;
+      appLogger.i(
+        '[storage-scan] sessions=$totalSessions measured=$measured '
+        'cached=$cached elapsed=${stopwatch.elapsedMilliseconds}ms '
+        'bytes=${usage?.totalBytes ?? 0} stage=$finalStage',
+      );
     }
-    return _scanWithPort(
-      refs,
-      cursors: cursors,
-      force: force,
-      measurable: measurable,
-      now: now,
-      onProgress: onProgress,
-      isCancelled: isCancelled,
-    );
   }
 
   Future<StorageUsage> _scanWithPort(
@@ -203,6 +243,7 @@ class StorageScanService {
           fromCache = true;
           cacheHits++;
         } else {
+          final sessionTimer = Stopwatch()..start();
           await sizer.measure(
             _fs,
             ref.dir,
@@ -228,6 +269,14 @@ class StorageScanService {
               }
             },
           );
+          sessionTimer.stop();
+          if (sessionTimer.elapsedMilliseconds > _slowSessionMs) {
+            appLogger.i(
+              '[storage-scan] slow session=${ref.workspaceId}/${ref.sessionId} '
+              'elapsed=${sessionTimer.elapsedMilliseconds}ms '
+              'bytes=$sessionBytes',
+            );
+          }
           // A cancelled walk returns a partial total; caching it would make
           // the next scan believe those bytes are complete.
           if (isCancelled?.call() ?? false) {
@@ -367,6 +416,10 @@ class StorageScanService {
             ),
         ],
       );
+      // Time each session on the host side: the worker measures in the
+      // isolate, so the elapsed time is only visible here.
+      final runStopwatch = Stopwatch()..start();
+      int? sessionStartMs;
       await for (final event in workerClient!.run(start)) {
         if (isCancelled?.call() ?? false) {
           if (completed) {
@@ -375,6 +428,7 @@ class StorageScanService {
           }
         }
         if (event is StorageScanWorkerProgress) {
+          sessionStartMs ??= runStopwatch.elapsedMilliseconds;
           onProgress?.call(
             StorageScanProgress(
               stage: StorageScanStage.measuring,
@@ -386,6 +440,17 @@ class StorageScanService {
         } else if (event is StorageScanWorkerResult) {
           final entry = pending['${event.workspaceId}/${event.sessionId}'];
           if (entry == null) continue;
+          final elapsedMs =
+              runStopwatch.elapsedMilliseconds -
+              (sessionStartMs ?? runStopwatch.elapsedMilliseconds);
+          sessionStartMs = null;
+          if (elapsedMs > _slowSessionMs) {
+            appLogger.i(
+              '[storage-scan] slow session=${event.workspaceId}/'
+              '${event.sessionId} elapsed=${elapsedMs}ms '
+              'bytes=${event.bytes}',
+            );
+          }
           sessions[entry.index] = SessionUsage(
             ref: entry.ref,
             bytes: event.bytes,

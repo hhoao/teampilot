@@ -273,7 +273,7 @@ void main() {
   });
 
   test(
-    'emits enumerating per workspace then measuring from done == 1',
+    'emits enumerating per workspace then measuring from done == 0',
     () async {
       final catalog = _FakeCatalog({
         'w1': [_appSession(id: 's1', workspaceId: 'w1')],
@@ -299,7 +299,10 @@ void main() {
       ];
       expect(enumerating.map((event) => event.done), orderedEquals([0, 1, 2]));
       expect(enumerating.every((event) => event.total == 2), isTrue);
-      expect(measuring.first.done, 1);
+      // A zero-progress measuring event lands before the first session so the
+      // header can show 0/N immediately.
+      expect(measuring.first.done, 0);
+      expect(measuring.first.total, 2);
       expect(measuring.last.done, 2);
     },
   );

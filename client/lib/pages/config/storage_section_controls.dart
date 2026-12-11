@@ -23,6 +23,10 @@ class StorageHeaderBlock extends StatelessWidget {
     final usage = state.usage;
     final progress = state.scanProgress;
     final scanning = state.phase == StoragePhase.scanning && progress != null;
+    final enumerating =
+        progress != null &&
+        state.phase == StoragePhase.scanning &&
+        progress.stage == StorageScanStage.enumerating;
     final totalText = usage == null
         ? null
         : usage.measurable
@@ -32,8 +36,8 @@ class StorageHeaderBlock extends StatelessWidget {
           )
         : l10n.headerTotalRemote(sessions: usage.sessionCount);
     final stageText = scanning
-        ? progress.stage == StorageScanStage.enumerating
-              ? l10n.enumerating(done: progress.done, total: progress.total)
+        ? enumerating
+              ? l10n.loadingSessionList
               : l10n.scanning(done: progress.done, total: progress.total)
         : null;
     return Column(
@@ -46,7 +50,9 @@ class StorageHeaderBlock extends StatelessWidget {
         if (scanning) ...[
           SizedBox(height: spacing.sm),
           LinearProgressIndicator(
-            value: progress.total == 0 ? null : progress.done / progress.total,
+            value: enumerating || progress.total == 0
+                ? null
+                : progress.done / progress.total,
           ),
         ],
         if (totalText != null && stageText != null) ...[
@@ -80,13 +86,11 @@ class StorageHeaderBlock extends StatelessWidget {
 class StorageCutoffChips extends StatelessWidget {
   const StorageCutoffChips({
     required this.state,
-    required this.enabled,
     required this.onCutoff,
     super.key,
   });
 
   final StorageMaintenanceState state;
-  final bool enabled;
   final ValueChanged<int> onCutoff;
 
   static const _presets = [7, 30, 90, 365];
@@ -103,20 +107,18 @@ class StorageCutoffChips extends StatelessWidget {
           ChoiceChip(
             label: Text(_cutoffLabel(context, days)),
             selected: state.cutoffDays == days,
-            onSelected: enabled ? (_) => onCutoff(days) : null,
+            onSelected: (_) => onCutoff(days),
           ),
         ChoiceChip(
           label: Text(l10n.cutoffMore),
           selected: !_presets.contains(state.cutoffDays),
-          onSelected: enabled
-              ? (_) async {
-                  final days = await showStorageCutoffDialog(
-                    context,
-                    state.cutoffDays,
-                  );
-                  if (days != null) onCutoff(days);
-                }
-              : null,
+          onSelected: (_) async {
+            final days = await showStorageCutoffDialog(
+              context,
+              state.cutoffDays,
+            );
+            if (days != null) onCutoff(days);
+          },
         ),
       ],
     );

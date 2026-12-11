@@ -8949,6 +8949,9 @@ class AppLocalizations$storage$en {
 	/// en: 'Collecting sessions… {done: int}/{total: int}'
 	String enumerating({required int done, required int total}) => 'Collecting sessions… ${done}/${total}';
 
+	/// en: 'Reading session list…'
+	String get loadingSessionList => 'Reading session list…';
+
 	/// en: 'Could not measure storage.'
 	String get scanFailed => 'Could not measure storage.';
 
@@ -13441,6 +13444,7 @@ extension on AppLocalizations {
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} sessions',
 			'storage.scanning' => ({required int done, required int total}) => 'Calculating… ${done}/${total}',
 			'storage.enumerating' => ({required int done, required int total}) => 'Collecting sessions… ${done}/${total}',
+			'storage.loadingSessionList' => 'Reading session list…',
 			'storage.scanFailed' => 'Could not measure storage.',
 			'storage.remoteNoSizes' => 'A remote host is not measured byte by byte; only counts are shown.',
 			'storage.cutoff7' => 'Older than 7 days',
@@ -13805,9 +13809,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingConnectApps' => 'Connect apps',
 			'workspace.chatLandingCustomLaunch' => 'Custom…',
 			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
-			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
 			'workspace.chatLandingModeSimple' => 'Simple chat',
 			'workspace.chatLandingModeTeam' => 'Team',
 			'workspace.chatLandingSelectLaunchDirectory' => 'Select directory >',

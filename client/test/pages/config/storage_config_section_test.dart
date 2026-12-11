@@ -50,6 +50,7 @@ StorageUsage _emptyUsage() => StorageUsage(
 Widget _host(
   StorageMaintenanceState state, {
   void Function(StorageCategory, bool)? onToggle,
+  ValueChanged<int>? onCutoff,
   VoidCallback? onClean,
   VoidCallback? onRecalculate,
 }) {
@@ -61,7 +62,7 @@ Widget _host(
         state: state,
         showHeading: true,
         onToggleCategory: onToggle ?? (_, __) {},
-        onCutoff: (_) {},
+        onCutoff: onCutoff ?? (_) {},
         onRefresh: () {},
         onRecalculate: onRecalculate ?? () {},
         onClean: onClean ?? () {},
@@ -130,9 +131,12 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('disables the cutoff chips while old sessions are unchecked', (
+  testWidgets('cutoff chips stay enabled and select old sessions on tap', (
     tester,
   ) async {
+    int? cutoff;
+    StorageCategory? toggled;
+    bool? toggledValue;
     await tester.pumpWidget(
       _host(
         StorageMaintenanceState(
@@ -140,11 +144,23 @@ void main() {
           usage: _usage(),
           selected: const {StorageCategory.runtimeLogs},
         ),
+        onCutoff: (days) => cutoff = days,
+        onToggle: (category, value) {
+          toggled = category;
+          toggledValue = value;
+        },
       ),
     );
 
     final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
-    expect(chip.onSelected, isNull);
+    expect(chip.onSelected, isNotNull);
+
+    await tester.tap(find.byType(ChoiceChip).first);
+    await tester.pump();
+
+    expect(cutoff, 7);
+    expect(toggled, StorageCategory.oldSessions);
+    expect(toggledValue, isTrue);
   });
 
   testWidgets('keeps the cutoff chips enabled when old sessions are checked', (

@@ -4,7 +4,7 @@
 /// To regenerate, run: `dart run tool/generate_l10n.dart`
 ///
 /// Locales: 2
-/// Strings: 6535 (3267 per locale)
+/// Strings: 6537 (3268 per locale)
 
 // coverage:ignore-file
 // ignore_for_file: type=lint, unused_import
