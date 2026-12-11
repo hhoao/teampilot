@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:teampilot/cubits/discovery_settings_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -14,11 +17,15 @@ import 'package:teampilot/repositories/skill_repository.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/skill/marketplace/skill_marketplace_source.dart';
+import 'package:teampilot/services/skill/package/skill_package_archive.dart';
+import 'package:teampilot/services/skill/package/skill_package_resolver.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
 import 'package:teampilot/services/skill/registry/git_repo_registry_source.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_config_service.dart';
 import 'package:teampilot/services/skill/skill_acquisition_engine.dart';
 import 'package:teampilot/services/skill/skill_fetch_service.dart';
+import 'package:teampilot/services/skill/skill_install_service.dart';
+import 'package:teampilot/services/skill/skill_manifest_service.dart';
 import 'package:teampilot/services/skill/skill_repo_disk_cache_service.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../support/test_runtime_context.dart';
@@ -425,6 +432,47 @@ void main() {
       'missing',
     ]);
   });
+
+  test(
+    'updateAll updates package-origin skills and clears their update',
+    () async {
+      final resolver = _PackageVersionResolver('1.0.0');
+      final storage = HomeStorage(testHomeStorage.context);
+      final manifest = SkillManifestService(storage: storage);
+      final install = SkillInstallService(
+        storage: storage,
+        manifest: manifest,
+        packageArchive: SkillPackageArchive(
+          client: MockClient(
+            (req) async => http.Response.bytes(
+              _packageZip(version: resolver.version),
+              200,
+            ),
+          ),
+        ),
+        packageResolvers: (id) async => id == 'skillHub' ? resolver : null,
+      );
+      final repo = SkillRepository(
+        storage: storage,
+        manifest: manifest,
+        install: install,
+      );
+      final cubit = cubitWithRepos(repo);
+
+      await install.installPackage(_pdfPackageStep);
+      cubit.emit(cubit.state.copyWith(installed: await manifest.loadSkills()));
+
+      resolver.version = '1.1.0';
+      await cubit.checkUpdates();
+      expect(cubit.state.updates.map((u) => u.id), ['skillHub:pdf']);
+
+      await cubit.updateAll();
+
+      final skills = await manifest.loadSkills();
+      expect(skills.single.origin?.version, '1.1.0');
+      expect(cubit.state.updates, isEmpty);
+    },
+  );
 }
 
 Future<void> _waitForCondition(bool Function() condition) async {
@@ -577,3 +625,35 @@ class _FakeSkillFetch extends SkillFetchService {
     );
   }
 }
+
+Uint8List _packageZip({required String version}) {
+  final archive = Archive();
+  archive.addFile(
+    ArchiveFile.string('SKILL.md', '---\nname: PDF\ndescription: d\n---\n'),
+  );
+  archive.addFile(
+    ArchiveFile.string('_meta.json', '{"slug":"pdf","version":"$version"}'),
+  );
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+class _PackageVersionResolver implements SkillPackageResolver {
+  _PackageVersionResolver(this.version);
+
+  String version;
+
+  @override
+  Future<SkillPackageInstallPlan> resolvePackage(String slug) async =>
+      SkillPackageInstallPlan(
+        version: version,
+        downloadUrl: 'https://cdn.example.com/$slug-$version.zip',
+      );
+}
+
+const _pdfPackageStep = PackageInstruction(
+  url: 'https://cdn.example.com/pdf-1.0.0.zip',
+  id: 'skillHub:pdf',
+  version: '1.0.0',
+  registryId: 'skillHub',
+  slug: 'pdf',
+);

@@ -1136,7 +1136,7 @@ class SkillCubit extends Cubit<SkillState> {
         final match = state.installed.where((s) => s.id == u.id).toList();
         if (match.isEmpty) continue;
         final skill = match.first;
-        if (skill.repoOwner == null) continue;
+        if (skill.effectiveOrigin == null) continue;
         await updateSkill(skill);
       }
     } finally {
