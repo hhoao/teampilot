@@ -157,16 +157,35 @@ class SkillInstallService {
 
   String _packageSkillId(PackageInstruction step) {
     final explicit = _nonEmpty(step.id);
-    if (explicit != null) return _safeSkillId(explicit);
-    final registryId = _nonEmpty(step.registryId);
-    final slug = _nonEmpty(step.slug);
-    if (registryId != null && slug != null) {
-      return _safeSkillId('$registryId:$slug');
+    final String id;
+    if (explicit != null) {
+      id = _safeSkillId(explicit);
+    } else {
+      final registryId = _nonEmpty(step.registryId);
+      final slug = _nonEmpty(step.slug);
+      if (registryId == null || slug == null) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.resolveFailed,
+          'package id missing',
+        );
+      }
+      id = _safeSkillId('$registryId:$slug');
     }
-    throw SkillPackageException(
-      SkillPackageErrorCode.resolveFailed,
-      'package id missing',
-    );
+    // The id becomes the install directory; reject anything that could escape
+    // the skills root (empty, `.`, `..`, or a path separator).
+    final directory = id.replaceAll(':', '-');
+    if (id.isEmpty ||
+        directory.isEmpty ||
+        directory == '.' ||
+        directory == '..' ||
+        id.contains('/') ||
+        id.contains(r'\')) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.invalidArchive,
+        'unsafe package id: $id',
+      );
+    }
+    return id;
   }
 
   Future<Skill> installPackage(

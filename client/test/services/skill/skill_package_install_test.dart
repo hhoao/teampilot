@@ -102,4 +102,37 @@ void main() {
       throwsA(isA<SkillInstallException>()),
     );
   });
+
+  test(
+    'installPackage rejects traversal ids and leaves the skills dir intact',
+    () async {
+      final skillsDir = await manifest.resolveSkillsDir();
+      await Directory(skillsDir).create(recursive: true);
+      final sentinel = File('$skillsDir/keep.txt')..writeAsStringSync('keep');
+      for (final badId in ['..', '.']) {
+        await expectLater(
+          svc.installPackage(
+            PackageInstruction(
+              url: 'https://cdn.example.com/pdf.zip',
+              id: badId,
+              version: '1.0.0',
+              registryId: 'skillHub',
+              slug: 'pdf',
+            ),
+            overwrite: true,
+          ),
+          throwsA(
+            isA<SkillPackageException>().having(
+              (e) => e.code,
+              'code',
+              SkillPackageErrorCode.invalidArchive,
+            ),
+          ),
+        );
+      }
+      expect(Directory(skillsDir).existsSync(), isTrue);
+      expect(sentinel.existsSync(), isTrue);
+      expect(sentinel.readAsStringSync(), 'keep');
+    },
+  );
 }

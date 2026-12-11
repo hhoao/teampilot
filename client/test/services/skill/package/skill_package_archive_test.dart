@@ -111,4 +111,65 @@ void main() {
       throwsA(isA<SkillPackageException>()),
     );
   });
+
+  test('rejects an entry whose declared size exceeds the limit', () {
+    final archive = Archive();
+    final entry = ArchiveFile.bytes('SKILL.md', [1, 2, 3]);
+    entry.size = SkillPackageArchive.maxFileBytes + 1;
+    archive.addFile(entry);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
+    expect(
+      () => SkillPackageArchive().extract(bytes),
+      throwsA(
+        isA<SkillPackageException>().having(
+          (e) => e.code,
+          'code',
+          SkillPackageErrorCode.tooLarge,
+        ),
+      ),
+    );
+  });
+
+  test('fetch follows an https to https redirect', () async {
+    final client = MockClient((req) async {
+      if (req.url.toString() == 'https://cdn.example.com/x.zip') {
+        return http.Response(
+          '',
+          302,
+          headers: {'location': 'https://cdn.example.com/real.zip'},
+        );
+      }
+      return http.Response.bytes(_zip({'SKILL.md': 'x'}), 200);
+    });
+    final files = await SkillPackageArchive(
+      client: client,
+    ).fetch(url: 'https://cdn.example.com/x.zip');
+    expect(files.keys, contains('SKILL.md'));
+  });
+
+  test('fetch rejects an https to http redirect', () async {
+    var hitInsecure = false;
+    final client = MockClient((req) async {
+      if (req.url.toString() == 'https://cdn.example.com/x.zip') {
+        return http.Response(
+          '',
+          302,
+          headers: {'location': 'http://evil.example.com/x.zip'},
+        );
+      }
+      hitInsecure = true;
+      return http.Response.bytes(_zip({'SKILL.md': 'x'}), 200);
+    });
+    await expectLater(
+      SkillPackageArchive(
+        client: client,
+      ).fetch(url: 'https://cdn.example.com/x.zip'),
+      throwsA(
+        isA<SkillPackageException>()
+            .having((e) => e.code, 'code', SkillPackageErrorCode.downloadFailed)
+            .having((e) => e.message, 'message', contains('redirect')),
+      ),
+    );
+    expect(hitInsecure, isFalse);
+  });
 }

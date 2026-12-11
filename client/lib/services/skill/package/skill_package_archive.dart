@@ -37,6 +37,7 @@ class SkillPackageArchive {
   static const int maxExtractedBytes = 100 * 1024 * 1024;
   static const int maxEntries = 2000;
   static const int maxFileBytes = 20 * 1024 * 1024;
+  static const int maxRedirects = 5;
 
   Future<Map<String, Uint8List>> fetch({
     required String url,
@@ -53,7 +54,9 @@ class SkillPackageArchive {
     }
     final http.Response resp;
     try {
-      resp = await _client.get(uri).timeout(const Duration(seconds: 60));
+      resp = await _getHttps(uri).timeout(const Duration(seconds: 60));
+    } on SkillPackageException {
+      rethrow;
     } catch (e) {
       throw SkillPackageException(SkillPackageErrorCode.downloadFailed, '$e');
     }
@@ -81,6 +84,49 @@ class SkillPackageArchive {
     );
   }
 
+  /// GETs [uri] following redirects manually so every hop stays HTTPS.
+  ///
+  /// The default [http.Client] follows redirects internally and could be
+  /// downgraded from HTTPS to HTTP; we disable automatic redirects and
+  /// re-validate the scheme of each `Location` before following it.
+  Future<http.Response> _getHttps(Uri uri) async {
+    var current = uri;
+    for (var hop = 0; hop <= maxRedirects; hop++) {
+      if (current.scheme != 'https' || current.host.isEmpty) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.downloadFailed,
+          'non-HTTPS URL: ${current.scheme}',
+        );
+      }
+      final request = http.Request('GET', current)..followRedirects = false;
+      final streamed = await _client.send(request);
+      final resp = await http.Response.fromStream(streamed);
+      if (resp.statusCode >= 300 && resp.statusCode < 400) {
+        final location = resp.headers['location']?.trim();
+        if (location == null || location.isEmpty) {
+          throw SkillPackageException(
+            SkillPackageErrorCode.downloadFailed,
+            'redirect without Location',
+          );
+        }
+        final next = current.resolve(location);
+        if (next.scheme != 'https' || next.host.isEmpty) {
+          throw SkillPackageException(
+            SkillPackageErrorCode.downloadFailed,
+            'non-HTTPS redirect: ${next.scheme}',
+          );
+        }
+        current = next;
+        continue;
+      }
+      return resp;
+    }
+    throw SkillPackageException(
+      SkillPackageErrorCode.downloadFailed,
+      'too many redirects',
+    );
+  }
+
   Map<String, Uint8List> extract(
     Uint8List bytes, {
     String? expectedSlug,
@@ -93,7 +139,8 @@ class SkillPackageArchive {
       throw SkillPackageException(SkillPackageErrorCode.invalidArchive, '$e');
     }
     final files = <String, Uint8List>{};
-    var total = 0;
+    var declaredTotal = 0;
+    var actualTotal = 0;
     for (final entry in decoded) {
       if (entry.isDirectory) continue;
       if (entry.isSymbolicLink) {
@@ -111,13 +158,24 @@ class SkillPackageArchive {
           'unsafe path $name',
         );
       }
+      // Enforce the per-entry and total limits from the *declared* uncompressed
+      // size BEFORE decompressing, so a small zip cannot expand into a huge
+      // allocation (zip bomb).
+      final declared = entry.size;
+      if (declared > maxFileBytes) {
+        throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);
+      }
+      declaredTotal += declared;
+      if (declaredTotal > maxExtractedBytes || files.length >= maxEntries) {
+        throw SkillPackageException(SkillPackageErrorCode.tooLarge);
+      }
       final content = entry.readBytes();
       if (content == null) continue;
       if (content.length > maxFileBytes) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);
       }
-      total += content.length;
-      if (total > maxExtractedBytes || files.length >= maxEntries) {
+      actualTotal += content.length;
+      if (actualTotal > maxExtractedBytes) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge);
       }
       final normalized = segments
