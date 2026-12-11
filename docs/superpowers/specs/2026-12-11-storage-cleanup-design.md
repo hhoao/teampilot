@@ -85,7 +85,8 @@ Page layout, top to bottom:
    - `会话运行日志` — `logs · traces · file-history · *.log · *-wal`
    - `CLI 缓存副本` — `runtime 下的 cache · tmp · node_modules · plugins/cache`
 4. **Footer** — `清理` (filled, disabled when nothing is selected or a run is in
-   progress), `刷新` (re-scan).
+   progress), `刷新` (re-scan). Default selection is 会话运行日志 + CLI 缓存副本;
+   旧会话 is **unchecked** because it is the only destructive item.
 5. **Auto-clean card** — switch (default off), description
    `每 7 天启动时自动清理日志与缓存，不含会话`, and `上次自动清理：…`.
 
@@ -168,11 +169,6 @@ class StorageUsage {
   final int totalBytes, sessionCount;
   final Map<StorageCategory, CategoryUsage> categories;
   final List<SessionUsage> sessions;   // excludes pinned
-}
-
-class CleanupRequest {
-  final Set<StorageCategory> categories;
-  final int cutoffDays;
 }
 
 class CleanupReport {
@@ -277,15 +273,17 @@ Wiring:
   `routeSegment`, `title`), the hub entry and the `switch` in
   `client/lib/pages/config/config_workspace.dart`, and the route in
   `client/lib/router/app_router.dart`.
-- Wiring follows the existing per-home-plane pattern: a new
-  `client/lib/app/bootstrap/storage_maintenance_wiring.dart` (mirroring
-  `session_usage_wiring.dart`) builds the settings store, scan service,
-  cleanup service and `StorageMaintenanceCubit` from the active `HomeStorage` +
-  `SessionRepository`, so a home-plane switch rebuilds them; `shell_boot.dart` /
-  `app_shell.dart` take the cubit as a constructor parameter like the other
-  cubits.
-- The auto-clean check runs from the same wiring once the home plane is ready
-  (it needs the settings store, which lives on that plane).
+- Wiring: the section builds its cubit locally with
+  `BlocProvider(create:)` from the providers already in the tree
+  (`RepositoryProvider<HomeStorage>`, `RepositoryProvider<SessionRepository>`,
+  `BlocProvider<ChatCubit>`, `BlocProvider<WorkbenchCubit>` — see
+  `client/lib/main.dart:583` onward), so no `app_shell` constructor changes are
+  needed and the cubit is disposed with the page.
+- Auto-clean is a free function `runScheduledStorageCleanup(...)` called once
+  from `client/lib/app/team_pilot_bootstrap.dart:231`, next to
+  `shell.warmStartupCaches()`, after the splash has handed over to the first
+  painted frame. It needs only `shell.homeStorage`, `shell.sessionRepo`,
+  `shell.chatCubit`, `shell.workbenchCubit`.
 - New `AppKeys`: `configStorageSectionButton`, `storageCleanupButton`,
   `storageRefreshButton`, `storageAutoCleanSwitch`, `storageConfirmDialog`,
   `storageConfirmDeleteButton`.
