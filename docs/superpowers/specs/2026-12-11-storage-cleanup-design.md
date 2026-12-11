@@ -75,15 +75,17 @@ Page layout, top to bottom:
    When the plane cannot measure bytes: `1869 个会话` and no byte figure.
 2. **Time chips** — `早于 7 天`, `早于 30 天` (default), `早于 90 天`,
    `早于 1 年`, `更多`. `更多` opens a small dialog with a days field
-   (5–3650). Chips only filter the 旧会话 item; they are disabled while that
-   item is unchecked. The chosen chip persists (§7).
+   (5–3650). The chosen chip scopes **all three** categories — 旧会话,
+   会话运行日志, CLI 缓存副本 — and stays independent of the checkboxes; it
+   persists (§7). A muted hint under the chips states
+   `时间范围作用于以下全部三类。`.
 3. **Checklist** — each row: checkbox, title, subtitle, right-aligned size
    (`—` when unmeasurable), and for 旧会话 an expand chevron:
    - `旧会话` — `N 个会话（早于 30 天）`. Expanded: grouped by workspace, one
      row per session: title, last used (`updatedAt`), size. Pinned sessions are
      hidden from the list entirely (they are never deleted).
-   - `会话运行日志` — `logs · traces · file-history · *.log`
-   - `CLI 缓存副本` — `runtime 下的 cache · tmp · node_modules · plugins/cache`
+   - `会话运行日志` — `各会话的 CLI 日志与 trace · 早于 30 天`
+   - `CLI 缓存副本` — `各会话的 CLI 缓存副本 · 早于 30 天`
 4. **Footer** — `清理` (filled, disabled when nothing is selected or a run is in
    progress), `刷新` (re-scan). Default selection is 会话运行日志 + CLI 缓存副本;
    旧会话 is **unchecked** because it is the only destructive item.
@@ -134,6 +136,12 @@ Everything else under `runtime/` is kept: `skills/`, `plugins/` (non-cache),
 
 `rewind/` is never touched by the disposable categories. It is removed only as
 part of deleting the session directory.
+
+**The retention window scopes all three categories.** Category byte totals for
+会话运行日志 and CLI 缓存副本 are computed only over sessions whose `updatedAt`
+is before the cutoff, and cleanup skips the logs/caches of sessions newer than
+the cutoff (busy sessions are still skipped everywhere). The header total stays
+all-time: it describes everything stored, not what a run would free.
 
 ## Safety rules
 
@@ -349,7 +357,7 @@ subtitles, which name generic path kinds (`cache`, `logs`, `*.log`).
 | `storage_scan_service_test.dart` | runtime/rewind/other split; `updatedAt` from `session.json`; pinned excluded from candidates but counted in totals; running session flagged |
 | `storage_cleanup_service_test.dart` | only declared paths deleted; a path outside a tool's declaration survives (`skills/x/logs`); symlink unlinked but target intact; session deletion goes through the repository fake; failures aggregated and the run continues; running/open skipped |
 | `storage_maintenance_cubit_test.dart` | idle → scanning → ready; chip change re-filters without re-scan; selection toggles enable/disable 清理; running → done → re-scan |
-| `storage_config_section_test.dart` | chips disabled when 旧会话 unchecked; `清理` disabled with empty selection; confirm dialog text for both modes; `—` shown on remote |
+| `storage_config_section_test.dart` | chips independent of category selection; `清理` disabled with empty selection; confirm dialog text for both modes; `—` shown on remote |
 
 Use `setUpTestAppStorage()` / `tearDownTestAppStorage()` and the fakes in
 `client/test/support/post_frame_test_harness.dart`. Run with

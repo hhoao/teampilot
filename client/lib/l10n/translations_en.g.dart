@@ -8994,14 +8994,17 @@ class AppLocalizations$storage$en {
 	/// en: 'Session runtime logs'
 	String get categoryRuntimeLogs => 'Session runtime logs';
 
-	/// en: 'logs · traces · file-history · *.log'
-	String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log';
+	/// en: 'Per-session CLI logs and traces · older than {cutoff: String}'
+	String categoryRuntimeLogsSubtitle({required String cutoff}) => 'Per-session CLI logs and traces · older than ${cutoff}';
 
 	/// en: 'CLI cache copies'
 	String get categoryCliCaches => 'CLI cache copies';
 
-	/// en: 'cache · tmp · node_modules · plugins/cache'
-	String get categoryCliCachesSubtitle => 'cache · tmp · node_modules · plugins/cache';
+	/// en: 'Per-session CLI cache copies · older than {cutoff: String}'
+	String categoryCliCachesSubtitle({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}';
+
+	/// en: 'The selected range applies to all three categories.'
+	String get cleanupScope => 'The selected range applies to all three categories.';
 
 	/// en: 'Show {count: int} sessions'
 	String expandSessions({required int count}) => 'Show ${count} sessions';
@@ -13459,9 +13462,10 @@ extension on AppLocalizations {
 			'storage.categoryOldSessions' => 'Old sessions',
 			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} sessions (${cutoff})',
 			'storage.categoryRuntimeLogs' => 'Session runtime logs',
-			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log',
+			'storage.categoryRuntimeLogsSubtitle' => ({required String cutoff}) => 'Per-session CLI logs and traces · older than ${cutoff}',
 			'storage.categoryCliCaches' => 'CLI cache copies',
-			'storage.categoryCliCachesSubtitle' => 'cache · tmp · node_modules · plugins/cache',
+			'storage.categoryCliCachesSubtitle' => ({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}',
+			'storage.cleanupScope' => 'The selected range applies to all three categories.',
 			'storage.expandSessions' => ({required int count}) => 'Show ${count} sessions',
 			'storage.collapseSessions' => 'Hide session list',
 			'storage.sessionLastUsed' => ({required String date}) => 'Last used ${date}',
@@ -13808,9 +13812,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingBackToWorkbench' => 'Back to workbench',
 			'workspace.chatLandingConnectApps' => 'Connect apps',
 			'workspace.chatLandingCustomLaunch' => 'Custom…',
-			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
 			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
 			'workspace.chatLandingModeSimple' => 'Simple chat',
 			'workspace.chatLandingModeTeam' => 'Team',

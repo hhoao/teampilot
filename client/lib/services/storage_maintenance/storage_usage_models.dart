@@ -117,6 +117,31 @@ class StorageUsage {
     cutoffDays,
     now: now,
   ).fold(0, (sum, session) => sum + session.bytes);
+
+  /// Every session last updated before [cutoffDays] ago, regardless of pin or
+  /// running state. This scopes the disposable categories: their bytes only
+  /// count for sessions inside the retention window.
+  List<SessionUsage> sessionsBefore(int cutoffDays, {DateTime? now}) {
+    final cutoff = (now ?? DateTime.now())
+        .subtract(Duration(days: cutoffDays))
+        .millisecondsSinceEpoch;
+    return [
+      for (final session in sessions)
+        if (session.ref.updatedAt < cutoff) session,
+    ];
+  }
+
+  /// Log bytes held by sessions older than [cutoffDays].
+  int runtimeLogBytesBefore(int cutoffDays, {DateTime? now}) => sessionsBefore(
+    cutoffDays,
+    now: now,
+  ).fold(0, (sum, session) => sum + session.logBytes);
+
+  /// CLI cache bytes held by sessions older than [cutoffDays].
+  int cliCacheBytesBefore(int cutoffDays, {DateTime? now}) => sessionsBefore(
+    cutoffDays,
+    now: now,
+  ).fold(0, (sum, session) => sum + session.cacheBytes);
 }
 
 /// One path (or session directory) that could not be removed.

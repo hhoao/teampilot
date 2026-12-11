@@ -171,6 +171,33 @@ void main() {
     expect(find.byKey(AppKeys.storageCleanupButton), findsOneWidget);
   });
 
+  testWidgets('shows the cleanup scope hint only outside the empty state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(phase: StoragePhase.ready, usage: _usage()),
+      ),
+    );
+    expect(
+      find.text('The selected range applies to all three categories.'),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(
+          phase: StoragePhase.ready,
+          usage: _emptyUsage(),
+        ),
+      ),
+    );
+    expect(
+      find.text('The selected range applies to all three categories.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('renders category and auto-clean rows as TpPreferenceRow', (
     tester,
   ) async {
@@ -202,12 +229,11 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('cutoff chips stay enabled and select old sessions on tap', (
+  testWidgets('cutoff chips change only the cutoff, never a category', (
     tester,
   ) async {
     int? cutoff;
-    StorageCategory? toggled;
-    bool? toggledValue;
+    var toggled = false;
     await tester.pumpWidget(
       _host(
         StorageMaintenanceState(
@@ -216,22 +242,22 @@ void main() {
           selected: const {StorageCategory.runtimeLogs},
         ),
         onCutoff: (days) => cutoff = days,
-        onToggle: (category, value) {
-          toggled = category;
-          toggledValue = value;
-        },
+        onToggle: (_, __) => toggled = true,
       ),
     );
 
     final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
     expect(chip.onSelected, isNotNull);
+    final styles = TpTextStyles.of(
+      tester.element(find.byType(ChoiceChip).first),
+    );
+    expect(chip.labelStyle, styles.sm);
 
     await tester.tap(find.byType(ChoiceChip).first);
     await tester.pump();
 
     expect(cutoff, 7);
-    expect(toggled, StorageCategory.oldSessions);
-    expect(toggledValue, isTrue);
+    expect(toggled, isFalse);
   });
 
   testWidgets('keeps the cutoff chips enabled when old sessions are checked', (

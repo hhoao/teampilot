@@ -7,6 +7,8 @@ SessionUsage _session({
   bool pinned = false,
   bool running = false,
   int bytes = 100,
+  int logBytes = 10,
+  int cacheBytes = 5,
 }) {
   return SessionUsage(
     ref: SessionRef(
@@ -19,8 +21,8 @@ SessionUsage _session({
       dir: '/w/$id',
     ),
     bytes: bytes,
-    logBytes: 10,
-    cacheBytes: 5,
+    logBytes: logBytes,
+    cacheBytes: cacheBytes,
   );
 }
 
@@ -49,6 +51,34 @@ void main() {
       ['old'],
     );
     expect(usage.oldSessionBytes(30, now: now), 100);
+  });
+
+  test('cutoff-scoped log and cache totals only include older sessions', () {
+    final usage = StorageUsage(
+      sessions: [
+        _session(id: 'old', updatedAt: daysAgo(40), logBytes: 7, cacheBytes: 3),
+        _session(
+          id: 'recent',
+          updatedAt: daysAgo(2),
+          logBytes: 100,
+          cacheBytes: 50,
+        ),
+      ],
+      totalBytes: 200,
+      runtimeLogBytes: 107,
+      cliCacheBytes: 53,
+      measurable: true,
+      scannedAt: now,
+    );
+
+    expect(usage.sessionsBefore(30, now: now).map((s) => s.ref.sessionId), [
+      'old',
+    ]);
+    expect(usage.runtimeLogBytesBefore(30, now: now), 7);
+    expect(usage.cliCacheBytesBefore(30, now: now), 3);
+    // The all-time fields still back the header total.
+    expect(usage.runtimeLogBytes, 107);
+    expect(usage.cliCacheBytes, 53);
   });
 
   test('reports merge sums', () {

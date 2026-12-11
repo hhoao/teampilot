@@ -38,6 +38,42 @@ class _Catalog implements SessionCatalogPort {
   Future<void> deleteSession(String sessionId) async => deleted.add(sessionId);
 }
 
+/// Counts [StorageScanService.scan] calls and returns a fixed usage, so a
+/// cutoff change can be proven to re-derive in memory rather than rescan.
+class _CountingScanService extends StorageScanService {
+  _CountingScanService({
+    required super.storage,
+    required super.catalog,
+    required super.isBusy,
+    required super.rules,
+    required this.usage,
+  });
+
+  final StorageUsage usage;
+  int scans = 0;
+
+  @override
+  Future<StorageUsage> scan({
+    void Function(StorageScanProgress progress)? onProgress,
+    bool Function()? isCancelled,
+    bool force = false,
+  }) async {
+    scans++;
+    return usage;
+  }
+}
+
+/// Records every path handed to [removeRecursive].
+class _RecordingFilesystem extends InMemoryFilesystem {
+  final List<String> removed = [];
+
+  @override
+  Future<void> removeRecursive(String path) async {
+    removed.add(path);
+    return super.removeRecursive(path);
+  }
+}
+
 /// Exposes [emit] so a test can put the cubit in a specific phase.
 class _TestCubit extends StorageMaintenanceCubit {
   _TestCubit({
@@ -135,39 +171,178 @@ void main() {
     expect(built.cubit.state.oldSessionCount, 1);
   });
 
-  test('cleanup deletes selected sessions and clears logs', () async {
-    final keepLog =
-        '$root/workspace/workspaces/w1/sessions/keep/runtime/codex/logs/a.log';
-    final built = build(
-      sessions: [
+  test(
+    'changing the cutoff re-derives log and cache totals without rescanning',
+    () async {
+      final now = DateTime.now();
+      int ago(int days) =>
+          now.subtract(Duration(days: days)).millisecondsSinceEpoch;
+      final usage = StorageUsage(
+        sessions: [
+          SessionUsage(
+            ref: SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'old',
+              title: 'Old',
+              updatedAt: ago(40),
+              pinned: false,
+              running: false,
+              dir: '$root/old',
+            ),
+            bytes: 100,
+            logBytes: 7,
+            cacheBytes: 3,
+          ),
+          SessionUsage(
+            ref: SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'mid',
+              title: 'Mid',
+              updatedAt: ago(10),
+              pinned: false,
+              running: false,
+              dir: '$root/mid',
+            ),
+            bytes: 200,
+            logBytes: 100,
+            cacheBytes: 50,
+          ),
+        ],
+        totalBytes: 300,
+        runtimeLogBytes: 107,
+        cliCacheBytes: 53,
+        measurable: true,
+        scannedAt: now,
+      );
+      final catalog = _Catalog([]);
+      final scanService = _CountingScanService(
+        storage: storage,
+        catalog: catalog,
+        isBusy: (_) => false,
+        rules: testStorageRules,
+        usage: usage,
+      );
+      final cubit = _TestCubit(
+        scanService: scanService,
+        cleanupService: StorageCleanupService(
+          storage: storage,
+          catalog: catalog,
+          isBusy: (_) => false,
+          rules: testStorageRules,
+        ),
+        settingsStore: StorageMaintenanceSettingsStore(storage: storage),
+      );
+
+      await cubit.load();
+      expect(scanService.scans, 1);
+      expect(cubit.state.cutoffDays, 30);
+      expect(cubit.state.categoryBytes(StorageCategory.runtimeLogs), 7);
+      expect(cubit.state.categoryBytes(StorageCategory.cliCaches), 3);
+
+      cubit.setCutoffDays(1);
+
+      expect(scanService.scans, 1);
+      expect(cubit.state.categoryBytes(StorageCategory.runtimeLogs), 107);
+      expect(cubit.state.categoryBytes(StorageCategory.cliCaches), 53);
+    },
+  );
+
+  test(
+    'cleanup deletes selected sessions and leaves recent logs alone',
+    () async {
+      final keepLog =
+          '$root/workspace/workspaces/w1/sessions/keep/runtime/codex/logs/a.log';
+      final built = build(
+        sessions: [
+          AppSession(
+            sessionId: 'old',
+            workspaceId: 'w1',
+            display: 'Old',
+            createdAt: 0,
+            updatedAt: 0,
+          ),
+          AppSession(
+            sessionId: 'keep',
+            workspaceId: 'w1',
+            display: 'Keep',
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ],
+      );
+      await built.cubit.load();
+      built.cubit.setCutoffDays(1);
+      built.cubit.toggleCategory(StorageCategory.oldSessions, true);
+
+      await built.cubit.runCleanup();
+
+      expect(built.catalog.deleted, ['old']);
+      expect(built.cubit.state.lastReport!.deletedSessions, 1);
+      // The recent session is outside the retention window, so its logs stay.
+      expect((await fs.stat(keepLog)).exists, isTrue);
+      expect(built.cubit.state.phase, StoragePhase.ready);
+    },
+  );
+
+  test(
+    'cleanup skips disposable targets of sessions newer than the cutoff',
+    () async {
+      final recording = _RecordingFilesystem();
+      final recStorage = HomeStorage.forTesting(
+        filesystem: recording,
+        paths: const AppPaths(root),
+      );
+      const olderLog =
+          '$root/workspace/workspaces/w1/sessions/older/runtime/codex/logs/a.log';
+      const freshLog =
+          '$root/workspace/workspaces/w1/sessions/fresher/runtime/codex/logs/a.log';
+      await recording.writeString(olderLog, 'aaaa');
+      await recording.writeString(freshLog, 'bbbb');
+
+      final catalog = _Catalog([
         AppSession(
-          sessionId: 'old',
+          sessionId: 'older',
           workspaceId: 'w1',
-          display: 'Old',
+          display: 'Older',
           createdAt: 0,
           updatedAt: 0,
         ),
         AppSession(
-          sessionId: 'keep',
+          sessionId: 'fresher',
           workspaceId: 'w1',
-          display: 'Keep',
-          createdAt: DateTime.now().millisecondsSinceEpoch,
+          display: 'Fresher',
+          createdAt: 0,
           updatedAt: DateTime.now().millisecondsSinceEpoch,
         ),
-      ],
-    );
-    await built.cubit.load();
-    built.cubit.setCutoffDays(1);
-    built.cubit.toggleCategory(StorageCategory.oldSessions, true);
+      ]);
+      final cubit = _TestCubit(
+        scanService: StorageScanService(
+          storage: recStorage,
+          catalog: catalog,
+          isBusy: (_) => false,
+          rules: testStorageRules,
+        ),
+        cleanupService: StorageCleanupService(
+          storage: recStorage,
+          catalog: catalog,
+          isBusy: (_) => false,
+          rules: testStorageRules,
+        ),
+        settingsStore: StorageMaintenanceSettingsStore(storage: recStorage),
+      );
 
-    await built.cubit.runCleanup();
+      await cubit.load();
+      await cubit.runCleanup();
 
-    expect(built.catalog.deleted, ['old']);
-    expect(built.cubit.state.lastReport!.deletedSessions, 1);
-    expect(built.cubit.state.lastReport!.deletedPaths, greaterThan(0));
-    expect((await fs.stat(keepLog)).exists, isFalse);
-    expect(built.cubit.state.phase, StoragePhase.ready);
-  });
+      expect((await recording.stat(olderLog)).exists, isFalse);
+      expect((await recording.stat(freshLog)).exists, isTrue);
+      expect(
+        recording.removed.any((path) => path.contains('/fresher/')),
+        isFalse,
+      );
+      expect(recording.removed.any((path) => path.contains('/older/')), isTrue);
+    },
+  );
 
   test('auto switch persists to the home plane', () async {
     final built = build();
@@ -281,7 +456,78 @@ void main() {
         },
       );
 
-      expect(state.copyWith(usage: usage).selectedBytes, 115);
+      expect(state.copyWith(usage: usage).selectedBytes, 100);
+    },
+  );
+
+  test(
+    'selectedBytes adds non-candidate old logs and caches without double counting',
+    () {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final usage = StorageUsage(
+        sessions: [
+          SessionUsage(
+            ref: const SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'cand',
+              title: 'Cand',
+              updatedAt: 0,
+              pinned: false,
+              running: false,
+              dir: '/root/cand',
+            ),
+            bytes: 100,
+            logBytes: 10,
+            cacheBytes: 5,
+          ),
+          SessionUsage(
+            ref: const SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'pinned',
+              title: 'Pinned',
+              updatedAt: 0,
+              pinned: true,
+              running: false,
+              dir: '/root/pinned',
+            ),
+            bytes: 200,
+            logBytes: 20,
+            cacheBytes: 8,
+          ),
+          SessionUsage(
+            ref: SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'recent',
+              title: 'Recent',
+              updatedAt: now,
+              pinned: false,
+              running: false,
+              dir: '/root/recent',
+            ),
+            bytes: 300,
+            logBytes: 1000,
+            cacheBytes: 500,
+          ),
+        ],
+        totalBytes: 600,
+        runtimeLogBytes: 1030,
+        cliCacheBytes: 513,
+        measurable: true,
+        scannedAt: DateTime.now(),
+      );
+      const state = StorageMaintenanceState(
+        phase: StoragePhase.ready,
+        selected: {
+          StorageCategory.oldSessions,
+          StorageCategory.runtimeLogs,
+          StorageCategory.cliCaches,
+        },
+      );
+
+      // Candidate whole size (100) + the pinned old session's logs/caches
+      // (20 + 8). The candidate's own logs are already inside its whole size
+      // and the recent session is outside the window.
+      expect(state.copyWith(usage: usage).selectedBytes, 128);
     },
   );
 

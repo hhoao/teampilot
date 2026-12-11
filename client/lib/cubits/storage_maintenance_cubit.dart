@@ -57,32 +57,34 @@ class StorageMaintenanceState extends Equatable {
     if (usage == null || !usage.measurable) return 0;
     return switch (category) {
       StorageCategory.oldSessions => usage.oldSessionBytes(cutoffDays),
-      StorageCategory.runtimeLogs => usage.runtimeLogBytes,
-      StorageCategory.cliCaches => usage.cliCacheBytes,
+      StorageCategory.runtimeLogs => usage.runtimeLogBytesBefore(cutoffDays),
+      StorageCategory.cliCaches => usage.cliCacheBytesBefore(cutoffDays),
     };
   }
 
   /// Bytes the current selection will actually free.
   ///
-  /// When old sessions are selected, a candidate's whole size already contains
-  /// its own logs and caches, so those are only counted for the sessions that
-  /// are not candidates; otherwise they would be counted twice. When old
-  /// sessions are not selected, a candidate's logs and caches are still cleared
-  /// by the disposable categories and must be counted.
+  /// The retention window scopes all three categories: only sessions with
+  /// `updatedAt < cutoff` are considered for logs and caches. When old
+  /// sessions are selected, a candidate's whole size already contains its own
+  /// logs and caches, so those are only counted for the sessions that are not
+  /// candidates; otherwise they would be counted twice. When old sessions are
+  /// not selected, a candidate's logs and caches are still cleared by the
+  /// disposable categories and must be counted.
   int get selectedBytes {
     final usage = this.usage;
     if (usage == null || !usage.measurable) return 0;
+    final oldSelected = selected.contains(StorageCategory.oldSessions);
     final candidates = usage.oldSessionCandidates(cutoffDays);
     final candidateIds = {
       for (final session in candidates) session.ref.sessionId,
     };
-    final excludeCandidates = selected.contains(StorageCategory.oldSessions);
     var total = 0;
-    if (excludeCandidates) {
+    if (oldSelected) {
       total += candidates.fold(0, (sum, session) => sum + session.bytes);
     }
-    for (final session in usage.sessions) {
-      if (excludeCandidates && candidateIds.contains(session.ref.sessionId)) {
+    for (final session in usage.sessionsBefore(cutoffDays)) {
+      if (oldSelected && candidateIds.contains(session.ref.sessionId)) {
         continue;
       }
       if (selected.contains(StorageCategory.runtimeLogs)) {
@@ -319,8 +321,11 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
           .toSet();
       if (disposable.isNotEmpty) {
         final deleted = {for (final c in candidates) c.ref.sessionId};
+        // The retention window scopes the disposable categories too: a session
+        // newer than the cutoff keeps its logs and caches even when those
+        // categories are selected.
         final remaining = [
-          for (final session in usage.sessions)
+          for (final session in usage.sessionsBefore(state.cutoffDays))
             if (!deleted.contains(session.ref.sessionId)) session.ref,
         ];
         report = report.merge(

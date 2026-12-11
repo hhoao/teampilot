@@ -174,14 +174,20 @@ class StorageMaintenanceView extends StatelessWidget {
                     spacing.lg,
                     spacing.md,
                   ),
-                  child: StorageCutoffChips(
-                    state: state,
-                    onCutoff: (days) {
-                      onCutoff(days);
-                      if (!oldSelected) {
-                        onToggleCategory(StorageCategory.oldSessions, true);
-                      }
-                    },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      StorageCutoffChips(state: state, onCutoff: onCutoff),
+                      if (!isEmpty) ...[
+                        SizedBox(height: spacing.xs),
+                        Text(
+                          l10n.cleanupScope,
+                          style: TpTextStyles.of(context).smColored(
+                            Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 StorageCategoryRow(
@@ -221,7 +227,9 @@ class StorageMaintenanceView extends StatelessWidget {
                   ),
                 StorageCategoryRow(
                   title: l10n.categoryRuntimeLogs,
-                  subtitle: l10n.categoryRuntimeLogsSubtitle,
+                  subtitle: l10n.categoryRuntimeLogsSubtitle(
+                    cutoff: _cutoffLabel(context, state.cutoffDays),
+                  ),
                   bytes: state.categoryBytes(StorageCategory.runtimeLogs),
                   measurable: state.measurable,
                   selected: state.selected.contains(
@@ -232,7 +240,9 @@ class StorageMaintenanceView extends StatelessWidget {
                 ),
                 StorageCategoryRow(
                   title: l10n.categoryCliCaches,
-                  subtitle: l10n.categoryCliCachesSubtitle,
+                  subtitle: l10n.categoryCliCachesSubtitle(
+                    cutoff: _cutoffLabel(context, state.cutoffDays),
+                  ),
                   bytes: state.categoryBytes(StorageCategory.cliCaches),
                   measurable: state.measurable,
                   selected: state.selected.contains(StorageCategory.cliCaches),

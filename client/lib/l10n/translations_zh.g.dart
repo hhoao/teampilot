@@ -3544,9 +3544,10 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get categoryOldSessions => '旧会话';
 	@override String categoryOldSessionsSubtitle({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）';
 	@override String get categoryRuntimeLogs => '会话运行日志';
-	@override String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log';
+	@override String categoryRuntimeLogsSubtitle({required String cutoff}) => '各会话的 CLI 日志与 trace · 早于 ${cutoff}';
 	@override String get categoryCliCaches => 'CLI 缓存副本';
-	@override String get categoryCliCachesSubtitle => 'cache · tmp · node_modules · plugins/cache';
+	@override String categoryCliCachesSubtitle({required String cutoff}) => '各会话的 CLI 缓存副本 · 早于 ${cutoff}';
+	@override String get cleanupScope => '时间范围作用于以下全部三类。';
 	@override String expandSessions({required int count}) => '查看 ${count} 个会话';
 	@override String get collapseSessions => '收起会话列表';
 	@override String sessionLastUsed({required String date}) => '最后使用 ${date}';
@@ -6929,9 +6930,10 @@ extension on AppLocalizationsZh {
 			'storage.categoryOldSessions' => '旧会话',
 			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）',
 			'storage.categoryRuntimeLogs' => '会话运行日志',
-			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log',
+			'storage.categoryRuntimeLogsSubtitle' => ({required String cutoff}) => '各会话的 CLI 日志与 trace · 早于 ${cutoff}',
 			'storage.categoryCliCaches' => 'CLI 缓存副本',
-			'storage.categoryCliCachesSubtitle' => 'cache · tmp · node_modules · plugins/cache',
+			'storage.categoryCliCachesSubtitle' => ({required String cutoff}) => '各会话的 CLI 缓存副本 · 早于 ${cutoff}',
+			'storage.cleanupScope' => '时间范围作用于以下全部三类。',
 			'storage.expandSessions' => ({required int count}) => '查看 ${count} 个会话',
 			'storage.collapseSessions' => '收起会话列表',
 			'storage.sessionLastUsed' => ({required String date}) => '最后使用 ${date}',
@@ -7278,9 +7280,9 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
 			'workspace.chatLandingCustomLaunch' => '自定义…',
-			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
 			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
 			'workspace.chatLandingModeSimple' => '简单对话',
 			'workspace.chatLandingModeTeam' => '团队',
