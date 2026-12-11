@@ -20,7 +20,7 @@
 ## 非目标
 
 - 不在提供商页内直接执行安装（沿用设置页的安装/定位流程）。
-- 不改变官方供应商登录本身的实现。
+- 不改变登录对话框与凭证写入逻辑；只把交互式登录前的可执行文件预检改为按 home plane 判断（见“附带修复”）。
 - 不处理“agent 未注册（无 `ProviderCapability`）”的异常路径；正常 UI 选不到这类 CLI。
 
 ## 判定口径
@@ -156,7 +156,18 @@ ProviderCliInstallGate({
 - **Android 本机无 CLI**：Android 走远程分支，不再误用本地发现结果。
 - **设置里没有安装按钮**（`supportsInstaller == false`）：设置页仍提供定位/手填路径；gate 文案保持“安装”，因为入口统一指向 CLI 设置分区。
 - **返回后刷新**：本地靠 cubit 通知；远程靠 gate 返回时主动重探。
-- **已知不一致（本次不改）**：`ProviderCredentialActionBar._runInteractiveLogin` 在弹登录终端前仍用本机 `CliSpawnPath().tryResolve` 预检；远程 home 下它检查的是手机而不是 home plane。Qoder / Grok / Antigravity / CodeBuddy 的交互式登录会走这条路径。门控本身按 home plane 判断，这条预检留给后续单独修复。
+
+## 附带修复：交互式登录的本地预检
+
+`ProviderCredentialActionBar._runInteractiveLogin` 现在无条件用本机 `CliSpawnPath().tryResolve(intent.executable)` 预检，再决定是否弹登录终端。远程 home 下这检查的是手机，不是凭证动作实际执行的机器。
+
+改为按 home plane 判断（`homeStorageOf(context).context.mode`）：
+
+- `StorageBackendMode.native`：保持现有本地预检。
+- `StorageBackendMode.ssh`：跳过本地预检；用 `RemoteCliReadinessService.probe(ctx.target, cli)` 做一次预检，`RemoteCliMissing` → 同样的 `provider.credentialsCliNotFound` toast；`RemoteCliReady` / 探测失败 → 继续打开登录对话框（远程登录对话框本身带 `locateExecutable`）。
+- `StorageBackendMode.wsl`：跳过本地预检（`RemoteCliReadinessService` 只支持 SSH transport），直接交给登录对话框。
+
+测试：native 缺失 → toast；ssh 缺失 → toast；ssh 就绪 → 打开对话框；ssh 探测抛错 → 仍打开对话框。
 
 ## 验证
 
