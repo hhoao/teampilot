@@ -99,7 +99,7 @@ class StorageCutoffChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n.storage;
     final spacing = context.tpSpacing;
-    final labelStyle = TpTextStyles.of(context).md;
+    final labelStyle = TpTextStyles.of(context).sm;
     return Wrap(
       spacing: spacing.sm,
       runSpacing: spacing.sm,
