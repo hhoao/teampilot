@@ -938,6 +938,7 @@ git commit -m "feat(git): commit from the index and drop path-restricted commits
     required DiffResult result,
     required DiffBlock block,
     required String leftFileText,
+    bool? preferTrailingNewline,
   });
   ```
 
@@ -994,6 +995,18 @@ Append to `client/test/services/diff/diff_hunk_applier_test.dart` inside `main()
       expect(out.endsWith('\n'), isTrue);
     });
 
+    test('honors preferTrailingNewline when the target adds a new file', () {
+      final result = computeLineDiff('', 'x\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: '',
+        preferTrailingNewline: true,
+      );
+
+      expect(out, 'x\n');
+    });
+
     test('normalizes CRLF left text', () {
       final result = computeLineDiff('a\nb\nc\n', 'a\nB\nc\n');
       final out = DiffHunkApplier.applyRightToLeft(
@@ -1037,6 +1050,7 @@ Add to `DiffHunkApplier` in `client/lib/services/diff/diff_hunk_applier.dart`:
     required DiffResult result,
     required DiffBlock block,
     required String leftFileText,
+    bool? preferTrailingNewline,
   }) {
     if (block.startRow < 0 ||
         block.endRow > result.rows.length ||
@@ -1058,7 +1072,9 @@ Add to `DiffHunkApplier` in `client/lib/services/diff/diff_hunk_applier.dart`:
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
     final leftLines = _splitLines(normalized);
-    final hadTrailingNl = normalized.isNotEmpty && normalized.endsWith('\n');
+    final hadTrailingNl =
+        preferTrailingNewline ??
+        (normalized.isNotEmpty && normalized.endsWith('\n'));
 
     final int startIdx;
     final int endIdx;
@@ -1803,7 +1819,7 @@ git commit -m "feat(git): project staged/changes/unversioned from the real index
 
 - [ ] **Step 1: Write the failing cubit tests**
 
-Append to `client/test/cubits/git_cubit_test.dart` and extend the fake:
+Append to `client/test/cubits/git_cubit_test.dart` and extend the fake (add `import '../../support/in_memory_filesystem.dart';` to the test imports):
 
 ```dart
   // inside _FakeGitService
@@ -1940,6 +1956,35 @@ Add these tests:
     // The default LocalFilesystem cannot see the fake '/repo' path, so the
     // worktree probe reports missing; the blob text still carries the hunk.
     expect(service.stageBlobCalls.single, ['b.txt', 'true', 'false']);
+  });
+
+  test('stageHunk keeps the worktree trailing newline for a new file', () async {
+    final fs = InMemoryFilesystem();
+    await fs.writeString('/repo/new.txt', 'x\n');
+    final service = _FakeGitService(
+      statusToReturn: _repoWith(unstaged: [_unstaged]),
+    )..indexTextToReturn = '';
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: service,
+      filesystem: fs,
+    );
+    addTearDown(cubit.close);
+    await cubit.setRepoRoot('/repo');
+    final result = DiffResult(
+      rows: const [
+        DiffRow(kind: DiffRowKind.insert, rightText: 'x', rightLineNo: 1),
+      ],
+      blocks: const [
+        DiffBlock(startRow: 0, endRow: 1, kind: DiffRowKind.insert),
+      ],
+    );
+    expect(
+      await cubit.stageHunk('new.txt', result, result.blocks.single),
+      isTrue,
+    );
+    expect(service.stageBlobTexts.single, 'x\n');
+    expect(service.stageBlobCalls.single, ['new.txt', 'false', 'false']);
   });
 
   test('unstageHunk restores the HEAD side of the hunk into the index', () async {
@@ -2130,16 +2175,26 @@ import '../services/io/filesystem.dart';
     final dir = state.repoRoot;
     return _mutate(GitOperation.stage, () async {
       final indexText = await _service.readIndexText(dir, relativePath);
-      final next = DiffHunkApplier.applyRightToLeft(
-        result: result,
-        block: block,
-        leftFileText: indexText,
-      );
       final absolute = _fs.pathContext.joinAll([
         dir,
         ...relativePath.split('/'),
       ]);
       final exists = (await _fs.stat(absolute)).exists;
+      final worktreeText = exists ? await _fs.readString(absolute) : null;
+      // When the block reaches the end of the file, the worktree owns the
+      // final newline (new files, trailing-newline edits); otherwise keep the
+      // index side's newline policy.
+      final reachesEof = result.rows
+          .skip(block.endRow)
+          .every((row) => !row.hasRight);
+      final next = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: block,
+        leftFileText: indexText,
+        preferTrailingNewline: reachesEof && worktreeText != null
+            ? worktreeText.endsWith('\n')
+            : null,
+      );
       await _service.stageBlob(
         dir,
         relativePath,
