@@ -6,6 +6,36 @@ import 'package:teampilot/services/git/git_service.dart';
 
 import '../../support/fake_git_command_runner.dart';
 
+/// Shared prefix every raw git call must carry (global flags + `-C <dir>`).
+const _rawPrefix = [
+  '--no-optional-locks',
+  '-c',
+  'core.quotePath=false',
+  '-C',
+  '/repo',
+];
+
+List<String> _rawArgv(List<String> spec) => [..._rawPrefix, ...spec];
+
+GitRawResult _rawOk(String text) =>
+    GitRawResult(exitCode: 0, stdout: utf8.encode(text), stderr: '');
+
+const _rawAbsent = GitRawResult(exitCode: 1, stdout: [], stderr: '');
+
+/// Serves [bySpec] keyed by the args after [_rawPrefix] and fails loudly on an
+/// unscripted invocation, so each test pins the exact probe sequence.
+Future<GitRawResult?> Function(List<String> args, String? stdinText)
+_rawResponder(Map<String, GitRawResult> bySpec) =>
+    (args, _) {
+      expect(args.take(_rawPrefix.length).toList(), _rawPrefix);
+      final spec = args.sublist(_rawPrefix.length).join(' ');
+      final result = bySpec[spec];
+      if (result == null) {
+        throw StateError('unexpected git call: ${args.join(' ')}');
+      }
+      return Future.value(result);
+    };
+
 void main() {
   test('diffStaged runs git diff --cached with whitespace/context flags', () async {
     final runner = FakeGitCommandRunner();
@@ -70,82 +100,186 @@ void main() {
     ]);
   });
 
-  test('readIndexText returns the index blob text', () async {
+  test('readIndexText probes for the entry then reads the blob', () async {
     final runner = FakeGitCommandRunner();
     final service = GitService(runner: runner);
-    runner.rawResponses['show :a.txt'] = GitRawResult(
-      exitCode: 0,
-      stdout: utf8.encode('index text\n'),
-      stderr: '',
-    );
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet :a.txt': _rawOk('abc123\n'),
+      'cat-file blob :a.txt': _rawOk('index text\n'),
+    });
 
     expect(await service.readIndexText('/repo', 'a.txt'), 'index text\n');
-    expect(runner.rawCalls.single, [
-      '--no-optional-locks',
-      '-c',
-      'core.quotePath=false',
-      '-C',
-      '/repo',
-      'show',
-      ':a.txt',
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', ':a.txt']),
+      _rawArgv(['cat-file', 'blob', ':a.txt']),
     ]);
   });
 
-  test('readIndexText returns empty text when the path is not in the index', () async {
+  test('readIndexText returns empty text when the probe exits 1', () async {
     final runner = FakeGitCommandRunner();
     final service = GitService(runner: runner);
-    runner.rawResponses['show :missing.txt'] = const GitRawResult(
-      exitCode: 128,
-      stdout: [],
-      stderr: "fatal: path 'missing.txt' does not exist (neither on disk nor in the index)",
-    );
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet :missing.txt': _rawAbsent,
+    });
 
     expect(await service.readIndexText('/repo', 'missing.txt'), '');
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', ':missing.txt']),
+    ]);
   });
 
-  test('readIndexText rethrows unrelated failures', () async {
+  test('readIndexText throws when the probe exits unexpectedly', () async {
     final runner = FakeGitCommandRunner();
     final service = GitService(runner: runner);
-    runner.rawResponses['show :a.txt'] = const GitRawResult(
-      exitCode: 128,
-      stdout: [],
-      stderr: 'fatal: not a git repository',
-    );
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet :a.txt': const GitRawResult(
+        exitCode: 128,
+        stdout: [],
+        stderr: 'fatal: not a git repository',
+      ),
+    });
 
-    expect(
-      () => service.readIndexText('/repo', 'a.txt'),
-      throwsA(isA<GitException>()),
+    await expectLater(
+      service.readIndexText('/repo', 'a.txt'),
+      throwsA(
+        isA<GitException>().having(
+          (e) => e.message,
+          'message',
+          contains('not a git repository'),
+        ),
+      ),
     );
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', ':a.txt']),
+    ]);
   });
 
-  test('hasHeadEntry is true only when ls-tree prints an entry', () async {
+  test('readIndexText throws when the blob read fails after a hit', () async {
     final runner = FakeGitCommandRunner();
     final service = GitService(runner: runner);
-    runner.rawResponses['ls-tree HEAD -- a.txt'] = GitRawResult(
-      exitCode: 0,
-      stdout: utf8.encode('100644 blob abc\t a.txt\n'),
-      stderr: '',
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet :a.txt': _rawOk('abc123\n'),
+      'cat-file blob :a.txt': const GitRawResult(
+        exitCode: 128,
+        stdout: [],
+        stderr: 'fatal: bad object :a.txt',
+      ),
+    });
+
+    await expectLater(
+      service.readIndexText('/repo', 'a.txt'),
+      throwsA(
+        isA<GitException>().having(
+          (e) => e.message,
+          'message',
+          contains('bad object'),
+        ),
+      ),
     );
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', ':a.txt']),
+      _rawArgv(['cat-file', 'blob', ':a.txt']),
+    ]);
+  });
+
+  test('hasHeadEntry is true when both probes exit 0', () async {
+    final runner = FakeGitCommandRunner();
+    final service = GitService(runner: runner);
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet HEAD': _rawOk('1111111\n'),
+      'rev-parse --verify --quiet HEAD:a.txt': _rawOk('2222222\n'),
+    });
 
     expect(await service.hasHeadEntry('/repo', 'a.txt'), isTrue);
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD']),
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD:a.txt']),
+    ]);
+  });
 
-    runner.rawResponses['ls-tree HEAD -- new.txt'] = const GitRawResult(
-      exitCode: 0,
-      stdout: [],
-      stderr: '',
-    );
+  test('hasHeadEntry is false when HEAD has no entry for the path', () async {
+    final runner = FakeGitCommandRunner();
+    final service = GitService(runner: runner);
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet HEAD': _rawOk('1111111\n'),
+      'rev-parse --verify --quiet HEAD:new.txt': _rawAbsent,
+    });
+
     expect(await service.hasHeadEntry('/repo', 'new.txt'), isFalse);
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD']),
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD:new.txt']),
+    ]);
   });
 
   test('hasHeadEntry is false on an unborn HEAD', () async {
     final runner = FakeGitCommandRunner();
     final service = GitService(runner: runner);
-    runner.rawResponses['ls-tree HEAD -- a.txt'] = const GitRawResult(
-      exitCode: 128,
-      stdout: [],
-      stderr: 'fatal: Not a valid object name HEAD',
-    );
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet HEAD': _rawAbsent,
+    });
 
     expect(await service.hasHeadEntry('/repo', 'a.txt'), isFalse);
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD']),
+    ]);
   });
+
+  test('hasHeadEntry throws when the HEAD probe fails unexpectedly', () async {
+    final runner = FakeGitCommandRunner();
+    final service = GitService(runner: runner);
+    runner.rawHandler = _rawResponder({
+      'rev-parse --verify --quiet HEAD': const GitRawResult(
+        exitCode: 128,
+        stdout: [],
+        stderr: 'fatal: not a git repository',
+      ),
+    });
+
+    await expectLater(
+      service.hasHeadEntry('/repo', 'a.txt'),
+      throwsA(
+        isA<GitException>().having(
+          (e) => e.message,
+          'message',
+          contains('not a git repository'),
+        ),
+      ),
+    );
+    expect(runner.rawCalls, [
+      _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD']),
+    ]);
+  });
+
+  test(
+    'hasHeadEntry throws when the path probe fails, so a transient error '
+    'never reads as an unborn HEAD',
+    () async {
+      final runner = FakeGitCommandRunner();
+      final service = GitService(runner: runner);
+      runner.rawHandler = _rawResponder({
+        'rev-parse --verify --quiet HEAD': _rawOk('1111111\n'),
+        'rev-parse --verify --quiet HEAD:a.txt': const GitRawResult(
+          exitCode: 128,
+          stdout: [],
+          stderr: 'fatal: bad object HEAD',
+        ),
+      });
+
+      await expectLater(
+        service.hasHeadEntry('/repo', 'a.txt'),
+        throwsA(
+          isA<GitException>().having(
+            (e) => e.message,
+            'message',
+            contains('bad object'),
+          ),
+        ),
+      );
+      expect(runner.rawCalls, [
+        _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD']),
+        _rawArgv(['rev-parse', '--verify', '--quiet', 'HEAD:a.txt']),
+      ]);
+    },
+  );
 }

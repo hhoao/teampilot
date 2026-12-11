@@ -360,33 +360,44 @@ class GitService {
   String _decodeRaw(GitRawResult result) =>
       utf8.decode(result.stdout, allowMalformed: true);
 
-  /// Index text for [relativePath]. Returns `''` when the path has no index
-  /// entry (untracked/new file); unrelated git failures throw.
-  Future<String> readIndexText(String dir, String relativePath) async {
+  /// Resolves [spec] with `git rev-parse --verify --quiet`.
+  ///
+  /// Returns stdout decoded on exit 0 and null on exit 1 (the object is
+  /// genuinely absent). Any other exit is a real failure (not a repository,
+  /// transport error, …) and throws [GitException] carrying stderr, so an
+  /// absent object is never confused with a failed probe.
+  Future<String?> _revParseVerify(String dir, String spec) async {
     final result = await _runRaw(
       dir,
-      ['show', ':$relativePath'],
+      ['rev-parse', '--verify', '--quiet', spec],
       allowFailure: true,
     );
     if (result.succeeded) return _decodeRaw(result);
+    if (result.exitCode == 1) return null;
     final stderr = result.stderr.trim();
-    final lower = stderr.toLowerCase();
-    if (lower.contains('does not exist') ||
-        lower.contains('exists on disk, but not in')) {
-      return '';
-    }
-    throw GitException(stderr.isEmpty ? 'git show failed' : stderr);
+    throw GitException(
+      stderr.isEmpty
+          ? 'git rev-parse --verify --quiet $spec failed '
+                '(${result.exitCode})'
+          : stderr,
+    );
+  }
+
+  /// Index text for [relativePath]. Returns `''` when the path has no index
+  /// entry (untracked/new file); unrelated git failures throw.
+  Future<String> readIndexText(String dir, String relativePath) async {
+    final spec = ':$relativePath';
+    if (await _revParseVerify(dir, spec) == null) return '';
+    // The index entry exists, so a failure here is a real error: propagate it
+    // rather than reporting an empty file.
+    return _decodeRaw(await _runRaw(dir, ['cat-file', 'blob', spec]));
   }
 
   /// True when HEAD records an entry for [relativePath]. False on an unborn
-  /// branch (HEAD cannot be resolved).
+  /// branch (HEAD cannot be resolved); unrelated git failures throw.
   Future<bool> hasHeadEntry(String dir, String relativePath) async {
-    final result = await _runRaw(
-      dir,
-      ['ls-tree', 'HEAD', '--', relativePath],
-      allowFailure: true,
-    );
-    return result.succeeded && _decodeRaw(result).trim().isNotEmpty;
+    if (await _revParseVerify(dir, 'HEAD') == null) return false;
+    return await _revParseVerify(dir, 'HEAD:$relativePath') != null;
   }
 
   /// Concatenated HEAD-vs-worktree diffs for [paths], each path handled like
