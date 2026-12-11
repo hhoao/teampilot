@@ -45,6 +45,7 @@ Typical `<teampilotRoot>` paths:
   hub-publish/                   # Hub publish credentials metadata + PR badge records
   worktrees/{repoName}/{branch}/ # app-managed git worktrees
   ui/                            # home workspace UI prefs (tabs, favorites, …)
+  ui/storage-maintenance.json    # Settings → Storage: auto-clean switch, last run, cutoff days
   notifications.json
   event-transport.json           # loopback Event Transport advertisement (desktop server)
   session-protocol.json          # loopback session protocol advertisement (desktop authority)

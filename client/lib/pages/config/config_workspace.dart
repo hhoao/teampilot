@@ -24,6 +24,7 @@ import 'remote_connections_config_section.dart';
 import 'session_config_section.dart';
 import 'shortcuts_config_section.dart';
 import 'ssh_profiles_config_section.dart';
+import 'storage_config_section.dart';
 import 'vault_config_section.dart';
 
 int _configSectionDialogIndex(ConfigSection section) {
@@ -39,6 +40,7 @@ int _configSectionDialogIndex(ConfigSection section) {
     ConfigSection.github => 8,
     ConfigSection.downloadSources => 9,
     ConfigSection.discovery => 10,
+    ConfigSection.storage => 12,
     ConfigSection.shortcuts => 11,
     ConfigSection.about => 12,
     ConfigSection.logs => 12,
@@ -315,6 +317,15 @@ class ConfigSettingsHubPage extends StatelessWidget {
           }),
         ),
         WorkspaceHubEntry(
+          key: AppKeys.configStorageSectionButton,
+          title: l10n.storage.settingsTitle,
+          icon: Icons.storage_outlined,
+          onTap: throttledTap('config_hub_storage', () {
+            context.read<ConfigCubit>().selectSection(ConfigSection.storage);
+            context.push('/config/storage');
+          }),
+        ),
+        WorkspaceHubEntry(
           key: AppKeys.configAboutSectionButton,
           title: l10n.aboutTitle,
           icon: Icons.info_outline,
@@ -394,6 +405,7 @@ class ConfigWorkspace extends StatelessWidget {
         ConfigSection.shortcuts => ShortcutsConfigWorkspace(
           showHeading: showHeading,
         ),
+        ConfigSection.storage => StorageConfigSection(showHeading: showHeading),
         ConfigSection.about => AboutConfigWorkspace(showHeading: showHeading),
         ConfigSection.logs => LogConfigWorkspace(showHeading: showHeading),
       },

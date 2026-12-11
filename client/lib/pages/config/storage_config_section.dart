@@ -36,7 +36,7 @@ class StorageConfigSection extends StatelessWidget {
         final workbench = context.read<WorkbenchCubit>();
         bool isBusy(String sessionId) =>
             chat.isSessionRunning(sessionId) ||
-            _isOpenInWorkbench(workbench, sessionId);
+            workbench.openSessionIds().contains(sessionId);
         return StorageMaintenanceCubit(
           scanService: StorageScanService(
             storage: storage,
@@ -53,15 +53,6 @@ class StorageConfigSection extends StatelessWidget {
       },
       child: _StorageConfigBody(showHeading: showHeading),
     );
-  }
-
-  bool _isOpenInWorkbench(WorkbenchCubit workbench, String sessionId) {
-    for (final workspaceId in workbench.state.byWorkspace.keys) {
-      for (final tab in workbench.mergedCenterStrip(workspaceId).order) {
-        if (tab.sessionId == sessionId) return true;
-      }
-    }
-    return false;
   }
 }
 
