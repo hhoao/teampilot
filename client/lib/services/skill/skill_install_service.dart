@@ -112,6 +112,9 @@ class SkillInstallService {
     required String description,
     bool overwrite = false,
     String? idOverride,
+    SkillOrigin? origin,
+    bool enabled = true,
+    int? installedAt,
   }) async {
     await _installFiles(basename: basename, files: files, overwrite: overwrite);
 
@@ -130,8 +133,9 @@ class SkillInstallService {
       repoName: repoName,
       repoBranch: repoBranch,
       readmeUrl: readmeUrl,
-      enabled: true,
-      installedAt: now,
+      origin: origin,
+      enabled: enabled,
+      installedAt: installedAt ?? now,
       contentHash: hash,
       updatedAt: now,
     );
@@ -383,6 +387,8 @@ class SkillInstallService {
   Future<Skill> registerInstalledDirectory({
     required String id,
     required String directory,
+    SkillOrigin? origin,
+    String? readmeUrl,
   }) async {
     final fs = _storage.fs;
     final ctx = fs.pathContext;
@@ -404,6 +410,8 @@ class SkillInstallService {
       name: fm.name,
       description: fm.description,
       directory: directory,
+      readmeUrl: readmeUrl,
+      origin: origin,
       enabled: true,
       installedAt: now,
       updatedAt: now,

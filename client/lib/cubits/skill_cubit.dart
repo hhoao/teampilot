@@ -193,9 +193,17 @@ class SkillCubit extends Cubit<SkillState> {
                    idOverride: idOverride,
                  ),
              registerDirectory:
-                 ({required String id, required String directory}) => _repo
-                     .install
-                     .registerInstalledDirectory(id: id, directory: directory),
+                 ({
+                   required String id,
+                   required String directory,
+                   SkillOrigin? origin,
+                   String? readmeUrl,
+                 }) => _repo.install.registerInstalledDirectory(
+                   id: id,
+                   directory: directory,
+                   origin: origin,
+                   readmeUrl: readmeUrl,
+                 ),
              repoCache: _repo.repoCache,
            ),
        _onSkillUninstalled = onSkillUninstalled,

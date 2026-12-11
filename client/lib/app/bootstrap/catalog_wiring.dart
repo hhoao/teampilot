@@ -1,3 +1,6 @@
+import 'package:teampilot_agent_api/teampilot_agent_api.dart'
+    show SkillOrigin;
+
 import '../../repositories/cli_presets_repository.dart';
 import '../../repositories/extension_repository.dart';
 import '../../repositories/mcp_repository.dart';
@@ -67,10 +70,17 @@ SkillCatalogWiring wireSkillCatalog({required HomeStorage storage}) {
           overwrite: overwrite,
           idOverride: idOverride,
         ),
-    registerDirectory: ({required String id, required String directory}) =>
-        skillInstallService.registerInstalledDirectory(
+    registerDirectory:
+        ({
+          required String id,
+          required String directory,
+          SkillOrigin? origin,
+          String? readmeUrl,
+        }) => skillInstallService.registerInstalledDirectory(
           id: id,
           directory: directory,
+          origin: origin,
+          readmeUrl: readmeUrl,
         ),
     isLocalAcquireSupported: () =>
         storage.context.mode == StorageBackendMode.native,

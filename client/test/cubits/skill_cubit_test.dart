@@ -85,7 +85,12 @@ void main() {
         },
         isLocalAcquireSupported: () => true,
         registerDirectory:
-            ({required String id, required String directory}) async {
+            ({
+              required String id,
+              required String directory,
+              SkillOrigin? origin,
+              String? readmeUrl,
+            }) async {
               return Skill(
                 id: id,
                 name: directory,

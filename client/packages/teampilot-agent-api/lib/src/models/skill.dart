@@ -24,6 +24,67 @@ CatalogMetrics _catalogMetricsFromJson(Object? raw) {
   );
 }
 
+enum SkillOriginKind { git, package }
+
+class SkillOrigin {
+  const SkillOrigin._({
+    required this.kind,
+    this.registryId,
+    this.slug,
+    this.version,
+  });
+
+  const SkillOrigin.git() : this._(kind: SkillOriginKind.git);
+
+  const SkillOrigin.package({
+    required String registryId,
+    required String slug,
+    String? version,
+  }) : this._(
+         kind: SkillOriginKind.package,
+         registryId: registryId,
+         slug: slug,
+         version: version,
+       );
+
+  final SkillOriginKind kind;
+  final String? registryId;
+  final String? slug;
+  final String? version;
+
+  Map<String, Object?> toJson() => switch (kind) {
+    SkillOriginKind.git => {'kind': 'git'},
+    SkillOriginKind.package => {
+      'kind': 'package',
+      'registryId': registryId,
+      'slug': slug,
+      if (version != null && version!.isNotEmpty) 'version': version,
+    },
+  };
+
+  factory SkillOrigin.fromJson(Map<String, Object?> json) {
+    if ((json['kind'] as String?) == 'package') {
+      return SkillOrigin.package(
+        registryId: json['registryId'] as String? ?? '',
+        slug: json['slug'] as String? ?? '',
+        version: json['version'] as String?,
+      );
+    }
+    return const SkillOrigin.git();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkillOrigin &&
+      kind == other.kind &&
+      registryId == other.registryId &&
+      slug == other.slug &&
+      version == other.version;
+
+  @override
+  int get hashCode => Object.hash(kind, registryId, slug, version);
+}
+
 class Skill {
   const Skill({
     required this.id,
@@ -38,6 +99,7 @@ class Skill {
     required this.installedAt,
     this.contentHash,
     required this.updatedAt,
+    this.origin,
   });
 
   final String id;
@@ -52,8 +114,18 @@ class Skill {
   final int installedAt;
   final String? contentHash;
   final int updatedAt;
+  final SkillOrigin? origin;
 
-  String get source => repoOwner != null ? '$repoOwner/$repoName' : 'local';
+  SkillOrigin? get effectiveOrigin =>
+      origin ?? (repoOwner != null ? const SkillOrigin.git() : null);
+
+  String get source {
+    final o = effectiveOrigin;
+    if (o?.kind == SkillOriginKind.package) {
+      return '${o!.registryId}/${o.slug}';
+    }
+    return repoOwner != null ? '$repoOwner/$repoName' : 'local';
+  }
 
   Skill copyWith({
     String? id,
@@ -69,6 +141,8 @@ class Skill {
     String? contentHash,
     int? updatedAt,
     bool clearRepo = false,
+    SkillOrigin? origin,
+    bool clearOrigin = false,
   }) {
     return Skill(
       id: id ?? this.id,
@@ -83,6 +157,7 @@ class Skill {
       installedAt: installedAt ?? this.installedAt,
       contentHash: contentHash ?? this.contentHash,
       updatedAt: updatedAt ?? this.updatedAt,
+      origin: clearOrigin ? null : (origin ?? this.origin),
     );
   }
 
@@ -99,22 +174,29 @@ class Skill {
     'installedAt': installedAt,
     'contentHash': contentHash,
     'updatedAt': updatedAt,
+    if (origin != null) 'origin': origin!.toJson(),
   };
 
-  factory Skill.fromJson(Map<String, Object?> json) => Skill(
-    id: json['id'] as String,
-    name: json['name'] as String,
-    description: json['description'] as String? ?? '',
-    directory: json['directory'] as String,
-    repoOwner: json['repoOwner'] as String?,
-    repoName: json['repoName'] as String?,
-    repoBranch: json['repoBranch'] as String?,
-    readmeUrl: json['readmeUrl'] as String?,
-    enabled: json['enabled'] as bool? ?? true,
-    installedAt: json['installedAt'] as int,
-    contentHash: json['contentHash'] as String?,
-    updatedAt: json['updatedAt'] as int,
-  );
+  factory Skill.fromJson(Map<String, Object?> json) {
+    final originRaw = json['origin'];
+    return Skill(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      description: json['description'] as String? ?? '',
+      directory: json['directory'] as String,
+      repoOwner: json['repoOwner'] as String?,
+      repoName: json['repoName'] as String?,
+      repoBranch: json['repoBranch'] as String?,
+      readmeUrl: json['readmeUrl'] as String?,
+      enabled: json['enabled'] as bool? ?? true,
+      installedAt: json['installedAt'] as int,
+      contentHash: json['contentHash'] as String?,
+      updatedAt: json['updatedAt'] as int,
+      origin: originRaw is Map
+          ? SkillOrigin.fromJson(originRaw.cast<String, Object?>())
+          : null,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -194,18 +276,24 @@ class SkillUpdateInfo {
     required this.name,
     required this.remoteHash,
     this.currentHash,
+    this.currentVersion,
+    this.remoteVersion,
   });
 
   final String id;
   final String name;
   final String? currentHash;
   final String remoteHash;
+  final String? currentVersion;
+  final String? remoteVersion;
 
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'currentHash': currentHash,
     'remoteHash': remoteHash,
+    if (currentVersion != null) 'currentVersion': currentVersion,
+    if (remoteVersion != null) 'remoteVersion': remoteVersion,
   };
 
   factory SkillUpdateInfo.fromJson(Map<String, Object?> json) =>
@@ -214,6 +302,8 @@ class SkillUpdateInfo {
         name: json['name'] as String,
         currentHash: json['currentHash'] as String?,
         remoteHash: json['remoteHash'] as String,
+        currentVersion: json['currentVersion'] as String?,
+        remoteVersion: json['remoteVersion'] as String?,
       );
 
   @override

@@ -26,7 +26,12 @@ typedef SkillGitDirInstaller =
     });
 
 typedef SkillDirectoryRegistrar =
-    Future<Skill> Function({required String id, required String directory});
+    Future<Skill> Function({
+      required String id,
+      required String directory,
+      SkillOrigin? origin,
+      String? readmeUrl,
+    });
 
 typedef SkillRepoEnsureSynced =
     Future<SkillRepoSyncResult> Function(SkillRepo repo);
