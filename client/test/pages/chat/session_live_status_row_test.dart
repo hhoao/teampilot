@@ -4,6 +4,7 @@ import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot/pages/chat/session_live_status_row.dart';
+import 'package:teampilot/widgets/session_working_spinner.dart';
 
 Widget _host(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   localizationsDelegates: appLocalizationsDelegates,
@@ -27,7 +28,7 @@ void main() {
   testWidgets('renders one row per status', (tester) async {
     await _pumpStatus(tester, const SessionRunningStatus());
     expect(find.byKey(kSessionHistoryRunningFooterKey), findsOneWidget);
-    expect(find.text('Running…'), findsOneWidget);
+    expect(find.text('Running · 00:00'), findsOneWidget);
 
     await _pumpStatus(tester, const SessionStartingStatus());
     expect(find.text('Starting…'), findsOneWidget);
@@ -43,6 +44,92 @@ void main() {
 
     await _pumpStatus(tester, const SessionBackgroundStatus('npm install'));
     expect(find.text('Background work running… · npm install'), findsOneWidget);
+  });
+
+  testWidgets('running uses the session list spinner and a ticking clock', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 1, 1, 12);
+    await tester.pumpWidget(
+      _host(
+        SessionLiveStatusRow(
+          status: const SessionRunningStatus(),
+          clock: () => now,
+        ),
+      ),
+    );
+
+    expect(find.byType(SessionWorkingSpinner), findsOneWidget);
+    expect(find.text('Running · 00:00'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Running · 00:03'), findsOneWidget);
+  });
+
+  testWidgets('starting uses the session list spinner without a clock', (
+    tester,
+  ) async {
+    await _pumpStatus(tester, const SessionStartingStatus());
+    expect(find.byType(SessionWorkingSpinner), findsOneWidget);
+    expect(find.text('Starting…'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d\d:\d\d')), findsNothing);
+  });
+
+  testWidgets('background keeps the breathing hourglass', (tester) async {
+    await _pumpStatus(tester, const SessionBackgroundStatus(null));
+    expect(find.byType(SessionBackgroundWorkMarker), findsOneWidget);
+    expect(find.byIcon(Icons.hourglass_bottom_rounded), findsOneWidget);
+    expect(find.byType(SessionWorkingSpinner), findsNothing);
+  });
+
+  testWidgets('shimmer is dropped when animations are disabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: const SessionLiveStatusRow(status: SessionRunningStatus()),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(find.text('Running · 00:00'), findsOneWidget);
+  });
+
+  testWidgets('screen readers get the static label, never the digits', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pumpStatus(tester, const SessionRunningStatus());
+
+    expect(find.bySemanticsLabel('Running'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'\d\d:\d\d')), findsNothing);
+
+    handle.dispose();
+  });
+
+  testWidgets('clock stops when the row unmounts', (tester) async {
+    var reads = 0;
+    await tester.pumpWidget(
+      _host(
+        SessionLiveStatusRow(
+          status: const SessionRunningStatus(),
+          clock: () {
+            reads++;
+            return DateTime(2026, 1, 1, 12);
+          },
+        ),
+      ),
+    );
+    final readsAtMount = reads;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+    expect(reads, readsAtMount);
   });
 
   testWidgets('no live status renders nothing', (tester) async {

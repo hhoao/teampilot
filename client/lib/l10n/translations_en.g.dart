@@ -7550,8 +7550,11 @@ class AppLocalizations$session$en {
 	/// en: 'You'
 	String get historyRoleUser => 'You';
 
-	/// en: 'Running…'
-	String get historyRunning => 'Running…';
+	/// en: 'Running · {duration}'
+	String historyRunningFor({required Object duration}) => 'Running · ${duration}';
+
+	/// en: 'Running'
+	String get historyRunningLabel => 'Running';
 
 	/// en: 'Couldn't refresh conversation history.'
 	String get historySoftReloadError => 'Couldn\'t refresh conversation history.';
@@ -12853,7 +12856,8 @@ extension on AppLocalizations {
 			'session.historyRoleAssistant' => 'Assistant',
 			'session.historyRoleSystem' => 'System',
 			'session.historyRoleUser' => 'You',
-			'session.historyRunning' => 'Running…',
+			'session.historyRunningFor' => ({required Object duration}) => 'Running · ${duration}',
+			'session.historyRunningLabel' => 'Running',
 			'session.historySoftReloadError' => 'Couldn\'t refresh conversation history.',
 			'session.historyStarting' => 'Starting…',
 			'session.historyToolTurn' => 'Tool',
@@ -13152,9 +13156,9 @@ extension on AppLocalizations {
 			'skills.installFromZip' => 'Install from ZIP',
 			'skills.installSuccess' => ({required String name}) => 'Installed ${name}',
 			'skills.installedCount' => ({required int count}) => '${count} installed',
-			'skills.installs' => ({required int count}) => '${count} installs',
 			_ => null,
 		} ?? switch (path) {
+			'skills.installs' => ({required int count}) => '${count} installs',
 			'skills.local' => 'local',
 			'skills.marketplaceAddRepo' => 'Add repo',
 			'skills.marketplaceLoadMore' => 'Load more',
@@ -13666,9 +13670,9 @@ extension on AppLocalizations {
 			'workspace.cliPresetsEmptyHint' => 'No presets yet. Create one to get started.',
 			'workspace.cliPresetsManageTitle' => 'Manage Presets',
 			'workspace.cliProviderConfig' => 'Provider configuration',
-			'workspace.cliProviderModelTitle' => 'Provider & model',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.cliProviderModelTitle' => 'Provider & model',
 			'workspace.createdAt' => 'Created',
 			'workspace.deadTargetBadge' => 'Missing machine',
 			'workspace.deadTargetRemap' => 'Remap…',

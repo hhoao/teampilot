@@ -3027,7 +3027,8 @@ class _AppLocalizations$session$zh extends AppLocalizations$session$en {
 	@override String get historyRoleAssistant => '助手';
 	@override String get historyRoleSystem => '系统';
 	@override String get historyRoleUser => '你';
-	@override String get historyRunning => '运行中…';
+	@override String historyRunningFor({required Object duration}) => '运行中 · ${duration}';
+	@override String get historyRunningLabel => '运行中';
 	@override String get historySoftReloadError => '无法刷新对话历史。';
 	@override String get historyStarting => '启动中…';
 	@override String get historyToolTurn => '工具';
@@ -6411,7 +6412,8 @@ extension on AppLocalizationsZh {
 			'session.historyRoleAssistant' => '助手',
 			'session.historyRoleSystem' => '系统',
 			'session.historyRoleUser' => '你',
-			'session.historyRunning' => '运行中…',
+			'session.historyRunningFor' => ({required Object duration}) => '运行中 · ${duration}',
+			'session.historyRunningLabel' => '运行中',
 			'session.historySoftReloadError' => '无法刷新对话历史。',
 			'session.historyStarting' => '启动中…',
 			'session.historyToolTurn' => '工具',
@@ -6710,9 +6712,9 @@ extension on AppLocalizationsZh {
 			'skills.installFromZip' => '从 ZIP 安装',
 			'skills.installSuccess' => ({required String name}) => '已安装 ${name}',
 			'skills.installedCount' => ({required int count}) => '已安装 ${count}',
-			'skills.installs' => ({required int count}) => '${count} 次安装',
 			_ => null,
 		} ?? switch (path) {
+			'skills.installs' => ({required int count}) => '${count} 次安装',
 			'skills.local' => '本地',
 			'skills.marketplaceAddRepo' => '添加仓库',
 			'skills.marketplaceLoadMore' => '加载更多',
@@ -7224,9 +7226,9 @@ extension on AppLocalizationsZh {
 			'workspace.cliPresetsEmptyHint' => '还没有预设，创建一个开始使用',
 			'workspace.cliPresetsManageTitle' => '管理预设',
 			'workspace.cliProviderConfig' => '供应商配置',
-			'workspace.cliProviderModelTitle' => '提供商与模型',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.cliProviderModelTitle' => '提供商与模型',
 			'workspace.createdAt' => '创建时间',
 			'workspace.deadTargetBadge' => '机器不可用',
 			'workspace.deadTargetRemap' => '重新映射…',
