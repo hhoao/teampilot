@@ -14,6 +14,7 @@ import '../../services/storage_maintenance/storage_maintenance_settings_store.da
 import '../../services/storage_maintenance/storage_path_rules.dart';
 import '../../services/storage_maintenance/storage_scan_service.dart';
 import '../../services/storage_maintenance/storage_usage_models.dart';
+import '../../utils/logging/logger.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/ui/format_bytes.dart';
 import '../../widgets/cli/agent_catalog_scope.dart';
@@ -36,10 +37,19 @@ class StorageConfigSection extends StatelessWidget {
         );
         final chat = context.read<ChatCubit>();
         final workbench = context.read<WorkbenchCubit>();
-        final toolIds = {
-          for (final definition in AgentCatalogScope.of(context).all)
-            definition.id.value,
-        };
+        final catalogRegistry = AgentCatalogScope.read(context);
+        if (catalogRegistry == null) {
+          appLogger.w(
+            'StorageConfigSection: no AgentCatalogScope above the section; '
+            'cleanup path rules get no tool ids and classify nothing.',
+          );
+        }
+        final toolIds = catalogRegistry == null
+            ? const <String>{}
+            : {
+                for (final definition in catalogRegistry.all)
+                  definition.id.value,
+              };
         final rules = StoragePathRules(toolIds: toolIds);
         bool isBusy(String sessionId) =>
             chat.isSessionRunning(sessionId) ||

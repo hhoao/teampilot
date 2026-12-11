@@ -23,6 +23,15 @@ final class AgentCatalogScope extends InheritedWidget {
   static AgentCapabilityCatalog? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AgentCatalogScope>()?.registry;
 
+  /// Non-listening read for life-cycles that cannot subscribe (provider
+  /// `create` callbacks, `initState`).
+  static AgentCapabilityCatalog? read(BuildContext context) =>
+      (context
+                  .getElementForInheritedWidgetOfExactType<AgentCatalogScope>()
+                  ?.widget
+              as AgentCatalogScope?)
+          ?.registry;
+
   @override
   bool updateShouldNotify(AgentCatalogScope oldWidget) =>
       oldWidget.registry != registry;
