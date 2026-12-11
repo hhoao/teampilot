@@ -16,8 +16,8 @@ workspace (`~/.local/share/com.hhoa.teampilot/workspace/workspaces/<id>/sessions
 | Free disk at the time | 25 GB (98% used) |
 
 Split: `runtime/` 33 GB, `rewind/` 14 GB. The largest contributors are CLI
-state that is either disposable (debug logs, `-wal` files, plugin caches
-copied per session) or belongs to sessions nobody will open again:
+state that is either disposable (debug logs, plugin caches copied per session)
+or belongs to sessions nobody will open again:
 
 | Path | Size |
 |---|---|
@@ -40,7 +40,7 @@ session, requires opening the workspace, and gives no total, no preview, and no
    down by cleanup category, with byte totals.
 2. Delete old sessions by a retention window chosen from chips
    (`早于 7 天 / 30 天 / 90 天 / 1 年 / 更多`), default 30 days.
-3. Clear disposable CLI state (logs, traces, `-wal`, per-session cache copies)
+3. Clear disposable CLI state (logs, traces, per-session cache copies)
    **without** touching session history.
 4. Work against whichever plane the home lives on: local, or remote over SSH
    (remote shows counts instead of bytes — see §5).
@@ -82,7 +82,7 @@ Page layout, top to bottom:
    - `旧会话` — `N 个会话（早于 30 天）`. Expanded: grouped by workspace, one
      row per session: title, last used (`updatedAt`), size. Pinned sessions are
      hidden from the list entirely (they are never deleted).
-   - `会话运行日志` — `logs · traces · file-history · *.log · *-wal`
+   - `会话运行日志` — `logs · traces · file-history · *.log`
    - `CLI 缓存副本` — `runtime 下的 cache · tmp · node_modules · plugins/cache`
 4. **Footer** — `清理` (filled, disabled when nothing is selected or a run is in
    progress), `刷新` (re-scan). Default selection is 会话运行日志 + CLI 缓存副本;
@@ -291,7 +291,7 @@ Wiring:
 Strings go through `context.l10n.storage.*` and are generated with
 `cd client && dart run tool/generate_l10n.dart` (en/zh key parity is validated
 by the script). Generic copy only; no CLI names in strings beyond the category
-subtitles, which name generic path kinds (`cache`, `logs`, `-wal`).
+subtitles, which name generic path kinds (`cache`, `logs`, `*.log`).
 
 ## Testing
 

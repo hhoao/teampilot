@@ -3368,3 +3368,24 @@ This is the only step that touches real data. Do it with the app running, on a m
 - Spec §Code layout → Tasks 1–7 create exactly the listed files.
 - Spec §Testing → one test file per unit plus the widget test; all listed cases appear in Tasks 1–7.
 - Non-goals are untouched: no free-space probe, no `git gc`, no global cache deletion, no per-CLI DB deletion.
+
+---
+
+## Amendments after review
+
+Applied during the final whole-branch review; the tasks above predate them.
+
+1. `StoragePathRules` now requires the segment immediately before a whitelisted
+   suffix to be a built-in CLI tool id (`builtInAgentIds`, injectable). Without
+   that gate, a tool-level directory named `logs`/`cache`/`tmp` would be
+   classified as disposable (`runtime/codex/skills/logs`).
+2. `*-wal` / `*-shm` are no longer deleted. Removing a kept session's WAL can
+   roll back uncheckpointed turns, contradicting "session history is kept".
+3. `clearDisposable` does not measure targets on remote planes (released bytes
+   are reported as 0 there; `deletedPaths` still counts).
+4. The confirm-dialog estimate moved to `StorageMaintenanceState.selectedBytes`
+   and only counts a candidate's whole size when 旧会话 is selected — otherwise
+   its logs/caches are double-counted.
+5. The section is registered on the desktop settings nav panel and dialog as
+   well as the Android hub page, and `WorkbenchCubit.openSessionIds()` is the
+   single open-session check used by both the page and the boot hook.
