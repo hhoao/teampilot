@@ -98,4 +98,23 @@ void main() {
       expect(resolve(), isA<NoSessionLiveStatus>());
     });
   });
+
+  group('formatElapsedLabel', () {
+    test('formats mm:ss below an hour', () {
+      expect(formatElapsedLabel(Duration.zero), '00:00');
+      expect(formatElapsedLabel(const Duration(seconds: 9)), '00:09');
+      expect(formatElapsedLabel(const Duration(seconds: 59)), '00:59');
+      expect(formatElapsedLabel(const Duration(seconds: 60)), '01:00');
+      expect(formatElapsedLabel(const Duration(seconds: 3599)), '59:59');
+    });
+
+    test('formats h:mm:ss at and above an hour', () {
+      expect(formatElapsedLabel(const Duration(seconds: 3600)), '1:00:00');
+      expect(formatElapsedLabel(const Duration(seconds: 3661)), '1:01:01');
+    });
+
+    test('clamps negative durations to zero', () {
+      expect(formatElapsedLabel(const Duration(seconds: -5)), '00:00');
+    });
+  });
 }

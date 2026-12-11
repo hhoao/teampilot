@@ -11,6 +11,17 @@ const Key kSessionHistoryRunningFooterKey = ValueKey(
   'session-history-live-status',
 );
 
+/// `mm:ss` below an hour, `h:mm:ss` at or above one hour.
+String formatElapsedLabel(Duration elapsed) {
+  final total = elapsed.isNegative ? 0 : elapsed.inSeconds;
+  final hours = total ~/ 3600;
+  final minutes = (total % 3600) ~/ 60;
+  final seconds = total % 60;
+  final mm = minutes.toString().padLeft(2, '0');
+  final ss = seconds.toString().padLeft(2, '0');
+  return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
+}
+
 /// Resolve every live-status source into exactly one status.
 ///
 /// Precedence (most specific first) is the whole point: callers pass raw state,
