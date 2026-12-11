@@ -40,6 +40,7 @@ class ApiRegistrySource implements SkillRegistrySource {
   @override
   MarketplaceCapabilities get capabilities => switch (protocol) {
     SkillRegistryProtocol.skillsSh => const MarketplaceCapabilities(),
+    SkillRegistryProtocol.skillhub => const MarketplaceCapabilities(),
     SkillRegistryProtocol.skillsMp => const MarketplaceCapabilities(
       supportsCategory: true,
       supportsOccupation: true,
@@ -85,6 +86,12 @@ class ApiRegistrySource implements SkillRegistrySource {
         return _searchSkillsSh(query);
       case SkillRegistryProtocol.skillsMp:
         return _searchSkillsMp(query);
+      case SkillRegistryProtocol.skillhub:
+        // SkillHub is served by its dedicated registry source; this class
+        // never handles that protocol once the factory routes it away.
+        throw MarketplaceFetchException(
+          'SkillHub protocol is not handled by ApiRegistrySource',
+        );
     }
   }
 

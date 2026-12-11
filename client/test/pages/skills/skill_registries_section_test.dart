@@ -151,7 +151,7 @@ void main() {
     expect(find.text('https://skills.sh'), findsOneWidget);
     expect(find.text('https://skillsmp.com/api/v1'), findsOneWidget);
     expect(find.text('@SkillsMP'), findsOneWidget);
-    expect(find.byType(Switch), findsNWidgets(6)); // 2 API + 4 default git
+    expect(find.byType(Switch), findsNWidgets(7)); // 3 API + 4 default git
   });
 
   testWidgets('edit dialog saves display name to registries.json', (
@@ -176,6 +176,7 @@ void main() {
     final cubit = await buildCubit(tester);
     await tester.pumpWidget(wrap(cubit));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add registry source'));
     await tester.tap(find.text('Add registry source'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('API source'));
@@ -260,6 +261,7 @@ void main() {
     final cubit = await buildCubit(tester);
     await tester.pumpWidget(wrap(cubit));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('https://github.com/vercel/ai'));
     await tester.tap(find.text('https://github.com/vercel/ai'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
