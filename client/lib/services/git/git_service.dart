@@ -289,6 +289,106 @@ class GitService {
     throw GitException(detail.isEmpty ? 'git ${args.first} failed' : detail);
   }
 
+  /// Index vs HEAD for [relativePath] (`git diff --cached`).
+  Future<String> diffStaged(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) {
+    return _runDiff(dir, [
+      'diff',
+      '--cached',
+      '--no-color',
+      if (ignoreWhitespace) '-w',
+      if (fullContext) '-U1000000',
+      '--',
+      relativePath,
+    ]);
+  }
+
+  /// Worktree vs index for [relativePath] (`git diff`). Untracked paths diff
+  /// against `/dev/null` via `--no-index`.
+  Future<String> diffUnstaged(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+    bool untracked = false,
+  }) {
+    if (untracked) {
+      return _runDiff(dir, [
+        'diff',
+        '--no-index',
+        '--no-color',
+        if (ignoreWhitespace) '-w',
+        if (fullContext) '-U1000000',
+        '/dev/null',
+        relativePath,
+      ]);
+    }
+    return _runDiff(dir, [
+      'diff',
+      '--no-color',
+      if (ignoreWhitespace) '-w',
+      if (fullContext) '-U1000000',
+      '--',
+      relativePath,
+    ]);
+  }
+
+  Future<GitRawResult> _runRaw(
+    String dir,
+    List<String> args, {
+    String? stdinText,
+    bool allowFailure = false,
+  }) async {
+    final result = await _runner.runRaw(
+      [...gitGlobalFlags, '-C', dir, ...args],
+      stdinText: stdinText,
+      allowFailure: allowFailure,
+    );
+    if (!result.succeeded && !allowFailure) {
+      final detail = result.stderr.trim().isEmpty
+          ? 'git ${args.first} failed'
+          : result.stderr.trim();
+      throw GitException(detail);
+    }
+    return result;
+  }
+
+  String _decodeRaw(GitRawResult result) =>
+      utf8.decode(result.stdout, allowMalformed: true);
+
+  /// Index text for [relativePath]. Returns `''` when the path has no index
+  /// entry (untracked/new file); unrelated git failures throw.
+  Future<String> readIndexText(String dir, String relativePath) async {
+    final result = await _runRaw(
+      dir,
+      ['show', ':$relativePath'],
+      allowFailure: true,
+    );
+    if (result.succeeded) return _decodeRaw(result);
+    final stderr = result.stderr.trim();
+    final lower = stderr.toLowerCase();
+    if (lower.contains('does not exist') ||
+        lower.contains('exists on disk, but not in')) {
+      return '';
+    }
+    throw GitException(stderr.isEmpty ? 'git show failed' : stderr);
+  }
+
+  /// True when HEAD records an entry for [relativePath]. False on an unborn
+  /// branch (HEAD cannot be resolved).
+  Future<bool> hasHeadEntry(String dir, String relativePath) async {
+    final result = await _runRaw(
+      dir,
+      ['ls-tree', 'HEAD', '--', relativePath],
+      allowFailure: true,
+    );
+    return result.succeeded && _decodeRaw(result).trim().isNotEmpty;
+  }
+
   /// Concatenated HEAD-vs-worktree diffs for [paths], each path handled like
   /// [diffAgainstHead] (untracked via --no-index). Used to summarize the
   /// selected changes for a generated commit message.
