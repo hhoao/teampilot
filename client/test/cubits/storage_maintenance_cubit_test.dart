@@ -223,4 +223,39 @@ void main() {
       expect(state.copyWith(usage: usage).selectedBytes, 115);
     },
   );
+
+  test(
+    'selectedBytes counts a candidate logs and caches when old sessions are not selected',
+    () {
+      final usage = StorageUsage(
+        sessions: [
+          SessionUsage(
+            ref: const SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'old',
+              title: 'Old',
+              updatedAt: 0,
+              pinned: false,
+              running: false,
+              dir: '/root/old',
+            ),
+            bytes: 100,
+            logBytes: 10,
+            cacheBytes: 5,
+          ),
+        ],
+        totalBytes: 100,
+        runtimeLogBytes: 10,
+        cliCacheBytes: 5,
+        measurable: true,
+        scannedAt: DateTime.now(),
+      );
+      const state = StorageMaintenanceState(
+        phase: StoragePhase.ready,
+        selected: {StorageCategory.runtimeLogs, StorageCategory.cliCaches},
+      );
+
+      expect(state.copyWith(usage: usage).selectedBytes, 15);
+    },
+  );
 }
