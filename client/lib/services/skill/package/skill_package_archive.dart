@@ -52,23 +52,13 @@ class SkillPackageArchive {
         'HTTPS URL required',
       );
     }
-    final http.Response resp;
+    final Uint8List bytes;
     try {
-      resp = await _getHttps(uri).timeout(const Duration(seconds: 60));
+      bytes = await _download(uri).timeout(const Duration(seconds: 60));
     } on SkillPackageException {
       rethrow;
     } catch (e) {
       throw SkillPackageException(SkillPackageErrorCode.downloadFailed, '$e');
-    }
-    if (resp.statusCode != 200) {
-      throw SkillPackageException(
-        SkillPackageErrorCode.downloadFailed,
-        'HTTP ${resp.statusCode}',
-      );
-    }
-    final bytes = resp.bodyBytes;
-    if (bytes.length > maxDownloadBytes) {
-      throw SkillPackageException(SkillPackageErrorCode.tooLarge);
     }
     final expectedHash = sha256?.trim();
     if (expectedHash != null && expectedHash.isNotEmpty) {
@@ -84,12 +74,39 @@ class SkillPackageArchive {
     );
   }
 
+  /// Downloads [uri] with the 20 MB cap enforced *while streaming*.
+  ///
+  /// A malicious endpoint cannot force an unbounded allocation: we reject early
+  /// on a `Content-Length` over the cap and abort as soon as the accumulated
+  /// bytes exceed it, cancelling the response stream instead of buffering it.
+  Future<Uint8List> _download(Uri uri) async {
+    final streamed = await _getHttps(uri);
+    if (streamed.statusCode != 200) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.downloadFailed,
+        'HTTP ${streamed.statusCode}',
+      );
+    }
+    final contentLength = streamed.contentLength;
+    if (contentLength != null && contentLength > maxDownloadBytes) {
+      throw SkillPackageException(SkillPackageErrorCode.tooLarge);
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in streamed.stream) {
+      builder.add(chunk);
+      if (builder.length > maxDownloadBytes) {
+        throw SkillPackageException(SkillPackageErrorCode.tooLarge);
+      }
+    }
+    return builder.takeBytes();
+  }
+
   /// GETs [uri] following redirects manually so every hop stays HTTPS.
   ///
   /// The default [http.Client] follows redirects internally and could be
   /// downgraded from HTTPS to HTTP; we disable automatic redirects and
   /// re-validate the scheme of each `Location` before following it.
-  Future<http.Response> _getHttps(Uri uri) async {
+  Future<http.StreamedResponse> _getHttps(Uri uri) async {
     var current = uri;
     for (var hop = 0; hop <= maxRedirects; hop++) {
       if (current.scheme != 'https' || current.host.isEmpty) {
@@ -100,9 +117,11 @@ class SkillPackageArchive {
       }
       final request = http.Request('GET', current)..followRedirects = false;
       final streamed = await _client.send(request);
-      final resp = await http.Response.fromStream(streamed);
-      if (resp.statusCode >= 300 && resp.statusCode < 400) {
-        final location = resp.headers['location']?.trim();
+      if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
+        final location = streamed.headers['location']?.trim();
+        // Drain the (typically empty) redirect body so the connection can be
+        // reused; the whole download is bounded by the caller's timeout.
+        await streamed.stream.drain<void>();
         if (location == null || location.isEmpty) {
           throw SkillPackageException(
             SkillPackageErrorCode.downloadFailed,
@@ -119,7 +138,7 @@ class SkillPackageArchive {
         current = next;
         continue;
       }
-      return resp;
+      return streamed;
     }
     throw SkillPackageException(
       SkillPackageErrorCode.downloadFailed,
@@ -169,7 +188,15 @@ class SkillPackageArchive {
       if (declaredTotal > maxExtractedBytes || files.length >= maxEntries) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge);
       }
-      final content = entry.readBytes();
+      final Uint8List? content;
+      try {
+        content = entry.readBytes();
+      } catch (e) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.invalidArchive,
+          'corrupt entry $name: $e',
+        );
+      }
       if (content == null) continue;
       if (content.length > maxFileBytes) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);

@@ -23,15 +23,33 @@ Uint8List _zip(Map<String, String> files) {
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
 
+/// [LocalFilesystem] whose writes can be made to fail to simulate an I/O error
+/// mid-install (after the original directory has been moved aside).
+class _FailingWriteFilesystem extends LocalFilesystem {
+  _FailingWriteFilesystem({super.pathContext});
+
+  bool failWrites = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (failWrites) {
+      throw FileSystemException('simulated write failure', path);
+    }
+    await super.writeBytes(path, bytes);
+  }
+}
+
 void main() {
   late Directory tmp;
+  late _FailingWriteFilesystem fs;
+  late HomeStorage storage;
   late SkillManifestService manifest;
   late SkillInstallService svc;
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('skill_pkg_install_');
     final paths = AppPaths(tmp.path);
-    final fs = LocalFilesystem(
+    fs = _FailingWriteFilesystem(
       pathContext: AppPaths.pathContextForDataRoot(paths.basePath),
     );
     installTestHomeStorage(
@@ -40,7 +58,7 @@ void main() {
       home: tmp.path,
       cwd: tmp.path,
     );
-    final storage = HomeStorage.forTesting(
+    storage = HomeStorage.forTesting(
       filesystem: fs,
       paths: paths,
       home: tmp.path,
@@ -135,4 +153,58 @@ void main() {
       expect(sentinel.readAsStringSync(), 'keep');
     },
   );
+
+  test('overwrite failure restores the original skill directory', () async {
+    const step = PackageInstruction(
+      url: 'https://cdn.example.com/pdf.zip',
+      id: 'skillHub:pdf',
+      version: '1.0.0',
+      registryId: 'skillHub',
+      slug: 'pdf',
+    );
+    final first = await svc.installPackage(step);
+    final skillsDir = await manifest.resolveSkillsDir();
+    final skillDir = Directory('$skillsDir/${first.directory}');
+    final skillMd = File('$skillsDir/${first.directory}/SKILL.md');
+    expect(skillDir.existsSync(), isTrue);
+    final original = skillMd.readAsStringSync();
+
+    fs.failWrites = true;
+    await expectLater(
+      svc.installPackage(step, overwrite: true),
+      throwsA(isA<FileSystemException>()),
+    );
+    fs.failWrites = false;
+
+    // The original directory survived the failed replace, and is re-registered.
+    expect(skillDir.existsSync(), isTrue);
+    expect(skillMd.readAsStringSync(), original);
+    final installed = await manifest.loadSkills();
+    expect(installed.single.id, 'skillHub:pdf');
+  });
+
+  test('installPackage decodes non-ASCII frontmatter as UTF-8', () async {
+    final utf8Svc = SkillInstallService(
+      storage: storage,
+      manifest: manifest,
+      packageArchive: SkillPackageArchive(
+        client: MockClient(
+          (_) async => http.Response.bytes(
+            _zip({'SKILL.md': '---\nname: 咖啡\ndescription: d\n---\n'}),
+            200,
+          ),
+        ),
+      ),
+    );
+    final skill = await utf8Svc.installPackage(
+      const PackageInstruction(
+        url: 'https://cdn.example.com/cafe.zip',
+        id: 'skillHub:cafe',
+        version: '1.0.0',
+        registryId: 'skillHub',
+        slug: 'cafe',
+      ),
+    );
+    expect(skill.name, '咖啡');
+  });
 }

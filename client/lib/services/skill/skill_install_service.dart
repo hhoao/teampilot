@@ -208,28 +208,70 @@ class SkillInstallService {
     if (skillMd == null) {
       throw SkillPackageException(SkillPackageErrorCode.missingSkillMd);
     }
-    final fm = parseSkillFrontmatter(String.fromCharCodes(skillMd));
-    return installLocal(
-      basename: directory,
-      files: files,
-      repoOwner: null,
-      repoName: null,
-      repoBranch: null,
-      readmeUrl: null,
-      name: fm.name,
-      description: fm.description,
-      overwrite: overwrite,
-      idOverride: id,
-      origin: registryId == null || slug == null
-          ? null
-          : SkillOrigin.package(
-              registryId: registryId,
-              slug: slug,
-              version: _nonEmpty(step.version),
-            ),
-      enabled: enabled,
-      installedAt: installedAt,
+    final fm = parseSkillFrontmatter(
+      utf8.decode(skillMd, allowMalformed: true),
     );
+
+    // Atomic replace: snapshot an existing skill before overwriting so a
+    // mid-write failure restores the original directory instead of leaving a
+    // partial one (mirrors updateSkill's uninstall/restoreBackup pattern).
+    SkillBackup? backup;
+    if (overwrite) {
+      Skill? existing;
+      for (final s in await manifest.loadSkills()) {
+        if (s.directory == directory) {
+          existing = s;
+          break;
+        }
+      }
+      if (existing != null) {
+        backup = await uninstall(existing);
+      }
+    }
+    try {
+      return await installLocal(
+        basename: directory,
+        files: files,
+        repoOwner: null,
+        repoName: null,
+        repoBranch: null,
+        readmeUrl: null,
+        name: fm.name,
+        description: fm.description,
+        overwrite: overwrite,
+        idOverride: id,
+        origin: registryId == null || slug == null
+            ? null
+            : SkillOrigin.package(
+                registryId: registryId,
+                slug: slug,
+                version: _nonEmpty(step.version),
+              ),
+        enabled: enabled,
+        installedAt: installedAt,
+      );
+    } catch (e) {
+      if (backup != null) {
+        try {
+          await _discardSkillDir(directory);
+          await restoreBackup(backup);
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
+  /// Removes a (possibly partial) skill directory before restoring a backup.
+  Future<void> _discardSkillDir(String directory) async {
+    final remote = await manifest.remoteFileStore();
+    final skillsDir = await manifest.resolveSkillsDir();
+    if (remote != null) {
+      final posix = p.Context(style: p.Style.posix);
+      await remote.removeRecursive(posix.join(skillsDir, directory));
+      return;
+    }
+    final fs = _storage.fs;
+    await fs.removeRecursive(fs.pathContext.join(skillsDir, directory));
   }
 
   Future<Skill> installFromDiscovery(

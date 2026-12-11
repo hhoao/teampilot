@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -12,6 +13,32 @@ Uint8List _zip(Map<String, String> files) {
     archive.addFile(ArchiveFile.string(e.key, e.value));
   }
   return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+/// Streams [totalBytes] in 1 MiB chunks without a Content-Length, so the
+/// archive must enforce its cap while consuming the body (not via buffering).
+class _ChunkedClient extends http.BaseClient {
+  _ChunkedClient({required this.totalBytes});
+
+  final int totalBytes;
+  static const int _chunkSize = 1 << 20;
+  int emitted = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    return http.StreamedResponse(_body(), 200);
+  }
+
+  Stream<List<int>> _body() async* {
+    var sent = 0;
+    while (sent < totalBytes) {
+      final n = (totalBytes - sent).clamp(0, _chunkSize);
+      emitted += n;
+      sent += n;
+      yield List<int>.filled(n, 0);
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
 }
 
 void main() {
@@ -171,5 +198,25 @@ void main() {
       ),
     );
     expect(hitInsecure, isFalse);
+  });
+
+  test('aborts an over-cap streamed body without buffering it all', () async {
+    final client = _ChunkedClient(
+      totalBytes: SkillPackageArchive.maxDownloadBytes * 2,
+    );
+    await expectLater(
+      SkillPackageArchive(
+        client: client,
+      ).fetch(url: 'https://cdn.example.com/big.zip'),
+      throwsA(
+        isA<SkillPackageException>().having(
+          (e) => e.code,
+          'code',
+          SkillPackageErrorCode.tooLarge,
+        ),
+      ),
+    );
+    // Aborted mid-stream: the whole over-cap body was never consumed.
+    expect(client.emitted, lessThan(client.totalBytes));
   });
 }
