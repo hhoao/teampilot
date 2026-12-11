@@ -31,9 +31,7 @@ void main() {
     final cubit = SessionPreferencesCubit(
       cliToolRegistry: AgentCatalog.instance,
       repository: SessionPreferencesRepository(store),
-      locatedExecutables: installed
-          ? {cli: '/usr/bin/claude'}
-          : const {},
+      locatedExecutables: installed ? {cli: '/usr/bin/claude'} : const {},
     );
     await cubit.load();
     if (discoveryCompleted) cubit.markLocalDiscoveryCompleted();
@@ -56,10 +54,8 @@ void main() {
       target: RuntimeTarget.local(),
       preferences: prefs,
       hasExecutableCapability: (_) => true,
-      probeRemote: (_, _) async => RemoteCliMissing(
-        targetId: RuntimeTarget.localId,
-        cli: cli,
-      ),
+      probeRemote: (_, _) async =>
+          RemoteCliMissing(targetId: RuntimeTarget.localId, cli: cli),
     );
 
     await tester.pumpWidget(

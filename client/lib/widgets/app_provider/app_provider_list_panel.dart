@@ -140,10 +140,8 @@ class _AppProviderListPanelState extends State<AppProviderListPanel> {
                   AppProviderState,
                   ({List<AppProviderConfig> providers, AgentId cli})
                 >(
-                  selector: (state) => (
-                    providers: state.providers,
-                    cli: state.selectedCli,
-                  ),
+                  selector: (state) =>
+                      (providers: state.providers, cli: state.selectedCli),
                   builder: (context, scope) {
                     final providers = _filterProviders(scope.providers);
                     if (providers.isEmpty) {

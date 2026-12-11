@@ -58,7 +58,8 @@ class _ProviderCliInstallGateState extends State<ProviderCliInstallGate> {
         oldWidget.gateWhen != widget.gateWhen ||
         oldWidget.resolver != widget.resolver) {
       _resolver =
-          widget.resolver ?? ProviderCliAvailabilityResolver.fromContext(context);
+          widget.resolver ??
+          ProviderCliAvailabilityResolver.fromContext(context);
       _scheduleResolve();
     }
   }

@@ -285,7 +285,8 @@ class _ProviderCredentialActionBarState
       resolveLocal: () => CliSpawnPath().tryResolve(intent.executable),
       probeRemote: readiness == null
           ? null
-          : () => readiness.probe(target: homeContext.target, cli: provider.cli),
+          : () =>
+                readiness.probe(target: homeContext.target, cli: provider.cli),
     );
     if (!mounted) return false;
     if (executable == null) {

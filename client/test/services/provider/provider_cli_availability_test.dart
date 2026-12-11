@@ -49,7 +49,10 @@ void main() {
   test('native: discovery incomplete is unknown', () async {
     final prefs = await makePrefs();
     expect(
-      await resolver(mode: StorageBackendMode.native, prefs: prefs).resolve(cli),
+      await resolver(
+        mode: StorageBackendMode.native,
+        prefs: prefs,
+      ).resolve(cli),
       ProviderCliAvailabilityState.unknown,
     );
   });
@@ -60,7 +63,10 @@ void main() {
       discoveryCompleted: true,
     );
     expect(
-      await resolver(mode: StorageBackendMode.native, prefs: prefs).resolve(cli),
+      await resolver(
+        mode: StorageBackendMode.native,
+        prefs: prefs,
+      ).resolve(cli),
       ProviderCliAvailabilityState.installed,
     );
   });
@@ -68,7 +74,10 @@ void main() {
   test('native: no executable after discovery is missing', () async {
     final prefs = await makePrefs(discoveryCompleted: true);
     expect(
-      await resolver(mode: StorageBackendMode.native, prefs: prefs).resolve(cli),
+      await resolver(
+        mode: StorageBackendMode.native,
+        prefs: prefs,
+      ).resolve(cli),
       ProviderCliAvailabilityState.missing,
     );
   });
@@ -99,8 +108,11 @@ void main() {
       await resolver(
         mode: StorageBackendMode.ssh,
         prefs: prefs,
-        probe: (target, id) async =>
-            RemoteCliReady(targetId: target.id, cli: id, path: '/usr/bin/claude'),
+        probe: (target, id) async => RemoteCliReady(
+          targetId: target.id,
+          cli: id,
+          path: '/usr/bin/claude',
+        ),
       ).resolve(cli),
       ProviderCliAvailabilityState.installed,
     );
@@ -125,11 +137,8 @@ void main() {
       await resolver(
         mode: StorageBackendMode.ssh,
         prefs: prefs,
-        probe: (target, id) async => RemoteCliFailed(
-          targetId: target.id,
-          cli: id,
-          message: 'boom',
-        ),
+        probe: (target, id) async =>
+            RemoteCliFailed(targetId: target.id, cli: id, message: 'boom'),
       ).resolve(cli),
       ProviderCliAvailabilityState.unknown,
     );
