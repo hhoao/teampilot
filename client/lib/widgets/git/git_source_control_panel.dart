@@ -1314,11 +1314,9 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                           _openDiff(selection.change, selection.section),
                         );
                       },
-                      onOpenDiff: (change) {
-                        final section = _selection?.section ??
-                            GitChangesSection.changes;
-                        unawaited(_openDiff(change, section));
-                      },
+                      onOpenDiff: (selection) => unawaited(
+                        _openDiff(selection.change, selection.section),
+                      ),
                       onConfirmDiscard: _confirmDiscard,
                       onOpenFile: _openFile,
                       treeIndentGuidesVisible: widget.treeIndentGuidesVisible,

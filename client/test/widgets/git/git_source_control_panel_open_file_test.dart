@@ -1,6 +1,7 @@
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -418,6 +419,54 @@ void main() {
       ]);
       expect(opener!.openedDiffModes, [ScmDiffMode.staged]);
       expect(opener!.openedPaths, isEmpty);
+    });
+  });
+
+  testWidgets('right-click Show Diff on a staged row opens the staged diff', (
+    tester,
+  ) async {
+    await runOnDesktop(tester, () async {
+      GitService.debugOverrideFactory = _StagedGitStub.new;
+      final aiSettingsCubit = AiFeatureSettingsCubit(
+        repository: InMemoryAppSettingsRepository(),
+      );
+      addTearDown(aiSettingsCubit.close);
+
+      await tester.pumpWidget(
+        wrap(
+          aiSettingsCubit,
+          GitSourceControlPanel(
+            roots: const ['/repo'],
+            workContext: workContext,
+            workspaceId: 'ws-test',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final stagedRow = find.byKey(const ValueKey('staged:file:a.txt'));
+      expect(stagedRow, findsOneWidget);
+
+      // Right-click does not select the row, so the menu action alone must
+      // resolve the staged section.
+      final gesture = await tester.startGesture(
+        tester.getCenter(stagedRow),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('Show Diff'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(opener!.openedDiffs, [
+        workContext.filesystem.pathContext.join('/repo', 'a.txt'),
+      ]);
+      expect(opener!.openedDiffModes, [ScmDiffMode.staged]);
     });
   });
 

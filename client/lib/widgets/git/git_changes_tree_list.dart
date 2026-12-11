@@ -50,7 +50,7 @@ class GitChangesTreeList extends StatefulWidget {
 
   /// Called with the change and its section when a file row is single-clicked.
   final ValueChanged<GitChangeSelection>? onSelect;
-  final ValueChanged<GitFileChange> onOpenDiff;
+  final ValueChanged<GitChangeSelection> onOpenDiff;
   final ValueChanged<GitFileChange> onConfirmDiscard;
   final ValueChanged<GitFileChange>? onOpenFile;
   final bool treeIndentGuidesVisible;
@@ -332,7 +332,7 @@ class _GitChangesTreeListState extends State<GitChangesTreeList> {
       horizontalScrollController: horizontalController,
       scrollExtent: scrollExtent,
       onSelect: () => widget.onSelect?.call((change: change, section: section)),
-      onOpenDiff: () => widget.onOpenDiff(change),
+      onOpenDiff: () => widget.onOpenDiff((change: change, section: section)),
       onOpenFile: canOpenFile ? () => widget.onOpenFile!(change) : null,
       onStage: () => unawaited(widget.cubit.stageFile(change)),
       onUnstage: () => unawaited(widget.cubit.unstageFile(change)),
