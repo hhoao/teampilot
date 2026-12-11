@@ -6,7 +6,7 @@
 
 ## 背景
 
-提供商配置按 CLI 分组：左侧选 agent，右侧建/看供应商。官方供应商的“登录”本质上依赖该 agent 的 CLI 可执行文件（`ProviderCredentialActionBar` 用本机 `CliSpawnPath` 解析可执行文件后开本地 PTY）。CLI 没装时，用户仍能切到该 agent、打开表单，最后在登录时才收到 `credentialsCliNotFound` 的 toast，路径不清晰。
+提供商配置按 CLI 分组：左侧选 agent，右侧建/看供应商。官方供应商的“登录”依赖 home plane 上该 agent 的 CLI：凭证动作经 `ProviderCredentialHostRunner` 在 home runtime plane 执行——本地 home 是本地进程，SSH/Termux home 是远程 shell（`host_process_starter_for_context.dart` / `host_one_shot_runner_for_context.dart`）。CLI 没装时，用户仍能切到该 agent、打开表单，最后在登录时才收到 `credentialsCliNotFound` 的 toast，路径不清晰。
 
 希望：切到未安装的 agent 时，右侧（Android 为对应页面）显示空白引导页和一个安装按钮，点击直接打开设置里的 CLI 分区。
 
@@ -155,7 +155,8 @@ ProviderCliInstallGate({
 - **远程探测延迟**：probe 期间按 `unknown` 显示正常内容，返回 missing 后再切到 gate，避免闪烁。
 - **Android 本机无 CLI**：Android 走远程分支，不再误用本地发现结果。
 - **设置里没有安装按钮**（`supportsInstaller == false`）：设置页仍提供定位/手填路径；gate 文案保持“安装”，因为入口统一指向 CLI 设置分区。
-- **返回后刷新**：本地靠 cubit 通知；远程靠 gate 返回时主动 `refresh()`。
+- **返回后刷新**：本地靠 cubit 通知；远程靠 gate 返回时主动重探。
+- **已知不一致（本次不改）**：`ProviderCredentialActionBar._runInteractiveLogin` 在弹登录终端前仍用本机 `CliSpawnPath().tryResolve` 预检；远程 home 下它检查的是手机而不是 home plane。Qoder / Grok / Antigravity / CodeBuddy 的交互式登录会走这条路径。门控本身按 home plane 判断，这条预检留给后续单独修复。
 
 ## 验证
 
