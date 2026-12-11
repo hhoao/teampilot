@@ -1,0 +1,147 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/cubits/storage_maintenance_cubit.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
+import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
+import 'package:teampilot/services/storage_maintenance/storage_maintenance_settings_store.dart';
+import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
+import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
+import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/workspace.dart';
+
+import '../support/in_memory_filesystem.dart';
+
+class _Catalog implements SessionCatalogPort {
+  _Catalog(this.sessions);
+
+  final List<AppSession> sessions;
+  final List<String> deleted = [];
+
+  @override
+  Future<List<Workspace>> loadWorkspaces() async => [
+    Workspace(workspaceId: 'w1', display: 'w1', createdAt: 0),
+  ];
+
+  @override
+  Future<List<AppSession>> loadSessionsForWorkspace(String workspaceId) async =>
+      sessions;
+
+  @override
+  Future<void> deleteSession(String sessionId) async => deleted.add(sessionId);
+}
+
+void main() {
+  const root = '/root';
+  late InMemoryFilesystem fs;
+  late HomeStorage storage;
+
+  setUp(() async {
+    fs = InMemoryFilesystem();
+    storage = HomeStorage.forTesting(
+      filesystem: fs,
+      paths: const AppPaths(root),
+    );
+    await fs.writeString(
+      '$root/workspace/workspaces/w1/sessions/old/runtime/codex/logs/a.log',
+      'aaaa',
+    );
+  });
+
+  ({StorageMaintenanceCubit cubit, _Catalog catalog}) build({
+    List<AppSession>? sessions,
+    bool Function(String id)? isBusy,
+  }) {
+    final catalog = _Catalog(
+      sessions ??
+          [
+            AppSession(
+              sessionId: 'old',
+              workspaceId: 'w1',
+              display: 'Old',
+              createdAt: 0,
+              updatedAt: 0,
+            ),
+          ],
+    );
+    final busy = isBusy ?? (_) => false;
+    return (
+      cubit: StorageMaintenanceCubit(
+        scanService: StorageScanService(
+          storage: storage,
+          catalog: catalog,
+          isBusy: busy,
+        ),
+        cleanupService: StorageCleanupService(
+          storage: storage,
+          catalog: catalog,
+          isBusy: busy,
+        ),
+        settingsStore: StorageMaintenanceSettingsStore(storage: storage),
+      ),
+      catalog: catalog,
+    );
+  }
+
+  test('load scans and defaults to disposable categories', () async {
+    final built = build();
+
+    await built.cubit.load();
+
+    expect(built.cubit.state.phase, StoragePhase.ready);
+    expect(built.cubit.state.usage!.sessionCount, 1);
+    expect(built.cubit.state.selected, {
+      StorageCategory.runtimeLogs,
+      StorageCategory.cliCaches,
+    });
+    expect(built.cubit.state.cutoffDays, 30);
+    expect(built.cubit.state.canClean, isTrue);
+  });
+
+  test('changing the cutoff re-filters without rescanning', () async {
+    final built = build();
+    await built.cubit.load();
+    final usage = built.cubit.state.usage;
+
+    built.cubit.setCutoffDays(1);
+
+    expect(built.cubit.state.usage, same(usage));
+    expect(built.cubit.state.oldSessionCount, 1);
+  });
+
+  test('cleanup deletes selected sessions and clears logs', () async {
+    final built = build();
+    await built.cubit.load();
+    built.cubit.setCutoffDays(1);
+    built.cubit.toggleCategory(StorageCategory.oldSessions, true);
+
+    await built.cubit.runCleanup();
+
+    expect(built.catalog.deleted, ['old']);
+    expect(built.cubit.state.lastReport!.deletedSessions, 1);
+    expect(built.cubit.state.phase, StoragePhase.ready);
+  });
+
+  test('auto switch persists to the home plane', () async {
+    final built = build();
+    await built.cubit.load();
+
+    await built.cubit.setAutoEnabled(true);
+
+    final saved = await StorageMaintenanceSettingsStore(
+      storage: storage,
+    ).load();
+    expect(saved.autoEnabled, isTrue);
+    expect(built.cubit.state.autoEnabled, isTrue);
+  });
+
+  test('empty selection disables cleaning', () async {
+    final built = build();
+    await built.cubit.load();
+
+    built.cubit.toggleCategory(StorageCategory.runtimeLogs, false);
+    built.cubit.toggleCategory(StorageCategory.cliCaches, false);
+
+    expect(built.cubit.state.canClean, isFalse);
+  });
+}
