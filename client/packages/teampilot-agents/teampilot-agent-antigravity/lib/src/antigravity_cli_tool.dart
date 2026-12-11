@@ -102,5 +102,7 @@ final class AntigravityCliTool implements CliToolDefinition {
     sessionUsage,
     rewindExclude,
     managedProviderUsage,
+    // npm's package cache inside the CLI home; regenerated on install. home/.gemini is durable state.
+    const DeclaredSessionCleanupCapability(disposableCachePaths: ['home/.npm']),
   ];
 }

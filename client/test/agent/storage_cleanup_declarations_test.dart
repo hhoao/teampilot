@@ -49,6 +49,7 @@ void main() {
 
   test('only the declared CLIs register a cleanup capability', () {
     const expected = {
+      'antigravity',
       'claude',
       'codebuddy',
       'codex',
@@ -92,7 +93,10 @@ void main() {
     for (final id in builtInAgentIds) {
       final cleanup = cleanupOf(id.value);
       final cache = cacheOf(id.value);
-      if (cleanup == null || cache == null || cache.bindings.isEmpty) continue;
+      if (cleanup == null || cache == null) continue;
+      // Agents without cache bindings cannot reuse a toolRel; their declared
+      // paths are still covered by the forbidden-segment checks above.
+      if (cache.bindings.isEmpty) continue;
       final toolRels = cache.bindings.map((binding) => binding.toolRel).toSet();
       for (final path in cleanup.disposableCachePaths) {
         expect(
@@ -126,6 +130,7 @@ void main() {
     );
     expect(specs['codex']!.cachePaths, contains('.tmp/plugins'));
     expect(specs['cursor']!.cachePaths, contains('home/.cursor/plugins/cache'));
+    expect(specs['antigravity']!.cachePaths, ['home/.npm']);
     expect(specs['opencode']!.cachePaths, isEmpty);
     expect(specs['doubao']!.logPaths, isEmpty);
   });

@@ -38,6 +38,8 @@ final class AntigravityAgentDefinition implements AgentDefinition {
     AntigravityNativeCommands(),
     antigravityHookSupport,
     CacheLayoutCapability([]),
+    // npm's package cache inside the CLI home; regenerated on install. home/.gemini is durable state.
+    DeclaredSessionCleanupCapability(disposableCachePaths: ['home/.npm']),
   ];
 
   @override
