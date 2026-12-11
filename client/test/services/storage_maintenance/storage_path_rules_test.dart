@@ -2,8 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 
+const _toolIds = {
+  'codex',
+  'opencode',
+  'cursor',
+  'qoder-cn',
+  'claude',
+  'codebuddy',
+};
+
 void main() {
-  final rules = StoragePathRules();
+  const rules = StoragePathRules(toolIds: _toolIds);
 
   test('matches log and cache directories at tool depth', () {
     expect(

@@ -4,9 +4,19 @@ import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
+import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 
 import '../../support/in_memory_filesystem.dart';
+
+const _toolIds = {
+  'codex',
+  'opencode',
+  'cursor',
+  'qoder-cn',
+  'claude',
+  'codebuddy',
+};
 
 class _FakeCatalog implements SessionCatalogPort {
   _FakeCatalog(this.sessionsByWorkspace);
@@ -87,6 +97,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
 
     final usage = await service.scan();
@@ -117,6 +128,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (id) => id == 's1',
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
 
     final usage = await service.scan();
@@ -146,6 +158,7 @@ void main() {
       storage: remote,
       catalog: catalog,
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
 
     final usage = await service.scan();
@@ -166,6 +179,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
     final progress = <int>[];
 

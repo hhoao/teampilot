@@ -5,12 +5,22 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_maintenance_settings_store.dart';
+import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace.dart';
 
 import '../support/in_memory_filesystem.dart';
+
+const _toolIds = {
+  'codex',
+  'opencode',
+  'cursor',
+  'qoder-cn',
+  'claude',
+  'codebuddy',
+};
 
 class _Catalog implements SessionCatalogPort {
   _Catalog(this.sessions);
@@ -75,11 +85,13 @@ void main() {
           storage: storage,
           catalog: catalog,
           isBusy: busy,
+          rules: const StoragePathRules(toolIds: _toolIds),
         ),
         cleanupService: StorageCleanupService(
           storage: storage,
           catalog: catalog,
           isBusy: busy,
+          rules: const StoragePathRules(toolIds: _toolIds),
         ),
         settingsStore: StorageMaintenanceSettingsStore(storage: storage),
       ),

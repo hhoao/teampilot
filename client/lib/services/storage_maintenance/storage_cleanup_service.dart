@@ -24,8 +24,8 @@ class StorageCleanupService {
     required this.catalog,
     required this.isBusy,
     this.sizer = const DirectorySizer(),
-    StoragePathRules? rules,
-  }) : rules = rules ?? StoragePathRules();
+    required this.rules,
+  });
 
   final HomeStorage storage;
   final SessionCatalogPort catalog;

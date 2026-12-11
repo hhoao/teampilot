@@ -11,10 +11,12 @@ import '../../services/storage/home_storage.dart';
 import '../../services/storage_maintenance/session_catalog_port.dart';
 import '../../services/storage_maintenance/storage_cleanup_service.dart';
 import '../../services/storage_maintenance/storage_maintenance_settings_store.dart';
+import '../../services/storage_maintenance/storage_path_rules.dart';
 import '../../services/storage_maintenance/storage_scan_service.dart';
 import '../../services/storage_maintenance/storage_usage_models.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/ui/format_bytes.dart';
+import '../../widgets/cli/agent_catalog_scope.dart';
 import 'storage_dialogs.dart';
 import 'storage_session_list.dart';
 
@@ -34,6 +36,11 @@ class StorageConfigSection extends StatelessWidget {
         );
         final chat = context.read<ChatCubit>();
         final workbench = context.read<WorkbenchCubit>();
+        final toolIds = {
+          for (final definition in AgentCatalogScope.of(context).all)
+            definition.id.value,
+        };
+        final rules = StoragePathRules(toolIds: toolIds);
         bool isBusy(String sessionId) =>
             chat.isSessionRunning(sessionId) ||
             workbench.openSessionIds().contains(sessionId);
@@ -42,11 +49,13 @@ class StorageConfigSection extends StatelessWidget {
             storage: storage,
             catalog: catalog,
             isBusy: isBusy,
+            rules: rules,
           ),
           cleanupService: StorageCleanupService(
             storage: storage,
             catalog: catalog,
             isBusy: isBusy,
+            rules: rules,
           ),
           settingsStore: StorageMaintenanceSettingsStore(storage: storage),
         )..load();

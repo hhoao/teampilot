@@ -1,13 +1,4 @@
-import 'package:teampilot_agents_bundle/register_all.g.dart'
-    show builtInAgentIds;
-
 import 'storage_usage_models.dart';
-
-/// Every built-in CLI tool id, the set a path segment must belong to before a
-/// whitelisted suffix is treated as disposable CLI state.
-final Set<String> _builtInToolIds = {
-  for (final id in builtInAgentIds) id.value,
-};
 
 /// Maps a session-relative path to a cleanup category.
 ///
@@ -18,8 +9,7 @@ final Set<String> _builtInToolIds = {
 /// directory) and a tool-level `projects/cache` or `sessions/tmp` out of the
 /// match set even when their suffix collides with the whitelist.
 class StoragePathRules {
-  StoragePathRules({Set<String>? toolIds})
-    : toolIds = toolIds ?? _builtInToolIds;
+  const StoragePathRules({required this.toolIds});
 
   final Set<String> toolIds;
 

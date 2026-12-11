@@ -29,6 +29,7 @@ import '../services/storage/home_storage.dart';
 import '../services/storage/home_target_store.dart';
 import '../services/storage_maintenance/session_catalog_port.dart';
 import '../services/storage_maintenance/storage_auto_clean.dart';
+import '../services/storage_maintenance/storage_path_rules.dart';
 import '../utils/logging/logger.dart';
 import '../utils/ui/yield_ui_frame.dart';
 import 'app_shell.dart';
@@ -238,6 +239,12 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
           isBusy: (sessionId) =>
               shell.chatCubit.isSessionRunning(sessionId) ||
               shell.workbenchCubit.openSessionIds().contains(sessionId),
+          rules: StoragePathRules(
+            toolIds: {
+              for (final definition in shell.cliToolRegistry.all)
+                definition.id.value,
+            },
+          ),
         ),
       );
     } on Object catch (error, stackTrace) {

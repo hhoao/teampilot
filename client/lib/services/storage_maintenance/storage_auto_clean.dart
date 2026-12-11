@@ -3,6 +3,7 @@ import '../storage/home_storage.dart';
 import 'session_catalog_port.dart';
 import 'storage_cleanup_service.dart';
 import 'storage_maintenance_settings_store.dart';
+import 'storage_path_rules.dart';
 import 'storage_scan_service.dart';
 import 'storage_usage_models.dart';
 
@@ -15,6 +16,7 @@ Future<CleanupReport?> runScheduledStorageCleanup({
   required HomeStorage storage,
   required SessionCatalogPort catalog,
   required bool Function(String sessionId) isBusy,
+  required StoragePathRules rules,
   DateTime Function() now = DateTime.now,
 }) async {
   final store = StorageMaintenanceSettingsStore(storage: storage);
@@ -30,12 +32,14 @@ Future<CleanupReport?> runScheduledStorageCleanup({
       storage: storage,
       catalog: catalog,
       isBusy: isBusy,
+      rules: rules,
     ).listSessions();
     final report =
         await StorageCleanupService(
           storage: storage,
           catalog: catalog,
           isBusy: isBusy,
+          rules: rules,
         ).clearDisposable(
           categories: const {
             StorageCategory.runtimeLogs,

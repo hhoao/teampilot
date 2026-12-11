@@ -6,8 +6,18 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_auto_clean.dart';
 import 'package:teampilot/services/storage_maintenance/storage_maintenance_settings_store.dart';
+import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 
 import '../../support/in_memory_filesystem.dart';
+
+const _toolIds = {
+  'codex',
+  'opencode',
+  'cursor',
+  'qoder-cn',
+  'claude',
+  'codebuddy',
+};
 
 class _Catalog implements SessionCatalogPort {
   @override
@@ -53,6 +63,7 @@ void main() {
       storage: storage,
       catalog: _Catalog(),
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
 
     expect(report, isNull);
@@ -68,6 +79,7 @@ void main() {
       storage: storage,
       catalog: _Catalog(),
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
       now: () => now,
     );
 
@@ -93,6 +105,7 @@ void main() {
       storage: storage,
       catalog: _Catalog(),
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
       now: () => now,
     );
 
@@ -108,6 +121,7 @@ void main() {
       storage: storage,
       catalog: _Catalog(),
       isBusy: (_) => false,
+      rules: const StoragePathRules(toolIds: _toolIds),
     );
 
     expect(report!.deletedSessions, 0);
