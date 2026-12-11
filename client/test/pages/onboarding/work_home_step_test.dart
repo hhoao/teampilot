@@ -1,9 +1,7 @@
 import '../../support/ssh_connectivity_test_harness.dart';
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,9 +108,6 @@ class _Harness {
       credentialStore: credentialStore,
       knownHostRepository: knownHosts,
       events: events,
-      connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-        return _InstantAuthClient();
-      },
     );
     coordinator = SshProfileConnectionCoordinator(
       factory: factory,
@@ -136,68 +131,6 @@ class _Harness {
   }
 
   Future<void> dispose() => coordinator.dispose();
-}
-
-class _InstantAuthClient extends SSHClient {
-  _InstantAuthClient() : super(_FakeSSHSocket(), username: 'test');
-
-  @override
-  Future<void> get authenticated => Future.value();
-
-  @override
-  Future<void> ping() async {}
-}
-
-class _FakeSSHSocket implements SSHSocket {
-  final _inputController = StreamController<Uint8List>();
-  final _doneCompleter = Completer<void>();
-
-  @override
-  Stream<Uint8List> get stream => _inputController.stream;
-
-  @override
-  StreamSink<List<int>> get sink => _NoopSink();
-
-  @override
-  Future<void> get done => _doneCompleter.future;
-
-  @override
-  Future<void> flush() async {}
-
-  @override
-  Future<void> close() async {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    await _inputController.close();
-  }
-
-  @override
-  void destroy() {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    unawaited(_inputController.close());
-  }
-}
-
-class _NoopSink implements StreamSink<List<int>> {
-  @override
-  void add(List<int> data) {}
-
-  @override
-  void addError(Object error, [StackTrace? stackTrace]) {}
-
-  @override
-  Future<void> addStream(Stream<List<int>> stream) async {
-    await for (final _ in stream) {}
-  }
-
-  @override
-  Future<void> close() async {}
-
-  @override
-  Future get done async {}
 }
 
 void _largeTestSurface(WidgetTester tester) {

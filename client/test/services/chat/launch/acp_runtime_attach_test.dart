@@ -50,6 +50,7 @@ import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_member_session.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -824,7 +825,7 @@ void main() {
         username: 'u',
         authType: SshAuthType.password,
       );
-      final clientFactory = SshClientFactory(
+      final clientFactory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         connector: (profile, {timeout = const Duration(seconds: 10)}) async =>

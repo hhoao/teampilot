@@ -1,8 +1,6 @@
 import '../../support/ssh_connectivity_test_harness.dart';
-import 'dart:async';
 import 'dart:io';
 
-import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,10 +58,10 @@ class _ControllableSshConnectionCubit extends SshConnectionCubit {
     required SshClientFactory factory,
     required SshProfileConnectionCoordinator coordinator,
   }) : super(
-        factory: factory,
-        coordinator: coordinator,
-        connectivity: TestSshConnectivity(),
-      );
+         factory: factory,
+         coordinator: coordinator,
+         connectivity: TestSshConnectivity(),
+       );
 
   final connectCalls = <String>[];
   final disconnectCalls = <String>[];
@@ -102,9 +100,6 @@ class _Harness {
       credentialStore: credentialStore,
       knownHostRepository: knownHosts,
       events: events,
-      connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-        return _InstantAuthClient();
-      },
     );
     coordinator = SshProfileConnectionCoordinator(
       factory: factory,
@@ -128,68 +123,6 @@ class _Harness {
   }
 
   Future<void> dispose() => coordinator.dispose();
-}
-
-class _InstantAuthClient extends SSHClient {
-  _InstantAuthClient() : super(_FakeSSHSocket(), username: 'test');
-
-  @override
-  Future<void> get authenticated => Future.value();
-
-  @override
-  Future<void> ping() async {}
-}
-
-class _FakeSSHSocket implements SSHSocket {
-  final _inputController = StreamController<Uint8List>();
-  final _doneCompleter = Completer<void>();
-
-  @override
-  Stream<Uint8List> get stream => _inputController.stream;
-
-  @override
-  StreamSink<List<int>> get sink => _NoopSink();
-
-  @override
-  Future<void> get done => _doneCompleter.future;
-
-  @override
-  Future<void> flush() async {}
-
-  @override
-  Future<void> close() async {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    await _inputController.close();
-  }
-
-  @override
-  void destroy() {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    unawaited(_inputController.close());
-  }
-}
-
-class _NoopSink implements StreamSink<List<int>> {
-  @override
-  void add(List<int> data) {}
-
-  @override
-  void addError(Object error, [StackTrace? stackTrace]) {}
-
-  @override
-  Future<void> addStream(Stream<List<int>> stream) async {
-    await for (final _ in stream) {}
-  }
-
-  @override
-  Future<void> close() async {}
-
-  @override
-  Future get done async {}
 }
 
 class _LockedVault implements VaultService {
@@ -571,30 +504,33 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('list comes from injected A-source profiles, not the cubit state', (
-    tester,
-  ) async {
-    // The watched SshProfileCubit holds only [_profile]; the injected list is
-    // deliberately different. A section still reading context.watch would
-    // render the cubit's single 'dev' card instead.
-    connectionCubit.seed(_stateWithHost(status: SshHostUiStatus.disconnected));
+  testWidgets(
+    'list comes from injected A-source profiles, not the cubit state',
+    (tester) async {
+      // The watched SshProfileCubit holds only [_profile]; the injected list is
+      // deliberately different. A section still reading context.watch would
+      // render the cubit's single 'dev' card instead.
+      connectionCubit.seed(
+        _stateWithHost(status: SshHostUiStatus.disconnected),
+      );
 
-    await tester.pumpWidget(
-      await _host(
-        profileCubit: profileCubit,
-        connectionCubit: connectionCubit,
-        credentialStore: harness.credentialStore,
-        transportFactory: transportFactory,
-        profileRepository: profileRepository,
-        profiles: const [_injectedA, _injectedB],
-      ),
-    );
+      await tester.pumpWidget(
+        await _host(
+          profileCubit: profileCubit,
+          connectionCubit: connectionCubit,
+          credentialStore: harness.credentialStore,
+          transportFactory: transportFactory,
+          profileRepository: profileRepository,
+          profiles: const [_injectedA, _injectedB],
+        ),
+      );
 
-    expect(find.byType(SshProfileTargetCard), findsNWidgets(2));
-    expect(find.text('injected-a'), findsOneWidget);
-    expect(find.text('injected-b'), findsOneWidget);
-    expect(find.text('dev'), findsNothing);
-  });
+      expect(find.byType(SshProfileTargetCard), findsNWidgets(2));
+      expect(find.text('injected-a'), findsOneWidget);
+      expect(find.text('injected-b'), findsOneWidget);
+      expect(find.text('dev'), findsNothing);
+    },
+  );
 
   testWidgets('list comes from injected B-source (workload cubit) profiles', (
     tester,
@@ -680,7 +616,6 @@ void main() {
     expect(deleted, [_profile.id]);
   });
 }
-
 
 SshWorkloadProfileCubit _workloadCubit(HomeStorage storage) =>
     SshWorkloadProfileCubit(

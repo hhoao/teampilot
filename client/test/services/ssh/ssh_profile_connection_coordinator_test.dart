@@ -8,6 +8,7 @@ import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/remote/remote_connection_monitor.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_connection_gate.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
@@ -30,7 +31,7 @@ void main() {
 
       final notifications = <String>[];
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -126,7 +127,7 @@ void main() {
 
       final notifications = <String>[];
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -185,7 +186,7 @@ void main() {
 
     final notifications = <String>[];
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -227,7 +228,7 @@ void main() {
     );
 
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -267,7 +268,7 @@ void main() {
 
     var createCount = 0;
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -308,7 +309,7 @@ void main() {
       username: 'alice',
     );
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -345,7 +346,7 @@ void main() {
       );
 
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -401,7 +402,7 @@ void main() {
     );
 
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -447,7 +448,7 @@ void main() {
     );
 
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -478,7 +479,7 @@ void main() {
       );
 
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -516,7 +517,7 @@ void main() {
 
       final sessionSignals = <String>[];
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -577,7 +578,7 @@ void main() {
     );
     var attempts = 0;
     final events = SshConnectionEvents();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -623,7 +624,7 @@ void main() {
       );
       var attempts = 0;
       final events = SshConnectionEvents();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -697,7 +698,7 @@ void main() {
       var current = lanWin;
       final events = SshConnectionEvents();
       final gate = SshConnectionGate();
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,
@@ -748,7 +749,7 @@ void main() {
     final notifications = <String>[];
     final events = SshConnectionEvents();
     final gate = SshConnectionGate();
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,

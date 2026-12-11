@@ -101,13 +101,10 @@ void main() {
       await sessionPrefs.load();
 
       storageLookups = <String>[];
-      factory = SshClientFactory(
+      factory = _SpySshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
-        connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-          storageLookups.add(profile.id);
-          throw StateError('spy-remote-locate:${profile.id}');
-        },
+        storageLookups: storageLookups,
       );
 
       homeResolver = () => RuntimeTarget.ssh('p1', label: 'box');
@@ -219,4 +216,26 @@ void main() {
       expect(storageLookups, isEmpty);
     });
   });
+}
+
+/// Records the remote home lookup and fails it, so the widget surfaces the
+/// error text without opening a real profile worker.
+class _SpySshClientFactory extends SshClientFactory {
+  _SpySshClientFactory({
+    required super.credentialStore,
+    required super.knownHostRepository,
+    required this.storageLookups,
+  });
+
+  final List<String> storageLookups;
+
+  @override
+  Future<void> ensureStorageConnected(
+    SshProfile profile, {
+    Duration timeout = const Duration(seconds: 10),
+    bool probeCached = true,
+  }) async {
+    storageLookups.add(profile.id);
+    throw StateError('spy-remote-locate:${profile.id}');
+  }
 }

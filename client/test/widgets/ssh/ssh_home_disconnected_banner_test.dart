@@ -15,7 +15,7 @@ import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/repositories/ssh_profile_repository.dart';
 import 'package:teampilot/services/app/connection_mode_service.dart';
-import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_home_connectivity_state.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
@@ -64,8 +64,7 @@ Widget _host({
     hasSshProfiles: () => true,
   );
   final homeController = _homeTargetController(home);
-  final liveHome =
-      homeCubit ?? _homeConnection(profileId: home.sshProfileId);
+  final liveHome = homeCubit ?? _homeConnection(profileId: home.sshProfileId);
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: appLocalizationsSupportedLocales,
@@ -115,7 +114,7 @@ class _Harness {
   _Harness({SshClientConnector? connector})
     : events = SshConnectionEvents(),
       _profiles = {_profile.id: _profile} {
-    factory = SshClientFactory(
+    factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -135,7 +134,7 @@ class _Harness {
 
   final SshConnectionEvents events;
   final Map<String, SshProfile> _profiles;
-  late final SshClientFactory factory;
+  late final DirectSshClientFactory factory;
   late final SshProfileConnectionCoordinator coordinator;
   final connectivity = TestSshConnectivity();
 
@@ -194,9 +193,7 @@ void main() {
     });
 
     await cubit.syncProfiles(const [_profile, _otherProfile]);
-    harness.connectivity.publish(
-      SshHomeConnectivityState.up(_otherProfile.id),
-    );
+    harness.connectivity.publish(SshHomeConnectivityState.up(_otherProfile.id));
 
     await tester.pumpWidget(
       _host(
@@ -347,34 +344,33 @@ void main() {
     );
   });
 
-  testWidgets(
-    'assembled B+home catalog keeps the home profile connectable',
-    (tester) async {
-      final harness = _Harness();
-      final cubit = harness.createCubit();
-      addTearDown(() async {
-        await cubit.close();
-        await harness.dispose();
-      });
-      // Even with an empty B source (home plane unreachable), the assembled
-      // list must still carry the SSH home resolved from the A source, so
-      // boot reconnect and the disconnected banner can call connect(pid).
-      final assembled = assembleSshHostProfiles(
-        workloadProfiles: const [],
-        deviceProfiles: const [_profile],
-        home: RuntimeTarget.ssh(_profile.id, label: _profile.name),
-      );
-      expect(assembled.map((p) => p.id), [_profile.id]);
-      await cubit.syncProfiles(assembled);
-      expect(cubit.state.hostsById.containsKey(_profile.id), isTrue);
+  testWidgets('assembled B+home catalog keeps the home profile connectable', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final cubit = harness.createCubit();
+    addTearDown(() async {
+      await cubit.close();
+      await harness.dispose();
+    });
+    // Even with an empty B source (home plane unreachable), the assembled
+    // list must still carry the SSH home resolved from the A source, so
+    // boot reconnect and the disconnected banner can call connect(pid).
+    final assembled = assembleSshHostProfiles(
+      workloadProfiles: const [],
+      deviceProfiles: const [_profile],
+      home: RuntimeTarget.ssh(_profile.id, label: _profile.name),
+    );
+    expect(assembled.map((p) => p.id), [_profile.id]);
+    await cubit.syncProfiles(assembled);
+    expect(cubit.state.hostsById.containsKey(_profile.id), isTrue);
 
-      await cubit.connect(_profile.id);
-      expect(
-        cubit.state.hostsById[_profile.id]!.status,
-        SshHostUiStatus.connected,
-      );
-    },
-  );
+    await cubit.connect(_profile.id);
+    expect(
+      cubit.state.hostsById[_profile.id]!.status,
+      SshHostUiStatus.connected,
+    );
+  });
 }
 
 class _InstantAuthClient extends SSHClient {

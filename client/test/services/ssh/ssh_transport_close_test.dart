@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
-import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
 import 'package:teampilot/services/ssh/ssh_profile_reconnect_policy.dart';
@@ -28,7 +28,7 @@ void main() {
       if (error is SshTransportClosed) closes.add(error);
     };
 
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -56,7 +56,7 @@ void main() {
       if (error is SshTransportClosed) closes.add(error);
     };
 
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -76,7 +76,7 @@ void main() {
   });
 
   test('member client close does not evict live storage pool', () async {
-    final factory = SshClientFactory(
+    final factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       connector: (profile, {timeout = const Duration(seconds: 10)}) async {
@@ -103,7 +103,7 @@ void main() {
     () async {
       final events = SshConnectionEvents();
       final disconnects = <Object>[];
-      final factory = SshClientFactory(
+      final factory = DirectSshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
         events: events,

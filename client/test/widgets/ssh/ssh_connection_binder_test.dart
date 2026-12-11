@@ -85,9 +85,6 @@ void main() {
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
-      connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-        throw UnimplementedError('connect is not exercised by the binder');
-      },
     );
     final coordinator = SshProfileConnectionCoordinator(
       factory: factory,
@@ -106,10 +103,7 @@ void main() {
     var home = RuntimeTarget.ssh('p1', label: 'p1');
     final controller = HomeTargetController(
       registry: RuntimeTargetRegistry(
-        repo: TargetsRepository(
-          rootDir: plane.paths.sshProfilesDir,
-          fs: fs,
-        ),
+        repo: TargetsRepository(rootDir: plane.paths.sshProfilesDir, fs: fs),
         sshProfileRepo: deviceRepo,
         isWindows: false,
         isAndroid: false,
@@ -170,7 +164,6 @@ void main() {
     expect(connections.state.hostsById.keys, isNot(contains('p1')));
   });
 }
-
 
 SshWorkloadProfileCubit _workloadCubit(HomeStorage storage) =>
     SshWorkloadProfileCubit(

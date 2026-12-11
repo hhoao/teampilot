@@ -31,17 +31,6 @@ extension SshClientFactoryNarrowOperations on SshClientFactory {
     if (injected != null) {
       return injected(profile, bindHost: bindHost);
     }
-    if (_connector != null) {
-      return _FactoryOwnedReverseTunnel(
-        openClient: () => createMemberClient(profile),
-        bindHost: bindHost,
-        onClientClosing: (client) => prepareClientClose(
-          client,
-          reason: SshTransportCloseReason.memberSessionClosed,
-        ),
-        disconnectClient: _disconnectQuietly,
-      );
-    }
     return _WorkerOwnedReverseTunnel(
       openSession: () => _openWorkerForwardSession(profile),
       bindHost: bindHost,
@@ -55,23 +44,6 @@ extension SshClientFactoryNarrowOperations on SshClientFactory {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     _ioGuard(profile.id);
-    if (_connector != null) {
-      final client = await createMemberClient(profile, timeout: timeout);
-      try {
-        final channel = await client.forwardLocal(host, port);
-        return DartSshForwardByteChannel(
-          client: client,
-          channel: channel,
-          onClosing: () => prepareClientClose(
-            client,
-            reason: SshTransportCloseReason.memberSessionClosed,
-          ),
-        );
-      } on Object catch (error, stackTrace) {
-        await _disconnectQuietly(client);
-        Error.throwWithStackTrace(error, stackTrace);
-      }
-    }
     final session = await _openWorkerForwardSession(profile, timeout: timeout);
     try {
       return await session.openLocal(host, port);
@@ -210,63 +182,6 @@ final class _WorkerMemberProcessRunHandle implements ProcessRunHandle {
       await _session.close();
     } on Object {
       // The process result is authoritative; member cleanup is best effort.
-    }
-  }
-}
-
-final class _FactoryOwnedReverseTunnel implements ReverseTunnel {
-  _FactoryOwnedReverseTunnel({
-    required this.openClient,
-    required this.bindHost,
-    required this.onClientClosing,
-    required this.disconnectClient,
-  });
-
-  final Future<SSHClient> Function() openClient;
-  final String bindHost;
-  final void Function(SSHClient client) onClientClosing;
-  final Future<void> Function(SSHClient client) disconnectClient;
-  SSHClient? _client;
-  DartSshReverseTunnel? _tunnel;
-  Future<void>? _closeFuture;
-  var _closed = false;
-
-  @override
-  Stream<TunnelChannel> get channels =>
-      _tunnel?.channels ?? const Stream<TunnelChannel>.empty();
-
-  @override
-  Future<int> open() async {
-    if (_closed) throw StateError('Reverse tunnel is closed');
-    if (_tunnel != null) throw StateError('Reverse tunnel is already open');
-    final client = await openClient();
-    final tunnel = DartSshReverseTunnel(client, bindHost: bindHost);
-    _client = client;
-    _tunnel = tunnel;
-    try {
-      return await tunnel.open();
-    } on Object {
-      await close();
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> close() => _closeFuture ??= _close();
-
-  Future<void> _close() async {
-    _closed = true;
-    final tunnel = _tunnel;
-    final client = _client;
-    _tunnel = null;
-    _client = null;
-    try {
-      await tunnel?.close();
-    } finally {
-      if (client != null) {
-        onClientClosing(client);
-        await disconnectClient(client);
-      }
     }
   }
 }

@@ -8,7 +8,6 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/ssh_credential_store.dart';
 import '../../repositories/ssh_known_host_repository.dart';
-import '../../utils/logging/logger.dart';
 import '../connect/profile_connection_mapping.dart';
 import '../host/process_run_handle.dart';
 import '../chat/team_bus/remote/reverse_tunnel.dart';
@@ -33,10 +32,6 @@ export 'ssh_forward_channel.dart' show SshForwardByteChannel;
 
 part 'ssh_client_factory_storage.dart';
 part 'ssh_client_factory_narrow_operations.dart';
-part 'ssh_client_factory_legacy_storage.dart';
-
-typedef SshClientConnector =
-    Future<SSHClient> Function(SshProfile profile, {Duration timeout});
 
 typedef SshMemberReverseTunnelFactory =
     ReverseTunnel Function(SshProfile profile, {required String bindHost});
@@ -47,40 +42,13 @@ typedef SshMemberReverseTunnelFactory =
 typedef SshDialTargetResolver =
     Future<({InternetAddress address, int port})?> Function(SshProfile profile);
 
-class _ClientLifecycle {
-  _ClientLifecycle({required this.profileId, required this.plane});
-
-  final String profileId;
-  final SshTransportPlane plane;
-  SshTransportCloseReason? pendingLocalCloseReason;
-}
-
-class _PooledConnection {
-  _PooledConnection({
-    required this.client,
-    required this.generation,
-    required this.ready,
-  });
-
-  final SSHClient client;
-
-  /// Content generation of the dial plan that produced this client.
-  final int generation;
-  final Future<void> ready;
-  bool readyCompleted = false;
-}
-
 class SshClientFactory {
-  /// [connector] is a **test-only** seam: it hands the factory a raw
-  /// `SSHClient` instead of driving the profile worker. No production wiring
-  /// may pass it — the worker path is the only shipping transport.
   SshClientFactory({
     required SshCredentialStore credentialStore,
     required SshKnownHostRepository knownHostRepository,
     SshConnectionEvents? events,
     Future<bool> Function(HostKeyPromptInfo)? onHostKeyPrompt,
     void Function(String storageKey, String fingerprintHex)? onHostKeyPersist,
-    SshClientConnector? connector,
     SshMemberReverseTunnelFactory? memberReverseTunnelFactory,
     SshDialTargetResolver? dialTargetResolver,
     VaultCredentialReader? vaultCredentials,
@@ -88,7 +56,6 @@ class SshClientFactory {
     SshWorkerAuthBridge? workerAuthBridge,
     SshProfileWorkerManager? workerManager,
     SshIoGuard ioGuard = _noopIoGuard,
-    int maxConcurrentHandshakes = 3,
     this.drainGracePeriod = const Duration(seconds: 5),
     this.storageProbeInterval = const Duration(seconds: 15),
   }) : _credentialStore = credentialStore,
@@ -108,10 +75,8 @@ class SshClientFactory {
              vault: vaultCredentials,
              vaultEntryIdFor: vaultEntryIdFor,
            ),
-       _connector = connector,
        _memberReverseTunnelFactory = memberReverseTunnelFactory,
-       _ioGuard = ioGuard,
-       _handshakeGate = SshHandshakeGate(maxConcurrentHandshakes) {
+       _ioGuard = ioGuard {
     final resolvedWorkerManager =
         workerManager ??
         SshProfileWorkerManager(authChallengeHandlerFor: workerAuthHandlerFor);
@@ -157,16 +122,8 @@ class SshClientFactory {
   _onHostKeyPersist;
   final SshDialTargetResolver? _dialTargetResolver;
   final SshWorkerAuthBridge _workerAuthBridge;
-  final SshClientConnector? _connector;
   final SshMemberReverseTunnelFactory? _memberReverseTunnelFactory;
-  final SshHandshakeGate _handshakeGate;
-  // Raw dartssh2 storage access remains only as a compatibility seam for
-  // injected connector tests. Production storage is held by worker leases.
-  final Map<String, _PooledConnection> _legacyPool = {};
-  final Map<String, SftpClient> _legacySftpByProfile = {};
   final Map<String, int> _inFlight = {};
-  final Set<SSHClient> _watchedClients = {};
-  final Map<SSHClient, _ClientLifecycle> _clientLifecycle = {};
   late final _SshWorkerStoragePool _workerStoragePool;
   late final SshProfileWorkerManager workerManager;
   late final StreamSubscription<SshProfileWorkerManagerEvent>
@@ -187,11 +144,8 @@ class SshClientFactory {
     return _workerAuthBridge.dialTargetFor(profile);
   }
 
-  bool hasLiveStorageClient(String profileId) {
-    if (_workerStoragePool.hasLiveClient(profileId)) return true;
-    final cached = _legacyPool[profileId];
-    return cached != null && !cached.client.isClosed && cached.readyCompleted;
-  }
+  bool hasLiveStorageClient(String profileId) =>
+      _workerStoragePool.hasLiveClient(profileId);
 
   Stream<String> get storagePoolChanges => _poolChanges.stream;
 
@@ -222,7 +176,7 @@ class SshClientFactory {
   /// Pooled worker storage-plane client for [profile] (SFTP / file I/O only).
   ///
   /// Interactive session work (PTY, reverse bus tunnels, exec probes) must use
-  /// [createMemberClient] via [SshMemberSession.open] instead.
+  /// [openMemberTransport] via [SshMemberSession.open] instead.
   ///
   /// Reuses a pooled client only after a short keepalive probe so half-dead
   /// sockets (FIN not yet observed) are rebuilt instead of hanging callers.
@@ -240,31 +194,11 @@ class SshClientFactory {
   }
 
   /// Opens a primitive-only member transport backed by the profile worker.
-  ///
-  /// An injected [connector] remains a direct adapter for legacy pure tests;
-  /// it never changes the production worker path.
   Future<SshWorkerMemberTransport> openMemberTransport(
     SshProfile profile, {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     _ioGuard(profile.id);
-    if (_connector != null) {
-      final client = await createMemberClient(profile, timeout: timeout);
-      await client.authenticated;
-      return _GuardedMemberTransport(
-        ioGuard: _ioGuard,
-        inner: SshWorkerDirectMemberTransport(
-          client: client,
-          closeTransport: () async {
-            prepareClientClose(
-              client,
-              reason: SshTransportCloseReason.memberSessionClosed,
-            );
-            await _disconnectQuietly(client);
-          },
-        ),
-      );
-    }
     final lease = await workerManager.acquire(profile);
     try {
       final target = await resolveWorkerDialTarget(profile);
@@ -286,19 +220,7 @@ class SshClientFactory {
     Duration timeout = const Duration(seconds: 10),
     bool probeCached = true,
   }) async {
-    if (_connector != null) {
-      await clientForStorage(
-        profile,
-        timeout: timeout,
-        probeCached: probeCached,
-      );
-      return;
-    }
-    await storageFor(
-      profile,
-      timeout: timeout,
-      probeCached: probeCached,
-    );
+    await storageFor(profile, timeout: timeout, probeCached: probeCached);
   }
 
   /// Runs [command] on the storage-plane client with an I/O timeout.
@@ -310,15 +232,6 @@ class SshClientFactory {
     Duration timeout = SshStorageIo.ioTimeout,
     bool stderr = true,
   }) => _tracked(profile.id, () async {
-    if (_connector != null) {
-      return _runOnLegacyStorage(
-        profile,
-        command,
-        timeout: timeout,
-        stderr: stderr,
-      );
-    }
-
     try {
       final result = await (await storageFor(
         profile,
@@ -357,23 +270,6 @@ class SshClientFactory {
       );
     }
     return _tracked(profile.id, () async {
-      if (_connector != null) {
-        final client = await clientForStorage(profile);
-        try {
-          return await SshStorageIo.awaitOrThrow(
-            client.runWithResult(command, stderr: stderr, stdin: stdin),
-            timeout: timeout,
-            operation: 'storage exec stdin',
-          );
-        } on TimeoutException {
-          _evictLegacyProfile(
-            profile.id,
-            closePooled: true,
-            reason: SshTransportCloseReason.commandTimeout,
-          );
-          rethrow;
-        }
-      }
       try {
         final result = await (await storageFor(profile, timeout: timeout)).run(
           command,
@@ -446,11 +342,17 @@ class SshClientFactory {
     }
   }
 
-  void prepareClientClose(
-    SSHClient client, {
-    required SshTransportCloseReason reason,
-  }) {
-    _clientLifecycle[client]?.pendingLocalCloseReason = reason;
+  static const _drainPollInterval = Duration(milliseconds: 50);
+
+  Future<void> _waitForTrackedOperations(
+    String profileId,
+    Duration timeout,
+  ) async {
+    var pollsLeft = timeout.inMilliseconds ~/ _drainPollInterval.inMilliseconds;
+    while ((_inFlight[profileId] ?? 0) > 0 && pollsLeft > 0) {
+      await Future<void>.delayed(_drainPollInterval);
+      pollsLeft--;
+    }
   }
 
   void disconnectStorage(
@@ -465,120 +367,12 @@ class SshClientFactory {
     SshTransportCloseReason reason = SshTransportCloseReason.userDisconnect,
   }) {
     _workerStoragePool.disconnectProfile(profileId, reason: reason);
-    _evictLegacyProfile(profileId, closePooled: true, reason: reason);
-  }
-
-  void _evictLegacyProfile(
-    String profileId, {
-    required bool closePooled,
-    SshTransportCloseReason? reason,
-  }) {
-    _legacySftpByProfile.remove(profileId);
-    final cached = _legacyPool.remove(profileId);
-    final wasLive = cached != null && cached.readyCompleted;
-    if (closePooled && cached != null && !cached.client.isClosed) {
-      final lifecycle = _clientLifecycle[cached.client];
-      if (lifecycle != null && reason != null) {
-        lifecycle.pendingLocalCloseReason = reason;
-      }
-      final inFlight = _inFlight[profileId] ?? 0;
-      if (inFlight > 0) {
-        appLogger.i(
-          '[ssh] deferring close profile=$profileId inFlight=$inFlight',
-        );
-        unawaited(
-          _closeWhenDrained(profileId, cached.client, drainGracePeriod),
-        );
-      } else {
-        unawaited(_disconnectQuietly(cached.client));
-      }
-    }
-    if (wasLive) {
-      _notifyPoolChange(profileId);
-    }
-  }
-
-  static const _drainPollInterval = Duration(milliseconds: 50);
-
-  Future<void> _closeWhenDrained(
-    String profileId,
-    SSHClient client,
-    Duration timeout,
-  ) async {
-    await _waitForTrackedOperations(profileId, timeout);
-    if (!client.isClosed) await _disconnectQuietly(client);
-  }
-
-  Future<void> _waitForTrackedOperations(
-    String profileId,
-    Duration timeout,
-  ) async {
-    var pollsLeft = timeout.inMilliseconds ~/ _drainPollInterval.inMilliseconds;
-    while ((_inFlight[profileId] ?? 0) > 0 && pollsLeft > 0) {
-      await Future<void>.delayed(_drainPollInterval);
-      pollsLeft--;
-    }
-  }
-
-  Future<void> _disconnectQuietly(SSHClient client) async {
-    try {
-      await client.disconnect();
-    } on Object {
-      // Channel teardown can race with dartssh2's close propagation. The
-      // owning operation already receives the transport error if applicable.
-    }
-  }
-
-  void _attachTransportLifecycle(
-    String profileId,
-    SSHClient client,
-    SshTransportPlane plane,
-  ) {
-    if (!_watchedClients.add(client)) return;
-    _clientLifecycle[client] = _ClientLifecycle(
-      profileId: profileId,
-      plane: plane,
-    );
-    client.done.then(
-      (_) => _onClientDone(client, null, StackTrace.empty),
-      onError: (Object error) =>
-          _onClientDone(client, error, StackTrace.current),
-    );
-  }
-
-  void _onClientDone(SSHClient client, Object? error, StackTrace stackTrace) {
-    final lifecycle = _clientLifecycle.remove(client);
-    _watchedClients.remove(client);
-    if (lifecycle == null) return;
-
-    final reason =
-        lifecycle.pendingLocalCloseReason ??
-        (error != null
-            ? SshTransportCloseReason.transportError
-            : SshTransportCloseReason.remotePeerClosed);
-
-    if (lifecycle.plane == SshTransportPlane.storage) {
-      final cached = _legacyPool[lifecycle.profileId];
-      if (cached != null && identical(cached.client, client)) {
-        _evictLegacyProfile(lifecycle.profileId, closePooled: false);
-      }
-    }
-
-    _events.onTransportClosed?.call(
-      lifecycle.profileId,
-      SshTransportClosed(reason: reason, plane: lifecycle.plane, cause: error),
-      stackTrace,
-    );
   }
 
   void disconnectAll({
     SshTransportCloseReason reason = SshTransportCloseReason.disconnectAll,
   }) {
-    for (final profileId in _legacyPool.keys.toList()) {
-      _evictLegacyProfile(profileId, closePooled: true, reason: reason);
-    }
     _workerStoragePool.disconnectAll(reason: reason);
-    _legacySftpByProfile.clear();
   }
 
   /// Stops factory listeners before closing every worker generation.
@@ -621,31 +415,15 @@ class SshClientFactory {
       knownHostRepository: _knownHostRepository,
       onHostKeyPrompt: _onHostKeyPrompt,
       onHostKeyPersist: _onHostKeyPersist,
-      connector: _connector,
       dialTargetResolver: _dialTargetResolver,
       workerAuthBridge: bridge,
       workerManager: workerManager.detached(
         authChallengeHandlerFor: bridge.handlerFor,
       ),
     );
-    if (_connector == null) {
-      try {
-        await ephemeral.ensureStorageConnected(profile);
-      } finally {
-        await ephemeral.close();
-      }
-      return;
-    }
-
-    final client = await ephemeral.createClient(profile);
     try {
-      await client.authenticated;
+      await ephemeral.ensureStorageConnected(profile);
     } finally {
-      if (!client.isClosed) {
-        // Not awaited: teardown must not block the caller — the transport's
-        // socket close can outlive it.
-        unawaited(client.disconnect());
-      }
       await ephemeral.close();
     }
   }
@@ -664,97 +442,12 @@ class SshClientFactory {
 
   static String fingerprintToBase64(Uint8List fingerprint) =>
       SshWorkerAuthBridge.fingerprintToBase64(fingerprint);
-
-  /// Direct-client compatibility adapter for connector-injected tests.
-  ///
-  /// Production one-shot work must use a profile-worker storage or member
-  /// facade so a dartssh2 client never enters the UI isolate.
-  Future<SSHClient> createEphemeralClient(
-    SshProfile profile, {
-    Duration timeout = const Duration(seconds: 10),
-  }) async {
-    final connector = _connector;
-    if (connector == null) {
-      throw StateError(
-        'Raw SSH clients are test-only; inject a connector or use worker APIs',
-      );
-    }
-    final key = profile.id;
-    await _handshakeGate.acquire(key);
-    try {
-      final client = await connector(profile, timeout: timeout);
-      _releaseGateWhenSettled(key, client);
-      return client;
-    } on Object {
-      _handshakeGate.release(key);
-      rethrow;
-    }
-  }
-
-  /// Direct-client compatibility adapter for connector-injected tests.
-  ///
-  /// Production member work must use [openMemberTransport].
-  Future<SSHClient> createMemberClient(
-    SshProfile profile, {
-    Duration timeout = const Duration(seconds: 10),
-  }) => _connectClient(
-    profile,
-    plane: SshTransportPlane.member,
-    timeout: timeout,
-  );
-
-  /// Legacy alias retained for connector-injected tests.
-  Future<SSHClient> createClient(
-    SshProfile profile, {
-    Duration timeout = const Duration(seconds: 10),
-  }) => _connectClient(
-    profile,
-    plane: SshTransportPlane.member,
-    timeout: timeout,
-  );
-
-  Future<SSHClient> _connectClient(
-    SshProfile profile, {
-    required SshTransportPlane plane,
-    Duration timeout = const Duration(seconds: 10),
-  }) async {
-    final connector = _connector;
-    if (connector == null) {
-      throw StateError(
-        'Raw SSH clients are test-only; inject a connector or use worker APIs',
-      );
-    }
-    final key = profile.id;
-    await _handshakeGate.acquire(key);
-    final SSHClient client;
-    try {
-      client = await connector(profile, timeout: timeout);
-    } on Object {
-      _handshakeGate.release(key);
-      rethrow;
-    }
-    _releaseGateWhenSettled(key, client);
-    _attachTransportLifecycle(profile.id, client, plane);
-    return client;
-  }
-
-  /// A handshake slot is held until the connection authenticates, fails, or
-  /// closes — every unauthenticated connection counts against the server's
-  /// `MaxStartups` budget, not just the ones still dialing.
-  void _releaseGateWhenSettled(String key, SSHClient client) {
-    client.authenticated
-        .then<void>((_) {}, onError: (_) {})
-        .whenComplete(() => _handshakeGate.release(key));
-  }
 }
 
 /// Wraps a member transport so the supervisor-owned I/O guard is consulted on
 /// the actual dial (`open`), not just the lease acquisition.
 final class _GuardedMemberTransport implements SshWorkerMemberTransport {
-  _GuardedMemberTransport({
-    required this.ioGuard,
-    required this.inner,
-  });
+  _GuardedMemberTransport({required this.ioGuard, required this.inner});
 
   final SshIoGuard ioGuard;
   final SshWorkerMemberTransport inner;

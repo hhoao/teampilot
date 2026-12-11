@@ -10,7 +10,7 @@ import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/connect/endpoint_dial_planner.dart';
 import 'package:teampilot/services/remote/remote_connection_monitor.dart';
-import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_connection_failure.dart';
 import 'package:teampilot/services/ssh/ssh_connection_gate.dart';
@@ -759,8 +759,6 @@ void main() {
         harness.dispose();
       },
     );
-
-
   });
 }
 
@@ -812,7 +810,7 @@ class _Harness {
   }) : events = SshConnectionEvents(),
        _profiles = {_p1.id: _p1, _p2.id: _p2} {
     gate = SshConnectionGate();
-    factory = SshClientFactory(
+    factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -838,7 +836,7 @@ class _Harness {
   final SshConnectionEvents events;
   final Map<String, SshProfile> _profiles;
   late final SshConnectionGate gate;
-  late final SshClientFactory factory;
+  late final DirectSshClientFactory factory;
   late final SshHomeConnectivitySupervisor supervisor;
   late final SshProfileConnectionCoordinator coordinator;
 

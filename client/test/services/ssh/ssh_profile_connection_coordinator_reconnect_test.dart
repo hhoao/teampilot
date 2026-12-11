@@ -7,7 +7,7 @@ import 'package:teampilot/cubits/home_connection_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
-import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
 import 'package:teampilot/services/ssh/ssh_profile_reconnect_policy.dart';
@@ -372,7 +372,7 @@ class _ReconnectHarness {
   }) {
     final events = SshConnectionEvents();
     this.events = events;
-    factory = SshClientFactory(
+    factory = DirectSshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,
@@ -436,7 +436,7 @@ class _ReconnectHarness {
   final void Function(String profileId, int attempt)? beforeAttempt;
   final SshNonRetryableCloseHandler? onNonRetryableClose;
   late final SshConnectionEvents events;
-  late final SshClientFactory factory;
+  late final DirectSshClientFactory factory;
   late final SshProfileConnectionCoordinator coordinator;
   final List<({String profileId, int attempt})> attempts = [];
   final List<String> reconnected = [];

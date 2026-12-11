@@ -1,21 +1,22 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/repositories/ssh_credential_store.dart';
 import 'package:teampilot/repositories/ssh_known_host_repository.dart';
 import 'package:teampilot/services/chat/launch/staging/manifest/work_plane_script_runner.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import 'package:teampilot/services/ssh/worker/ssh_profile_worker_manager.dart';
+import 'package:teampilot/services/ssh/worker/ssh_worker_storage_types.dart';
+
+import '../../../support/fake_ssh_worker_launcher.dart';
 
 void main() {
   test(
     'SshWorkPlaneScriptRunner sends script on stdin not exec command',
     () async {
-      String? ran;
-      List<int>? stdin;
+      final launcher = FakeSshWorkerLauncher();
       const profile = SshProfile(
         id: 'p1',
         name: 'dev',
@@ -25,14 +26,7 @@ void main() {
       final factory = SshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
-        connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-          return _RunnableClient(
-            onRun: (command, bytes) {
-              ran = command;
-              stdin = bytes;
-            },
-          );
-        },
+        workerManager: SshProfileWorkerManager(launcher: launcher),
       );
 
       final runner = SshWorkPlaneScriptRunner(
@@ -41,18 +35,18 @@ void main() {
       );
       await runner.runScript('echo hi', operation: 'test-op');
 
-      expect(ran, 'bash -s');
-      expect(utf8.decode(stdin!), 'echo hi');
-      expect(ran, isNot(contains('echo hi')));
+      expect(launcher.runCommands.single, 'bash -s');
+      expect(utf8.decode(launcher.runPayloads.single!), 'echo hi');
+      expect(launcher.runCommands.single, isNot(contains('echo hi')));
       expect(factory.hasLiveStorageClient(profile.id), isTrue);
+      await factory.close();
     },
   );
 
   test(
     'SshWorkPlaneScriptRunner.runStdinCommand keeps short exec command',
     () async {
-      String? ran;
-      List<int>? stdin;
+      final launcher = FakeSshWorkerLauncher();
       const profile = SshProfile(
         id: 'p1',
         name: 'dev',
@@ -62,14 +56,7 @@ void main() {
       final factory = SshClientFactory(
         credentialStore: InMemorySshCredentialStore(),
         knownHostRepository: InMemorySshKnownHostRepository(),
-        connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-          return _RunnableClient(
-            onRun: (command, bytes) {
-              ran = command;
-              stdin = bytes;
-            },
-          );
-        },
+        workerManager: SshProfileWorkerManager(launcher: launcher),
       );
 
       final runner = SshWorkPlaneScriptRunner(
@@ -81,9 +68,12 @@ void main() {
         stdin: Uint8List.fromList([1, 2, 3]),
         operation: 'Launch overlay extract',
       );
-      expect(ran, "mkdir -p '/tmp/root' && gzip -dc | tar -x -C '/tmp/root'");
-      expect(ran, "mkdir -p '/tmp/root' && gzip -dc | tar -x -C '/tmp/root'");
-      expect(stdin, [1, 2, 3]);
+      expect(
+        launcher.runCommands.single,
+        "mkdir -p '/tmp/root' && gzip -dc | tar -x -C '/tmp/root'",
+      );
+      expect(launcher.runPayloads.single, [1, 2, 3]);
+      await factory.close();
     },
   );
 
@@ -99,6 +89,14 @@ void main() {
   });
 
   test('SshWorkPlaneScriptRunner throws on non-zero exit', () async {
+    final launcher = FakeSshWorkerLauncher(
+      runResult: SshWorkerRunResult(
+        stdout: Uint8List(0),
+        stderr: Uint8List.fromList(utf8.encode('boom')),
+        exitCode: 7,
+        signalName: null,
+      ),
+    );
     const profile = SshProfile(
       id: 'p1',
       name: 'dev',
@@ -108,9 +106,7 @@ void main() {
     final factory = SshClientFactory(
       credentialStore: InMemorySshCredentialStore(),
       knownHostRepository: InMemorySshKnownHostRepository(),
-      connector: (profile, {timeout = const Duration(seconds: 10)}) async {
-        return _RunnableClient(exitCode: 7, stderr: 'boom');
-      },
+      workerManager: SshProfileWorkerManager(launcher: launcher),
     );
 
     final runner = SshWorkPlaneScriptRunner(
@@ -127,91 +123,6 @@ void main() {
         ),
       ),
     );
+    await factory.close();
   });
-}
-
-class _RunnableClient extends SSHClient {
-  _RunnableClient({this.onRun, this.exitCode = 0, this.stderr = ''})
-    : super(_FakeSSHSocket(), username: 'test');
-
-  final void Function(String command, List<int>? stdin)? onRun;
-  final int exitCode;
-  final String stderr;
-
-  @override
-  Future<void> get authenticated => Future.value();
-
-  @override
-  Future<SSHRunResult> runWithResult(
-    String command, {
-    bool runInPty = false,
-    bool stdout = true,
-    bool stderr = true,
-    Map<String, String>? environment,
-    List<int>? stdin,
-  }) async {
-    onRun?.call(command, stdin);
-    return SSHRunResult(
-      output: Uint8List(0),
-      stdout: Uint8List(0),
-      stderr: Uint8List.fromList(this.stderr.codeUnits),
-      exitCode: exitCode,
-      exitSignal: null,
-    );
-  }
-
-  @override
-  Future<void> ping() async {}
-}
-
-class _FakeSSHSocket implements SSHSocket {
-  final _inputController = StreamController<Uint8List>();
-  final _doneCompleter = Completer<void>();
-
-  @override
-  Stream<Uint8List> get stream => _inputController.stream;
-
-  @override
-  StreamSink<List<int>> get sink => _NoopSink();
-
-  @override
-  Future<void> get done => _doneCompleter.future;
-
-  @override
-  Future<void> flush() async {}
-
-  @override
-  Future<void> close() async {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    await _inputController.close();
-  }
-
-  @override
-  void destroy() {
-    if (!_doneCompleter.isCompleted) {
-      _doneCompleter.complete();
-    }
-    unawaited(_inputController.close());
-  }
-}
-
-class _NoopSink implements StreamSink<List<int>> {
-  @override
-  void add(List<int> data) {}
-
-  @override
-  void addError(Object error, [StackTrace? stackTrace]) {}
-
-  @override
-  Future<void> addStream(Stream<List<int>> stream) async {
-    await for (final _ in stream) {}
-  }
-
-  @override
-  Future<void> close() async {}
-
-  @override
-  Future get done async {}
 }

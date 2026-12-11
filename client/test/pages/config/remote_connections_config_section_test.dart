@@ -1,9 +1,7 @@
 import '../../support/ssh_connectivity_test_harness.dart';
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,64 +26,6 @@ import 'package:teampilot/theme/app_typography_scale.dart';
 import '../../support/in_memory_filesystem.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 
-class _InstantAuthClient extends SSHClient {
-  _InstantAuthClient() : super(_FakeSSHSocket(), username: 'test');
-
-  @override
-  Future<void> get authenticated => Future.value();
-
-  @override
-  Future<void> ping() async {}
-}
-
-class _FakeSSHSocket implements SSHSocket {
-  final _input = StreamController<Uint8List>();
-  final _done = Completer<void>();
-
-  @override
-  Stream<Uint8List> get stream => _input.stream;
-
-  @override
-  StreamSink<List<int>> get sink => _NoopSink();
-
-  @override
-  Future<void> get done => _done.future;
-
-  @override
-  Future<void> flush() async {}
-
-  @override
-  Future<void> close() async {
-    if (!_done.isCompleted) _done.complete();
-    await _input.close();
-  }
-
-  @override
-  void destroy() {
-    if (!_done.isCompleted) _done.complete();
-    unawaited(_input.close());
-  }
-}
-
-class _NoopSink implements StreamSink<List<int>> {
-  @override
-  void add(List<int> data) {}
-
-  @override
-  void addError(Object error, [StackTrace? stackTrace]) {}
-
-  @override
-  Future<void> addStream(Stream<List<int>> stream) async {
-    await for (final _ in stream) {}
-  }
-
-  @override
-  Future<void> close() async {}
-
-  @override
-  Future get done async {}
-}
-
 /// Records `connect` so the home-binding test can prove the remote-connections
 /// surface never opens an [SshConnectionCubit] connection.
 class _RecordingSshConnectionCubit extends SshConnectionCubit {
@@ -93,10 +33,10 @@ class _RecordingSshConnectionCubit extends SshConnectionCubit {
     required SshClientFactory factory,
     required SshProfileConnectionCoordinator coordinator,
   }) : super(
-          factory: factory,
-          coordinator: coordinator,
-          connectivity: TestSshConnectivity(),
-        );
+         factory: factory,
+         coordinator: coordinator,
+         connectivity: TestSshConnectivity(),
+       );
 
   final connectCalls = <String>[];
 
@@ -118,13 +58,12 @@ class _RecordingHomeTargetController implements HomeTargetController {
   String get currentId => current.id;
 
   @override
-  Future<List<RuntimeTarget>> listSelectable({String wslDistro = ''}) async =>
-      [current];
+  Future<List<RuntimeTarget>> listSelectable({String wslDistro = ''}) async => [
+    current,
+  ];
 
   @override
-  Future<List<RuntimeTarget>> listWorkspaceTargets({
-    String wslDistro = '',
-  }) =>
+  Future<List<RuntimeTarget>> listWorkspaceTargets({String wslDistro = ''}) =>
       listSelectable(wslDistro: wslDistro);
 
   @override
@@ -153,8 +92,6 @@ void main() {
       credentialStore: credentialStore,
       knownHostRepository: knownHosts,
       events: events,
-      connector: (profile, {timeout = const Duration(seconds: 10)}) async =>
-          _InstantAuthClient(),
     );
     coordinator = SshProfileConnectionCoordinator(
       factory: factory,

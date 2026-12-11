@@ -24,6 +24,7 @@ import 'package:teampilot/services/connect/pairing_http.dart';
 import 'package:teampilot/services/connect/ssh_device_key.dart';
 import 'package:teampilot/services/connect/ssh_pairing_offer.dart';
 import 'package:teampilot/services/ssh/ssh_client_factory.dart';
+import '../../support/direct_ssh_client_factory.dart';
 import 'package:teampilot/services/ssh/ssh_connection_events.dart';
 import 'package:teampilot/services/ssh/ssh_profile_connection_coordinator.dart';
 import 'package:teampilot/services/ssh/ssh_profile_reconnect_policy.dart';
@@ -168,10 +169,10 @@ class _RecordingSshConnectionCubit extends SshConnectionCubit {
     required SshClientFactory factory,
     required SshProfileConnectionCoordinator coordinator,
   }) : super(
-        factory: factory,
-        coordinator: coordinator,
-        connectivity: TestSshConnectivity(),
-      );
+         factory: factory,
+         coordinator: coordinator,
+         connectivity: TestSshConnectivity(),
+       );
 
   final connectCalls = <String>[];
   final syncCalls = <List<String>>[];
@@ -200,13 +201,12 @@ class _RecordingHomeTargetController implements HomeTargetController {
   String get currentId => current.id;
 
   @override
-  Future<List<RuntimeTarget>> listSelectable({String wslDistro = ''}) async =>
-      [current];
+  Future<List<RuntimeTarget>> listSelectable({String wslDistro = ''}) async => [
+    current,
+  ];
 
   @override
-  Future<List<RuntimeTarget>> listWorkspaceTargets({
-    String wslDistro = '',
-  }) =>
+  Future<List<RuntimeTarget>> listWorkspaceTargets({String wslDistro = ''}) =>
       listSelectable(wslDistro: wslDistro);
 
   @override
@@ -277,7 +277,7 @@ class _Harness {
       credentialStore: credentials,
     );
     events = SshConnectionEvents();
-    factory = SshClientFactory(
+    factory = DirectSshClientFactory(
       credentialStore: credentials,
       knownHostRepository: InMemorySshKnownHostRepository(),
       events: events,

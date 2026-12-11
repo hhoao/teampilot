@@ -195,121 +195,115 @@ void main() {
     },
   );
 
-  test(
-    'a last-good endpoint switch reuses the same storage lease',
-    () async {
-      // Regression for the retire storm: rewiring which endpoint wins rewrites
-      // the profile's host/port but not the address set, so the plan (and its
-      // generation) is unchanged. The pool must keep the live lease.
-      final launcher = _StorageWorkerLauncher();
-      final events = SshConnectionEvents();
-      final closes = <SshTransportClosed>[];
-      events.onTransportClosed = (_, error, _) {
-        if (error is SshTransportClosed) closes.add(error);
-      };
-      final factory = SshClientFactory(
-        credentialStore: InMemorySshCredentialStore(),
-        knownHostRepository: InMemorySshKnownHostRepository(),
-        events: events,
-        workerManager: SshProfileWorkerManager(launcher: launcher),
-      );
-      const lan = SshReachabilityEndpoint(
-        kind: SshEndpointKind.lan,
-        host: '10.0.0.5',
-        port: 22,
-      );
-      const extra = SshReachabilityEndpoint(
-        kind: SshEndpointKind.extra,
-        host: '203.0.113.9',
-        port: 22,
-      );
-      const lanWin = SshProfile(
-        id: 'p1',
-        name: 'test',
-        host: '10.0.0.5',
-        username: 'tester',
-        endpoints: [lan, extra],
-        lastGoodKind: SshEndpointKind.lan,
-      );
+  test('a last-good endpoint switch reuses the same storage lease', () async {
+    // Regression for the retire storm: rewiring which endpoint wins rewrites
+    // the profile's host/port but not the address set, so the plan (and its
+    // generation) is unchanged. The pool must keep the live lease.
+    final launcher = _StorageWorkerLauncher();
+    final events = SshConnectionEvents();
+    final closes = <SshTransportClosed>[];
+    events.onTransportClosed = (_, error, _) {
+      if (error is SshTransportClosed) closes.add(error);
+    };
+    final factory = SshClientFactory(
+      credentialStore: InMemorySshCredentialStore(),
+      knownHostRepository: InMemorySshKnownHostRepository(),
+      events: events,
+      workerManager: SshProfileWorkerManager(launcher: launcher),
+    );
+    const lan = SshReachabilityEndpoint(
+      kind: SshEndpointKind.lan,
+      host: '10.0.0.5',
+      port: 22,
+    );
+    const extra = SshReachabilityEndpoint(
+      kind: SshEndpointKind.extra,
+      host: '203.0.113.9',
+      port: 22,
+    );
+    const lanWin = SshProfile(
+      id: 'p1',
+      name: 'test',
+      host: '10.0.0.5',
+      username: 'tester',
+      endpoints: [lan, extra],
+      lastGoodKind: SshEndpointKind.lan,
+    );
 
-      await factory.storageFor(lanWin);
-      closes.clear();
+    await factory.storageFor(lanWin);
+    closes.clear();
 
-      const extraWin = SshProfile(
-        id: 'p1',
-        name: 'test',
-        host: '203.0.113.9',
-        username: 'tester',
-        endpoints: [lan, extra],
-        lastGoodKind: SshEndpointKind.extra,
-      );
-      await factory.storageFor(extraWin);
+    const extraWin = SshProfile(
+      id: 'p1',
+      name: 'test',
+      host: '203.0.113.9',
+      username: 'tester',
+      endpoints: [lan, extra],
+      lastGoodKind: SshEndpointKind.extra,
+    );
+    await factory.storageFor(extraWin);
 
-      expect(closes, isEmpty, reason: 'the address set did not change');
-      expect(factory.hasLiveStorageClient('p1'), isTrue);
-      expect(launcher.spawnCount, 1);
-      expect(
-        launcher.operations
-            .where((op) => op == SshWorkerOperation.connectStorage)
-            .length,
-        1,
-        reason: 'no second dial for the same plan',
-      );
-      await factory.close();
-    },
-  );
+    expect(closes, isEmpty, reason: 'the address set did not change');
+    expect(factory.hasLiveStorageClient('p1'), isTrue);
+    expect(launcher.spawnCount, 1);
+    expect(
+      launcher.operations
+          .where((op) => op == SshWorkerOperation.connectStorage)
+          .length,
+      1,
+      reason: 'no second dial for the same plan',
+    );
+    await factory.close();
+  });
 
-  test(
-    'editing the host retires the old storage plane silently',
-    () async {
-      // Regression: a user-edited host changes hostIdentifier, and the stale
-      // connection used to be retired as `hostIdentityChanged`. That reason is
-      // the "server host key changed, never retry" signal, so the coordinator
-      // latched the profile, marked the home unreachable (the retry page came
-      // back after a successful reconnect), and suspended every later storage
-      // read. Retiring a locally edited target is a local profile invalidation.
-      final launcher = _StorageWorkerLauncher();
-      final events = SshConnectionEvents();
-      final closes = <SshTransportClosed>[];
-      events.onTransportClosed = (_, error, _) {
-        if (error is SshTransportClosed) closes.add(error);
-      };
-      final factory = SshClientFactory(
-        credentialStore: InMemorySshCredentialStore(),
-        knownHostRepository: InMemorySshKnownHostRepository(),
-        events: events,
-        workerManager: SshProfileWorkerManager(launcher: launcher),
-      );
-      const original = SshProfile(
-        id: 'p1',
-        name: 'test',
-        host: 'example.test',
-        username: 'tester',
-      );
+  test('editing the host retires the old storage plane silently', () async {
+    // Regression: a user-edited host changes hostIdentifier, and the stale
+    // connection used to be retired as `hostIdentityChanged`. That reason is
+    // the "server host key changed, never retry" signal, so the coordinator
+    // latched the profile, marked the home unreachable (the retry page came
+    // back after a successful reconnect), and suspended every later storage
+    // read. Retiring a locally edited target is a local profile invalidation.
+    final launcher = _StorageWorkerLauncher();
+    final events = SshConnectionEvents();
+    final closes = <SshTransportClosed>[];
+    events.onTransportClosed = (_, error, _) {
+      if (error is SshTransportClosed) closes.add(error);
+    };
+    final factory = SshClientFactory(
+      credentialStore: InMemorySshCredentialStore(),
+      knownHostRepository: InMemorySshKnownHostRepository(),
+      events: events,
+      workerManager: SshProfileWorkerManager(launcher: launcher),
+    );
+    const original = SshProfile(
+      id: 'p1',
+      name: 'test',
+      host: 'example.test',
+      username: 'tester',
+    );
 
-      await factory.storageFor(original);
-      closes.clear();
+    await factory.storageFor(original);
+    closes.clear();
 
-      const edited = SshProfile(
-        id: 'p1',
-        name: 'test',
-        host: 'other.test',
-        username: 'tester',
-      );
-      await factory.storageFor(edited);
-      await Future<void>.delayed(Duration.zero);
+    const edited = SshProfile(
+      id: 'p1',
+      name: 'test',
+      host: 'other.test',
+      username: 'tester',
+    );
+    await factory.storageFor(edited);
+    await Future<void>.delayed(Duration.zero);
 
-      // A plan edit is local intent, not a connection failure: the pool retires
-      // the superseded lease without reporting a transport close, so the
-      // coordinator never trips the shared breaker. The worker is recycled
-      // because one worker owns one SSH connection to one address.
-      expect(closes, isEmpty);
-      expect(factory.hasLiveStorageClient(edited.id), isTrue);
-      expect(launcher.shutdownCount, 1);
-      expect(launcher.spawnCount, 2);
-      await factory.close();
-    },
-  );
+    // A plan edit is local intent, not a connection failure: the pool retires
+    // the superseded lease without reporting a transport close, so the
+    // coordinator never trips the shared breaker. The worker is recycled
+    // because one worker owns one SSH connection to one address.
+    expect(closes, isEmpty);
+    expect(factory.hasLiveStorageClient(edited.id), isTrue);
+    expect(launcher.shutdownCount, 1);
+    expect(launcher.spawnCount, 2);
+    await factory.close();
+  });
 
   test('one slow storage probe must not retire the connection', () async {
     final launcher = _StorageWorkerLauncher(realpathFailures: 1);
@@ -426,28 +420,6 @@ void main() {
       expect(launcher.shutdownCount, 1);
     },
   );
-
-  test('raw storage clients require the injected direct test seam', () async {
-    final factory = SshClientFactory(
-      credentialStore: InMemorySshCredentialStore(),
-      knownHostRepository: InMemorySshKnownHostRepository(),
-      workerManager: SshProfileWorkerManager(
-        launcher: _StorageWorkerLauncher(),
-      ),
-    );
-    const profile = SshProfile(
-      id: 'p1',
-      name: 'test',
-      host: 'example.test',
-      username: 'tester',
-    );
-
-    await expectLater(factory.clientForStorage(profile), throwsStateError);
-    await expectLater(factory.sftpFor(profile), throwsStateError);
-    await expectLater(factory.createEphemeralClient(profile), throwsStateError);
-    await expectLater(factory.createMemberClient(profile), throwsStateError);
-    await expectLater(factory.createClient(profile), throwsStateError);
-  });
 
   test('testConnection uses a detached profile worker', () async {
     final launcher = _StorageWorkerLauncher();

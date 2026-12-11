@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const identityFiles = [
     'lib/services/ssh/ssh_client_factory_storage.dart',
-    'lib/services/ssh/ssh_client_factory_legacy_storage.dart',
     'lib/services/ssh/ssh_client_factory.dart',
     'lib/services/ssh/worker/ssh_worker_protocol.dart',
     'lib/services/ssh/worker/ssh_profile_worker.dart',
@@ -74,12 +73,14 @@ void main() {
     }
   });
 
-  test('the raw-client connector seam is test-only', () {
+  test('the factory exposes no raw-client connector seam', () {
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.path.endsWith('ssh_client_factory.dart')) continue;
-      if (entity.readAsStringSync().contains('SshClientConnector')) {
+      final text = entity.readAsStringSync();
+      if (text.contains('SshClientConnector') ||
+          text.contains('_legacyPool') ||
+          text.contains('_legacySftpByProfile')) {
         offenders.add(entity.path);
       }
     }
@@ -87,18 +88,25 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'only the factory may declare or accept a raw-client dialer',
+      reason:
+          'production dials through the profile worker only; the direct '
+          'client double lives in test/support',
     );
     expect(
-      File('lib/services/ssh/ssh_client_factory.dart').readAsStringSync(),
-      contains('test-only'),
-      reason: 'the seam must stay documented as test-only',
+      File(
+        'lib/services/ssh/ssh_client_factory_legacy_storage.dart',
+      ).existsSync(),
+      isFalse,
     );
   });
 
   test('target ids are decoded in exactly one place', () {
     final offenders = <String>[];
-    final prefixes = ["startsWith('ssh:')", "startsWith('wsl:')", "startsWith('termux:')"];
+    final prefixes = [
+      "startsWith('ssh:')",
+      "startsWith('wsl:')",
+      "startsWith('termux:')",
+    ];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       if (entity.path.endsWith('runtime_target_id.dart')) continue;
