@@ -1,9 +1,75 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/member_remote_provision_progress.dart';
+import 'package:teampilot/models/session_live_status.dart';
 import 'package:teampilot/pages/chat/session_history_live_chrome.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 void main() {
+  final now = DateTime(2026, 1, 1, 12);
+  final previous = DateTime(2026, 1, 1, 11);
+
+  test('inactive statuses clear the turn start', () {
+    expect(
+      advanceLiveTurnStart(
+        status: const NoSessionLiveStatus(),
+        previous: previous,
+        now: now,
+      ),
+      isNull,
+    );
+    expect(
+      advanceLiveTurnStart(
+        status: const SessionBackgroundStatus(null),
+        previous: previous,
+        now: now,
+      ),
+      isNull,
+    );
+  });
+
+  test('an active status without a start anchors to now', () {
+    for (final status in <SessionLiveStatus>[
+      const SessionStartingStatus(),
+      const SessionRunningStatus(),
+      const SessionProvisioningStatus('preparing'),
+    ]) {
+      expect(
+        advanceLiveTurnStart(status: status, previous: null, now: now),
+        now,
+      );
+    }
+  });
+
+  test('an active status keeps an existing start', () {
+    for (final status in <SessionLiveStatus>[
+      const SessionStartingStatus(),
+      const SessionRunningStatus(),
+      const SessionProvisioningStatus('preparing'),
+    ]) {
+      expect(
+        advanceLiveTurnStart(status: status, previous: previous, now: now),
+        previous,
+      );
+    }
+  });
+
+  test('background then running starts a new turn', () {
+    final cleared = advanceLiveTurnStart(
+      status: const SessionBackgroundStatus(null),
+      previous: previous,
+      now: now,
+    );
+    expect(cleared, isNull);
+    expect(
+      advanceLiveTurnStart(
+        status: const SessionRunningStatus(),
+        previous: cleared,
+        now: now,
+      ),
+      now,
+    );
+  });
+
   group('historyTurnInFlight', () {
     test('stop suppresses residual sessionBusy so Running chrome clears', () {
       // Compose Stop clears awaiting; PTY may still look busy for idleAfter.

@@ -237,9 +237,22 @@ Then append these tests inside `main()`, after the `renders one row per status` 
   });
 
   testWidgets('clock stops when the row unmounts', (tester) async {
-    await _pumpStatus(tester, const SessionRunningStatus());
+    var reads = 0;
+    await tester.pumpWidget(
+      _host(
+        SessionLiveStatusRow(
+          status: const SessionRunningStatus(),
+          clock: () {
+            reads++;
+            return DateTime(2026, 1, 1, 12);
+          },
+        ),
+      ),
+    );
+    final readsAtMount = reads;
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
+    expect(reads, readsAtMount);
   });
 ```
 

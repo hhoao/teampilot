@@ -73,6 +73,7 @@ class SessionHistoryThread extends StatefulWidget {
     this.onFindRequested,
     this.onJumpToUserRequested,
     this.hasLoadedUserMessages,
+    this.clock,
     super.key,
   });
 
@@ -186,6 +187,10 @@ class SessionHistoryThread extends StatefulWidget {
   /// When true, the controls stay visible but disabled.
   final bool turnInFlight;
 
+  /// Test seam for the live-status turn clock; production reads the wall clock.
+  @visibleForTesting
+  final DateTime Function()? clock;
+
   @override
   State<SessionHistoryThread> createState() => _SessionHistoryThreadState();
 }
@@ -203,6 +208,14 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// line). Kept separate from [_scrollToBottomThreshold] so tuning the button
   /// distance cannot silently change layout-clamp detection.
   static const _layoutClampSlack = 80.0;
+
+  /// Origin of the current turn's live clock, kept here so it survives the
+  /// transcript chunk being unmounted while scrolled away.
+  DateTime? _liveTurnStartedAt;
+
+  String? _liveStatusIdentity;
+
+  DateTime get _clockNow => widget.clock?.call() ?? DateTime.now();
 
   /// Frames the anchor restore waits for the virtualized viewport to grow
   /// its extent toward the anchor (turns mount lazily / in chunks).
@@ -520,6 +533,13 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       _edit.runtimeSwapped();
       if (_pendingEdit == null) {
         _messages = widget.runtime.messages;
+      }
+      // A seat switch must not inherit the previous seat's clock. An edit
+      // rollback swaps the runtime for the same seat mid-turn, so keep the
+      // origin while an edit is pending.
+      if (_pendingEdit == null) {
+        _liveTurnStartedAt = null;
+        _liveStatusIdentity = null;
       }
       // The restore swaps the seat runtime mid-edit; keep the optimistic
       // branch and wait for the new runtime to publish the resent prompt.
@@ -1531,6 +1551,17 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   pendingEdit: _pendingEdit != null,
                 ))
         : widget.sendStatus;
+    // Only sample the clock when the resolved status changes: the compute path
+    // also re-runs on every streaming token, and re-anchoring there would be a
+    // per-token side effect for no benefit.
+    if (liveStatus.identity != _liveStatusIdentity) {
+      _liveStatusIdentity = liveStatus.identity;
+      _liveTurnStartedAt = advanceLiveTurnStart(
+        status: liveStatus,
+        previous: _liveTurnStartedAt,
+        now: _clockNow,
+      );
+    }
     // While the worktree step is running it already owns the progress line;
     // stacking the generic launch status under it reads as two states at once.
     final worktreeOwnsProgress = step.phase == SendWorktreePhase.creating;
@@ -1654,6 +1685,8 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       lastMessageId: lastMessageId,
       realTipId: realTipId,
       liveStatusBlockLast: liveStatusBlockLast,
+      liveStatusStartedAt: _liveTurnStartedAt,
+      clock: widget.clock,
       highlightMessageId: widget.highlightMessageId,
       userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
       userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,

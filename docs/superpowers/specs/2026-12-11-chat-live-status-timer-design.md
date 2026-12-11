@@ -43,37 +43,37 @@ tool rows that already exist.
 
 ## Design
 
-### 1. Widget structure
+### 1. Clock ownership
 
-`SessionLiveStatusRow` (`session_live_status_row.dart:44`) becomes a
-`StatefulWidget`. The switch in `build` stays as-is; the state only owns the
-turn clock:
+The turn clock's origin lives in `_SessionHistoryThreadState._liveTurnStartedAt`,
+not in the row: on mobile the transcript chunk is unmounted when it scrolls out
+of the window (`VirtualThreadViewport` keeps `keepAliveDuration` at zero), and a
+row-owned origin would restart the clock on scroll-back.
 
-- `_startedAt` set in `initState`.
-- `didUpdateWidget` resets `_startedAt` only when a new turn begins after
-  out-of-turn work: previous status `SessionBackgroundStatus`, next status
-  `SessionStartingStatus`/`SessionRunningStatus`. Every other transition keeps
-  the clock — `starting → running` includes connect time, `running → starting`
-  is a delivery retry within the same turn, and `provisioning → running` is
-  remote prep that belongs to the same turn.
-- The timer exists only while the status is `SessionRunningStatus`.
+- `advanceLiveTurnStart(status, previous, now)` in
+  `session_history_live_chrome.dart` is the state machine: inactive statuses
+  (none, background work) clear the origin; starting/running/provisioning keep
+  it; an active status without one anchors at `now`.
+- The thread advances it in `_computeDisplayEntries` only when the resolved
+  status identity changes (the compute path also re-runs per streaming token),
+  and passes it through `SessionHistoryEntryConfig.liveStatusStartedAt`.
+- A runtime (seat) swap clears the origin in `didUpdateWidget` unless an edit is
+  pending — an edit rollback swaps the runtime for the same seat mid-turn.
 
-Why the state survives: the live-status block is emitted only when the status is
-not `NoSessionLiveStatus` (`session_history_thread.dart:1541`), always as the
-last entry with the constant id `_kLiveStatusBlockId`. At turn end the block is
-removed, so the next turn remounts it and starts a fresh clock. Within a turn,
-`starting → running` changes only the block `identity`, not the widget type or
-position, so the `State` (and `_startedAt`) is preserved.
+`SessionLiveStatusRow` is stateful only for the 1 Hz timer and the label:
+`_startedAt = widget.startedAt ?? mountTime`. Without `startedAt` (tests, direct
+use) it keeps the mount-time rule and resets when background becomes
+starting/running. The timer exists only while `SessionRunningStatus` shows.
 
 ### 2. Clock
 
 - `Timer.periodic(const Duration(seconds: 1))`, started/cancelled by status
   changes and in `dispose`.
-- Elapsed time is computed from `_startedAt` rather than counted ticks, so a
-  missed tick does not accumulate drift. A test seam
-  (`@visibleForTesting final DateTime Function()? clock`) lets widget tests
-  advance time deterministically; production uses `DateTime.now`.
-- `formatElapsedLabel(Duration)` — a pure top-level function in the same file:
+- Elapsed time is computed from the origin rather than counted ticks, so a
+  missed tick does not accumulate drift. Test seams
+  (`@visibleForTesting final DateTime Function()? clock`) exist on both the row
+  and the thread; production reads `DateTime.now`.
+- `formatElapsedLabel(Duration)` — a pure top-level function in the row file:
   `mm:ss` below one hour, `h:mm:ss` at or above one hour (`00:07`, `59:59`,
   `1:00:00`). No new duration-unit strings.
 

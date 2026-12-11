@@ -76,6 +76,8 @@ class SessionHistoryEntryConfig {
     this.onSwitchVersion,
     this.onEditUserMessage,
     this.onPickEditAttachments,
+    this.liveStatusStartedAt,
+    this.clock,
   });
 
   final TranscriptBlockRegistry blockRegistry;
@@ -100,6 +102,11 @@ class SessionHistoryEntryConfig {
 
   /// Whether the transcript ends on the live-status block.
   final bool liveStatusBlockLast;
+  final DateTime? liveStatusStartedAt;
+
+  /// Test seam forwarded to the live-status row; production reads the wall
+  /// clock.
+  final DateTime Function()? clock;
   final String? highlightMessageId;
   final String userAttachmentWorkspaceRoot;
   final bool userAttachmentUsesPosixPaths;
@@ -149,7 +156,11 @@ class SessionHistoryEntry extends StatelessWidget {
     if (entry is BlockEntry) {
       final block = entry as BlockEntry;
       if (block.kind == kTranscriptLiveStatusKind) {
-        return SessionLiveStatusRow(status: block.payload as SessionLiveStatus);
+        return SessionLiveStatusRow(
+          status: block.payload as SessionLiveStatus,
+          clock: config.clock,
+          startedAt: config.liveStatusStartedAt,
+        );
       }
       return config.blockRegistry.build(context, block);
     }
