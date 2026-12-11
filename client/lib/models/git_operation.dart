@@ -13,4 +13,6 @@ enum GitOperation {
   init,
   checkout,
   branchCreate,
+  stage,
+  unstage,
 }

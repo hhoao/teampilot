@@ -400,42 +400,6 @@ class GitService {
     return await _revParseVerify(dir, 'HEAD:$relativePath') != null;
   }
 
-  /// Concatenated HEAD-vs-worktree diffs for [paths], each path handled like
-  /// [diffAgainstHead] (untracked via --no-index). Used to summarize the
-  /// selected changes for a generated commit message.
-  ///
-  /// Paths listed in [untrackedPaths] are diffed as untracked (`--no-index`
-  /// against `/dev/null`); everything else diffs against HEAD. A path whose
-  /// diff throws (e.g. a stale untracked path deleted since the last status)
-  /// is skipped without aborting the rest.
-  Future<String> diffSelectedPaths(
-    String dir,
-    List<String> paths, {
-    Set<String> untrackedPaths = const {},
-  }) async {
-    final parts = <String>[];
-    for (final path in paths) {
-      String? d;
-      try {
-        d = await diffAgainstHead(
-          dir,
-          path,
-          untracked: untrackedPaths.contains(path),
-        );
-      } on GitException {
-        d = null; // stale path (deleted since last status); skip
-      }
-      if (d != null && d.isNotEmpty) parts.add(d);
-    }
-    var joined = parts.join('\n');
-    if (joined.length > _diffPromptMaxChars) {
-      joined =
-          '${joined.substring(0, _diffPromptMaxChars)}\n[diff truncated: '
-          '${joined.length - _diffPromptMaxChars} more characters]';
-    }
-    return joined;
-  }
-
   /// Concatenated index-vs-HEAD diffs for [paths], used to build a commit
   /// message prompt from exactly what will be committed. Truncated to
   /// [_diffPromptMaxChars].
@@ -605,33 +569,10 @@ class GitService {
   Future<void> commit(String dir, String message) =>
       _run(dir, ['commit', '-m', message]);
 
-  /// Stages [paths] then commits exactly those paths. `git add` handles
-  /// untracked and deleted files; `git commit -- <paths>` restricts the commit
-  /// to the selected set, leaving any other index entries alone.
-  Future<void> commitSelected(
-    String dir,
-    String message,
-    List<String> paths,
-  ) async {
-    await _run(dir, ['add', '--', ...paths]);
-    await _run(dir, ['commit', '-m', message, '--', ...paths]);
-  }
-
-  /// Stages [paths] (when non-empty) then amends the HEAD commit, optionally
-  /// restricting the amend to those paths. Empty [paths] rewrites only the
-  /// commit message.
-  Future<void> commitAmend(
-    String dir,
-    String message,
-    List<String> paths,
-  ) async {
-    if (paths.isNotEmpty) {
-      await _run(dir, ['add', '--', ...paths]);
-      await _run(dir, ['commit', '--amend', '-m', message, '--', ...paths]);
-    } else {
-      await _run(dir, ['commit', '--amend', '-m', message]);
-    }
-  }
+  /// Amends HEAD using the current index. The message is rewritten; staged
+  /// content and the commit tree come from the index.
+  Future<void> commitAmend(String dir, String message) =>
+      _run(dir, ['commit', '--amend', '-m', message]);
 
   /// Subject + body of the HEAD commit, trailing whitespace stripped.
   /// Throws [GitException] when HEAD does not exist (unborn branch).

@@ -10,8 +10,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/ai_generation/commit_message_prompt.dart';
 import '../services/ai_generation/headless_ai_service.dart';
 import '../services/cli/agent_capability_catalog.dart';
+import '../services/diff/diff_hunk_applier.dart';
+import '../services/diff/diff_model.dart';
 import '../services/git/git_changes_visible_rows.dart';
 import '../services/git/git_service.dart';
+import '../services/io/filesystem.dart';
 import '../services/io/local_filesystem.dart';
 import '../services/storage/app_paths.dart';
 import '../services/storage/home_storage.dart';
@@ -167,9 +170,11 @@ class GitCubit extends Cubit<GitState> {
     HeadlessAiService? headless,
     required AgentCapabilityCatalog registry,
     HomeStorage? storage,
+    Filesystem? filesystem,
     this.onHeadChanged,
     this.minOperationVisible = const Duration(milliseconds: 300),
   }) : _service = service,
+       _fs = filesystem ?? LocalFilesystem(),
        _headless =
            headless ??
            HeadlessAiService(
@@ -190,6 +195,7 @@ class GitCubit extends Cubit<GitState> {
        super(const GitState());
 
   final GitService _service;
+  final Filesystem _fs;
   final HeadlessAiService _headless;
 
   /// Fired after a branch-affecting mutation succeeds; `repoRoot` is the repo
@@ -552,10 +558,190 @@ class GitCubit extends Cubit<GitState> {
     ),
   );
 
-  /// Paths with staged content in the real index (index vs HEAD).
-  List<String> get _stagedPaths => [
-    for (final c in state.status.staged) c.path,
+  /// Paths shown by [section] in the current status snapshot.
+  List<String> _pathsIn(GitChangesSection section) => switch (section) {
+    GitChangesSection.staged => [
+      for (final c in state.status.staged) c.path,
+    ],
+    GitChangesSection.changes => [
+      for (final c in state.status.unstaged)
+        if (c.kind != GitChangeKind.untracked) c.path,
+    ],
+    GitChangesSection.unversioned => [
+      for (final c in state.status.unstaged)
+        if (c.kind == GitChangeKind.untracked) c.path,
+    ],
+  };
+
+  List<String> _pathsUnder(String folderPath, GitChangesSection section) => [
+    for (final path in _pathsIn(section))
+      if (path == folderPath || path.startsWith('$folderPath/')) path,
   ];
+
+  Future<bool> stageFile(GitFileChange change) => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, [change.path]),
+  );
+
+  Future<bool> unstageFile(GitFileChange change) => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      [change.path],
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  Future<bool> stageFolder(String folderPath, GitChangesSection section) =>
+      _mutate(
+        GitOperation.stage,
+        () => _service.stagePaths(
+          state.repoRoot,
+          _pathsUnder(folderPath, section),
+        ),
+      );
+
+  Future<bool> unstageFolder(String folderPath, GitChangesSection section) =>
+      _mutate(
+        GitOperation.unstage,
+        () => _service.unstagePaths(
+          state.repoRoot,
+          _pathsUnder(folderPath, section),
+          hasCommits: state.status.hasCommits,
+        ),
+      );
+
+  Future<bool> stageSection(GitChangesSection section) => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, _pathsIn(section)),
+  );
+
+  Future<bool> unstageSection(GitChangesSection section) => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      _pathsIn(section),
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  Future<bool> stageAll() => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, [
+      for (final c in state.status.unstaged) c.path,
+    ]),
+  );
+
+  Future<bool> unstageAll() => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      [for (final c in state.status.staged) c.path],
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  /// Stages one hunk of an unstaged diff: the index becomes the left file with
+  /// this block taken from the working-tree side.
+  Future<bool> stageHunk(
+    String relativePath,
+    DiffResult result,
+    DiffBlock block,
+  ) {
+    final dir = state.repoRoot;
+    return _mutate(GitOperation.stage, () async {
+      final indexText = await _service.readIndexText(dir, relativePath);
+      final absolute = _fs.pathContext.joinAll([
+        dir,
+        ...relativePath.split('/'),
+      ]);
+      final exists = (await _fs.stat(absolute)).exists;
+      final worktreeText = exists ? await _fs.readString(absolute) : null;
+      // When the block reaches the end of the file, the worktree owns the
+      // final newline (new files, trailing-newline edits); otherwise keep the
+      // index side's newline policy.
+      final reachesEof = result.rows
+          .skip(block.endRow)
+          .every((row) => !row.hasRight);
+      final next = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: block,
+        leftFileText: indexText,
+        preferTrailingNewline: reachesEof && worktreeText != null
+            ? worktreeText.endsWith('\n')
+            : null,
+      );
+      await _service.stageBlob(
+        dir,
+        relativePath,
+        next,
+        fileMissing: !exists,
+      );
+    });
+  }
+
+  /// Unstages one hunk of a staged diff: the index takes the HEAD side of the
+  /// block back. On an unborn HEAD, an emptied new file loses its entry.
+  Future<bool> unstageHunk(
+    String relativePath,
+    DiffResult result,
+    DiffBlock block,
+  ) {
+    final dir = state.repoRoot;
+    return _mutate(GitOperation.unstage, () async {
+      final indexText = await _service.readIndexText(dir, relativePath);
+      final next = DiffHunkApplier.applyLeftToRight(
+        result: result,
+        block: block,
+        rightFileText: indexText,
+      );
+      final hasHead = await _service.hasHeadEntry(dir, relativePath);
+      await _service.stageBlob(
+        dir,
+        relativePath,
+        next,
+        removeIndexEntryWhenEmpty: !hasHead,
+      );
+    });
+  }
+
+  Future<String?> diffStagedPath(
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) async {
+    try {
+      return await _service.diffStaged(
+        state.repoRoot,
+        relativePath,
+        ignoreWhitespace: ignoreWhitespace,
+        fullContext: fullContext,
+      );
+    } on GitException catch (e) {
+      _publish(state.copyWith(errorMessage: e.message), recomputeRows: false);
+      return null;
+    }
+  }
+
+  Future<String?> diffUnstagedPath(
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+    bool untracked = false,
+  }) async {
+    try {
+      return await _service.diffUnstaged(
+        state.repoRoot,
+        relativePath,
+        ignoreWhitespace: ignoreWhitespace,
+        fullContext: fullContext,
+        untracked: untracked,
+      );
+    } on GitException catch (e) {
+      _publish(state.copyWith(errorMessage: e.message), recomputeRows: false);
+      return null;
+    }
+  }
 
   /// Commits the staged index paths; in amend mode rewrites HEAD from the
   /// message and the index. No-op when the message is blank, or when the index
@@ -567,17 +753,17 @@ class GitCubit extends Cubit<GitState> {
       if (!state.status.hasCommits) return false;
       final ok = await _mutate(
         GitOperation.commit,
-        () => _service.commitAmend(state.repoRoot, message, _stagedPaths),
+        () => _service.commitAmend(state.repoRoot, message),
       );
       if (ok) {
         _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
       }
       return ok;
     }
-    if (_stagedPaths.isEmpty) return false;
+    if (state.status.staged.isEmpty) return false;
     final ok = await _mutate(
       GitOperation.commit,
-      () => _service.commitSelected(state.repoRoot, message, _stagedPaths),
+      () => _service.commit(state.repoRoot, message),
     );
     if (ok) {
       _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
@@ -618,16 +804,17 @@ class GitCubit extends Cubit<GitState> {
   /// Fills [GitState.commitMessage]; never commits.
   Future<void> generateCommitMessage(AiFeatureSetting setting) async {
     final dir = state.repoRoot;
-    if (dir.isEmpty || _stagedPaths.isEmpty || state.generatingCommitMessage) {
+    if (dir.isEmpty ||
+        state.status.staged.isEmpty ||
+        state.generatingCommitMessage) {
       return;
     }
     _publish(state.copyWith(generatingCommitMessage: true, clearError: true));
     final started = DateTime.now();
     try {
-      final diff = await _service.diffSelectedPaths(
+      final diff = await _service.diffStagedPaths(
         dir,
-        _stagedPaths,
-        untrackedPaths: const {},
+        [for (final c in state.status.staged) c.path],
       );
       if (isClosed || state.repoRoot != dir) return;
       if (diff.trim().isEmpty) {
