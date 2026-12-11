@@ -13,6 +13,7 @@ import '../../services/app/platform_utils.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
 import '../../widgets/app_provider/app_provider_form_sheet.dart';
+import '../../widgets/app_provider/provider_cli_install_gate.dart';
 import '../../widgets/split_view/two_pane_split_view.dart';
 import 'llm_config_helpers.dart';
 import 'llm_config_routes.dart';
@@ -164,6 +165,24 @@ class _LlmProvidersRightPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocSelector<
+      AppProviderCubit,
+      AppProviderState,
+      ({AgentId cli, bool hasProviders})
+    >(
+      selector: (state) => (
+        cli: state.selectedCli,
+        hasProviders: state.providersFor(state.selectedCli).isNotEmpty,
+      ),
+      builder: (context, scope) => ProviderCliInstallGate(
+        cli: scope.cli,
+        gateWhen: showAddProvider || !scope.hasProviders,
+        child: _buildPanel(context),
+      ),
+    );
+  }
+
+  Widget _buildPanel(BuildContext context) {
     final registry = AgentCatalogScope.of(context);
     if (showAddProvider) {
       return BlocSelector<AppProviderCubit, AppProviderState, AgentId>(
