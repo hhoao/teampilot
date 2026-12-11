@@ -96,6 +96,20 @@ void main() {
     );
   });
 
+  test('401 resolve surfaces authRequired', () async {
+    final client = MockClient((_) async => http.Response('no', 401));
+    await expectLater(
+      _source(client).resolvePackage('restricted'),
+      throwsA(
+        isA<SkillPackageException>().having(
+          (e) => e.code,
+          'code',
+          SkillPackageErrorCode.authRequired,
+        ),
+      ),
+    );
+  });
+
   test('404 resolve surfaces resolveFailed', () async {
     final client = MockClient((_) async => http.Response('no', 404));
     await expectLater(

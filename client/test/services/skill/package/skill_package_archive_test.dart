@@ -139,6 +139,26 @@ void main() {
     );
   });
 
+  test('rejects an entry whose content does not match its declared size', () {
+    final archive = Archive();
+    // Declared size (999) disagrees with the 3 bytes actually stored, so the
+    // post-read length check must reject it rather than trust the header.
+    final entry = ArchiveFile.bytes('SKILL.md', [1, 2, 3]);
+    entry.size = 999;
+    archive.addFile(entry);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
+    expect(
+      () => SkillPackageArchive().extract(bytes),
+      throwsA(
+        isA<SkillPackageException>().having(
+          (e) => e.code,
+          'code',
+          SkillPackageErrorCode.invalidArchive,
+        ),
+      ),
+    );
+  });
+
   test('rejects an entry whose declared size exceeds the limit', () {
     final archive = Archive();
     final entry = ArchiveFile.bytes('SKILL.md', [1, 2, 3]);

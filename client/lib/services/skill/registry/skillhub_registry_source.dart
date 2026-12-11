@@ -105,7 +105,7 @@ class SkillHubRegistrySource
       body = await _getJson(uri);
     } on MarketplaceAuthException catch (e) {
       throw SkillPackageException(
-        SkillPackageErrorCode.resolveFailed,
+        SkillPackageErrorCode.authRequired,
         e.message,
       );
     } on MarketplaceFetchException catch (e) {

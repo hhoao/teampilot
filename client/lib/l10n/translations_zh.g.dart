@@ -3351,7 +3351,9 @@ class _AppLocalizations$skills$zh extends AppLocalizations$skills$en {
 	@override String get importNothing => '未发现未管理的 Skill。';
 	@override String importSelected({required int count}) => '导入选中 ${count} 个';
 	@override String get importTitle => '导入未管理的 Skill';
+	@override String get installAlreadyExists => '该位置已存在同名技能。';
 	@override String get installFromZip => '从 ZIP 安装';
+	@override String get installSourceUnavailable => '该技能的来源当前不可用。';
 	@override String installSuccess({required String name}) => '已安装 ${name}';
 	@override String installedCount({required int count}) => '已安装 ${count}';
 	@override String installs({required int count}) => '${count} 次安装';
@@ -6719,11 +6721,13 @@ extension on AppLocalizationsZh {
 			'skills.importNothing' => '未发现未管理的 Skill。',
 			'skills.importSelected' => ({required int count}) => '导入选中 ${count} 个',
 			'skills.importTitle' => '导入未管理的 Skill',
+			'skills.installAlreadyExists' => '该位置已存在同名技能。',
 			'skills.installFromZip' => '从 ZIP 安装',
-			'skills.installSuccess' => ({required String name}) => '已安装 ${name}',
-			'skills.installedCount' => ({required int count}) => '已安装 ${count}',
+			'skills.installSourceUnavailable' => '该技能的来源当前不可用。',
 			_ => null,
 		} ?? switch (path) {
+			'skills.installSuccess' => ({required String name}) => '已安装 ${name}',
+			'skills.installedCount' => ({required int count}) => '已安装 ${count}',
 			'skills.installs' => ({required int count}) => '${count} 次安装',
 			'skills.local' => '本地',
 			'skills.marketplaceAddRepo' => '添加仓库',
@@ -7234,10 +7238,10 @@ extension on AppLocalizationsZh {
 			'workspace.cliDeletePresetTitle' => '删除预设',
 			'workspace.cliEditPresetTitle' => '编辑预设',
 			'workspace.cliEffortInheritHint' => '使用提供商默认',
-			'workspace.cliEffortLevel' => '推理力度',
-			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.cliEffortLevel' => '推理力度',
+			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
 			'workspace.cliManagePresets' => '管理',
 			'workspace.cliNoPresetHint' => '未选择预设',
 			'workspace.cliNoProviderCatalog' => '此 CLI 无需配置提供商',

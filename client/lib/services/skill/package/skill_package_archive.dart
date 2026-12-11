@@ -12,6 +12,7 @@ enum SkillPackageErrorCode {
   hashMismatch,
   missingSkillMd,
   resolveFailed,
+  authRequired,
   registryUnavailable,
 }
 
@@ -82,6 +83,11 @@ class SkillPackageArchive {
   Future<Uint8List> _download(Uri uri) async {
     final streamed = await _getHttps(uri);
     if (streamed.statusCode != 200) {
+      // Drain the error body so the shared client can reuse the connection
+      // instead of leaking it; the caller's timeout bounds the drain.
+      try {
+        await streamed.stream.drain<void>();
+      } catch (_) {}
       throw SkillPackageException(
         SkillPackageErrorCode.downloadFailed,
         'HTTP ${streamed.statusCode}',
@@ -181,6 +187,11 @@ class SkillPackageArchive {
       // size BEFORE decompressing, so a small zip cannot expand into a huge
       // allocation (zip bomb).
       final declared = entry.size;
+      // A negative declared size means "unknown": the decompressor would then
+      // have no cap (`_outputLimit` is null), so reject rather than read it.
+      if (declared < 0) {
+        throw SkillPackageException(SkillPackageErrorCode.invalidArchive, name);
+      }
       if (declared > maxFileBytes) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);
       }
@@ -198,6 +209,15 @@ class SkillPackageArchive {
         );
       }
       if (content == null) continue;
+      // The declared size is a promise; a mismatch means the archive lied
+      // (under- or over-declared), so keep the post-read check as a real
+      // guarantee rather than relying on the decompressor's cap alone.
+      if (content.length != declared) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.invalidArchive,
+          'size mismatch for $name',
+        );
+      }
       if (content.length > maxFileBytes) {
         throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);
       }

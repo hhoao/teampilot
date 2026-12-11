@@ -433,6 +433,71 @@ void main() {
     ]);
   });
 
+  test('maps known install/update errors to localizable sentinels', () {
+    expect(
+      SkillCubit.packageErrorKey(SkillPackageErrorCode.authRequired),
+      SkillCubit.registryAuthRequiredKey,
+    );
+    expect(
+      SkillCubit.installErrorKey(
+        SkillInstallException(
+          'A skill already exists at /tmp/x',
+          code: SkillInstallErrorCode.alreadyExists,
+        ),
+      ),
+      SkillCubit.installAlreadyExistsKey,
+    );
+    expect(
+      SkillCubit.installErrorKey(
+        SkillInstallException(
+          'Skill skillHub:pdf source is unavailable',
+          code: SkillInstallErrorCode.sourceUnavailable,
+        ),
+      ),
+      SkillCubit.installSourceUnavailableKey,
+    );
+    // Engine results wrap the underlying message in a StateError.
+    expect(
+      SkillCubit.installErrorKey(
+        StateError('install[0] SKILLS: A skill already exists at /tmp/x'),
+      ),
+      SkillCubit.installAlreadyExistsKey,
+    );
+    expect(
+      SkillCubit.installErrorKey(const FormatException('boom')),
+      'FormatException: boom',
+    );
+  });
+
+  test('updateSkill maps an unavailable package source to a sentinel', () async {
+    final storage = HomeStorage(testHomeStorage.context);
+    final install = SkillInstallService(
+      storage: storage,
+      manifest: SkillManifestService(storage: storage),
+      packageResolvers: (id) async => null,
+    );
+    final repo = SkillRepository(
+      storage: storage,
+      manifest: SkillManifestService(storage: storage),
+      install: install,
+    );
+    final cubit = cubitWithRepos(repo);
+    const skill = Skill(
+      id: 'skillHub:pdf',
+      name: 'PDF',
+      description: '',
+      directory: 'skillHub-pdf',
+      installedAt: 1,
+      updatedAt: 1,
+      origin: SkillOrigin.package(registryId: 'skillHub', slug: 'pdf'),
+    );
+
+    await cubit.updateSkill(skill);
+
+    expect(cubit.state.errorMessage, SkillCubit.installSourceUnavailableKey);
+    expect(cubit.state.busyIds, isEmpty);
+  });
+
   test(
     'updateAll updates package-origin skills and clears their update',
     () async {

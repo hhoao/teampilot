@@ -49,4 +49,26 @@ void main() {
     expect(local.effectiveOrigin, isNull);
     expect(local.source, 'local');
   });
+
+  test('skill equality includes origin', () {
+    Skill skillWith(SkillOrigin? origin) => Skill(
+      id: 'skillHub:pdf',
+      name: 'PDF',
+      description: '',
+      directory: 'skillHub-pdf',
+      origin: origin,
+      installedAt: 1,
+      updatedAt: 2,
+    );
+
+    const packageOrigin = SkillOrigin.package(
+      registryId: 'skillHub',
+      slug: 'pdf',
+      version: '1.2.0',
+    );
+    expect(skillWith(packageOrigin), skillWith(packageOrigin));
+    expect(skillWith(packageOrigin).hashCode, skillWith(packageOrigin).hashCode);
+    expect(skillWith(packageOrigin), isNot(skillWith(const SkillOrigin.git())));
+    expect(skillWith(packageOrigin), isNot(skillWith(null)));
+  });
 }

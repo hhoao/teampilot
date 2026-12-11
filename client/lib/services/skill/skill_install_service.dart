@@ -16,10 +16,18 @@ import 'skill_repo_disk_cache_service.dart';
 import './package/skill_package_archive.dart';
 import './package/skill_package_resolver.dart';
 
+/// Why an install/update failed, so the UI can localize user-facing copy.
+enum SkillInstallErrorCode { generic, alreadyExists, sourceUnavailable }
+
 class SkillInstallException implements Exception {
-  SkillInstallException(this.message, [this.cause]);
+  SkillInstallException(
+    this.message, {
+    this.cause,
+    this.code = SkillInstallErrorCode.generic,
+  });
   final String message;
   final Object? cause;
+  final SkillInstallErrorCode code;
   @override
   String toString() => 'SkillInstallException: $message';
 }
@@ -98,7 +106,10 @@ class SkillInstallService {
       final posix = p.Context(style: p.Style.posix);
       final base = posix.join(skillsDir, basename);
       if (!overwrite && await remote.fileExists(posix.join(base, 'SKILL.md'))) {
-        throw SkillInstallException('A skill already exists at $base');
+        throw SkillInstallException(
+          'A skill already exists at $base',
+          code: SkillInstallErrorCode.alreadyExists,
+        );
       }
       await remote.removeRecursive(base);
       await remote.ensureDirectory(base);
@@ -118,7 +129,10 @@ class SkillInstallService {
     final base = ctx.join(skillsDir, basename);
     if ((await fs.stat(base)).exists) {
       if (!overwrite) {
-        throw SkillInstallException('A skill already exists at $base');
+        throw SkillInstallException(
+          'A skill already exists at $base',
+          code: SkillInstallErrorCode.alreadyExists,
+        );
       }
       await fs.removeRecursive(base);
     }
@@ -649,6 +663,7 @@ class SkillInstallService {
       if (resolver == null) {
         throw SkillInstallException(
           'Skill ${skill.id} source is unavailable',
+          code: SkillInstallErrorCode.sourceUnavailable,
         );
       }
       final plan = await resolver.resolvePackage(origin.slug ?? '');

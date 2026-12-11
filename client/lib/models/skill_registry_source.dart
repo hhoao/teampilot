@@ -238,8 +238,7 @@ class SkillRegistriesConfig {
     };
     final d = defaults();
     final merged = <SkillRegistrySourceConfig>[
-      for (final id in const ['skillsSh', 'skillsMp', 'skillHub'])
-        byId[id] ?? d.byId(id)!,
+      for (final id in builtInSourceIds) byId[id] ?? d.byId(id)!,
       for (final s in parsed)
         if (!builtInSourceIds.contains(s.id)) s,
     ];

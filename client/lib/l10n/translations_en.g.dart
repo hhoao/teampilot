@@ -8468,8 +8468,14 @@ class AppLocalizations$skills$en {
 	/// en: 'Import unmanaged skills'
 	String get importTitle => 'Import unmanaged skills';
 
+	/// en: 'A skill already exists at that location.'
+	String get installAlreadyExists => 'A skill already exists at that location.';
+
 	/// en: 'Install from ZIP'
 	String get installFromZip => 'Install from ZIP';
+
+	/// en: 'The source for this skill is unavailable right now.'
+	String get installSourceUnavailable => 'The source for this skill is unavailable right now.';
 
 	/// en: 'Installed {name: String}'
 	String installSuccess({required String name}) => 'Installed ${name}';
@@ -13183,11 +13189,13 @@ extension on AppLocalizations {
 			'skills.importNothing' => 'No unmanaged skills found.',
 			'skills.importSelected' => ({required int count}) => 'Import ${count} selected',
 			'skills.importTitle' => 'Import unmanaged skills',
+			'skills.installAlreadyExists' => 'A skill already exists at that location.',
 			'skills.installFromZip' => 'Install from ZIP',
-			'skills.installSuccess' => ({required String name}) => 'Installed ${name}',
-			'skills.installedCount' => ({required int count}) => '${count} installed',
+			'skills.installSourceUnavailable' => 'The source for this skill is unavailable right now.',
 			_ => null,
 		} ?? switch (path) {
+			'skills.installSuccess' => ({required String name}) => 'Installed ${name}',
+			'skills.installedCount' => ({required int count}) => '${count} installed',
 			'skills.installs' => ({required int count}) => '${count} installs',
 			'skills.local' => 'local',
 			'skills.marketplaceAddRepo' => 'Add repo',
@@ -13698,10 +13706,10 @@ extension on AppLocalizations {
 			'workspace.cliDeletePresetTitle' => 'Delete Preset',
 			'workspace.cliEditPresetTitle' => 'Edit Preset',
 			'workspace.cliEffortInheritHint' => 'Use provider default',
-			'workspace.cliEffortLevel' => 'Reasoning effort',
-			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.cliEffortLevel' => 'Reasoning effort',
+			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
 			'workspace.cliManagePresets' => 'Manage',
 			'workspace.cliNoPresetHint' => 'No preset selected',
 			'workspace.cliNoProviderCatalog' => 'No provider setup required for this CLI',

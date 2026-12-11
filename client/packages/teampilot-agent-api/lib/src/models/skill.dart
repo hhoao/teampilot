@@ -207,10 +207,12 @@ class Skill {
           name == other.name &&
           directory == other.directory &&
           enabled == other.enabled &&
-          contentHash == other.contentHash;
+          contentHash == other.contentHash &&
+          origin == other.origin;
 
   @override
-  int get hashCode => Object.hash(id, name, directory, enabled, contentHash);
+  int get hashCode =>
+      Object.hash(id, name, directory, enabled, contentHash, origin);
 }
 
 class SkillRepo {

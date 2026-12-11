@@ -27,6 +27,7 @@ import '../services/skill/registry/skill_registry_config_service.dart';
 import '../services/skill/registry/skill_registry_factory.dart';
 import '../services/skill/registry/skill_registry_source.dart';
 import '../services/skill/skill_acquisition_engine.dart';
+import '../services/skill/skill_install_service.dart';
 import '../services/skill/skill_repo_disk_cache_service.dart';
 import '../services/storage/home_storage.dart';
 import '../utils/logging/logger.dart';
@@ -474,7 +475,8 @@ class SkillCubit extends Cubit<SkillState> {
         run: (_) => _installDiscoverableCore(d, overwrite: overwrite),
       );
     } catch (e) {
-      emit(state.copyWith(errorMessage: '$e'));
+      appLogger.w('[skills] install ${d.key} failed: $e');
+      emit(state.copyWith(errorMessage: installErrorKey(e)));
     } finally {
       final next = {...state.busyIds}..remove(busyId);
       emit(state.copyWith(busyIds: next));
@@ -568,7 +570,8 @@ class SkillCubit extends Cubit<SkillState> {
       final installed = await _repo.loadInstalled();
       emit(state.copyWith(installed: installed));
     } catch (e) {
-      emit(state.copyWith(errorMessage: '$e'));
+      appLogger.w('[skills] zip install failed: $e');
+      emit(state.copyWith(errorMessage: installErrorKey(e)));
     } finally {
       emit(state.copyWith(toolbarBusy: false));
     }
@@ -576,6 +579,8 @@ class SkillCubit extends Cubit<SkillState> {
 
   static const marketplaceRepoAddedNoticeKey = 'skillsMarketplaceRepoAdded';
   static const registryAuthRequiredKey = 'skillsRegistryAuthRequired';
+  static const installAlreadyExistsKey = 'skillsInstallAlreadyExists';
+  static const installSourceUnavailableKey = 'skillsInstallSourceUnavailable';
   static const packageErrorDownloadFailedKey =
       'skillsPackageErrorDownloadFailed';
   static const packageErrorTooLargeKey = 'skillsPackageErrorTooLarge';
@@ -595,9 +600,31 @@ class SkillCubit extends Cubit<SkillState> {
     SkillPackageErrorCode.hashMismatch => packageErrorHashMismatchKey,
     SkillPackageErrorCode.missingSkillMd => packageErrorMissingSkillMdKey,
     SkillPackageErrorCode.resolveFailed => packageErrorResolveFailedKey,
+    SkillPackageErrorCode.authRequired => registryAuthRequiredKey,
     SkillPackageErrorCode.registryUnavailable =>
       packageErrorRegistryUnavailableKey,
   };
+
+  /// Maps an install/update failure to a localizable sentinel that
+  /// [skillErrorText] resolves to user copy; unknown failures keep their raw
+  /// message. Diagnostics should be logged by the caller before this runs.
+  static String installErrorKey(Object error) {
+    if (error is SkillPackageException) return packageErrorKey(error.code);
+    if (error is SkillInstallException) {
+      switch (error.code) {
+        case SkillInstallErrorCode.alreadyExists:
+          return installAlreadyExistsKey;
+        case SkillInstallErrorCode.sourceUnavailable:
+          return installSourceUnavailableKey;
+        case SkillInstallErrorCode.generic:
+          break;
+      }
+    }
+    // Engine results wrap the underlying message in a StateError, so fall back
+    // to the text check the acquisition path already relies on.
+    if (_isAlreadyExistsMessage('$error')) return installAlreadyExistsKey;
+    return '$error';
+  }
 
   SkillPackageResolver? _packageResolver(String registryId) {
     for (final s in state.sources) {
@@ -1066,7 +1093,8 @@ class SkillCubit extends Cubit<SkillState> {
       appLogger.w('[skills] package install failed: $e');
       emit(state.copyWith(errorMessage: packageErrorKey(e.code)));
     } catch (e) {
-      emit(state.copyWith(errorMessage: '$e'));
+      appLogger.w('[skills] install ${skill.key} failed: $e');
+      emit(state.copyWith(errorMessage: installErrorKey(e)));
     } finally {
       final next = {...state.busyIds}..remove(skill.key);
       emit(state.copyWith(busyIds: next));
@@ -1121,7 +1149,8 @@ class SkillCubit extends Cubit<SkillState> {
       final updates = state.updates.where((u) => u.id != s.id).toList();
       emit(state.copyWith(installed: installed, updates: updates));
     } catch (e) {
-      emit(state.copyWith(errorMessage: '$e'));
+      appLogger.w('[skills] update ${s.id} failed: $e');
+      emit(state.copyWith(errorMessage: installErrorKey(e)));
     } finally {
       final next = {...state.busyIds}..remove(s.id);
       emit(state.copyWith(busyIds: next));
