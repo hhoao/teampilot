@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/services/host/agent_catalog.dart';
+import 'package:teampilot/services/storage_maintenance/storage_tool_specs.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_agents_bundle/register_all.g.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -115,5 +116,17 @@ void main() {
 
     final opencode = cleanupOf('opencode');
     expect(opencode?.disposableCachePaths ?? const <String>[], isEmpty);
+  });
+
+  test('spec map exposes the declared paths used by the storage page', () {
+    final specs = storageSpecsFor(AgentCatalog.instance);
+    expect(
+      specs['codebuddy']!.logPaths,
+      containsAll(<String>['logs', 'traces', 'file-history']),
+    );
+    expect(specs['codex']!.cachePaths, contains('.tmp/plugins'));
+    expect(specs['cursor']!.cachePaths, contains('home/.cursor/plugins/cache'));
+    expect(specs['opencode']!.cachePaths, isEmpty);
+    expect(specs['doubao']!.logPaths, isEmpty);
   });
 }

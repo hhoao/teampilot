@@ -49,7 +49,43 @@ void main() {
     expect(loaded.runtimeMtimeMs, 2000);
     expect(loaded.rewindMtimeMs, 3000);
     expect(loaded.scannedAtMs, 4000);
-    expect((await fs.readString(path))!, contains('"version": 1'));
+    expect((await fs.readString(path))!, contains('"version": 2'));
+  });
+
+  test('a version-1 cache is discarded as empty', () async {
+    await fs.writeString(
+      path,
+      '{"version":1,"sessions":{"w1/s1":{"bytes":10,"logBytes":4,'
+      '"cacheBytes":2,"sessionUpdatedAt":1000,"runtimeMtimeMs":2000,'
+      '"rewindMtimeMs":3000,"scannedAtMs":4000}}}',
+    );
+
+    expect(await store.readAll(), isEmpty);
+  });
+
+  test('a version-2 cache is restored', () async {
+    await fs.writeString(
+      path,
+      '{"version":2,"sessions":{"w1/s1":{"bytes":10,"logBytes":4,'
+      '"cacheBytes":2,"sessionUpdatedAt":1000,"runtimeMtimeMs":2000,'
+      '"rewindMtimeMs":3000,"scannedAtMs":4000}}}',
+    );
+
+    final loaded = (await store.readAll())['w1/s1']!;
+    expect(loaded.bytes, 10);
+    expect(loaded.logBytes, 4);
+    expect(loaded.cacheBytes, 2);
+  });
+
+  test('a cache without a version is discarded as empty', () async {
+    await fs.writeString(
+      path,
+      '{"sessions":{"w1/s1":{"bytes":10,"logBytes":4,'
+      '"cacheBytes":2,"sessionUpdatedAt":1000,"runtimeMtimeMs":2000,'
+      '"rewindMtimeMs":3000,"scannedAtMs":4000}}}',
+    );
+
+    expect(await store.readAll(), isEmpty);
   });
 
   test('corrupt JSON reads as empty', () async {

@@ -16,14 +16,14 @@ abstract interface class StorageScanCursorStore {
   Future<int> prune(Set<String> activeKeys);
 }
 
-/// Whole-map JSON cursor file (`{"version":1,"sessions":{...}}`), one
+/// Whole-map JSON cursor file (`{"version":2,"sessions":{...}}`), one
 /// `atomicWrite` per [saveBatch].
 class JsonStorageScanCursorStore implements StorageScanCursorStore {
   JsonStorageScanCursorStore({required Filesystem fs, required String filePath})
     : _fs = fs,
       _path = filePath;
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   final Filesystem _fs;
   final String _path;
@@ -40,7 +40,13 @@ class JsonStorageScanCursorStore implements StorageScanCursorStore {
     if (raw != null && raw.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(raw);
-        final sessions = decoded is Map ? decoded['sessions'] : null;
+        // Only a cursor file written under the current path-rule schema is
+        // trustworthy: older versions hold byte splits from the retired
+        // name-based rules. Any other version is treated as empty and the
+        // next complete scan rewrites it.
+        final sessions = decoded is Map && decoded['version'] == schemaVersion
+            ? decoded['sessions']
+            : null;
         if (sessions is Map) {
           for (final entry in sessions.entries) {
             final value = entry.value;
