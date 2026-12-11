@@ -1643,6 +1643,15 @@ class AppLocalizations$appProvider$en {
 	/// en: 'App provider catalog'
 	String get catalogLabel => 'App provider catalog';
 
+	/// en: 'Install {cli: String}'
+	String cliInstallAction({required String cli}) => 'Install ${cli}';
+
+	/// en: 'Install {cli: String} in settings, then come back to sign in or add an API key.'
+	String cliMissingHint({required String cli}) => 'Install ${cli} in settings, then come back to sign in or add an API key.';
+
+	/// en: '{cli: String} not found'
+	String cliMissingTitle({required String cli}) => '${cli} not found';
+
 	/// en: 'No secret-backed balance entries yet'
 	String get credentialLinkEmpty => 'No secret-backed balance entries yet';
 
@@ -11056,6 +11065,9 @@ extension on AppLocalizations {
 			'appProvider.authMethodHint' => 'Sign in and API key are mutually exclusive; the selected method takes effect after saving.',
 			'appProvider.catalogHint' => 'TeamPilot stores unified providers here; team launches generate per-tool configs.',
 			'appProvider.catalogLabel' => 'App provider catalog',
+			'appProvider.cliInstallAction' => ({required String cli}) => 'Install ${cli}',
+			'appProvider.cliMissingHint' => ({required String cli}) => 'Install ${cli} in settings, then come back to sign in or add an API key.',
+			'appProvider.cliMissingTitle' => ({required String cli}) => '${cli} not found',
 			'appProvider.credentialLinkEmpty' => 'No secret-backed balance entries yet',
 			'appProvider.credentialLinkMode' => 'API key source',
 			'appProvider.credentialLinkOwnKey' => 'Use own API key',
@@ -11085,11 +11097,11 @@ extension on AppLocalizations {
 			'automations.commandTimeout' => 'Timeout (seconds)',
 			'automations.commandTimeoutInvalid' => 'Timeout must be a whole number of seconds',
 			'automations.commandTimeoutRange' => 'Timeout must be between 30 and 1800 seconds',
+			_ => null,
+		} ?? switch (path) {
 			'automations.commandTooLong' => 'Command must be at most 2000 characters',
 			'automations.commandWorkingDirectory' => 'Working directory',
 			'automations.commandWorkingDirectoryMain' => 'Workspace default folder',
-			_ => null,
-		} ?? switch (path) {
 			'automations.compactTitle' => 'Scheduled message',
 			'automations.countdownCustom' => 'Custom',
 			'automations.countdownHours' => ({required int hours}) => '${hours} h',
@@ -11599,11 +11611,11 @@ extension on AppLocalizations {
 			'expert.hubConfirmSelection' => 'Confirm',
 			'expert.hubCreate' => 'New',
 			'expert.hubEmptyHint' => 'Refresh to fetch experts from the registry.',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubEmptyTitle' => 'No experts yet',
 			'expert.hubFavorites' => 'Favorites',
 			'expert.hubFavoritesEmptyHint' => 'Tap the star on an expert to save it here.',
-			_ => null,
-		} ?? switch (path) {
 			'expert.hubFavoritesEmptyTitle' => 'No favorites yet',
 			'expert.hubFromTeams' => 'From teams',
 			'expert.hubIgnoredInTeamMode' => 'Experts are only available in Simple mode. Switch to Simple to summon an expert.',
@@ -12113,11 +12125,11 @@ extension on AppLocalizations {
 			'log.installJobTitle' => 'Install log',
 			'log.installJobUnavailable' => 'Log unavailable — the file was cleaned up.',
 			'log.installJobViewLog' => 'View log',
+			_ => null,
+		} ?? switch (path) {
 			'log.viewerAcpFrames' => 'ACP protocol frames (off by default)',
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerClearDone' => 'Old log files removed',
 			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
 			'log.viewerClearOld' => 'Remove old logs',
@@ -12627,11 +12639,11 @@ extension on AppLocalizations {
 			'provider.credentialsFailureProviderNotFound' => 'Provider not found',
 			'provider.credentialsFailureRequiredFileMissing' => ({required String path}) => 'Required file missing: ${path}',
 			'provider.credentialsFailureRevokeFailed' => 'Could not sign out or remove credentials',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'provider.credentialsFailureServiceUnavailable' => 'Credential service is not available',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
@@ -13141,11 +13153,11 @@ extension on AppLocalizations {
 			'skills.installSuccess' => ({required String name}) => 'Installed ${name}',
 			'skills.installedCount' => ({required int count}) => '${count} installed',
 			'skills.installs' => ({required int count}) => '${count} installs',
+			_ => null,
+		} ?? switch (path) {
 			'skills.local' => 'local',
 			'skills.marketplaceAddRepo' => 'Add repo',
 			'skills.marketplaceLoadMore' => 'Load more',
-			_ => null,
-		} ?? switch (path) {
 			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
@@ -13655,11 +13667,11 @@ extension on AppLocalizations {
 			'workspace.cliPresetsManageTitle' => 'Manage Presets',
 			'workspace.cliProviderConfig' => 'Provider configuration',
 			'workspace.cliProviderModelTitle' => 'Provider & model',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.createdAt' => 'Created',
 			'workspace.deadTargetBadge' => 'Missing machine',
 			'workspace.deadTargetRemap' => 'Remap…',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
 			'workspace.deadTargetRemapConfirm' => 'Remap',
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
