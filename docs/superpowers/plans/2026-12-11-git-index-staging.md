@@ -3357,6 +3357,7 @@ class DiffHunkActionGutter extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: row);
   }
 }
+```
 
 `_GutterButton` is a compact 20×20 `TpIconButton`:
 
