@@ -149,4 +149,80 @@ void main() {
       );
     });
   });
+
+  group('applyRightToLeft', () {
+    test('replaces a modified left line with the right line', () {
+      final result = computeLineDiff('a\nb\nc\n', 'a\nB\nc\n');
+      final block = result.blocks.single;
+
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: block,
+        leftFileText: 'a\nb\nc\n',
+      );
+
+      expect(out, 'a\nB\nc\n');
+    });
+
+    test('inserts an added right line at the left-side insertion point', () {
+      final result = computeLineDiff('a\nc\n', 'a\nb\nc\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: 'a\nc\n',
+      );
+
+      expect(out, 'a\nb\nc\n');
+    });
+
+    test('removes deleted left lines', () {
+      final result = computeLineDiff('a\nb\nc\n', 'a\nc\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: 'a\nb\nc\n',
+      );
+
+      expect(out, 'a\nc\n');
+    });
+
+    test('preserves a trailing newline', () {
+      final result = computeLineDiff('a\nb\n', 'a\nB\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: 'a\nb\n',
+      );
+
+      expect(out, 'a\nB\n');
+      expect(out.endsWith('\n'), isTrue);
+    });
+
+    test('normalizes CRLF left text', () {
+      final result = computeLineDiff('a\nb\nc\n', 'a\nB\nc\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: 'a\r\nb\r\nc\r\n',
+      );
+
+      expect(out, 'a\nB\nc\n');
+    });
+
+    test('rejects a block outside the result', () {
+      final result = computeLineDiff('a\n', 'b\n');
+      expect(
+        () => DiffHunkApplier.applyRightToLeft(
+          result: result,
+          block: const DiffBlock(
+            startRow: 0,
+            endRow: 99,
+            kind: DiffRowKind.modify,
+          ),
+          leftFileText: 'a\n',
+        ),
+        throwsStateError,
+      );
+    });
+  });
 }
