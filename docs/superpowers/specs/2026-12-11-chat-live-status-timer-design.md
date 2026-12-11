@@ -101,8 +101,8 @@ label then renders as a plain `Text`.
 ### 5. Accessibility
 
 - The running branch wraps its ticking `Text` in `ExcludeSemantics`, and the row
-  exposes `Semantics(liveRegion: true, label: historyRunningLabel)`, so the
-  status is announced once on appearance and never per second.
+  exposes `Semantics(liveRegion: true, label: historyRunningLabel)`: assistive
+  tech sees the static label, never the digits.
 - `starting`, `background`, and `provisioning` keep their existing plain-text
   semantics (their copy does not tick).
 
