@@ -1658,6 +1658,8 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get compareLoadError => '无法加载差异';
 	@override String compareSubtitle({required String ref}) => '${ref} 与当前工作区的差异';
 	@override String get compareWorkingTree => '工作区';
+	@override String confirmDiscardFileBody({required Object path}) => '将丢弃 ${path} 中所有未暂存的修改，且无法撤销。';
+	@override String get confirmDiscardFileTitle => '还原文件修改？';
 	@override String get copyPath => '复制路径';
 	@override String get createBranch => '新建分支';
 	@override String get discard => '放弃更改';
@@ -1666,6 +1668,7 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get discardAllUnstaged => '放弃全部未暂存更改';
 	@override String discardConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardConfirmTitle => '放弃更改？';
+	@override String discardFailed({required Object error}) => '还原失败：${error}';
 	@override String get discardFolder => '放弃文件夹中的更改';
 	@override String discardFolderConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardFolderConfirmTitle => '放弃文件夹更改？';
@@ -1706,8 +1709,15 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get pushing => '正在推送…';
 	@override String get refresh => '刷新';
 	@override String get refreshing => '正在刷新…';
+	@override String get revertHunk => '还原此块';
 	@override String get showDiff => '显示差异';
+	@override String get stage => '暂存';
+	@override String get stageAll => '全部暂存';
+	@override String stageFailed({required Object error}) => '暂存失败：${error}';
+	@override String get stageFile => '暂存文件';
+	@override String get stageFolder => '暂存文件夹';
 	@override String get stagedChanges => '暂存的更改';
+	@override String get stageHunk => '暂存此块';
 	@override String get submodulePointerChanged => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。';
 	@override String get submodules => '子模块';
 	@override String get submoduleTooltip => '子模块——点击打开其独立仓库';
@@ -1715,6 +1725,12 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get initializeSubmodule => '初始化子模块';
 	@override String get initializingSubmodule => '正在初始化子模块…';
 	@override String get switchBranch => '切换分支';
+	@override String get unstage => '取消暂存';
+	@override String get unstageAll => '全部取消暂存';
+	@override String unstageFailed({required Object error}) => '取消暂存失败：${error}';
+	@override String get unstageFile => '取消暂存文件';
+	@override String get unstageFolder => '取消暂存文件夹';
+	@override String get unstageHunk => '取消暂存此块';
 	@override String get unversionedFiles => '未暂存的文件';
 }
 
@@ -5314,6 +5330,8 @@ extension on AppLocalizationsZh {
 			'git.compareLoadError' => '无法加载差异',
 			'git.compareSubtitle' => ({required String ref}) => '${ref} 与当前工作区的差异',
 			'git.compareWorkingTree' => '工作区',
+			'git.confirmDiscardFileBody' => ({required Object path}) => '将丢弃 ${path} 中所有未暂存的修改，且无法撤销。',
+			'git.confirmDiscardFileTitle' => '还原文件修改？',
 			'git.copyPath' => '复制路径',
 			'git.createBranch' => '新建分支',
 			'git.discard' => '放弃更改',
@@ -5322,6 +5340,7 @@ extension on AppLocalizationsZh {
 			'git.discardAllUnstaged' => '放弃全部未暂存更改',
 			'git.discardConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardConfirmTitle' => '放弃更改？',
+			'git.discardFailed' => ({required Object error}) => '还原失败：${error}',
 			'git.discardFolder' => '放弃文件夹中的更改',
 			'git.discardFolderConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardFolderConfirmTitle' => '放弃文件夹更改？',
@@ -5352,8 +5371,15 @@ extension on AppLocalizationsZh {
 			'git.pushing' => '正在推送…',
 			'git.refresh' => '刷新',
 			'git.refreshing' => '正在刷新…',
+			'git.revertHunk' => '还原此块',
 			'git.showDiff' => '显示差异',
+			'git.stage' => '暂存',
+			'git.stageAll' => '全部暂存',
+			'git.stageFailed' => ({required Object error}) => '暂存失败：${error}',
+			'git.stageFile' => '暂存文件',
+			'git.stageFolder' => '暂存文件夹',
 			'git.stagedChanges' => '暂存的更改',
+			'git.stageHunk' => '暂存此块',
 			'git.submodulePointerChanged' => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。',
 			'git.submodules' => '子模块',
 			'git.submoduleTooltip' => '子模块——点击打开其独立仓库',
@@ -5361,6 +5387,12 @@ extension on AppLocalizationsZh {
 			'git.initializeSubmodule' => '初始化子模块',
 			'git.initializingSubmodule' => '正在初始化子模块…',
 			'git.switchBranch' => '切换分支',
+			'git.unstage' => '取消暂存',
+			'git.unstageAll' => '全部取消暂存',
+			'git.unstageFailed' => ({required Object error}) => '取消暂存失败：${error}',
+			'git.unstageFile' => '取消暂存文件',
+			'git.unstageFolder' => '取消暂存文件夹',
+			'git.unstageHunk' => '取消暂存此块',
 			'git.unversionedFiles' => '未暂存的文件',
 			'gitGraph.allBranches' => '所有分支',
 			'gitGraph.branchNameLabel' => '分支名称',
@@ -5663,6 +5695,8 @@ extension on AppLocalizationsZh {
 			'llm.configPathHint' => '留空则使用默认路径',
 			'llm.configPathLabel' => 'LLM 配置文件',
 			'llm.configPathPickerTitle' => '选择 llm_config.json',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configPathReset' => '默认',
 			'llm.configPathSave' => '更新',
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
@@ -5679,8 +5713,6 @@ extension on AppLocalizationsZh {
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
 			'log.viewerClearDone' => '已清理过期日志',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerClearFailed' => ({required String error}) => '清理失败：${error}',
 			'log.viewerClearOld' => '清理过期日志',
 			'log.viewerCompactView' => '简洁视图',
@@ -6177,6 +6209,8 @@ extension on AppLocalizationsZh {
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
 			'provider.credentialsDeviceCodeTitle' => '设备验证码',
 			'provider.credentialsFailureDestinationExists' => '凭据已存在。请先退出登录，或再次导入以覆盖。',
@@ -6193,8 +6227,6 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureServiceUnavailable' => '凭据服务不可用',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
@@ -6691,6 +6723,8 @@ extension on AppLocalizationsZh {
 			'skills.filterOccupation' => '职业',
 			'skills.filterRepoAll' => '所有仓库',
 			'skills.filterSortBy' => '排序',
+			_ => null,
+		} ?? switch (path) {
 			'skills.filterSortByRecent' => '最新',
 			'skills.filterSortByStars' => '星数',
 			'skills.filterUninstalled' => '未安装',
@@ -6707,8 +6741,6 @@ extension on AppLocalizationsZh {
 			'skills.marketplaceAddRepo' => '添加仓库',
 			'skills.marketplaceLoadMore' => '加载更多',
 			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
-			_ => null,
-		} ?? switch (path) {
 			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			'skills.navDiscovery' => '发现',
 			'skills.navInstalled' => '已安装',
@@ -7205,6 +7237,8 @@ extension on AppLocalizationsZh {
 			'workspace.cliEditPresetTitle' => '编辑预设',
 			'workspace.cliEffortInheritHint' => '使用提供商默认',
 			'workspace.cliEffortLevel' => '推理力度',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
 			'workspace.cliManagePresets' => '管理',
 			'workspace.cliNoPresetHint' => '未选择预设',
@@ -7221,8 +7255,6 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetBadge' => '机器不可用',
 			'workspace.deadTargetRemap' => '重新映射…',
 			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.deadTargetRemapConfirm' => '重新映射',
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',

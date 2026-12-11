@@ -4000,6 +4000,12 @@ class AppLocalizations$git$en {
 	/// en: 'Working Tree'
 	String get compareWorkingTree => 'Working Tree';
 
+	/// en: 'Discard all unstaged changes in {path}? This cannot be undone.'
+	String confirmDiscardFileBody({required Object path}) => 'Discard all unstaged changes in ${path}? This cannot be undone.';
+
+	/// en: 'Discard file changes?'
+	String get confirmDiscardFileTitle => 'Discard file changes?';
+
 	/// en: 'Copy Path'
 	String get copyPath => 'Copy Path';
 
@@ -4023,6 +4029,9 @@ class AppLocalizations$git$en {
 
 	/// en: 'Discard changes?'
 	String get discardConfirmTitle => 'Discard changes?';
+
+	/// en: 'Failed to discard changes: {error}'
+	String discardFailed({required Object error}) => 'Failed to discard changes: ${error}';
 
 	/// en: 'Discard changes in folder'
 	String get discardFolder => 'Discard changes in folder';
@@ -4122,11 +4131,32 @@ class AppLocalizations$git$en {
 	/// en: 'Refreshing…'
 	String get refreshing => 'Refreshing…';
 
+	/// en: 'Revert hunk'
+	String get revertHunk => 'Revert hunk';
+
 	/// en: 'Show Diff'
 	String get showDiff => 'Show Diff';
 
+	/// en: 'Stage'
+	String get stage => 'Stage';
+
+	/// en: 'Stage all'
+	String get stageAll => 'Stage all';
+
+	/// en: 'Failed to stage changes: {error}'
+	String stageFailed({required Object error}) => 'Failed to stage changes: ${error}';
+
+	/// en: 'Stage file'
+	String get stageFile => 'Stage file';
+
+	/// en: 'Stage folder'
+	String get stageFolder => 'Stage folder';
+
 	/// en: 'Staged Changes'
 	String get stagedChanges => 'Staged Changes';
+
+	/// en: 'Stage hunk'
+	String get stageHunk => 'Stage hunk';
 
 	/// en: 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.'
 	String get submodulePointerChanged => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.';
@@ -4148,6 +4178,24 @@ class AppLocalizations$git$en {
 
 	/// en: 'Switch branch'
 	String get switchBranch => 'Switch branch';
+
+	/// en: 'Unstage'
+	String get unstage => 'Unstage';
+
+	/// en: 'Unstage all'
+	String get unstageAll => 'Unstage all';
+
+	/// en: 'Failed to unstage changes: {error}'
+	String unstageFailed({required Object error}) => 'Failed to unstage changes: ${error}';
+
+	/// en: 'Unstage file'
+	String get unstageFile => 'Unstage file';
+
+	/// en: 'Unstage folder'
+	String get unstageFolder => 'Unstage folder';
+
+	/// en: 'Unstage hunk'
+	String get unstageHunk => 'Unstage hunk';
 
 	/// en: 'Unversioned Files'
 	String get unversionedFiles => 'Unversioned Files';
@@ -11748,6 +11796,8 @@ extension on AppLocalizations {
 			'git.compareLoadError' => 'Could not load differences',
 			'git.compareSubtitle' => ({required String ref}) => 'Difference between ${ref} and current working tree',
 			'git.compareWorkingTree' => 'Working Tree',
+			'git.confirmDiscardFileBody' => ({required Object path}) => 'Discard all unstaged changes in ${path}? This cannot be undone.',
+			'git.confirmDiscardFileTitle' => 'Discard file changes?',
 			'git.copyPath' => 'Copy Path',
 			'git.createBranch' => 'Create branch',
 			'git.discard' => 'Discard changes',
@@ -11756,6 +11806,7 @@ extension on AppLocalizations {
 			'git.discardAllUnstaged' => 'Discard All Unstaged Changes',
 			'git.discardConfirmBody' => ({required String path}) => 'Discard all changes in ${path}? This cannot be undone.',
 			'git.discardConfirmTitle' => 'Discard changes?',
+			'git.discardFailed' => ({required Object error}) => 'Failed to discard changes: ${error}',
 			'git.discardFolder' => 'Discard changes in folder',
 			'git.discardFolderConfirmBody' => ({required String path}) => 'Discard all changes in ${path}? This cannot be undone.',
 			'git.discardFolderConfirmTitle' => 'Discard folder changes?',
@@ -11786,8 +11837,15 @@ extension on AppLocalizations {
 			'git.pushing' => 'Pushing…',
 			'git.refresh' => 'Refresh',
 			'git.refreshing' => 'Refreshing…',
+			'git.revertHunk' => 'Revert hunk',
 			'git.showDiff' => 'Show Diff',
+			'git.stage' => 'Stage',
+			'git.stageAll' => 'Stage all',
+			'git.stageFailed' => ({required Object error}) => 'Failed to stage changes: ${error}',
+			'git.stageFile' => 'Stage file',
+			'git.stageFolder' => 'Stage folder',
 			'git.stagedChanges' => 'Staged Changes',
+			'git.stageHunk' => 'Stage hunk',
 			'git.submodulePointerChanged' => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.',
 			'git.submodules' => 'Submodules',
 			'git.submoduleTooltip' => 'Submodule — click to open its own repository',
@@ -11795,6 +11853,12 @@ extension on AppLocalizations {
 			'git.initializeSubmodule' => 'Initialize submodule',
 			'git.initializingSubmodule' => 'Initializing submodule…',
 			'git.switchBranch' => 'Switch branch',
+			'git.unstage' => 'Unstage',
+			'git.unstageAll' => 'Unstage all',
+			'git.unstageFailed' => ({required Object error}) => 'Failed to unstage changes: ${error}',
+			'git.unstageFile' => 'Unstage file',
+			'git.unstageFolder' => 'Unstage folder',
+			'git.unstageHunk' => 'Unstage hunk',
 			'git.unversionedFiles' => 'Unversioned Files',
 			'gitGraph.allBranches' => 'All branches',
 			'gitGraph.branchNameLabel' => 'Branch name',
@@ -12097,6 +12161,8 @@ extension on AppLocalizations {
 			'llm.configPathHint' => 'Leave empty to use the default path',
 			'llm.configPathLabel' => 'LLM config file',
 			'llm.configPathPickerTitle' => 'Select llm_config.json',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configPathReset' => 'Use default',
 			'llm.configPathSave' => 'Apply',
 			'llm.configPathSessionCardDescription' => 'Absolute path to the LLM config file (llm_config.json). Leave empty to use the default path next to the CLI install.',
@@ -12113,8 +12179,6 @@ extension on AppLocalizations {
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
 			'log.viewerClearDone' => 'Old log files removed',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
 			'log.viewerClearOld' => 'Remove old logs',
 			'log.viewerCompactView' => 'Compact view',
@@ -12611,6 +12675,8 @@ extension on AppLocalizations {
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
 			'provider.credentialsDeviceCodeTitle' => 'Device code',
 			'provider.credentialsFailureDestinationExists' => 'Credentials already exist. Sign out first or import again to replace.',
@@ -12627,8 +12693,6 @@ extension on AppLocalizations {
 			'provider.credentialsFailureServiceUnavailable' => 'Credential service is not available',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
 			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
@@ -13125,6 +13189,8 @@ extension on AppLocalizations {
 			'skills.filterOccupation' => 'Occupation',
 			'skills.filterRepoAll' => 'All repos',
 			'skills.filterSortBy' => 'Sort',
+			_ => null,
+		} ?? switch (path) {
 			'skills.filterSortByRecent' => 'Recent',
 			'skills.filterSortByStars' => 'Stars',
 			'skills.filterUninstalled' => 'Not installed',
@@ -13141,8 +13207,6 @@ extension on AppLocalizations {
 			'skills.marketplaceAddRepo' => 'Add repo',
 			'skills.marketplaceLoadMore' => 'Load more',
 			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
-			_ => null,
-		} ?? switch (path) {
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
 			'skills.navInstalled' => 'Installed',
@@ -13639,6 +13703,8 @@ extension on AppLocalizations {
 			'workspace.cliEditPresetTitle' => 'Edit Preset',
 			'workspace.cliEffortInheritHint' => 'Use provider default',
 			'workspace.cliEffortLevel' => 'Reasoning effort',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
 			'workspace.cliManagePresets' => 'Manage',
 			'workspace.cliNoPresetHint' => 'No preset selected',
@@ -13655,8 +13721,6 @@ extension on AppLocalizations {
 			'workspace.deadTargetBadge' => 'Missing machine',
 			'workspace.deadTargetRemap' => 'Remap…',
 			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.deadTargetRemapConfirm' => 'Remap',
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',
