@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot_common/agent_id.dart';
-import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 
 import '../../cubits/config_cubit.dart';
 import '../../cubits/session_preferences_cubit.dart';

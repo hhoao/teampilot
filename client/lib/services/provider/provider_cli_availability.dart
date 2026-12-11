@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:teampilot_common/agent_id.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
@@ -7,7 +6,6 @@ import '../../cubits/session_preferences_cubit.dart';
 import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../remote/remote_cli_readiness.dart';
-import '../storage/runtime_context.dart';
 
 /// Whether the selected CLI can be used on the active home plane.
 enum ProviderCliAvailabilityState { installed, missing, unknown }
