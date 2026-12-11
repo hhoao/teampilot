@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 enum SkillRegistryKind { gitRepo, api }
 
-enum SkillRegistryProtocol { skillsSh, skillsMp }
+enum SkillRegistryProtocol { skillsSh, skillsMp, skillhub }
 
 @immutable
 class SkillRegistrySourceConfig {
@@ -40,6 +40,7 @@ class SkillRegistrySourceConfig {
       switch (protocol) {
         SkillRegistryProtocol.skillsSh => 'https://skills.sh',
         SkillRegistryProtocol.skillsMp => 'https://skillsmp.com/api/v1',
+        SkillRegistryProtocol.skillhub => 'https://skill.xfyun.cn',
       };
 
   String get baseUrlOrDefault {
@@ -80,9 +81,11 @@ class SkillRegistrySourceConfig {
     'kind': kind == SkillRegistryKind.api ? 'api' : 'git',
     'label': label,
     if (kind == SkillRegistryKind.api)
-      'protocol': protocol == SkillRegistryProtocol.skillsMp
-          ? 'skillsMp'
-          : 'skillsSh',
+      'protocol': switch (protocol) {
+        SkillRegistryProtocol.skillsMp => 'skillsMp',
+        SkillRegistryProtocol.skillhub => 'skillhub',
+        _ => 'skillsSh',
+      },
     'enabled': enabled,
     if (kind == SkillRegistryKind.api) ...{
       if (baseUrl != null && baseUrl!.trim().isNotEmpty) 'baseUrl': baseUrl,
@@ -101,9 +104,11 @@ class SkillRegistrySourceConfig {
         ? SkillRegistryKind.gitRepo
         : SkillRegistryKind.api;
     final protocolRaw = (json['protocol'] as String?)?.trim().toLowerCase();
-    final protocol = protocolRaw == 'skillsmp'
-        ? SkillRegistryProtocol.skillsMp
-        : SkillRegistryProtocol.skillsSh;
+    final protocol = switch (protocolRaw) {
+      'skillsmp' => SkillRegistryProtocol.skillsMp,
+      'skillhub' => SkillRegistryProtocol.skillhub,
+      _ => SkillRegistryProtocol.skillsSh,
+    };
     return SkillRegistrySourceConfig(
       id: json['id'] as String? ?? '',
       kind: kind,
@@ -185,6 +190,15 @@ class SkillRegistriesConfig {
           SkillRegistryProtocol.skillsMp,
         ),
       ),
+      SkillRegistrySourceConfig(
+        id: 'skillHub',
+        kind: SkillRegistryKind.api,
+        label: 'SkillHub',
+        protocol: SkillRegistryProtocol.skillhub,
+        baseUrl: SkillRegistrySourceConfig.defaultBaseUrl(
+          SkillRegistryProtocol.skillhub,
+        ),
+      ),
       for (final (owner, name, branch) in _defaultGitRepos)
         SkillRegistrySourceConfig(
           id: 'git-$owner-$name',
@@ -196,6 +210,8 @@ class SkillRegistriesConfig {
         ),
     ],
   );
+
+  static const builtInSourceIds = {'skillsSh', 'skillsMp', 'skillHub'};
 
   SkillRegistrySourceConfig? byId(String id) {
     for (final s in sources) {
@@ -222,10 +238,10 @@ class SkillRegistriesConfig {
     };
     final d = defaults();
     final merged = <SkillRegistrySourceConfig>[
-      byId['skillsSh'] ?? d.byId('skillsSh')!,
-      byId['skillsMp'] ?? d.byId('skillsMp')!,
+      for (final id in const ['skillsSh', 'skillsMp', 'skillHub'])
+        byId[id] ?? d.byId(id)!,
       for (final s in parsed)
-        if (s.id != 'skillsSh' && s.id != 'skillsMp') s,
+        if (!builtInSourceIds.contains(s.id)) s,
     ];
     return SkillRegistriesConfig(sources: merged);
   }

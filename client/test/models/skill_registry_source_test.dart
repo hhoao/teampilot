@@ -137,4 +137,48 @@ void main() {
       expect(restored.byId('skillsSh')!.baseUrl, d.byId('skillsSh')!.baseUrl);
     });
   });
+
+  test('defaults include an enabled SkillHub source', () {
+    final cfg = SkillRegistriesConfig.defaults();
+    final hub = cfg.byId('skillHub')!;
+    expect(hub.kind, SkillRegistryKind.api);
+    expect(hub.protocol, SkillRegistryProtocol.skillhub);
+    expect(hub.enabled, isTrue);
+    expect(hub.baseUrl, 'https://skill.xfyun.cn');
+  });
+
+  test('skillhub protocol round-trips through JSON', () {
+    const source = SkillRegistrySourceConfig(
+      id: 'skillHub',
+      kind: SkillRegistryKind.api,
+      label: 'SkillHub',
+      protocol: SkillRegistryProtocol.skillhub,
+      baseUrl: 'https://skill.example.com',
+      enabled: false,
+      apiToken: 't',
+    );
+    final back = SkillRegistriesConfig.fromJson(
+      SkillRegistriesConfig(sources: const [source]).toJson(),
+    );
+    final hub = back.byId('skillHub')!;
+    expect(hub.protocol, SkillRegistryProtocol.skillhub);
+    expect(hub.enabled, isFalse);
+    expect(hub.baseUrl, 'https://skill.example.com');
+    expect(hub.apiToken, 't');
+  });
+
+  test('legacy config without skillHub gains the default source', () {
+    final back = SkillRegistriesConfig.fromJson({
+      'sources': [
+        {
+          'id': 'skillsSh',
+          'kind': 'api',
+          'label': 'skills.sh',
+          'protocol': 'skillsSh',
+        },
+      ],
+    });
+    expect(back.sources.where((s) => s.id == 'skillHub').length, 1);
+    expect(back.byId('skillHub')!.enabled, isTrue);
+  });
 }
