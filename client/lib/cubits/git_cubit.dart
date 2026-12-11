@@ -593,7 +593,11 @@ class GitCubit extends Cubit<GitState> {
 
   Future<void> discard(GitFileChange change) => _mutate(
     GitOperation.discard,
-    () => _service.discard(state.repoRoot, change),
+    () => _service.discardPath(
+      state.repoRoot,
+      change.path,
+      untracked: change.kind == GitChangeKind.untracked,
+    ),
   );
 
   Future<void> discardAll() =>

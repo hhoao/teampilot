@@ -445,13 +445,6 @@ class GitService {
   Future<void> initSubmodule(String dir, String relativePath) =>
       _run(dir, ['submodule', 'update', '--init', '--', relativePath]);
 
-  Future<void> discard(String dir, GitFileChange change) {
-    if (change.kind == GitChangeKind.untracked) {
-      return _run(dir, ['clean', '-f', '--', change.path]);
-    }
-    return _run(dir, ['restore', '--', change.path]);
-  }
-
   /// Discards all unstaged changes to tracked files. Untracked files are
   /// left alone (they would need `git clean`, which is destructive).
   Future<void> discardAll(String dir) => _run(dir, ['restore', '.']);
@@ -480,6 +473,114 @@ class GitService {
     if (cleanUntracked) {
       await _run(dir, ['clean', '-ffd', '--', folderPath]);
     }
+  }
+
+  /// Stages [paths]. `-A` records additions, modifications and deletions.
+  Future<void> stagePaths(String dir, List<String> paths) async {
+    if (paths.isEmpty) return;
+    await _run(dir, ['add', '-A', '--', ...paths]);
+  }
+
+  /// Unstages [paths]. On an unborn branch `git restore --staged` has no HEAD
+  /// to restore from, so entries are removed from the index directly.
+  Future<void> unstagePaths(
+    String dir,
+    List<String> paths, {
+    bool hasCommits = true,
+  }) async {
+    if (paths.isEmpty) return;
+    if (hasCommits) {
+      await _run(dir, ['restore', '--staged', '--', ...paths]);
+    } else {
+      await _run(dir, ['rm', '--cached', '-r', '--', ...paths]);
+    }
+  }
+
+  /// Writes [text] into the index for [relativePath]. Used for hunk-level
+  /// staging: callers compute the new index text and hand it over as one blob.
+  ///
+  /// [fileMissing] marks a worktree deletion (all content removed). Combined
+  /// with an empty [text] it removes the index entry, which is how a deletion
+  /// is staged. [removeIndexEntryWhenEmpty] does the same for a newly added
+  /// file whose last staged hunk was unstaged.
+  Future<void> stageBlob(
+    String dir,
+    String relativePath,
+    String text, {
+    bool fileMissing = false,
+    bool removeIndexEntryWhenEmpty = false,
+  }) async {
+    if (text.isEmpty && (fileMissing || removeIndexEntryWhenEmpty)) {
+      await _run(dir, ['update-index', '--force-remove', '--', relativePath]);
+      return;
+    }
+    final mode = await _indexModeFor(dir, relativePath);
+    final hashed = await _runRaw(
+      dir,
+      ['hash-object', '-w', '--stdin', '--path', relativePath],
+      stdinText: text,
+    );
+    final hash = _decodeRaw(hashed).trim();
+    if (hash.isEmpty) throw GitException('git hash-object returned no hash');
+    await _run(dir, [
+      'update-index',
+      '--add',
+      '--cacheinfo',
+      mode,
+      hash,
+      relativePath,
+    ]);
+  }
+
+  /// Index mode → HEAD mode → intent-to-add mode → `100644`.
+  Future<String> _indexModeFor(String dir, String relativePath) async {
+    final indexed = await _runRaw(
+      dir,
+      ['ls-files', '-s', '--', relativePath],
+      allowFailure: true,
+    );
+    final fromIndex = _firstMode(_decodeRaw(indexed));
+    if (fromIndex != null) return fromIndex;
+
+    final head = await _runRaw(
+      dir,
+      ['ls-tree', 'HEAD', '--', relativePath],
+      allowFailure: true,
+    );
+    final fromHead = _firstMode(_decodeRaw(head));
+    if (fromHead != null) return fromHead;
+
+    await _runRaw(
+      dir,
+      ['add', '--intent-to-add', '--', relativePath],
+      allowFailure: true,
+    );
+    final intent = await _runRaw(
+      dir,
+      ['ls-files', '-s', '--', relativePath],
+      allowFailure: true,
+    );
+    return _firstMode(_decodeRaw(intent)) ?? '100644';
+  }
+
+  static String? _firstMode(String out) {
+    final trimmed = out.trim();
+    if (trimmed.isEmpty) return null;
+    final mode = trimmed.split(RegExp(r'\s+')).first;
+    return RegExp(r'^\d{6}$').hasMatch(mode) ? mode : null;
+  }
+
+  /// Discards changes for one path: `git restore` for tracked files,
+  /// `git clean -f` for untracked files.
+  Future<void> discardPath(
+    String dir,
+    String relativePath, {
+    required bool untracked,
+  }) {
+    if (untracked) {
+      return _run(dir, ['clean', '-f', '--', relativePath]);
+    }
+    return _run(dir, ['restore', '--', relativePath]);
   }
 
   Future<void> commit(String dir, String message) =>

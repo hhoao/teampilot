@@ -427,22 +427,8 @@ void main() {
           runner: LocalGitCommandRunner(runner: runner.call),
         );
 
-        await service.discard(
-          '/repo',
-          const GitFileChange(
-            path: 'a.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-        );
-        await service.discard(
-          '/repo',
-          const GitFileChange(
-            path: 'b.txt',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        );
+        await service.discardPath('/repo', 'a.txt', untracked: false);
+        await service.discardPath('/repo', 'b.txt', untracked: true);
 
         expect(runner.calls[0], ['restore', '--', 'a.txt']);
         expect(runner.calls[1], ['clean', '-f', '--', 'b.txt']);
