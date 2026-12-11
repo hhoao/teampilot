@@ -40,10 +40,10 @@ int _configSectionDialogIndex(ConfigSection section) {
     ConfigSection.github => 8,
     ConfigSection.downloadSources => 9,
     ConfigSection.discovery => 10,
-    ConfigSection.storage => 12,
     ConfigSection.shortcuts => 11,
-    ConfigSection.about => 12,
-    ConfigSection.logs => 12,
+    ConfigSection.storage => 12,
+    ConfigSection.about => 13,
+    ConfigSection.logs => 13,
   };
 }
 
@@ -169,6 +169,13 @@ Future<void> showWorkspaceSettingsDialog(
         title: (l10n) => l10n.shortcuts.settingsTitle,
         subtitle: (l10n) => l10n.shortcuts.pageSubtitle,
         bodyBuilder: (_) => const ShortcutsConfigWorkspace(showHeading: false),
+      ),
+      SettingsDialogEntry(
+        icon: Icons.storage_outlined,
+        navLabel: (l10n) => l10n.storage.settingsTitle,
+        title: (l10n) => l10n.storage.settingsTitle,
+        subtitle: (l10n) => l10n.storage.settingsSubtitle,
+        bodyBuilder: (_) => const StorageConfigSection(showHeading: false),
       ),
       SettingsDialogEntry(
         icon: Icons.info_outline,
@@ -546,6 +553,16 @@ class ConfigNavPanel extends StatelessWidget {
           onTap: throttledTap(
             'config_nav_shortcuts',
             () => onSelectSection(ConfigSection.shortcuts),
+          ),
+        ),
+        WorkspaceHubEntry(
+          key: AppKeys.configStorageSectionButton,
+          title: l10n.storage.settingsTitle,
+          icon: Icons.storage_outlined,
+          selected: section == ConfigSection.storage,
+          onTap: throttledTap(
+            'config_nav_storage',
+            () => onSelectSection(ConfigSection.storage),
           ),
         ),
         WorkspaceHubEntry(
