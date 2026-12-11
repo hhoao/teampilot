@@ -240,6 +240,11 @@ class SessionChatComposeSection extends StatelessWidget {
             modeState: acpModeState,
             label: (option) =>
                 acpModeName(l10n, option: option, declared: declaredModes),
+            description: (option) => acpModeDescription(
+              l10n,
+              option: option,
+              declared: declaredModes,
+            ),
           );
     final currentMode = acpModeState?.currentOption;
     final acpModeLabel = currentMode == null

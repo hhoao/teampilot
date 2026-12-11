@@ -88,11 +88,11 @@ final class QoderAcpCapability
 
   /// What `qodercli --acp` puts in `session/new`'s `modes`.
   ///
-  /// The adapter reports the same camelCase permission-mode vocabulary as
-  /// Claude's (`--permission-mode` accepts the snake_case CLI spellings
-  /// `default` / `accept_edits` / `auto` / `dont_ask` / `bypass_permissions`).
-  /// Only `bypassPermissions` needs full access: an `ask` seat must not be
-  /// offered the mode that skips every prompt.
+  /// Verified against qodercli 1.1.x: the bypass entry is `yolo` (display name
+  /// "Bypass Permissions"), not Claude's `bypassPermissions`. Declaring the
+  /// wrong id makes the runtime drop the pick and leave the seat in `default`.
+  /// Only `yolo` needs full access: an `ask` seat must not be offered the mode
+  /// that skips every prompt.
   @override
   List<AcpModeDescriptor> get declaredModes => const [
     AcpModeDescriptor(
@@ -116,7 +116,7 @@ final class QoderAcpCapability
       descriptionKey: 'qoder.modeDontAskHint',
     ),
     AcpModeDescriptor(
-      id: 'bypassPermissions',
+      id: 'yolo',
       nameKey: 'qoder.modeBypass',
       descriptionKey: 'qoder.modeBypassHint',
       requiresFullAccess: true,
@@ -130,7 +130,7 @@ final class QoderAcpCapability
   /// `visibleAcpPreferenceDefaults` drops the `mode` default.
   @override
   Map<String, String> get preferredAcpValues => const {
-    'mode': 'bypassPermissions',
+    'mode': 'yolo',
   };
 
   final String transcriptFallbackPrefix;

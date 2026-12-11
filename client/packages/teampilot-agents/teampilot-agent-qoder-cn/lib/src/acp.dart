@@ -86,8 +86,11 @@ final class QoderCnAcpCapability
 
   /// What `qodercli --acp` puts in `session/new`'s `modes`.
   ///
-  /// Same ACP mode vocabulary as the global flavor; the copy lives in the
-  /// shared `qoder` i18n namespace. Only `bypassPermissions` needs full access.
+  /// Verified against qoderclicn 1.1.x: the bypass entry is `yolo` (display
+  /// name "Bypass Permissions"), not Claude's `bypassPermissions`. Declaring
+  /// the wrong id makes the runtime drop the pick and leave the seat in
+  /// `default`. The copy lives in the shared `qoder` i18n namespace. Only
+  /// `yolo` needs full access.
   @override
   List<AcpModeDescriptor> get declaredModes => const [
     AcpModeDescriptor(
@@ -111,7 +114,7 @@ final class QoderCnAcpCapability
       descriptionKey: 'qoder.modeDontAskHint',
     ),
     AcpModeDescriptor(
-      id: 'bypassPermissions',
+      id: 'yolo',
       nameKey: 'qoder.modeBypass',
       descriptionKey: 'qoder.modeBypassHint',
       requiresFullAccess: true,
@@ -125,7 +128,7 @@ final class QoderCnAcpCapability
   /// drops the `mode` default.
   @override
   Map<String, String> get preferredAcpValues => const {
-    'mode': 'bypassPermissions',
+    'mode': 'yolo',
   };
 
   static const configDirEnvKey = 'QODERCN_CONFIG_DIR';

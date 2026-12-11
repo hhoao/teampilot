@@ -78,18 +78,21 @@ void main() {
   test('declares the modes qodercli --acp advertises', () {
     const cap = QoderAcpCapability();
     expect(cap, isA<AcpModeCatalogCapability>());
+    // Qoder CLI 1.1.x reports the bypass entry as `yolo` (display name
+    // "Bypass Permissions"), not Claude's `bypassPermissions`; a mismatch is
+    // dropped by the runtime and the seat falls back to `default`.
     expect(cap.declaredModes.map((mode) => mode.id), [
       'default',
       'acceptEdits',
       'auto',
       'dontAsk',
-      'bypassPermissions',
+      'yolo',
     ]);
     expect(
       cap.declaredModes
           .where((mode) => mode.requiresFullAccess)
           .map((mode) => mode.id),
-      ['bypassPermissions'],
+      ['yolo'],
     );
     expect(
       cap.declaredModes.every((mode) => mode.nameKey.startsWith('qoder.')),
@@ -100,7 +103,7 @@ void main() {
   test('a full-access seat defaults to the bypass mode', () {
     const cap = QoderAcpCapability();
     expect(cap, isA<AcpPreferenceDefaultsCapability>());
-    expect(cap.preferredAcpValues, {'mode': 'bypassPermissions'});
+    expect(cap.preferredAcpValues, {'mode': 'yolo'});
     expect(
       visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
       isEmpty,

@@ -11,7 +11,8 @@ void main() {
   test('a full-access seat defaults to the bypass mode', () {
     const cap = QoderCnAcpCapability();
     expect(cap, isA<AcpPreferenceDefaultsCapability>());
-    expect(cap.preferredAcpValues, {'mode': 'bypassPermissions'});
+    // The live `qoderclicn --acp` session/new advertises `yolo`.
+    expect(cap.preferredAcpValues, {'mode': 'yolo'});
     expect(
       visibleAcpPreferenceDefaults(cap.preferredAcpValues, fullAccess: false),
       isEmpty,
