@@ -1049,7 +1049,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
               state.isLoading,
               state.allChangeFoldersExpanded,
               state.generatingCommitMessage,
-              state.selectedPaths.isNotEmpty,
+              state.status.staged.isNotEmpty,
               state.amend,
               state.status.hasCommits,
             ),
@@ -1183,7 +1183,7 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
             (bool, GitOperation?, bool, String, bool, bool)
           >(
             selector: (state) => (
-              state.selectedPaths.isNotEmpty,
+              state.status.staged.isNotEmpty,
               state.operation,
               state.generatingCommitMessage,
               state.status.branch ?? 'HEAD',

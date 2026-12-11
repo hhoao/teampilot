@@ -35,7 +35,11 @@ class GitState extends Equatable {
     this.branches = const [],
     this.errorMessage,
     this.expandedFolderPaths = const {},
-    this.selectedPaths = const {},
+    this.stagedTreeView = const GitChangesTreeViewData(
+      rows: [],
+      selectedCount: 0,
+      totalCount: 0,
+    ),
     this.generatingCommitMessage = false,
     this.amend = false,
     this.changesTreeView = const GitChangesTreeViewData(
@@ -67,16 +71,15 @@ class GitState extends Equatable {
   final String? errorMessage;
   final Set<String> expandedFolderPaths;
 
-  /// Paths included in the next commit (IDEA-style selection model: checkbox
-  /// = include). Pure UI state, reconciled against the status on refresh.
-  final Set<String> selectedPaths;
+  /// Flattened rows for the staged section (index vs HEAD).
+  final GitChangesTreeViewData stagedTreeView;
   final bool generatingCommitMessage;
 
   /// IDEA-style: when true the next commit amends HEAD instead of creating a
   /// new commit (see [GitCubit.commit]).
   final bool amend;
 
-  /// Flattened staged/unstaged rows for the changes tree (recomputed in cubit).
+  /// Flattened tracked-change rows for the changes section (worktree vs index).
   final GitChangesTreeViewData changesTreeView;
 
   /// Flattened rows for the unversioned-files section (new/untracked paths).
@@ -105,7 +108,7 @@ class GitState extends Equatable {
     List<String>? branches,
     String? errorMessage,
     Set<String>? expandedFolderPaths,
-    Set<String>? selectedPaths,
+    GitChangesTreeViewData? stagedTreeView,
     bool? generatingCommitMessage,
     bool? amend,
     GitChangesTreeViewData? changesTreeView,
@@ -124,7 +127,7 @@ class GitState extends Equatable {
       branches: branches ?? this.branches,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       expandedFolderPaths: expandedFolderPaths ?? this.expandedFolderPaths,
-      selectedPaths: selectedPaths ?? this.selectedPaths,
+      stagedTreeView: stagedTreeView ?? this.stagedTreeView,
       generatingCommitMessage:
           generatingCommitMessage ?? this.generatingCommitMessage,
       amend: amend ?? this.amend,
@@ -144,7 +147,7 @@ class GitState extends Equatable {
     branches,
     errorMessage,
     expandedFolderPaths,
-    selectedPaths,
+    stagedTreeView,
     generatingCommitMessage,
     amend,
     changesTreeView,
@@ -222,10 +225,6 @@ class GitCubit extends Cubit<GitState> {
   /// Seeds [GitState.expandedFolderPaths] once after the first status load.
   bool _treeExpansionInitialized = false;
 
-  /// Paths seen in the last status refresh. Used by [_reconcileSelectedPaths]
-  /// to auto-check newly-appeared changes while preserving manual unchecks.
-  Set<String> _knownChangedPaths = {};
-
   /// Draft in the commit box before amend was checked; restored on uncheck.
   String? _messageBeforeAmend;
 
@@ -242,9 +241,9 @@ class GitCubit extends Cubit<GitState> {
         staged: next.status.staged,
         unstaged: next.status.unstaged,
         expandedFolderPaths: next.expandedFolderPaths,
-        selectedPaths: next.selectedPaths,
       );
       published = next.copyWith(
+        stagedTreeView: sections.staged,
         changesTreeView: sections.changes,
         unversionedTreeView: sections.unversioned,
       );
@@ -258,14 +257,17 @@ class GitCubit extends Cubit<GitState> {
     _treeExpansionInitialized = false;
     _branchesLoaded = false;
     _branchesInFlight = null;
-    _knownChangedPaths = {};
     _publish(
       state.copyWith(
         repoRoot: path,
         operation: null,
         branches: const [],
         expandedFolderPaths: const {},
-        selectedPaths: const {},
+        stagedTreeView: const GitChangesTreeViewData(
+          rows: [],
+          selectedCount: 0,
+          totalCount: 0,
+        ),
         changesTreeView: const GitChangesTreeViewData(
           rows: [],
           selectedCount: 0,
@@ -373,17 +375,14 @@ class GitCubit extends Cubit<GitState> {
         ]);
         _treeExpansionInitialized = true;
       }
-      final selected = _reconcileSelectedPaths(status);
       final next = state.copyWith(
         gitAvailable: true,
         isLoading: false,
         status: status,
         expandedFolderPaths: expanded,
-        selectedPaths: selected,
       );
       if (next.status == state.status &&
           next.expandedFolderPaths == state.expandedFolderPaths &&
-          next.selectedPaths == state.selectedPaths &&
           next.isLoading == state.isLoading &&
           next.gitAvailable == state.gitAvailable &&
           next.errorMessage == state.errorMessage) {
@@ -394,27 +393,6 @@ class GitCubit extends Cubit<GitState> {
       if (isClosed || state.repoRoot != dir) return;
       _publish(state.copyWith(isLoading: false, errorMessage: e.message));
     }
-  }
-
-  /// Keeps manual selection across refreshes: drops paths that vanished,
-  /// auto-checks newly-appeared tracked or index-staged changes (untracked
-  /// worktree files stay unchecked, IDEA-style), preserves everything else.
-  Set<String> _reconcileSelectedPaths(GitRepoStatus status) {
-    final changedNow = <String>{
-      for (final c in status.staged) c.path,
-      for (final c in status.unstaged) c.path,
-    };
-    final autoCheckable = <String>{
-      for (final c in status.staged) c.path,
-      for (final c in status.unstaged)
-        if (c.kind != GitChangeKind.untracked) c.path,
-    };
-    final next = <String>{
-      ...state.selectedPaths.where(changedNow.contains),
-      ...autoCheckable.difference(_knownChangedPaths),
-    };
-    _knownChangedPaths = changedNow;
-    return next;
   }
 
   /// Lazily loads the branch list for the current repo (first call only, unless
@@ -515,67 +493,26 @@ class GitCubit extends Cubit<GitState> {
     }
   }
 
-  /// Selection-model ops: these are pure UI state (no git), matching IDEA's
-  /// "include in the next commit" checkboxes.
-  Future<void> selectPath(String path) async {
-    _publish(state.copyWith(selectedPaths: {...state.selectedPaths, path}));
-  }
+  // The staged section is the source of truth for checkboxes now. These entry
+  // points stay as no-ops so the tree list keeps compiling until Task 9
+  // rewires its callbacks to the stage/unstage operations.
+  Future<void> selectPath(String path) async {}
 
-  Future<void> deselectPath(String path) async {
-    final next = {...state.selectedPaths}..remove(path);
-    _publish(state.copyWith(selectedPaths: next));
-  }
+  Future<void> deselectPath(String path) async {}
 
   Future<void> selectFolder(
     String folderPath,
     GitChangesSection section,
-  ) async {
-    final changed = _changedPathsUnder(folderPath, section);
-    _publish(
-      state.copyWith(selectedPaths: {...state.selectedPaths, ...changed}),
-    );
-  }
+  ) async {}
 
   Future<void> deselectFolder(
     String folderPath,
     GitChangesSection section,
-  ) async {
-    final changed = _changedPathsUnder(folderPath, section);
-    final next = {...state.selectedPaths}..removeAll(changed);
-    _publish(state.copyWith(selectedPaths: next));
-  }
+  ) async {}
 
-  Future<void> selectAll(GitChangesSection section) async {
-    _publish(
-      state.copyWith(
-        selectedPaths: {...state.selectedPaths, ..._sectionPaths(section)},
-      ),
-    );
-  }
+  Future<void> selectAll(GitChangesSection section) async {}
 
-  Future<void> selectNone(GitChangesSection section) async {
-    final next = {...state.selectedPaths}..removeAll(_sectionPaths(section));
-    _publish(state.copyWith(selectedPaths: next));
-  }
-
-  /// All changed paths that belong to [section] (untracked ⇔ unversioned).
-  Set<String> _sectionPaths(GitChangesSection section) => <String>{
-    for (final c in mergeGitChangesByPath(
-      staged: state.status.staged,
-      unstaged: state.status.unstaged,
-    ))
-      if ((c.kind == GitChangeKind.untracked) ==
-          (section == GitChangesSection.unversioned))
-        c.path,
-  };
-
-  Set<String> _changedPathsUnder(
-    String folderPath,
-    GitChangesSection section,
-  ) => <String>{
-    for (final path in _sectionPaths(section))
-      if (path == folderPath || path.startsWith('$folderPath/')) path,
-  };
+  Future<void> selectNone(GitChangesSection section) async {}
 
   /// Initializes the current root as a repository, then reloads its status.
   Future<bool> initializeRepository() {
@@ -609,18 +546,20 @@ class GitCubit extends Cubit<GitState> {
       state.repoRoot,
       folderPath,
       changes: [
-        for (final c in mergeGitChangesByPath(
-          staged: state.status.staged,
-          unstaged: state.status.unstaged,
-        ))
+        for (final c in state.status.unstaged)
           if (c.path == folderPath || c.path.startsWith('$folderPath/')) c,
       ],
     ),
   );
 
-  /// Commits the selected paths; in amend mode rewrites HEAD from the message
-  /// and selected paths. No-op when the message is blank, or when nothing is
-  /// selected outside amend mode.
+  /// Paths with staged content in the real index (index vs HEAD).
+  List<String> get _stagedPaths => [
+    for (final c in state.status.staged) c.path,
+  ];
+
+  /// Commits the staged index paths; in amend mode rewrites HEAD from the
+  /// message and the index. No-op when the message is blank, or when the index
+  /// has nothing staged outside amend mode.
   Future<bool> commit() async {
     final message = state.commitMessage.trim();
     if (message.isEmpty) return false;
@@ -628,22 +567,17 @@ class GitCubit extends Cubit<GitState> {
       if (!state.status.hasCommits) return false;
       final ok = await _mutate(
         GitOperation.commit,
-        () => _service.commitAmend(
-          state.repoRoot,
-          message,
-          state.selectedPaths.toList(),
-        ),
+        () => _service.commitAmend(state.repoRoot, message, _stagedPaths),
       );
       if (ok) {
         _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
       }
       return ok;
     }
-    final paths = state.selectedPaths.toList();
-    if (paths.isEmpty) return false;
+    if (_stagedPaths.isEmpty) return false;
     final ok = await _mutate(
       GitOperation.commit,
-      () => _service.commitSelected(state.repoRoot, message, paths),
+      () => _service.commitSelected(state.repoRoot, message, _stagedPaths),
     );
     if (ok) {
       _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
@@ -680,13 +614,11 @@ class GitCubit extends Cubit<GitState> {
     }
   }
 
-  /// Generates a commit message draft from the diff of the selected paths via
-  /// [setting]. Fills [GitState.commitMessage]; never commits.
+  /// Generates a commit message draft from the staged index diff via [setting].
+  /// Fills [GitState.commitMessage]; never commits.
   Future<void> generateCommitMessage(AiFeatureSetting setting) async {
     final dir = state.repoRoot;
-    if (dir.isEmpty ||
-        state.selectedPaths.isEmpty ||
-        state.generatingCommitMessage) {
+    if (dir.isEmpty || _stagedPaths.isEmpty || state.generatingCommitMessage) {
       return;
     }
     _publish(state.copyWith(generatingCommitMessage: true, clearError: true));
@@ -694,11 +626,8 @@ class GitCubit extends Cubit<GitState> {
     try {
       final diff = await _service.diffSelectedPaths(
         dir,
-        state.selectedPaths.toList(),
-        untrackedPaths: <String>{
-          for (final c in state.status.unstaged)
-            if (c.kind == GitChangeKind.untracked) c.path,
-        },
+        _stagedPaths,
+        untrackedPaths: const {},
       );
       if (isClosed || state.repoRoot != dir) return;
       if (diff.trim().isEmpty) {

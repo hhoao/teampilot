@@ -44,10 +44,10 @@ class GitChangesVisibleRow extends Equatable {
   ];
 }
 
-/// Pre-flattened unified rows for the changes tree list, with selected/total
+/// Pre-flattened unified rows for the changes tree list, with staged/total
 /// counts so the panel can render tri-state folder checkboxes and badges.
-/// `selectedCount` / `allSelected` / `noneSelected` mean "selected for the
-/// next commit" (the checkbox state), not the git index.
+/// `selectedCount` / `allSelected` / `noneSelected` count rows whose
+/// [GitFileChange.staged] flag is set, i.e. staged in the real git index.
 class GitChangesTreeViewData extends Equatable {
   const GitChangesTreeViewData({
     required this.rows,
@@ -217,86 +217,72 @@ Set<String> gitChangesAllFolderPaths(List<GitFileChange> changes) =>
     gitChangesDefaultExpandedFolders(changes);
 
 /// Which change group a source-control section shows.
-enum GitChangesSection { changes, unversioned }
+enum GitChangesSection { staged, changes, unversioned }
 
-/// The two source-control sections: tracked changes and unversioned files.
+/// The three source-control sections.
 class GitChangesSections extends Equatable {
-  const GitChangesSections({required this.changes, required this.unversioned});
+  const GitChangesSections({
+    required this.staged,
+    required this.changes,
+    required this.unversioned,
+  });
 
+  final GitChangesTreeViewData staged;
   final GitChangesTreeViewData changes;
   final GitChangesTreeViewData unversioned;
 
   @override
-  List<Object?> get props => [changes, unversioned];
+  List<Object?> get props => [staged, changes, unversioned];
 }
 
-/// Builds both source-control sections from a status snapshot.
+/// Builds the three source-control sections from a status snapshot.
+///
+/// No cross-section merge: a partially staged path legitimately appears in
+/// both `staged` and `changes`, and each row keeps its own index flag.
 GitChangesSections visibleGitChangesSections({
   required List<GitFileChange> staged,
   required List<GitFileChange> unstaged,
   required Set<String> expandedFolderPaths,
-  required Set<String> selectedPaths,
 }) {
-  final merged = mergeGitChangesByPath(staged: staged, unstaged: unstaged);
   final changes = <GitFileChange>[];
   final unversioned = <GitFileChange>[];
-  for (final c in merged) {
+  for (final c in unstaged) {
     (c.kind == GitChangeKind.untracked ? unversioned : changes).add(c);
   }
   return GitChangesSections(
+    staged: visibleGitChangesTreeView(
+      changes: staged,
+      expandedFolderPaths: expandedFolderPaths,
+    ),
     changes: visibleGitChangesTreeView(
       changes: changes,
       expandedFolderPaths: expandedFolderPaths,
-      selectedPaths: selectedPaths,
     ),
     unversioned: visibleGitChangesTreeView(
       changes: unversioned,
       expandedFolderPaths: expandedFolderPaths,
-      selectedPaths: selectedPaths,
     ),
   );
 }
 
-/// One section's tree: projects the checkbox state from [selectedPaths] (the
-/// UI "include in next commit" selection, not the git index).
+/// One section's tree. Checkbox state comes from [GitFileChange.staged], i.e.
+/// the real index, not from a UI selection set.
 GitChangesTreeViewData visibleGitChangesTreeView({
   required List<GitFileChange> changes,
   required Set<String> expandedFolderPaths,
-  required Set<String> selectedPaths,
 }) {
-  final projected = <GitFileChange>[
-    for (final c in changes) c.copyWith(staged: selectedPaths.contains(c.path)),
-  ];
   var selectedCount = 0;
-  for (final c in projected) {
+  for (final c in changes) {
     if (c.staged) selectedCount++;
   }
-  final rows = visibleGitChangesRows(
-    changes: projected,
-    expandedFolderPaths: expandedFolderPaths,
-  );
   return GitChangesTreeViewData(
-    rows: rows,
+    rows: visibleGitChangesRows(
+      changes: changes,
+      expandedFolderPaths: expandedFolderPaths,
+    ),
     selectedCount: selectedCount,
     totalCount: changes.length,
   );
-}
-
-/// Merges staged + unstaged into one list, deduped by path. When a path
-/// appears in both (partial staging), the staged entry wins for kind/badge
-/// and `staged` reflects "has staged content".
-List<GitFileChange> mergeGitChangesByPath({
-  required List<GitFileChange> staged,
-  required List<GitFileChange> unstaged,
-}) {
-  final byPath = <String, GitFileChange>{};
-  for (final c in unstaged) {
-    byPath.putIfAbsent(c.path, () => c);
-  }
-  for (final c in staged) {
-    byPath[c.path] = c;
-  }
-  return byPath.values.toList();
 }
 
 /// Flatten [changes] into folder + file rows for tree view.

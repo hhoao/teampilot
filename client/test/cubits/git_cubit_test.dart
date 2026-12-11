@@ -233,85 +233,29 @@ void main() {
     await cubit.close();
   });
 
-  test('changesTreeView is precomputed after status load', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          GitFileChange(
-            path: 'src/foo.dart',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-        ],
+  test('publishes staged, changes and unversioned tree views', () async {
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _FakeGitService(
+        statusToReturn: _repoWith(
+          staged: [_staged],
+          unstaged: [
+            _unstaged,
+            const GitFileChange(
+              path: 'new.cpp',
+              kind: GitChangeKind.untracked,
+              staged: false,
+            ),
+          ],
+        ),
       ),
     );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
+    addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
-
-    expect(
-      cubit.state.changesTreeView.rows.map(
-        (r) => r.isFolder ? 'D:${r.name}' : 'F:${r.change!.path}',
-      ),
-      ['D:src', 'F:src/foo.dart'],
-    );
-
-    await cubit.close();
-  });
-
-  test('selectFolder selects every changed path under the folder', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          _unstaged, // b.txt
-          GitFileChange(
-            path: 'docs/a.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-          GitFileChange(
-            path: 'docs/b.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-        ],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo');
-    await cubit.selectNone(
-      GitChangesSection.changes,
-    ); // clear the auto-selection first
-    await cubit.selectFolder('docs', GitChangesSection.changes);
-
-    expect(cubit.state.selectedPaths, {'docs/a.txt', 'docs/b.txt'});
-    await cubit.close();
-  });
-
-  test('deselectFolder clears every selected path under the folder', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          _unstaged, // b.txt
-          GitFileChange(
-            path: 'docs/a.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-          GitFileChange(
-            path: 'docs/b.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-        ],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo'); // all auto-selected
-
-    await cubit.deselectFolder('docs', GitChangesSection.changes);
-
-    expect(cubit.state.selectedPaths, {'b.txt'});
-    await cubit.close();
+    expect(cubit.state.stagedTreeView.totalCount, 1);
+    expect(cubit.state.stagedTreeView.allSelected, isTrue);
+    expect(cubit.state.changesTreeView.totalCount, 1);
+    expect(cubit.state.unversionedTreeView.totalCount, 1);
   });
 
   test('discardAll runs git restore . and refreshes', () async {
@@ -375,215 +319,56 @@ void main() {
     await cubit.close();
   });
 
-  test('commit is a no-op when nothing is selected', () async {
-    final service = _FakeGitService(statusToReturn: _repoWith());
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
+  test('commit is a no-op when the index has no staged paths', () async {
+    final cubit = GitCubit(
+      registry: AgentCatalog.instance,
+      service: _FakeGitService(statusToReturn: _repoWith()),
+    );
+    addTearDown(cubit.close);
     await cubit.setRepoRoot('/repo');
+    cubit.setCommitMessage('feat: x');
+    expect(await cubit.commit(), isFalse);
+    expect(cubit.state.status.staged, isEmpty);
+  });
+
+  test('commit succeeds, clears message, and refreshes', () async {
+    final service = _FakeGitService(
+      statusToReturn: _repoWith(staged: const [_staged]),
+    );
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
+    await cubit.setRepoRoot('/repo'); // a.txt is staged in the index
     cubit.setCommitMessage('hello');
     service.calls.clear();
 
-    final ok = await cubit.commit();
-
-    expect(ok, isFalse);
-    expect(service.calls, isEmpty);
-    await cubit.close();
-  });
-
-  test(
-    'commit succeeds, clears message, refreshes, and clears the selection',
-    () async {
-      final service = _FakeGitService(
-        statusToReturn: _repoWith(staged: const [_staged]),
-      );
-      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-      await cubit.setRepoRoot('/repo'); // a.txt auto-selected
-      cubit.setCommitMessage('hello');
-      service.calls.clear();
-
-      // After the commit the tree is clean, so the committed path is gone from
-      // the status; the post-commit refresh must drop it from the selection.
-      service.statusToReturn = _repoWith();
-
-      final ok = await cubit.commit();
-
-      expect(ok, isTrue);
-      expect(service.commitSelectedCalls, [
-        ['add', '--', 'a.txt'],
-        ['commit', '-m', 'hello', '--', 'a.txt'],
-      ]);
-      expect(service.calls, contains('status')); // refresh after commit
-      expect(cubit.state.commitMessage, '');
-      expect(cubit.state.selectedPaths, isEmpty); // committed paths deselected
-      await cubit.close();
-    },
-  );
-
-  test(
-    'selectPath/deselectPath only change the selection, never run git',
-    () async {
-      final service = _FakeGitService(
-        statusToReturn: _repoWith(unstaged: const [_unstaged]),
-      );
-      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-      await cubit.setRepoRoot('/repo');
-      service.calls.clear();
-
-      final unstagedPath = cubit.state.status.unstaged.single.path;
-      await cubit.selectPath(_unstaged.path);
-      expect(cubit.state.selectedPaths, contains(unstagedPath));
-      expect(service.calls, isEmpty); // NO git call
-
-      await cubit.deselectPath(_unstaged.path);
-      expect(cubit.state.selectedPaths, isEmpty);
-      expect(service.calls, isEmpty);
-      await cubit.close();
-    },
-  );
-
-  test(
-    'refresh reconciles selection: new files checked, vanished dropped, manual uncheck kept',
-    () async {
-      final service = _FakeGitService(
-        statusToReturn: _repoWith(unstaged: const [_unstaged]),
-      );
-      final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-      await cubit.setRepoRoot('/repo'); // first load: b.txt selected by default
-      expect(cubit.state.selectedPaths, {'b.txt'});
-
-      // manual uncheck of b.txt
-      await cubit.deselectPath(_unstaged.path);
-      expect(cubit.state.selectedPaths, isEmpty);
-
-      // next refresh adds a NEW tracked file c.txt (auto-checked), an index-staged
-      // file staged.txt (auto-checked), and a NEW untracked file new.ts (NOT
-      // auto-checked). b.txt stays unchecked.
-      service.statusToReturn = _repoWith(
-        unstaged: const [
-          _unstaged,
-          GitFileChange(
-            path: 'c.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-          GitFileChange(
-            path: 'new.ts',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        ],
-        staged: const [
-          GitFileChange(
-            path: 'staged.txt',
-            kind: GitChangeKind.added,
-            staged: true,
-          ),
-        ],
-      );
-      await cubit.refresh();
-      expect(cubit.state.selectedPaths, {'c.txt', 'staged.txt'});
-      await cubit.close();
-    },
-  );
-
-  test('untracked files are not auto-checked on first load', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          _unstaged,
-          GitFileChange(
-            path: 'new.ts',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        ],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo');
-
-    expect(cubit.state.selectedPaths, {'b.txt'}); // new.ts NOT selected
-    expect(cubit.state.unversionedTreeView.totalCount, 1);
-    expect(cubit.state.changesTreeView.totalCount, 1);
-    await cubit.close();
-  });
-
-  test('selectAll on a section only selects that section', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          _unstaged,
-          GitFileChange(
-            path: 'new.ts',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        ],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo'); // b.txt auto-selected, new.ts not
-
-    await cubit.selectNone(GitChangesSection.changes);
-    expect(cubit.state.selectedPaths, isEmpty);
-
-    await cubit.selectAll(GitChangesSection.unversioned);
-    expect(cubit.state.selectedPaths, {'new.ts'});
-
-    await cubit.selectAll(GitChangesSection.changes);
-    expect(cubit.state.selectedPaths, {'new.ts', 'b.txt'});
-    await cubit.close();
-  });
-
-  test('selectFolder is scoped to its section', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        unstaged: const [
-          GitFileChange(
-            path: 'docs/a.md',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-          GitFileChange(
-            path: 'docs/new.md',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        ],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo');
-    await cubit.selectNone(GitChangesSection.changes);
-    await cubit.selectNone(GitChangesSection.unversioned);
-
-    await cubit.selectFolder('docs', GitChangesSection.changes);
-    expect(cubit.state.selectedPaths, {'docs/a.md'});
-
-    await cubit.selectFolder('docs', GitChangesSection.unversioned);
-    expect(cubit.state.selectedPaths, {'docs/a.md', 'docs/new.md'});
-    await cubit.close();
-  });
-
-  test('commit passes the selected paths to commitSelected', () async {
-    final service = _FakeGitService(
-      statusToReturn: _repoWith(
-        staged: const [_staged],
-        unstaged: const [_unstaged],
-      ),
-    );
-    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo');
-    cubit.setCommitMessage('msg'); // setCommitMessage 已存在（面板在用）
-    await cubit.selectAll(GitChangesSection.changes);
-    service.calls.clear();
+    // After the commit the tree is clean.
+    service.statusToReturn = _repoWith();
 
     final ok = await cubit.commit();
+
     expect(ok, isTrue);
     expect(service.commitSelectedCalls, [
-      ['add', '--', 'a.txt', 'b.txt'],
-      ['commit', '-m', 'msg', '--', 'a.txt', 'b.txt'],
+      ['add', '--', 'a.txt'],
+      ['commit', '-m', 'hello', '--', 'a.txt'],
     ]);
+    expect(service.calls, contains('status')); // refresh after commit
+    expect(cubit.state.commitMessage, '');
+    expect(cubit.state.status.staged, isEmpty);
     await cubit.close();
+  });
+
+  test('commit passes the staged index paths to commitSelected', () async {
+    final service = _FakeGitService(
+      statusToReturn: _repoWith(staged: [_staged]),
+    );
+    final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
+    addTearDown(cubit.close);
+    await cubit.setRepoRoot('/repo');
+    cubit.setCommitMessage('feat: x');
+    expect(await cubit.commit(), isTrue);
+    expect(service.commitSelectedCalls, [
+      ['add', '--', 'a.txt'],
+      ['commit', '-m', 'feat: x', '--', 'a.txt'],
+    ]);
   });
 
   test('mutation failure surfaces an error message', () async {
@@ -767,7 +552,7 @@ void main() {
       statusToReturn: _repoWith(staged: const [_staged]),
     );
     final cubit = GitCubit(registry: AgentCatalog.instance, service: service);
-    await cubit.setRepoRoot('/repo'); // a.txt auto-selected
+    await cubit.setRepoRoot('/repo'); // a.txt is staged in the index
     await cubit.setAmend(true);
     cubit.setCommitMessage('fix: amend');
     service.statusToReturn = _repoWith(); // clean after amend
