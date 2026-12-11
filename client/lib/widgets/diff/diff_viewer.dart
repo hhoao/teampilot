@@ -280,6 +280,7 @@ class _DiffViewerState extends State<DiffViewer> {
         canonicalText: widget.canonicalText,
         onCanonicalChanged: widget.onCanonicalChanged,
         onApplyHunk: widget.onApplyHunk,
+        gitActions: widget.gitActions,
       ),
       DiffViewMode.unified => UnifiedDiffView(
         result: _result,
@@ -287,6 +288,7 @@ class _DiffViewerState extends State<DiffViewer> {
         controller: _controller,
         chrome: widget.chrome,
         foldUnchanged: _foldUnchanged,
+        gitActions: widget.gitActions,
       ),
     };
   }

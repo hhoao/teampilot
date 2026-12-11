@@ -14,6 +14,8 @@ import '../../services/editor_platform/document_session_token_provider.dart';
 import '../../services/editor_platform/editor_platform.dart';
 import '../../services/editor_platform/editor_viewport_token_binder.dart';
 import '../../theme/workspace_surface_layers.dart';
+import 'diff_git_actions.dart';
+import 'diff_hunk_action_gutter.dart';
 import 'diff_overview_ruler.dart';
 import 'diff_palette.dart';
 import 'diff_view_controller.dart';
@@ -31,6 +33,7 @@ class UnifiedDiffView extends StatefulWidget {
     this.controller,
     this.chrome = WorkspacePageChrome.workspace,
     this.foldUnchanged = false,
+    this.gitActions = const DiffGitActions(),
     super.key,
   });
 
@@ -41,6 +44,10 @@ class UnifiedDiffView extends StatefulWidget {
 
   /// Collapse long unchanged runs into one placeholder line. Off by default.
   final bool foldUnchanged;
+
+  /// Git operations available for the current diff; a per-hunk action rail is
+  /// shown between the editor and the overview ruler when hunk callbacks exist.
+  final DiffGitActions gitActions;
 
   @override
   State<UnifiedDiffView> createState() => _UnifiedDiffViewState();
@@ -290,6 +297,22 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
                 },
           ),
         ),
+        if (widget.gitActions.hasHunkActions)
+          ListenableBuilder(
+            listenable: _scroll.verticalScroller,
+            builder: (context, _) {
+              final scroller = _scroll.verticalScroller;
+              final offset = scroller.hasClients ? scroller.offset : 0.0;
+              return DiffHunkActionGutter(
+                result: DiffResult(rows: _rows, blocks: pane.blocks),
+                blocks: pane.blocks,
+                scrollOffset: offset,
+                lineHeight: _lineHeightCache,
+                topPadding: 5,
+                actions: widget.gitActions,
+              );
+            },
+          ),
         DiffOverviewRuler(
           blocks: pane.blocks,
           totalRows: pane.lineCount,
