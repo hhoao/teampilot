@@ -3,7 +3,7 @@ import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 
 void main() {
-  const rules = StoragePathRules();
+  final rules = StoragePathRules();
 
   test('matches log and cache directories at tool depth', () {
     expect(
@@ -43,19 +43,19 @@ void main() {
     );
   });
 
-  test('matches plugin cache and sqlite sidecar files', () {
+  test('matches plugin cache but not sqlite sidecar files', () {
     expect(
       rules.classify('runtime/codex/plugins/cache/mp/a.pptx'),
       StorageCategory.cliCaches,
     );
-    expect(
-      rules.classify('runtime/codex/state_5.sqlite-wal'),
-      StorageCategory.runtimeLogs,
-    );
-    expect(
-      rules.classify('runtime/codex/state_5.sqlite-shm'),
-      StorageCategory.runtimeLogs,
-    );
+    expect(rules.classify('runtime/codex/state_5.sqlite-wal'), isNull);
+    expect(rules.classify('runtime/codex/state_5.sqlite-shm'), isNull);
+  });
+
+  test('never matches a tool subdirectory whose name collides', () {
+    expect(rules.classify('runtime/codex/skills/logs/a.log'), isNull);
+    expect(rules.classify('runtime/codex/projects/cache/x'), isNull);
+    expect(rules.classify('runtime/codex/sessions/tmp/x'), isNull);
   });
 
   test('never matches below three runtime segments', () {

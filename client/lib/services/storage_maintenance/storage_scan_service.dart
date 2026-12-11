@@ -28,8 +28,8 @@ class StorageScanService {
     required this.catalog,
     required this.isBusy,
     this.sizer = const DirectorySizer(),
-    this.rules = const StoragePathRules(),
-  });
+    StoragePathRules? rules,
+  }) : rules = rules ?? StoragePathRules();
 
   final HomeStorage storage;
   final SessionCatalogPort catalog;

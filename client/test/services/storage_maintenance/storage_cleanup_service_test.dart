@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/storage_maintenance/directory_sizer.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
@@ -44,6 +46,26 @@ class _FaultyFilesystem extends InMemoryFilesystem {
     if (path == failOn) throw StateError('cannot remove $path');
     removals++;
     return super.removeRecursive(path);
+  }
+}
+
+class _RemoteFilesystem extends InMemoryFilesystem {
+  @override
+  bool get isRemote => true;
+}
+
+class _NoMeasureSizer extends DirectorySizer {
+  const _NoMeasureSizer();
+
+  @override
+  Future<TreeMeasure> measure(
+    Filesystem fs,
+    String root, {
+    bool Function()? isCancelled,
+    void Function(TreeMeasure progress)? onProgress,
+    void Function(String relativePath, int bytes)? onFile,
+  }) async {
+    throw StateError('must not measure on a remote plane');
   }
 }
 
@@ -300,5 +322,33 @@ void main() {
       '$sessionDir/runtime/codex/traces',
     )).exists;
     expect(logsGone ^ tracesGone, isTrue);
+  });
+
+  test('remote planes clear targets without measuring bytes', () async {
+    final remoteFs = _RemoteFilesystem();
+    await remoteFs.writeString('$sessionDir/runtime/codex/logs/a.log', 'aaaa');
+    final remoteStorage = HomeStorage.forTesting(
+      filesystem: remoteFs,
+      paths: const AppPaths(root),
+    );
+    final service = StorageCleanupService(
+      storage: remoteStorage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (_) => false,
+      sizer: const _NoMeasureSizer(),
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref()],
+    );
+
+    expect(report.deletedPaths, 1);
+    expect(report.releasedBytes, 0);
+    expect(report.failures, isEmpty);
+    expect(
+      (await remoteFs.stat('$sessionDir/runtime/codex/logs')).exists,
+      isFalse,
+    );
   });
 }

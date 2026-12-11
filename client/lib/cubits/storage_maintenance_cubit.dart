@@ -62,6 +62,34 @@ class StorageMaintenanceState extends Equatable {
     };
   }
 
+  /// Bytes the current selection will actually free.
+  ///
+  /// An old session's whole size already contains its own logs and caches, so
+  /// the global log/cache bytes are only counted for the sessions that are not
+  /// candidates; otherwise those bytes would be counted twice.
+  int get selectedBytes {
+    final usage = this.usage;
+    if (usage == null || !usage.measurable) return 0;
+    final candidates = usage.oldSessionCandidates(cutoffDays);
+    final candidateIds = {
+      for (final session in candidates) session.ref.sessionId,
+    };
+    var total = 0;
+    if (selected.contains(StorageCategory.oldSessions)) {
+      total += candidates.fold(0, (sum, session) => sum + session.bytes);
+    }
+    for (final session in usage.sessions) {
+      if (candidateIds.contains(session.ref.sessionId)) continue;
+      if (selected.contains(StorageCategory.runtimeLogs)) {
+        total += session.logBytes;
+      }
+      if (selected.contains(StorageCategory.cliCaches)) {
+        total += session.cacheBytes;
+      }
+    }
+    return total;
+  }
+
   StorageMaintenanceState copyWith({
     StoragePhase? phase,
     StorageUsage? usage,

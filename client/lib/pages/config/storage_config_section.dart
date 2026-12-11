@@ -86,7 +86,7 @@ class _StorageConfigBody extends StatelessWidget {
   ) async {
     final cubit = context.read<StorageMaintenanceCubit>();
     final size = state.measurable
-        ? formatBytesSize(_selectedBytes(state).toDouble())
+        ? formatBytesSize(state.selectedBytes.toDouble())
         : '—';
     final accepted = await showStorageCleanupConfirm(
       context,
@@ -99,11 +99,6 @@ class _StorageConfigBody extends StatelessWidget {
     if (!accepted) return;
     await cubit.runCleanup();
   }
-
-  int _selectedBytes(StorageMaintenanceState state) => state.selected.fold(
-    0,
-    (sum, category) => sum + state.categoryBytes(category),
-  );
 }
 
 /// Pure view over [StorageMaintenanceState]; pumped directly by widget tests.

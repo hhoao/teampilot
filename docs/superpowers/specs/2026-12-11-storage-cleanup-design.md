@@ -110,12 +110,12 @@ runtime/_shared/{tool}/…
 ```
 
 A match is therefore `runtime/` + **at most two** leading segments + an exact
-whitelisted suffix. The depth cap is what keeps `runtime/codex/skills/<name>/logs`
-from being matched.
+whitelisted suffix. A match additionally requires the segment before the suffix
+to be a known CLI tool id, so `runtime/{tool}/skills/logs` never matches.
 
 | Category | Suffix whitelist | Kind |
 |---|---|---|
-| 会话运行日志 | `logs/` (whole tree), `traces/` (whole tree), `file-history/` (whole tree), `*.log`, `*-wal`, `*-shm` | tree / file |
+| 会话运行日志 | `logs/` (whole tree), `traces/` (whole tree), `file-history/` (whole tree), `*.log` | tree / file |
 | CLI 缓存副本 | `cache/` (whole tree), `tmp/` (whole tree), `node_modules/` (whole tree), `plugins/cache/` (whole tree) | tree |
 
 Everything else under `runtime/` is kept: `skills/`, `plugins/` (non-cache),

@@ -18,7 +18,7 @@
   "categoryOldSessions": "Old sessions",
   "categoryOldSessionsSubtitle": "{count: int} sessions ({cutoff: String})",
   "categoryRuntimeLogs": "Session runtime logs",
-  "categoryRuntimeLogsSubtitle": "logs · traces · file-history · *.log · *-wal",
+  "categoryRuntimeLogsSubtitle": "logs · traces · file-history · *.log",
   "categoryCliCaches": "CLI cache copies",
   "categoryCliCachesSubtitle": "cache · tmp · node_modules · plugins/cache",
   "expandSessions": "Show {count: int} sessions",

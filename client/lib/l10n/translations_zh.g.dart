@@ -3542,7 +3542,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get categoryOldSessions => '旧会话';
 	@override String categoryOldSessionsSubtitle({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）';
 	@override String get categoryRuntimeLogs => '会话运行日志';
-	@override String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log · *-wal';
+	@override String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log';
 	@override String get categoryCliCaches => 'CLI 缓存副本';
 	@override String get categoryCliCachesSubtitle => 'cache · tmp · node_modules · plugins/cache';
 	@override String expandSessions({required int count}) => '查看 ${count} 个会话';
@@ -6918,7 +6918,7 @@ extension on AppLocalizationsZh {
 			'storage.categoryOldSessions' => '旧会话',
 			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）',
 			'storage.categoryRuntimeLogs' => '会话运行日志',
-			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log · *-wal',
+			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log',
 			'storage.categoryCliCaches' => 'CLI 缓存副本',
 			'storage.categoryCliCachesSubtitle' => 'cache · tmp · node_modules · plugins/cache',
 			'storage.expandSessions' => ({required int count}) => '查看 ${count} 个会话',

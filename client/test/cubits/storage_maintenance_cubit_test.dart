@@ -169,4 +169,58 @@ void main() {
 
     expect(built.cubit.state.canClean, isFalse);
   });
+
+  test(
+    'selectedBytes does not double-count a candidate own logs and caches',
+    () {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final usage = StorageUsage(
+        sessions: [
+          SessionUsage(
+            ref: const SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'old',
+              title: 'Old',
+              updatedAt: 0,
+              pinned: false,
+              running: false,
+              dir: '/root/old',
+            ),
+            bytes: 100,
+            logBytes: 10,
+            cacheBytes: 5,
+          ),
+          SessionUsage(
+            ref: SessionRef(
+              workspaceId: 'w1',
+              sessionId: 'keep',
+              title: 'Keep',
+              updatedAt: now,
+              pinned: false,
+              running: false,
+              dir: '/root/keep',
+            ),
+            bytes: 200,
+            logBytes: 10,
+            cacheBytes: 5,
+          ),
+        ],
+        totalBytes: 300,
+        runtimeLogBytes: 20,
+        cliCacheBytes: 10,
+        measurable: true,
+        scannedAt: DateTime.now(),
+      );
+      const state = StorageMaintenanceState(
+        phase: StoragePhase.ready,
+        selected: {
+          StorageCategory.oldSessions,
+          StorageCategory.runtimeLogs,
+          StorageCategory.cliCaches,
+        },
+      );
+
+      expect(state.copyWith(usage: usage).selectedBytes, 115);
+    },
+  );
 }

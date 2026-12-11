@@ -18,7 +18,7 @@
   "categoryOldSessions": "旧会话",
   "categoryOldSessionsSubtitle": "{count: int} 个会话（{cutoff: String}）",
   "categoryRuntimeLogs": "会话运行日志",
-  "categoryRuntimeLogsSubtitle": "logs · traces · file-history · *.log · *-wal",
+  "categoryRuntimeLogsSubtitle": "logs · traces · file-history · *.log",
   "categoryCliCaches": "CLI 缓存副本",
   "categoryCliCachesSubtitle": "cache · tmp · node_modules · plugins/cache",
   "expandSessions": "查看 {count: int} 个会话",

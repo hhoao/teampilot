@@ -8988,8 +8988,8 @@ class AppLocalizations$storage$en {
 	/// en: 'Session runtime logs'
 	String get categoryRuntimeLogs => 'Session runtime logs';
 
-	/// en: 'logs · traces · file-history · *.log · *-wal'
-	String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log · *-wal';
+	/// en: 'logs · traces · file-history · *.log'
+	String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log';
 
 	/// en: 'CLI cache copies'
 	String get categoryCliCaches => 'CLI cache copies';
@@ -13430,7 +13430,7 @@ extension on AppLocalizations {
 			'storage.categoryOldSessions' => 'Old sessions',
 			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} sessions (${cutoff})',
 			'storage.categoryRuntimeLogs' => 'Session runtime logs',
-			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log · *-wal',
+			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log',
 			'storage.categoryCliCaches' => 'CLI cache copies',
 			'storage.categoryCliCachesSubtitle' => 'cache · tmp · node_modules · plugins/cache',
 			'storage.expandSessions' => ({required int count}) => 'Show ${count} sessions',

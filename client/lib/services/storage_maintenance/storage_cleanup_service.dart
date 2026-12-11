@@ -24,8 +24,8 @@ class StorageCleanupService {
     required this.catalog,
     required this.isBusy,
     this.sizer = const DirectorySizer(),
-    this.rules = const StoragePathRules(),
-  });
+    StoragePathRules? rules,
+  }) : rules = rules ?? StoragePathRules();
 
   final HomeStorage storage;
   final SessionCatalogPort catalog;
@@ -90,6 +90,7 @@ class StorageCleanupService {
     var deletedPaths = 0;
     var skippedBusy = 0;
     final failures = <CleanupFailure>[];
+    final measurable = !_fs.isRemote;
     for (var i = 0; i < sessions.length; i++) {
       if (isCancelled?.call() ?? false) break;
       final session = sessions[i];
@@ -112,7 +113,11 @@ class StorageCleanupService {
         for (final target in targets) {
           if (isCancelled?.call() ?? false) break;
           try {
-            final measure = await sizer.measure(_fs, target);
+            // A remote plane skips the per-file walk: it costs minutes and the
+            // report does not show bytes there anyway.
+            final released = measurable
+                ? (await sizer.measure(_fs, target)).bytes
+                : 0;
             // Re-check right before the removal: the session may have started
             // while this run was measuring the tree.
             if (isBusy(session.sessionId)) {
@@ -120,7 +125,7 @@ class StorageCleanupService {
               break;
             }
             await _fs.removeRecursive(target);
-            releasedBytes += measure.bytes;
+            releasedBytes += released;
             deletedPaths++;
           } on Object catch (error) {
             failures.add(CleanupFailure(path: target, message: '$error'));
