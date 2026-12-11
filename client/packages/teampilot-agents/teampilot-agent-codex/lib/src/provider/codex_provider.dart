@@ -173,8 +173,13 @@ base class CodexProviderCapability extends CatalogModelCapability
   bool appliesTo(AppProviderConfig provider) =>
       isOfficialCodexOAuthProvider(provider);
 
+  /// The official OpenAI row offers account sign-in *and* an API key, so the
+  /// provider form shows its auth-method switch instead of hiding the key.
+  /// A typed key lands in `auth.json` as `OPENAI_API_KEY` and, because the
+  /// generated auth wins over imported OAuth tokens at launch, takes
+  /// precedence over a completed sign-in.
   @override
-  bool hidesApiKeyFields(AppProviderConfig provider) => appliesTo(provider);
+  bool hidesApiKeyFields(AppProviderConfig provider) => false;
 
   @override
   List<ProviderCredentialActionSpec> actionsFor(AppProviderConfig provider) {

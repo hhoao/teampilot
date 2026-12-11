@@ -432,6 +432,53 @@ void main() {
     expect(saved!.replaceApiKey, isTrue);
   });
 
+  testWidgets('codex official row offers sign-in or an API key', (
+    tester,
+  ) async {
+    AppProviderConfig? saved;
+    await tester.pumpWidget(
+      _wrapForm(
+        AppProviderFormPage(
+          registry: AgentCatalog.instance,
+          cli: const AgentId('codex'),
+          onCancel: () {},
+          onSaved: (submit) => saved = submit.draft,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('app-provider-auth-method')), findsOneWidget);
+    expect(
+      find.text(
+        'Sign in and API key are mutually exclusive; the selected method '
+        'takes effect after saving.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(TpPasswordInput), findsNothing);
+
+    await tester.tap(find.text('API Key'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpPasswordInput), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(TpPasswordInput),
+        matching: find.byType(EditableText),
+      ),
+      'sk-openai',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+
+    // A saved key is a complete credential: no "unauthenticated" badge.
+    expect(saved!.apiKey, 'sk-openai');
+    expect(saved!.credentialStatus, 'ready');
+  });
+
   testWidgets('editing a grok provider with a key starts on the API key', (
     tester,
   ) async {

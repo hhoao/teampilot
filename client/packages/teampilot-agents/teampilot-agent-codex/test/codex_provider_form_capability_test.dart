@@ -65,4 +65,34 @@ void main() {
       isA<RefreshableProviderModelCapability>(),
     );
   });
+
+  test('official Codex row offers both sign-in and an API key', () {
+    const capability = CodexProviderCapability();
+    const official = AppProviderConfig(
+      id: 'openai-official',
+      cli: AgentId('codex'),
+      name: 'OpenAI Official',
+      category: AppProviderCategory.official,
+      isOfficial: true,
+    );
+
+    // Login stays available (appliesTo) while the key field is no longer
+    // hidden, so the form can render its auth-method switch.
+    expect(capability.appliesTo(official), isTrue);
+    expect(capability.hidesApiKeyFields(official), isFalse);
+  });
+
+  test('third-party Codex row keeps the standalone API key field', () {
+    const capability = CodexProviderCapability();
+    const thirdParty = AppProviderConfig(
+      id: 'custom',
+      cli: AgentId('codex'),
+      name: 'Custom',
+      category: AppProviderCategory.thirdParty,
+      isOfficial: false,
+    );
+
+    expect(capability.appliesTo(thirdParty), isFalse);
+    expect(capability.hidesApiKeyFields(thirdParty), isFalse);
+  });
 }

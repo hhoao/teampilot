@@ -1634,6 +1634,9 @@ class AppLocalizations$appProvider$en {
 	/// en: 'Authentication'
 	String get authMethod => 'Authentication';
 
+	/// en: 'Sign in and API key are mutually exclusive; the selected method takes effect after saving.'
+	String get authMethodHint => 'Sign in and API key are mutually exclusive; the selected method takes effect after saving.';
+
 	/// en: 'TeamPilot stores unified providers here; team launches generate per-tool configs.'
 	String get catalogHint => 'TeamPilot stores unified providers here; team launches generate per-tool configs.';
 
@@ -11050,6 +11053,7 @@ extension on AppLocalizations {
 			'appProvider.advancedOptions' => 'Advanced options',
 			'appProvider.apiKeyEditHint' => 'Leave blank to keep the existing key',
 			'appProvider.authMethod' => 'Authentication',
+			'appProvider.authMethodHint' => 'Sign in and API key are mutually exclusive; the selected method takes effect after saving.',
 			'appProvider.catalogHint' => 'TeamPilot stores unified providers here; team launches generate per-tool configs.',
 			'appProvider.catalogLabel' => 'App provider catalog',
 			'appProvider.credentialLinkEmpty' => 'No secret-backed balance entries yet',
@@ -11084,9 +11088,9 @@ extension on AppLocalizations {
 			'automations.commandTooLong' => 'Command must be at most 2000 characters',
 			'automations.commandWorkingDirectory' => 'Working directory',
 			'automations.commandWorkingDirectoryMain' => 'Workspace default folder',
-			'automations.compactTitle' => 'Scheduled message',
 			_ => null,
 		} ?? switch (path) {
+			'automations.compactTitle' => 'Scheduled message',
 			'automations.countdownCustom' => 'Custom',
 			'automations.countdownHours' => ({required int hours}) => '${hours} h',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} min',
@@ -11598,9 +11602,9 @@ extension on AppLocalizations {
 			'expert.hubEmptyTitle' => 'No experts yet',
 			'expert.hubFavorites' => 'Favorites',
 			'expert.hubFavoritesEmptyHint' => 'Tap the star on an expert to save it here.',
-			'expert.hubFavoritesEmptyTitle' => 'No favorites yet',
 			_ => null,
 		} ?? switch (path) {
+			'expert.hubFavoritesEmptyTitle' => 'No favorites yet',
 			'expert.hubFromTeams' => 'From teams',
 			'expert.hubIgnoredInTeamMode' => 'Experts are only available in Simple mode. Switch to Simple to summon an expert.',
 			'expert.hubLaunchInWorkspace' => 'Launch in workspace',
@@ -12112,9 +12116,9 @@ extension on AppLocalizations {
 			'log.viewerAcpFrames' => 'ACP protocol frames (off by default)',
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
-			'log.viewerClearDone' => 'Old log files removed',
 			_ => null,
 		} ?? switch (path) {
+			'log.viewerClearDone' => 'Old log files removed',
 			'log.viewerClearFailed' => ({required String error}) => 'Cleanup failed: ${error}',
 			'log.viewerClearOld' => 'Remove old logs',
 			'log.viewerCompactView' => 'Compact view',
@@ -12626,9 +12630,9 @@ extension on AppLocalizations {
 			'provider.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'provider.credentialsFailureServiceUnavailable' => 'Credential service is not available',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
-			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => 'Could not read credential file: ${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => 'Credentials updated but status could not be refreshed',
 			'provider.credentialsFailureUnsupported' => 'This credential action is not supported',
 			'provider.credentialsFailureVerifyFailed' => 'Credentials were saved but verification failed',
@@ -13140,9 +13144,9 @@ extension on AppLocalizations {
 			'skills.local' => 'local',
 			'skills.marketplaceAddRepo' => 'Add repo',
 			'skills.marketplaceLoadMore' => 'Load more',
-			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
 			_ => null,
 		} ?? switch (path) {
+			'skills.marketplaceRepoAdded' => 'Repo added to skill sources; install individual skills in the Repos tab',
 			'skills.mpQuotaHint' => 'SkillsMP anonymous quota (50/day) exhausted. Set a free API key to continue.',
 			'skills.navDiscovery' => 'Discovery',
 			'skills.navInstalled' => 'Installed',
@@ -13654,9 +13658,9 @@ extension on AppLocalizations {
 			'workspace.createdAt' => 'Created',
 			'workspace.deadTargetBadge' => 'Missing machine',
 			'workspace.deadTargetRemap' => 'Remap…',
-			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapBody' => ({required String from}) => 'Replace ${from} with another machine. Directory paths are not changed — they must already exist on the destination.',
 			'workspace.deadTargetRemapConfirm' => 'Remap',
 			'workspace.deadTargetRemapFailed' => 'Could not remap machine.',
 			'workspace.deadTargetRemapFromLaunch' => 'Remap machine…',

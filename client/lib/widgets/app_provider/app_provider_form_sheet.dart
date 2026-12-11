@@ -350,6 +350,11 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
         replaceApiKey: true,
       );
     }
+    // A saved API key is a complete credential, so the row must not keep
+    // showing the "unauthenticated" badge just because no sign-in ran.
+    if (draft.apiKey.trim().isNotEmpty) {
+      draft = draft.copyWith(credentialStatus: 'ready');
+    }
     return draft;
   }
 
@@ -530,6 +535,13 @@ class _AppProviderFormPageState extends State<AppProviderFormPage> {
                           });
                         },
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.appProvider.authMethodHint,
+                    style: TpTextStyles.of(context).sm.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (_authMethod == _ProviderAuthMethod.apiKey) ...[

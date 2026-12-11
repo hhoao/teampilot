@@ -670,6 +670,7 @@ class _AppLocalizations$appProvider$zh extends AppLocalizations$appProvider$en {
 	@override String get advancedOptions => '高级选项';
 	@override String get apiKeyEditHint => '留空则保留原密钥';
 	@override String get authMethod => '认证方式';
+	@override String get authMethodHint => '登录与 API Key 二选一，保存后以所选方式生效。';
 	@override String get catalogHint => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。';
 	@override String get catalogLabel => '应用级服务商目录';
 	@override String get credentialLinkEmpty => '还没有存有密钥的余额条目';
@@ -4616,6 +4617,7 @@ extension on AppLocalizationsZh {
 			'appProvider.advancedOptions' => '高级选项',
 			'appProvider.apiKeyEditHint' => '留空则保留原密钥',
 			'appProvider.authMethod' => '认证方式',
+			'appProvider.authMethodHint' => '登录与 API Key 二选一，保存后以所选方式生效。',
 			'appProvider.catalogHint' => 'TeamPilot 在此维护统一服务商；团队启动时会为各工具生成隔离配置。',
 			'appProvider.catalogLabel' => '应用级服务商目录',
 			'appProvider.credentialLinkEmpty' => '还没有存有密钥的余额条目',
@@ -4650,9 +4652,9 @@ extension on AppLocalizationsZh {
 			'automations.commandTooLong' => '命令不能超过 2000 个字符',
 			'automations.commandWorkingDirectory' => '工作目录',
 			'automations.commandWorkingDirectoryMain' => '工作区默认目录',
-			'automations.compactTitle' => '定时消息',
 			_ => null,
 		} ?? switch (path) {
+			'automations.compactTitle' => '定时消息',
 			'automations.countdownCustom' => '自定义',
 			'automations.countdownHours' => ({required int hours}) => '${hours} 小时',
 			'automations.countdownMinutes' => ({required int minutes}) => '${minutes} 分钟',
@@ -5164,9 +5166,9 @@ extension on AppLocalizationsZh {
 			'expert.hubEmptyTitle' => '暂无专家',
 			'expert.hubFavorites' => '收藏',
 			'expert.hubFavoritesEmptyHint' => '点击专家卡片上的星标即可收藏。',
-			'expert.hubFavoritesEmptyTitle' => '暂无收藏',
 			_ => null,
 		} ?? switch (path) {
+			'expert.hubFavoritesEmptyTitle' => '暂无收藏',
 			'expert.hubFromTeams' => '来自团队',
 			'expert.hubIgnoredInTeamMode' => '专家仅在简单模式下可用。请切换到简单模式以召唤专家。',
 			'expert.hubLaunchInWorkspace' => '在工作区启动',
@@ -5678,9 +5680,9 @@ extension on AppLocalizationsZh {
 			'log.viewerAcpFrames' => 'ACP 协议帧日志（默认关闭）',
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
-			'log.viewerClearDone' => '已清理过期日志',
 			_ => null,
 		} ?? switch (path) {
+			'log.viewerClearDone' => '已清理过期日志',
 			'log.viewerClearFailed' => ({required String error}) => '清理失败：${error}',
 			'log.viewerClearOld' => '清理过期日志',
 			'log.viewerCompactView' => '简洁视图',
@@ -6192,9 +6194,9 @@ extension on AppLocalizationsZh {
 			'provider.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
 			'provider.credentialsFailureServiceUnavailable' => '凭据服务不可用',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
-			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
 			_ => null,
 		} ?? switch (path) {
+			'provider.credentialsFailureSourceUnreadable' => ({required String path}) => '无法读取凭据文件：${path}',
 			'provider.credentialsFailureStatusRefreshFailed' => '凭据已更新但状态刷新失败',
 			'provider.credentialsFailureUnsupported' => '不支持此凭据操作',
 			'provider.credentialsFailureVerifyFailed' => '凭据已写入但校验失败',
@@ -6706,9 +6708,9 @@ extension on AppLocalizationsZh {
 			'skills.local' => '本地',
 			'skills.marketplaceAddRepo' => '添加仓库',
 			'skills.marketplaceLoadMore' => '加载更多',
-			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
 			_ => null,
 		} ?? switch (path) {
+			'skills.marketplaceRepoAdded' => '已添加到仓库源，可在 Repos 页安装具体技能',
 			'skills.mpQuotaHint' => 'SkillsMP 匿名额度（每天 50 次）已用完。设置免费 API Key 后继续。',
 			'skills.navDiscovery' => '发现',
 			'skills.navInstalled' => '已安装',
@@ -7220,9 +7222,9 @@ extension on AppLocalizationsZh {
 			'workspace.createdAt' => '创建时间',
 			'workspace.deadTargetBadge' => '机器不可用',
 			'workspace.deadTargetRemap' => '重新映射…',
-			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
 			'workspace.deadTargetRemapConfirm' => '重新映射',
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
