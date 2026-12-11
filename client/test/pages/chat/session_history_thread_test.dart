@@ -877,7 +877,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(kSessionHistoryRunningFooterKey), findsOneWidget);
-    expect(find.text('Running…'), findsOneWidget);
+    expect(find.textContaining('Running ·'), findsOneWidget);
   });
 
   testWidgets('running footer spinner ticks paint without rebuilding widgets', (
