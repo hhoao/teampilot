@@ -11,6 +11,7 @@
   "cutoff90": "Older than 90 days",
   "cutoff365": "Older than 1 year",
   "cutoffMore": "More…",
+  "cutoffDays": "Older than {days: int} days",
   "cutoffCustomTitle": "Delete sessions older than",
   "cutoffCustomLabel": "Days (5–3650)",
   "cutoffCustomInvalid": "Enter a whole number of days between 5 and 3650.",

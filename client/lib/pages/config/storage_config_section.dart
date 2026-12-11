@@ -384,7 +384,7 @@ class StorageMaintenanceView extends StatelessWidget {
       30 => l10n.cutoff30,
       90 => l10n.cutoff90,
       365 => l10n.cutoff365,
-      _ => '$days d',
+      _ => l10n.cutoffDays(days: days),
     };
   }
 }

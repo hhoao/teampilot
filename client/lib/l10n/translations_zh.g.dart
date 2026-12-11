@@ -3535,6 +3535,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get cutoff90 => '早于 90 天';
 	@override String get cutoff365 => '早于 1 年';
 	@override String get cutoffMore => '更多…';
+	@override String cutoffDays({required int days}) => '早于 ${days} 天';
 	@override String get cutoffCustomTitle => '删除早于以下天数的会话';
 	@override String get cutoffCustomLabel => '天数（5–3650）';
 	@override String get cutoffCustomInvalid => '请输入 5 到 3650 之间的整数天数。';
@@ -6910,6 +6911,7 @@ extension on AppLocalizationsZh {
 			'storage.cutoff90' => '早于 90 天',
 			'storage.cutoff365' => '早于 1 年',
 			'storage.cutoffMore' => '更多…',
+			'storage.cutoffDays' => ({required int days}) => '早于 ${days} 天',
 			'storage.cutoffCustomTitle' => '删除早于以下天数的会话',
 			'storage.cutoffCustomLabel' => '天数（5–3650）',
 			'storage.cutoffCustomInvalid' => '请输入 5 到 3650 之间的整数天数。',
@@ -7268,9 +7270,9 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
-			'workspace.chatLandingStartingTask' => '正在启动任务',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingStartingTask' => '正在启动任务',
 			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',
 			'workspace.chatLandingSkills' => '技能',
 			'workspace.chatLandingTeamLaunchBlocked' => '请先在团队设置中配置团队与成员的模型预设，再发送消息。',

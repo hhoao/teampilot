@@ -8967,6 +8967,9 @@ class AppLocalizations$storage$en {
 	/// en: 'More…'
 	String get cutoffMore => 'More…';
 
+	/// en: 'Older than {days: int} days'
+	String cutoffDays({required int days}) => 'Older than ${days} days';
+
 	/// en: 'Delete sessions older than'
 	String get cutoffCustomTitle => 'Delete sessions older than';
 
@@ -13420,6 +13423,7 @@ extension on AppLocalizations {
 			'storage.cutoff90' => 'Older than 90 days',
 			'storage.cutoff365' => 'Older than 1 year',
 			'storage.cutoffMore' => 'More…',
+			'storage.cutoffDays' => ({required int days}) => 'Older than ${days} days',
 			'storage.cutoffCustomTitle' => 'Delete sessions older than',
 			'storage.cutoffCustomLabel' => 'Days (5–3650)',
 			'storage.cutoffCustomInvalid' => 'Enter a whole number of days between 5 and 3650.',
@@ -13778,9 +13782,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
 			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
-			'workspace.chatLandingStartingTask' => 'Starting task',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingStartingTask' => 'Starting task',
 			'workspace.chatLandingWorktreeCreated' => 'Worktree created',
 			'workspace.chatLandingSkills' => 'Skills',
 			'workspace.chatLandingTeamLaunchBlocked' => 'Configure team and member model presets in Team Settings before sending.',
