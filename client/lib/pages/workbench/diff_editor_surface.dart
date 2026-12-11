@@ -14,6 +14,7 @@ import '../../models/git_status.dart';
 import '../../services/diff/diff_model.dart';
 import '../../services/file_tree/workspace_file_tree_store.dart';
 import '../../services/io/file_path_actions.dart';
+import '../../services/io/filesystem.dart';
 import '../../services/storage/runtime_context.dart';
 import '../../services/workbench/open_workspace_terminal_at_path.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
@@ -293,7 +294,12 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
       targetName: p.basename(tab.absolutePath),
     );
     if (!mounted) return;
-    final stat = await cubit.fs.stat(tab.absolutePath);
+    FsStat stat;
+    try {
+      stat = await cubit.fs.stat(tab.absolutePath);
+    } catch (_) {
+      return;
+    }
     if (stat.exists) return;
     if (!mounted) return;
     context.read<EditorCubit>().closeDiffsForPath(
