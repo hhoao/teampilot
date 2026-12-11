@@ -4,7 +4,6 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:path/path.dart' as p;
 import 'package:shared_ui/shared_ui.dart';
 import '../app_toast/app_toast.dart';
 
@@ -24,8 +23,8 @@ import '../../services/git/git_repo_store.dart';
 import '../../services/storage/app_paths.dart';
 import '../../services/storage/runtime_context.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../services/workspace/workspace_tools_scope.dart';
 import '../../widgets/right_tools/right_tools_lifecycle.dart';
+import '../workbench/file_diff_surface_toggle.dart';
 import 'git_changes_tree_list.dart';
 import 'git_operation_activity.dart';
 
@@ -1328,53 +1327,6 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
       ),
     );
   }
-}
-
-/// Repo-relative, `/`-separated path for [absolutePath] under [repoRoot], or an
-/// empty string when the path is the root itself or outside the repo.
-String scmRelativePathFor(
-  String absolutePath,
-  String repoRoot,
-  p.Context pathContext,
-) {
-  final normalized = pathContext.normalize(absolutePath);
-  final root = pathContext.normalize(repoRoot);
-  if (normalized == root) return '';
-  if (!pathContext.isWithin(root, normalized)) return '';
-  return p.posix.joinAll(
-    pathContext.split(pathContext.relative(normalized, from: root)),
-  );
-}
-
-/// Resolves which repo cubit and work-plane target own [absolutePath], using
-/// the deepest workspace root that contains it.
-({GitCubit git, RuntimeContext workContext, String targetId})?
-resolveScmDiffContext(BuildContext context, String absolutePath) {
-  final scope = WorkspaceToolsScope.maybeOf(context);
-  if (scope == null) return null;
-  WorkspaceTargetSlice? bestSlice;
-  String? bestRoot;
-  var bestLen = -1;
-  for (final slice in scope.targetSlices) {
-    final ctx = slice.tools.context.filesystem.pathContext;
-    for (final root in slice.roots) {
-      final normalized = ctx.normalize(absolutePath);
-      final nRoot = ctx.normalize(root);
-      if ((normalized == nRoot || ctx.isWithin(nRoot, normalized)) &&
-          nRoot.length > bestLen) {
-        bestSlice = slice;
-        bestRoot = root;
-        bestLen = nRoot.length;
-      }
-    }
-  }
-  if (bestSlice == null || bestRoot == null) return null;
-  final workContext = bestSlice.tools.context;
-  final git = context.read<GitRepoStore>().cubitFor(
-    bestRoot,
-    workContext: workContext,
-  );
-  return (git: git, workContext: workContext, targetId: bestSlice.targetId);
 }
 
 class _GitCenteredHint extends StatelessWidget {
