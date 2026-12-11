@@ -1,4 +1,5 @@
-/// Pure left→right hunk apply for editable unstaged diffs.
+/// Pure hunk apply in both directions: left→right for editable unstaged
+/// diffs, right→left for staging a worktree hunk into the index.
 ///
 /// No Flutter dependency so it can be unit-tested in isolation.
 library;
@@ -24,8 +25,8 @@ String canonicalSideText(
   return preferTrailingNewline ? '$body\n' : body;
 }
 
-/// Applies a single [DiffBlock] from the left (HEAD/index) side onto
-/// [rightFileText] (working tree).
+/// Applies a single [DiffBlock] between the left (HEAD/index) and right
+/// (working tree) sides of a [DiffResult], in either direction.
 class DiffHunkApplier {
   DiffHunkApplier._();
 
@@ -80,10 +81,15 @@ class DiffHunkApplier {
 
   /// Replace the left-file span covered by [block] with the block's right
   /// lines. Used to stage a worktree hunk into the index.
+  ///
+  /// [preferTrailingNewline] overrides the trailing-newline policy; when null
+  /// it is derived from [leftFileText] (so a new file would otherwise lose the
+  /// newline the target text carries). An empty result is always `''`.
   static String applyRightToLeft({
     required DiffResult result,
     required DiffBlock block,
     required String leftFileText,
+    bool? preferTrailingNewline,
   }) {
     if (block.startRow < 0 ||
         block.endRow > result.rows.length ||
@@ -105,7 +111,9 @@ class DiffHunkApplier {
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
     final leftLines = _splitLines(normalized);
-    final hadTrailingNl = normalized.isNotEmpty && normalized.endsWith('\n');
+    final hadTrailingNl =
+        preferTrailingNewline ??
+        (normalized.isNotEmpty && normalized.endsWith('\n'));
 
     final int startIdx;
     final int endIdx;

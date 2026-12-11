@@ -198,6 +198,18 @@ void main() {
       expect(out.endsWith('\n'), isTrue);
     });
 
+    test('honors preferTrailingNewline when the target adds a new file', () {
+      final result = computeLineDiff('', 'x\n');
+      final out = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: result.blocks.single,
+        leftFileText: '',
+        preferTrailingNewline: true,
+      );
+
+      expect(out, 'x\n');
+    });
+
     test('normalizes CRLF left text', () {
       final result = computeLineDiff('a\nb\nc\n', 'a\nB\nc\n');
       final out = DiffHunkApplier.applyRightToLeft(
