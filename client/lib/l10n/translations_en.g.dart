@@ -4051,16 +4051,6 @@ class AppLocalizations$git$en {
 	/// en: 'Git: {message: String}'
 	String error({required String message}) => 'Git: ${message}';
 
-	/// Context-menu action to exclude a folder and its changed files from the next commit.
-	///
-	/// en: 'Exclude Folder from Commit'
-	String get excludeFolderFromCommit => 'Exclude Folder from Commit';
-
-	/// Context-menu action to exclude a file from the next commit.
-	///
-	/// en: 'Exclude from Commit'
-	String get excludeFromCommit => 'Exclude from Commit';
-
 	/// en: 'Fetch from remote'
 	String get fetch => 'Fetch from remote';
 
@@ -4078,16 +4068,6 @@ class AppLocalizations$git$en {
 
 	/// en: 'Generating commit message…'
 	String get generatingCommitMessage => 'Generating commit message…';
-
-	/// Context-menu action to include a folder and its changed files in the next commit.
-	///
-	/// en: 'Include Folder in Commit'
-	String get includeFolderInCommit => 'Include Folder in Commit';
-
-	/// Context-menu action to include a file in the next commit.
-	///
-	/// en: 'Include in Commit'
-	String get includeInCommit => 'Include in Commit';
 
 	/// en: 'Create Git repository'
 	String get initializeRepository => 'Create Git repository';
@@ -11813,16 +11793,12 @@ extension on AppLocalizations {
 			'git.discardSelected' => 'Discard Selected Change',
 			'git.discardSubmoduleHint' => 'Submodule changes must be discarded inside the submodule repository.',
 			'git.error' => ({required String message}) => 'Git: ${message}',
-			'git.excludeFolderFromCommit' => 'Exclude Folder from Commit',
-			'git.excludeFromCommit' => 'Exclude from Commit',
 			'git.fetch' => 'Fetch from remote',
 			'git.fetchDone' => 'Fetched from remote',
 			'git.fetching' => 'Fetching from remote…',
 			'git.generateCommitMessage' => 'Generate commit message with AI',
 			'git.generateCommitMessageNoProvider' => 'Configure an AI provider in Settings → AI Features first.',
 			'git.generatingCommitMessage' => 'Generating commit message…',
-			'git.includeFolderInCommit' => 'Include Folder in Commit',
-			'git.includeInCommit' => 'Include in Commit',
 			'git.initializeRepository' => 'Create Git repository',
 			'git.newBranchHint' => 'New branch name',
 			'git.noChanges' => 'No changes',
@@ -12161,12 +12137,12 @@ extension on AppLocalizations {
 			'llm.configPathHint' => 'Leave empty to use the default path',
 			'llm.configPathLabel' => 'LLM config file',
 			'llm.configPathPickerTitle' => 'Select llm_config.json',
-			_ => null,
-		} ?? switch (path) {
 			'llm.configPathReset' => 'Use default',
 			'llm.configPathSave' => 'Apply',
 			'llm.configPathSessionCardDescription' => 'Absolute path to the LLM config file (llm_config.json). Leave empty to use the default path next to the CLI install.',
 			'llm.configPathSessionCardDescriptionSsh' => 'Absolute path to llm_config.json on the remote SSH host. Leave empty to use the default path next to the remote CLI install.',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configSubtitle' => 'providers and models',
 			'log.installJobCopy' => 'Copy',
 			'log.installJobEmpty' => 'No output yet.',
@@ -12675,12 +12651,12 @@ extension on AppLocalizations {
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
 			'provider.credentialsDeviceCodeTitle' => 'Device code',
 			'provider.credentialsFailureDestinationExists' => 'Credentials already exist. Sign out first or import again to replace.',
 			'provider.credentialsFailureInvalidCredential' => 'Credential format is invalid or incomplete',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsFailureLoginFailed' => ({required int exitCode}) => 'Login failed (exit code ${exitCode})',
 			'provider.credentialsFailureLoginProcessError' => ({required String detail}) => 'Could not run login command: ${detail}',
 			'provider.credentialsFailurePathRequired' => 'Choose a file or directory first',
@@ -13189,12 +13165,12 @@ extension on AppLocalizations {
 			'skills.filterOccupation' => 'Occupation',
 			'skills.filterRepoAll' => 'All repos',
 			'skills.filterSortBy' => 'Sort',
-			_ => null,
-		} ?? switch (path) {
 			'skills.filterSortByRecent' => 'Recent',
 			'skills.filterSortByStars' => 'Stars',
 			'skills.filterUninstalled' => 'Not installed',
 			'skills.goDiscovery' => 'Go to Discovery',
+			_ => null,
+		} ?? switch (path) {
 			'skills.importFromDisk' => 'Import from disk',
 			'skills.importNothing' => 'No unmanaged skills found.',
 			'skills.importSelected' => ({required int count}) => 'Import ${count} selected',
@@ -13703,12 +13679,12 @@ extension on AppLocalizations {
 			'workspace.cliEditPresetTitle' => 'Edit Preset',
 			'workspace.cliEffortInheritHint' => 'Use provider default',
 			'workspace.cliEffortLevel' => 'Reasoning effort',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
 			'workspace.cliManagePresets' => 'Manage',
 			'workspace.cliNoPresetHint' => 'No preset selected',
 			'workspace.cliNoProviderCatalog' => 'No provider setup required for this CLI',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliNotConfigured' => 'Not configured',
 			'workspace.cliNotConfiguredHint' => 'No default provider selected yet',
 			'workspace.cliPresetLabel' => 'Active Preset',

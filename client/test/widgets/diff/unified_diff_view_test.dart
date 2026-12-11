@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/services/diff/diff_engine.dart';
+import 'package:teampilot/services/diff/diff_model.dart';
+import 'package:teampilot/widgets/diff/diff_git_actions.dart';
 import 'package:teampilot/widgets/diff/unified_diff_gutter.dart';
 import 'package:teampilot/widgets/diff/unified_diff_view.dart';
 
@@ -19,6 +21,7 @@ void main() {
     required String newText,
     String? filePath,
     bool foldUnchanged = false,
+    DiffGitActions gitActions = const DiffGitActions(),
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -32,6 +35,7 @@ void main() {
               result: computeLineDiff(oldText, newText),
               filePath: filePath,
               foldUnchanged: foldUnchanged,
+              gitActions: gitActions,
             ),
           ),
         ),
@@ -118,6 +122,36 @@ void main() {
 
     expect(controller.text, contains('line 1\n'));
     expect(controller.text, isNot(contains('13 unchanged lines')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hunk action receives raw-row block coordinates', (tester) async {
+    DiffResult? receivedResult;
+    DiffBlock? receivedBlock;
+    // Two adjacent high-similarity changes become modify rows (each renders
+    // two unified lines): raw rows 0..2 coalesce into one block, while the
+    // unified pane block spans visual lines 0..4.
+    await pump(
+      tester,
+      oldText: 'final alpha = 1;\nfinal beta = 2;\nfinal gamma = 3;',
+      newText: 'final alpha = 10;\nfinal beta = 20;\nfinal gamma = 3;',
+      gitActions: DiffGitActions(
+        onStageHunk: (result, block) async {
+          receivedResult = result;
+          receivedBlock = block;
+        },
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('diff-stage-hunk-0')));
+    await tester.pump();
+
+    expect(receivedBlock, isNotNull);
+    expect(receivedBlock!.startRow, 0);
+    expect(receivedBlock!.endRow, 2);
+    // The result handed to the applier must index the same coordinate space.
+    expect(receivedResult!.rows.length, 3);
+    expect(receivedBlock!.endRow, lessThanOrEqualTo(receivedResult!.rows.length));
     expect(tester.takeException(), isNull);
   });
 

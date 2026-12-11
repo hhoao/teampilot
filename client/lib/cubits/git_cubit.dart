@@ -902,6 +902,17 @@ class GitCubit extends Cubit<GitState> {
         recomputeRows: false,
       );
       return false;
+    } catch (e) {
+      // Hunk ops touch the filesystem and appliers, which can throw
+      // StateError or IO errors that are not GitException. Surface them
+      // instead of letting them escape uncaught.
+      await _holdMinVisible(started);
+      if (isClosed) return false;
+      _publish(
+        state.copyWith(operation: null, errorMessage: e.toString()),
+        recomputeRows: false,
+      );
+      return false;
     }
   }
 }

@@ -51,6 +51,45 @@ void main() {
     expect(find.byKey(const Key('diff-stage-hunk-0')), findsNothing);
   });
 
+  testWidgets('callbacks use actionBlocks, layout uses blocks', (tester) async {
+    DiffBlock? received;
+    const layout = DiffBlock(
+      startRow: 1,
+      endRow: 5,
+      kind: DiffRowKind.modify,
+    );
+    const action = DiffBlock(
+      startRow: 1,
+      endRow: 3,
+      kind: DiffRowKind.modify,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
+        home: Scaffold(
+          body: DiffHunkActionGutter(
+            result: result,
+            blocks: const [layout],
+            actionBlocks: const [action],
+            scrollOffset: 0,
+            lineHeight: 20,
+            topPadding: 0,
+            actions: DiffGitActions(
+              onStageHunk: (_, block) async => received = block,
+            ),
+          ),
+        ),
+      ),
+    );
+    // Key follows the layout block's startRow.
+    await tester.tap(find.byKey(const Key('diff-stage-hunk-1')));
+    await tester.pump();
+    expect(received, action);
+    expect(received!.startRow, 1);
+    expect(received!.endRow, 3);
+  });
+
   testWidgets('busy gutter ignores taps', (tester) async {
     var tapped = false;
     await tester.pumpWidget(

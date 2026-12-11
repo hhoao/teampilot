@@ -130,14 +130,18 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
     );
     if (relative.isEmpty) return const DiffGitActions();
 
-    Future<void> run(Future<bool> Function() op, String failure) async {
+    Future<void> run(
+      Future<bool> Function() op,
+      String Function() failure,
+    ) async {
       setState(() => _gitBusy = true);
       try {
         final ok = await op();
         if (!ok && mounted) {
+          // Read the message after the mutation published its error.
           AppToast.show(
             context,
-            message: failure,
+            message: failure(),
             variant: TpToastVariant.error,
           );
         }
@@ -153,13 +157,13 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
 
     Future<void> stageHunk(DiffResult result, DiffBlock block) => run(
       () => resolved.git.stageHunk(relative, result, block),
-      context.l10n.git.stageFailed(
+      () => context.l10n.git.stageFailed(
         error: resolved.git.state.errorMessage ?? '',
       ),
     );
     Future<void> unstageHunk(DiffResult result, DiffBlock block) => run(
       () => resolved.git.unstageHunk(relative, result, block),
-      context.l10n.git.unstageFailed(
+      () => context.l10n.git.unstageFailed(
         error: resolved.git.state.errorMessage ?? '',
       ),
     );
@@ -187,7 +191,7 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
           () => resolved.git.unstageFile(
             _changeFor(relative, staged: true),
           ),
-          context.l10n.git.unstageFailed(
+          () => context.l10n.git.unstageFailed(
             error: resolved.git.state.errorMessage ?? '',
           ),
         ),
@@ -199,7 +203,7 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
           () => resolved.git.stageFile(
             _changeFor(relative, staged: false),
           ),
-          context.l10n.git.stageFailed(
+          () => context.l10n.git.stageFailed(
             error: resolved.git.state.errorMessage ?? '',
           ),
         ),
@@ -217,7 +221,7 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
               );
               return true;
             },
-            context.l10n.git.discardFailed(
+            () => context.l10n.git.discardFailed(
               error: resolved.git.state.errorMessage ?? '',
             ),
           );

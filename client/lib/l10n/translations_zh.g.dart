@@ -1675,26 +1675,12 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get discardSelected => '放弃所选更改';
 	@override String get discardSubmoduleHint => '请在子模块仓库内丢弃子模块的改动。';
 	@override String error({required String message}) => 'Git：${message}';
-
-	/// Context-menu action to exclude a folder and its changed files from the next commit.
-	@override String get excludeFolderFromCommit => '从本次提交排除文件夹';
-
-	/// Context-menu action to exclude a file from the next commit.
-	@override String get excludeFromCommit => '排除出本次提交';
-
 	@override String get fetch => '从远端获取';
 	@override String get fetchDone => '已获取远端更新';
 	@override String get fetching => '正在获取远端更新…';
 	@override String get generateCommitMessage => '用 AI 生成提交信息';
 	@override String get generateCommitMessageNoProvider => '请先在 设置 → AI 功能 中配置 AI provider。';
 	@override String get generatingCommitMessage => '正在生成提交信息…';
-
-	/// Context-menu action to include a folder and its changed files in the next commit.
-	@override String get includeFolderInCommit => '纳入文件夹到本次提交';
-
-	/// Context-menu action to include a file in the next commit.
-	@override String get includeInCommit => '纳入本次提交';
-
 	@override String get initializeRepository => '创建 Git 仓库';
 	@override String get newBranchHint => '新分支名称';
 	@override String get noChanges => '没有更改';
@@ -5347,16 +5333,12 @@ extension on AppLocalizationsZh {
 			'git.discardSelected' => '放弃所选更改',
 			'git.discardSubmoduleHint' => '请在子模块仓库内丢弃子模块的改动。',
 			'git.error' => ({required String message}) => 'Git：${message}',
-			'git.excludeFolderFromCommit' => '从本次提交排除文件夹',
-			'git.excludeFromCommit' => '排除出本次提交',
 			'git.fetch' => '从远端获取',
 			'git.fetchDone' => '已获取远端更新',
 			'git.fetching' => '正在获取远端更新…',
 			'git.generateCommitMessage' => '用 AI 生成提交信息',
 			'git.generateCommitMessageNoProvider' => '请先在 设置 → AI 功能 中配置 AI provider。',
 			'git.generatingCommitMessage' => '正在生成提交信息…',
-			'git.includeFolderInCommit' => '纳入文件夹到本次提交',
-			'git.includeInCommit' => '纳入本次提交',
 			'git.initializeRepository' => '创建 Git 仓库',
 			'git.newBranchHint' => '新分支名称',
 			'git.noChanges' => '没有更改',
@@ -5695,12 +5677,12 @@ extension on AppLocalizationsZh {
 			'llm.configPathHint' => '留空则使用默认路径',
 			'llm.configPathLabel' => 'LLM 配置文件',
 			'llm.configPathPickerTitle' => '选择 llm_config.json',
-			_ => null,
-		} ?? switch (path) {
 			'llm.configPathReset' => '默认',
 			'llm.configPathSave' => '更新',
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
 			'llm.configPathSessionCardDescriptionSsh' => 'SSH 远端主机上 llm_config.json 的绝对路径。留空则使用远端 CLI 安装目录旁的默认路径。',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configSubtitle' => '提供商和模型',
 			'log.installJobCopy' => '复制',
 			'log.installJobEmpty' => '暂无输出。',
@@ -6209,12 +6191,12 @@ extension on AppLocalizationsZh {
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
 			'provider.credentialsDeviceCodeTitle' => '设备验证码',
 			'provider.credentialsFailureDestinationExists' => '凭据已存在。请先退出登录，或再次导入以覆盖。',
 			'provider.credentialsFailureInvalidCredential' => '凭据格式无效或不完整',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsFailureLoginFailed' => ({required int exitCode}) => '登录失败（退出码 ${exitCode}）',
 			'provider.credentialsFailureLoginProcessError' => ({required String detail}) => '无法运行登录命令：${detail}',
 			'provider.credentialsFailurePathRequired' => '请先选择文件或目录',
@@ -6723,12 +6705,12 @@ extension on AppLocalizationsZh {
 			'skills.filterOccupation' => '职业',
 			'skills.filterRepoAll' => '所有仓库',
 			'skills.filterSortBy' => '排序',
-			_ => null,
-		} ?? switch (path) {
 			'skills.filterSortByRecent' => '最新',
 			'skills.filterSortByStars' => '星数',
 			'skills.filterUninstalled' => '未安装',
 			'skills.goDiscovery' => '前往发现',
+			_ => null,
+		} ?? switch (path) {
 			'skills.importFromDisk' => '从磁盘导入',
 			'skills.importNothing' => '未发现未管理的 Skill。',
 			'skills.importSelected' => ({required int count}) => '导入选中 ${count} 个',
@@ -7237,12 +7219,12 @@ extension on AppLocalizationsZh {
 			'workspace.cliEditPresetTitle' => '编辑预设',
 			'workspace.cliEffortInheritHint' => '使用提供商默认',
 			'workspace.cliEffortLevel' => '推理力度',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
 			'workspace.cliManagePresets' => '管理',
 			'workspace.cliNoPresetHint' => '未选择预设',
 			'workspace.cliNoProviderCatalog' => '此 CLI 无需配置提供商',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliNotConfigured' => '未配置',
 			'workspace.cliNotConfiguredHint' => '选择提供商',
 			'workspace.cliPresetLabel' => '当前预设',

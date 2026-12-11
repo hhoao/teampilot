@@ -931,9 +931,15 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
     if (!stillThere) setState(() => _selection = null);
   }
 
+  /// Section-qualified paths so a file moving between sections (e.g. staged →
+  /// changes after staging) changes the set and re-runs [_syncSelection].
   Set<String> _changePaths(GitRepoStatus status) => {
-    for (final c in status.staged) c.path,
-    for (final c in status.unstaged) c.path,
+    for (final c in status.staged) 'staged:${c.path}',
+    for (final c in status.unstaged)
+      if (c.kind == GitChangeKind.untracked)
+        'unversioned:${c.path}'
+      else
+        'changes:${c.path}',
   };
 
   @override
@@ -1185,7 +1191,9 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
                   workspaceId: widget.workspaceId,
                   repoRoot: _cubit.state.repoRoot,
                 ),
-                onDiscardSelected: _selection == null
+                onDiscardSelected:
+                    _selection == null ||
+                        _selection!.section == GitChangesSection.staged
                     ? null
                     : () => unawaited(_discardSelected(_selection!)),
                 onDiscardAll: () => unawaited(_confirmDiscardAll()),

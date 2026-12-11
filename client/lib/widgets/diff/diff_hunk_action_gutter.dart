@@ -19,6 +19,7 @@ class DiffHunkActionGutter extends StatelessWidget {
     required this.lineHeight,
     required this.topPadding,
     this.actions = const DiffGitActions(),
+    this.actionBlocks,
     super.key,
   });
 
@@ -26,7 +27,16 @@ class DiffHunkActionGutter extends StatelessWidget {
   static const double _button = 20;
 
   final DiffResult result;
+
+  /// Blocks in the gutter's visual-line coordinates; drives button placement.
   final List<DiffBlock> blocks;
+
+  /// Blocks in [DiffResult.rows] coordinates passed to the callbacks. The
+  /// unified view needs this because its visual lines differ from raw rows (a
+  /// `modify` row renders two lines). Defaults to [blocks] when identical.
+  /// The two lists are 1:1 and in the same order.
+  final List<DiffBlock>? actionBlocks;
+
   final double scrollOffset;
   final double lineHeight;
   final double topPadding;
@@ -35,21 +45,22 @@ class DiffHunkActionGutter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final actions = actionBlocks ?? blocks;
     return SizedBox(
       width: width,
       child: ClipRect(
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            for (final block in blocks)
+            for (var i = 0; i < blocks.length; i++)
               Positioned(
                 top:
                     topPadding +
-                    ((block.startRow + block.endRow) / 2) * lineHeight -
+                    ((blocks[i].startRow + blocks[i].endRow) / 2) * lineHeight -
                     scrollOffset -
                     _button / 2,
                 right: 8,
-                child: _blockActions(context, block, cs),
+                child: _blockActions(context, blocks[i], actions[i], cs),
               ),
           ],
         ),
@@ -60,6 +71,7 @@ class DiffHunkActionGutter extends StatelessWidget {
   Widget _blockActions(
     BuildContext context,
     DiffBlock block,
+    DiffBlock action,
     ColorScheme cs,
   ) {
     final l10n = context.l10n;
@@ -77,7 +89,7 @@ class DiffHunkActionGutter extends StatelessWidget {
           icon: icon,
           tooltip: tooltip,
           enabled: !actions.busy,
-          onTap: () => unawaited(callback(result, block)),
+          onTap: () => unawaited(callback(result, action)),
         ),
       );
     }

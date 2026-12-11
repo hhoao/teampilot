@@ -304,8 +304,9 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
               final scroller = _scroll.verticalScroller;
               final offset = scroller.hasClients ? scroller.offset : 0.0;
               return DiffHunkActionGutter(
-                result: DiffResult(rows: _rows, blocks: pane.blocks),
+                result: widget.result,
                 blocks: pane.blocks,
+                actionBlocks: widget.result.blocks,
                 scrollOffset: offset,
                 lineHeight: _lineHeightCache,
                 topPadding: 5,
