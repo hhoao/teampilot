@@ -9012,6 +9012,12 @@ class AppLocalizations$storage$en {
 	/// en: 'Refresh'
 	String get refresh => 'Refresh';
 
+	/// en: 'Recalculate'
+	String get recalculate => 'Recalculate';
+
+	/// en: 'Reused cached sizes for {count: int} sessions'
+	String cacheReused({required int count}) => 'Reused cached sizes for ${count} sessions';
+
 	/// en: 'Clean'
 	String get clean => 'Clean';
 
@@ -13441,6 +13447,8 @@ extension on AppLocalizations {
 			'storage.collapseSessions' => 'Hide session list',
 			'storage.sessionLastUsed' => ({required String date}) => 'Last used ${date}',
 			'storage.refresh' => 'Refresh',
+			'storage.recalculate' => 'Recalculate',
+			'storage.cacheReused' => ({required int count}) => 'Reused cached sizes for ${count} sessions',
 			'storage.clean' => 'Clean',
 			'storage.cleaning' => ({required int done, required int total}) => 'Cleaning… ${done}/${total}',
 			'storage.confirmTitle' => 'Clean storage',
@@ -13783,10 +13791,10 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectLaunchDirectory' => 'Select directory >',
 			'workspace.chatLandingSelectProject' => 'Select project >',
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
-			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
-			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
 			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
 			'workspace.chatLandingStartingTask' => 'Starting task',
 			'workspace.chatLandingWorktreeCreated' => 'Worktree created',

@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace.dart';
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage_maintenance/directory_sizer.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
+import 'package:teampilot/services/storage_maintenance/storage_scan_cursor.dart';
+import 'package:teampilot/services/storage_maintenance/storage_scan_cursor_store.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 
@@ -18,6 +22,63 @@ const _toolIds = {
   'claude',
   'codebuddy',
 };
+
+/// In-memory plane that can report directory mtimes (used by the reuse rule).
+class _MtimeFilesystem extends InMemoryFilesystem {
+  final Map<String, int> mtimes = {};
+
+  @override
+  Future<FsStat> stat(String path) async {
+    final base = await super.stat(path);
+    final mtime = mtimes[path];
+    return FsStat(
+      kind: base.kind,
+      size: base.size,
+      mtime: mtime == null
+          ? base.mtime
+          : DateTime.fromMillisecondsSinceEpoch(mtime),
+    );
+  }
+}
+
+/// Records which session roots the scan actually walked.
+class _RecordingSizer extends DirectorySizer {
+  _RecordingSizer({this.onCall});
+
+  final void Function(int call)? onCall;
+  final List<String> roots = [];
+
+  @override
+  Future<TreeMeasure> measure(
+    Filesystem fs,
+    String root, {
+    bool Function()? isCancelled,
+    void Function(TreeMeasure progress)? onProgress,
+    void Function(String relativePath, int bytes)? onFile,
+  }) {
+    roots.add(root);
+    onCall?.call(roots.length);
+    return super.measure(
+      fs,
+      root,
+      isCancelled: isCancelled,
+      onProgress: onProgress,
+      onFile: onFile,
+    );
+  }
+}
+
+class _CountingCursorStore extends JsonStorageScanCursorStore {
+  _CountingCursorStore({required super.fs, required super.filePath});
+
+  int batches = 0;
+
+  @override
+  Future<void> saveBatch(Map<String, StorageScanCursor> cursors) {
+    batches++;
+    return super.saveBatch(cursors);
+  }
+}
 
 class _FakeCatalog implements SessionCatalogPort {
   _FakeCatalog(this.sessionsByWorkspace);
@@ -63,11 +124,33 @@ AppSession _appSession({
 
 void main() {
   const root = '/root';
-  late InMemoryFilesystem fs;
+  late _MtimeFilesystem fs;
   late HomeStorage storage;
 
+  StorageScanService service({
+    required _FakeCatalog catalog,
+    StorageScanCursorStore? store,
+    DirectorySizer? sizer,
+    DateTime Function()? clock,
+  }) {
+    return StorageScanService(
+      storage: storage,
+      catalog: catalog,
+      isBusy: (_) => false,
+      sizer: sizer ?? const DirectorySizer(),
+      rules: const StoragePathRules(toolIds: _toolIds),
+      cursorStore: store,
+      clock: clock ?? DateTime.now,
+    );
+  }
+
+  JsonStorageScanCursorStore cursorStore() => JsonStorageScanCursorStore(
+    fs: fs,
+    filePath: storage.paths.storageScanCursorsJson,
+  );
+
   setUp(() async {
-    fs = InMemoryFilesystem();
+    fs = _MtimeFilesystem();
     storage = HomeStorage.forTesting(
       filesystem: fs,
       paths: const AppPaths(root),
@@ -220,4 +303,165 @@ void main() {
       expect(measuring.last.done, 2);
     },
   );
+
+  test('reuses an unchanged, idle session from the cursor store', () async {
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1')],
+    });
+    final store = cursorStore();
+    final first = _RecordingSizer();
+
+    final firstUsage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: first,
+    ).scan();
+    expect(firstUsage.cacheHits, 0);
+    expect(first.roots, ['$root/workspace/workspaces/w1/sessions/s1']);
+
+    final second = _RecordingSizer();
+    final secondUsage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: second,
+    ).scan();
+
+    expect(secondUsage.cacheHits, 1);
+    expect(second.roots, isEmpty);
+    expect(secondUsage.totalBytes, firstUsage.totalBytes);
+  });
+
+  test('re-measures a session whose runtime mtime changed', () async {
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1')],
+    });
+    final store = cursorStore();
+    await service(catalog: catalog, store: store).scan();
+    fs.mtimes['$root/workspace/workspaces/w1/sessions/s1/runtime'] = 123456;
+
+    final sizer = _RecordingSizer();
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+    ).scan();
+
+    expect(usage.cacheHits, 0);
+    expect(sizer.roots, ['$root/workspace/workspaces/w1/sessions/s1']);
+  });
+
+  test('always re-measures a session updated within the last 2 days', () async {
+    final recent = DateTime.now().millisecondsSinceEpoch;
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1', updatedAt: recent)],
+    });
+    final store = cursorStore();
+    await service(catalog: catalog, store: store).scan();
+
+    final sizer = _RecordingSizer();
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+    ).scan();
+
+    expect(usage.cacheHits, 0);
+    expect(sizer.roots, isNotEmpty);
+  });
+
+  test('force ignores every persisted cursor', () async {
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1')],
+    });
+    final store = cursorStore();
+    await service(catalog: catalog, store: store).scan();
+
+    final sizer = _RecordingSizer();
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+    ).scan(force: true);
+
+    expect(usage.cacheHits, 0);
+    expect(sizer.roots, ['$root/workspace/workspaces/w1/sessions/s1']);
+  });
+
+  test('resumes a cancelled scan from its saved cursor', () async {
+    final catalog = _FakeCatalog({
+      'w1': [
+        _appSession(id: 's1', workspaceId: 'w1'),
+        _appSession(id: 's2', workspaceId: 'w1'),
+      ],
+    });
+    await fs.writeString(
+      '$root/workspace/workspaces/w1/sessions/s2/runtime/codex/logs/b.log',
+      'bb',
+    );
+    final store = cursorStore();
+    var cancelled = false;
+    final cancelling = _RecordingSizer(
+      onCall: (call) {
+        if (call >= 2) cancelled = true;
+      },
+    );
+
+    final first = await service(
+      catalog: catalog,
+      store: store,
+      sizer: cancelling,
+    ).scan(isCancelled: () => cancelled);
+    expect(first.cacheHits, 0);
+
+    final resume = _RecordingSizer();
+    final second = await service(
+      catalog: catalog,
+      store: store,
+      sizer: resume,
+    ).scan();
+
+    expect(second.sessionCount, 2);
+    expect(second.cacheHits, 1);
+    expect(resume.roots, ['$root/workspace/workspaces/w1/sessions/s2']);
+  });
+
+  test('prunes cursors for sessions no longer on disk', () async {
+    final two = _FakeCatalog({
+      'w1': [
+        _appSession(id: 's1', workspaceId: 'w1'),
+        _appSession(id: 's2', workspaceId: 'w1'),
+      ],
+    });
+    await fs.writeString(
+      '$root/workspace/workspaces/w1/sessions/s2/runtime/codex/logs/b.log',
+      'bb',
+    );
+    final store = cursorStore();
+    await service(catalog: two, store: store).scan();
+
+    await fs.removeRecursive('$root/workspace/workspaces/w1/sessions/s2');
+    final one = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1')],
+    });
+    await service(catalog: one, store: store).scan();
+
+    expect((await store.readAll()).keys, ['w1/s1']);
+  });
+
+  test('flushes cursors every 25 measured sessions', () async {
+    final catalog = _FakeCatalog({
+      'w1': [
+        for (var i = 0; i < 30; i++) _appSession(id: 's$i', workspaceId: 'w1'),
+      ],
+    });
+    final store = _CountingCursorStore(
+      fs: fs,
+      filePath: storage.paths.storageScanCursorsJson,
+    );
+
+    final usage = await service(catalog: catalog, store: store).scan();
+
+    expect(usage.sessionCount, 30);
+    expect(store.batches, 2);
+  });
 }

@@ -12,6 +12,7 @@ import '../../services/storage_maintenance/session_catalog_port.dart';
 import '../../services/storage_maintenance/storage_cleanup_service.dart';
 import '../../services/storage_maintenance/storage_maintenance_settings_store.dart';
 import '../../services/storage_maintenance/storage_path_rules.dart';
+import '../../services/storage_maintenance/storage_scan_cursor_store.dart';
 import '../../services/storage_maintenance/storage_scan_service.dart';
 import '../../services/storage_maintenance/storage_usage_models.dart';
 import '../../utils/logging/logger.dart';
@@ -60,6 +61,10 @@ class StorageConfigSection extends StatelessWidget {
             catalog: catalog,
             isBusy: isBusy,
             rules: rules,
+            cursorStore: JsonStorageScanCursorStore(
+              fs: storage.fs,
+              filePath: storage.paths.storageScanCursorsJson,
+            ),
           ),
           cleanupService: StorageCleanupService(
             storage: storage,
@@ -91,6 +96,7 @@ class _StorageConfigBody extends StatelessWidget {
           onToggleCategory: cubit.toggleCategory,
           onCutoff: cubit.setCutoffDays,
           onRefresh: cubit.refresh,
+          onRecalculate: cubit.recalculate,
           onAutoChanged: cubit.setAutoEnabled,
           onToggleExpanded: cubit.toggleExpanded,
           onClean: () => _confirmAndClean(context, state),
@@ -128,6 +134,7 @@ class StorageMaintenanceView extends StatelessWidget {
     required this.onToggleCategory,
     required this.onCutoff,
     required this.onRefresh,
+    required this.onRecalculate,
     required this.onClean,
     required this.onAutoChanged,
     required this.onToggleExpanded,
@@ -139,6 +146,7 @@ class StorageMaintenanceView extends StatelessWidget {
   final void Function(StorageCategory category, bool selected) onToggleCategory;
   final ValueChanged<int> onCutoff;
   final VoidCallback onRefresh;
+  final VoidCallback onRecalculate;
   final VoidCallback onClean;
   final ValueChanged<bool> onAutoChanged;
   final VoidCallback onToggleExpanded;
@@ -187,6 +195,14 @@ class StorageMaintenanceView extends StatelessWidget {
                               ? null
                               : state.scanProgress!.done /
                                     state.scanProgress!.total,
+                        ),
+                      ],
+                      if (state.phase == StoragePhase.ready &&
+                          state.cacheHits > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.cacheReused(count: state.cacheHits),
+                          style: styles.smColored(cs.onSurfaceVariant),
                         ),
                       ],
                       if (usage != null && !usage.measurable) ...[
@@ -299,6 +315,12 @@ class StorageMaintenanceView extends StatelessWidget {
                         key: AppKeys.storageRefreshButton,
                         onPressed: state.busy ? null : onRefresh,
                         child: Text(l10n.refresh),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton(
+                        key: AppKeys.storageRecalculateButton,
+                        onPressed: state.busy ? null : onRecalculate,
+                        child: Text(l10n.recalculate),
                       ),
                       const Spacer(),
                       FilledButton(

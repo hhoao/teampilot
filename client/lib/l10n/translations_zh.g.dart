@@ -3550,6 +3550,8 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get collapseSessions => '收起会话列表';
 	@override String sessionLastUsed({required String date}) => '最后使用 ${date}';
 	@override String get refresh => '刷新';
+	@override String get recalculate => '重新计算';
+	@override String cacheReused({required int count}) => '已复用 ${count} 个会话的缓存';
 	@override String get clean => '清理';
 	@override String cleaning({required int done, required int total}) => '正在清理… ${done}/${total}';
 	@override String get confirmTitle => '清理存储';
@@ -6927,6 +6929,8 @@ extension on AppLocalizationsZh {
 			'storage.collapseSessions' => '收起会话列表',
 			'storage.sessionLastUsed' => ({required String date}) => '最后使用 ${date}',
 			'storage.refresh' => '刷新',
+			'storage.recalculate' => '重新计算',
+			'storage.cacheReused' => ({required int count}) => '已复用 ${count} 个会话的缓存',
 			'storage.clean' => '清理',
 			'storage.cleaning' => ({required int done, required int total}) => '正在清理… ${done}/${total}',
 			'storage.confirmTitle' => '清理存储',
@@ -7269,10 +7273,10 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectLaunchDirectory' => '选择目录 >',
 			'workspace.chatLandingSelectProject' => '选择项目 >',
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
-			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
-			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
+			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
 			'workspace.chatLandingStartingTask' => '正在启动任务',
 			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',

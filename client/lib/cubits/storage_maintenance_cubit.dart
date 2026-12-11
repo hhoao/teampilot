@@ -49,6 +49,9 @@ class StorageMaintenanceState extends Equatable {
 
   bool get measurable => usage?.measurable ?? true;
 
+  /// Sessions served from the persisted cursor store in the last scan.
+  int get cacheHits => usage?.cacheHits ?? 0;
+
   int get oldSessionCount =>
       usage?.oldSessionCandidates(cutoffDays).length ?? 0;
 
@@ -174,7 +177,10 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
 
   Future<void> refresh() => _scan();
 
-  Future<void> _scan() async {
+  /// Full re-walk: ignores every persisted cursor (`重新计算`).
+  Future<void> recalculate() => _scan(force: true);
+
+  Future<void> _scan({bool force = false}) async {
     final token = ++_scanToken;
     _lastProgressAt = DateTime.fromMillisecondsSinceEpoch(0);
     _lastProgressStage = null;
@@ -182,6 +188,7 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
     try {
       final usage = await scanService.scan(
         isCancelled: () => isClosed || token != _scanToken,
+        force: force,
         onProgress: (progress) {
           if (isClosed || token != _scanToken) return;
           final now = DateTime.now();

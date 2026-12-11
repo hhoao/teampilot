@@ -23,8 +23,8 @@ class StorageScanProgress {
   final int total;
   final int bytes;
 
-  /// Whether this entry was served from the persisted cursor store instead of
-  /// being measured (always false until the cursor store lands).
+  /// Whether this session was served from the persisted cursor store instead
+  /// of being measured.
   final bool fromCache;
 }
 
@@ -81,6 +81,7 @@ class StorageUsage {
     required this.cliCacheBytes,
     required this.measurable,
     required this.scannedAt,
+    this.cacheHits = 0,
   });
 
   final List<SessionUsage> sessions;
@@ -91,6 +92,9 @@ class StorageUsage {
   /// False on remote planes, where per-file `lstat` is too expensive.
   final bool measurable;
   final DateTime scannedAt;
+
+  /// Sessions whose sizes came from the persisted cursor store.
+  final int cacheHits;
 
   int get sessionCount => sessions.length;
 

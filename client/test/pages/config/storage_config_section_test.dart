@@ -7,7 +7,11 @@ import 'package:teampilot/pages/config/storage_config_section.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
-StorageUsage _usage({bool measurable = true, int bytes = 2048}) => StorageUsage(
+StorageUsage _usage({
+  bool measurable = true,
+  int bytes = 2048,
+  int cacheHits = 0,
+}) => StorageUsage(
   sessions: [
     SessionUsage(
       ref: const SessionRef(
@@ -29,12 +33,14 @@ StorageUsage _usage({bool measurable = true, int bytes = 2048}) => StorageUsage(
   cliCacheBytes: 512,
   measurable: measurable,
   scannedAt: DateTime.utc(2026, 12, 11),
+  cacheHits: cacheHits,
 );
 
 Widget _host(
   StorageMaintenanceState state, {
   void Function(StorageCategory, bool)? onToggle,
   VoidCallback? onClean,
+  VoidCallback? onRecalculate,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -46,6 +52,7 @@ Widget _host(
         onToggleCategory: onToggle ?? (_, __) {},
         onCutoff: (_) {},
         onRefresh: () {},
+        onRecalculate: onRecalculate ?? () {},
         onClean: onClean ?? () {},
         onAutoChanged: (_) {},
         onToggleExpanded: () {},
@@ -128,5 +135,36 @@ void main() {
     await tester.pump();
 
     expect(cleaned, isTrue);
+  });
+
+  testWidgets('shows the cache reuse count when sessions were served', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(
+          phase: StoragePhase.ready,
+          usage: _usage(cacheHits: 3),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('3 sessions'), findsOneWidget);
+    expect(find.byKey(AppKeys.storageRecalculateButton), findsOneWidget);
+  });
+
+  testWidgets('recalculate action invokes the callback', (tester) async {
+    var recalculated = false;
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(phase: StoragePhase.ready, usage: _usage()),
+        onRecalculate: () => recalculated = true,
+      ),
+    );
+
+    await tester.tap(find.byKey(AppKeys.storageRecalculateButton));
+    await tester.pump();
+
+    expect(recalculated, isTrue);
   });
 }

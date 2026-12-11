@@ -26,6 +26,8 @@
   "collapseSessions": "收起会话列表",
   "sessionLastUsed": "最后使用 {date: String}",
   "refresh": "刷新",
+  "recalculate": "重新计算",
+  "cacheReused": "已复用 {count: int} 个会话的缓存",
   "clean": "清理",
   "cleaning": "正在清理… {done: int}/{total: int}",
   "confirmTitle": "清理存储",

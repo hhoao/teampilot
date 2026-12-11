@@ -26,6 +26,8 @@
   "collapseSessions": "Hide session list",
   "sessionLastUsed": "Last used {date: String}",
   "refresh": "Refresh",
+  "recalculate": "Recalculate",
+  "cacheReused": "Reused cached sizes for {count: int} sessions",
   "clean": "Clean",
   "cleaning": "Cleaning… {done: int}/{total: int}",
   "confirmTitle": "Clean storage",

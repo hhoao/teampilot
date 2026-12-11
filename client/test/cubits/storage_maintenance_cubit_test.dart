@@ -6,6 +6,7 @@ import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart
 import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_maintenance_settings_store.dart';
 import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
+import 'package:teampilot/services/storage_maintenance/storage_scan_cursor_store.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/models/app_session.dart';
@@ -65,6 +66,7 @@ void main() {
   ({StorageMaintenanceCubit cubit, _Catalog catalog}) build({
     List<AppSession>? sessions,
     bool Function(String id)? isBusy,
+    StorageScanCursorStore? store,
   }) {
     final catalog = _Catalog(
       sessions ??
@@ -86,6 +88,7 @@ void main() {
           catalog: catalog,
           isBusy: busy,
           rules: const StoragePathRules(toolIds: _toolIds),
+          cursorStore: store,
         ),
         cleanupService: StorageCleanupService(
           storage: storage,
@@ -309,4 +312,20 @@ void main() {
       expect(state.copyWith(usage: usage).selectedBytes, 15);
     },
   );
+
+  test('refresh keeps the cursor cache and recalculate re-walks', () async {
+    final store = JsonStorageScanCursorStore(
+      fs: fs,
+      filePath: storage.paths.storageScanCursorsJson,
+    );
+    final built = build(store: store);
+    await built.cubit.load();
+    expect(built.cubit.state.cacheHits, 0);
+
+    await built.cubit.refresh();
+    expect(built.cubit.state.cacheHits, 1);
+
+    await built.cubit.recalculate();
+    expect(built.cubit.state.cacheHits, 0);
+  });
 }

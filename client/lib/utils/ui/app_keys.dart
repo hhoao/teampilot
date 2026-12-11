@@ -493,6 +493,7 @@ class AppKeys {
   );
   static const storageCleanupButton = Key('storage-cleanup-button');
   static const storageRefreshButton = Key('storage-refresh-button');
+  static const storageRecalculateButton = Key('storage-recalculate-button');
   static const storageAutoCleanSwitch = Key('storage-auto-clean-switch');
   static const storageConfirmDialog = Key('storage-confirm-dialog');
   static const storageConfirmDeleteButton = Key(
