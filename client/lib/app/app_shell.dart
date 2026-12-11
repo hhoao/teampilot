@@ -204,6 +204,7 @@ import '../services/storage_maintenance/session_catalog_port.dart';
 import '../services/storage_maintenance/storage_cleanup_service.dart';
 import '../services/storage_maintenance/storage_maintenance_settings_store.dart';
 import '../services/storage_maintenance/storage_path_rules.dart';
+import '../services/storage_maintenance/storage_tool_specs.dart';
 import '../services/storage_maintenance/storage_scan_cursor_store.dart';
 import '../services/storage_maintenance/storage_scan_service.dart';
 import '../services/storage_maintenance/storage_scan_worker_client.dart';
@@ -1539,9 +1540,7 @@ Future<AppShell> buildAppShell({
         workbenchCubit.openSessionIds().contains(sessionId);
     final storageScanCatalog = SessionRepositoryCatalog(sessionRepo);
     final storageScanRules = StoragePathRules(
-      toolIds: {
-        for (final definition in cliToolRegistry.all) definition.id.value,
-      },
+      tools: storageSpecsFor(cliToolRegistry),
     );
     final storageMaintenanceCubit = StorageMaintenanceCubit(
       scanService: StorageScanService(

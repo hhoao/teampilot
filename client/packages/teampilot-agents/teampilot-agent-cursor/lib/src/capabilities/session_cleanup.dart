@@ -14,6 +14,17 @@ final class CursorSessionCleanupCapability implements SessionCleanupCapability {
   @override
   bool get preventsTreeDeletionOnFailure => true;
 
+  // Cursor declares no disposable runtime paths yet; the storage page now
+  // requires each implementer to state them explicitly.
+  @override
+  List<String> get disposableLogPaths => const [];
+
+  @override
+  List<String> get disposableCachePaths => const [];
+
+  @override
+  List<String> get protectedRuntimePaths => const [];
+
   @override
   Future<void> cleanup(SessionCleanupContext context) async {
     if (!Platform.isWindows) return;

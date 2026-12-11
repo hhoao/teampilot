@@ -5,21 +5,12 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage_maintenance/directory_sizer.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
-import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/models/app_session.dart';
 import 'package:teampilot/models/workspace.dart';
 
 import '../../support/in_memory_filesystem.dart';
-
-const _toolIds = {
-  'codex',
-  'opencode',
-  'cursor',
-  'qoder-cn',
-  'claude',
-  'codebuddy',
-};
+import 'storage_test_specs.dart';
 
 class _FakeCatalog implements SessionCatalogPort {
   _FakeCatalog(this.byWorkspace);
@@ -120,7 +111,7 @@ void main() {
       storage: storage,
       catalog: _FakeCatalog(const {}),
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(
@@ -158,7 +149,7 @@ void main() {
         storage: storage,
         catalog: _FakeCatalog(const {}),
         isBusy: (_) => false,
-        rules: const StoragePathRules(toolIds: _toolIds),
+        rules: testStorageRules,
       );
 
       await service.clearDisposable(
@@ -188,7 +179,7 @@ void main() {
       storage: storage,
       catalog: _FakeCatalog(const {}),
       isBusy: (id) => id == 's1',
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(
@@ -209,7 +200,7 @@ void main() {
         storage: storage,
         catalog: catalog,
         isBusy: (_) => false,
-        rules: const StoragePathRules(toolIds: _toolIds),
+        rules: testStorageRules,
       );
       final candidates = [
         SessionUsage(ref: ref(), bytes: 100, logBytes: 6, cacheBytes: 7),
@@ -243,7 +234,7 @@ void main() {
       storage: storage,
       catalog: _FakeCatalog(const {}),
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(
@@ -264,7 +255,7 @@ void main() {
         storage: storage,
         catalog: catalog,
         isBusy: (id) => id == 's1',
-        rules: const StoragePathRules(toolIds: _toolIds),
+        rules: testStorageRules,
       );
       final candidates = [
         SessionUsage(ref: ref(), bytes: 100, logBytes: 6, cacheBytes: 7),
@@ -291,7 +282,7 @@ void main() {
       storage: faultyStorage,
       catalog: _FakeCatalog(const {}),
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(
@@ -323,7 +314,7 @@ void main() {
       storage: faultyStorage,
       catalog: _FakeCatalog(const {}),
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(
@@ -354,7 +345,7 @@ void main() {
       catalog: _FakeCatalog(const {}),
       isBusy: (_) => false,
       sizer: const _NoMeasureSizer(),
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final report = await service.clearDisposable(

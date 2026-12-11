@@ -16,12 +16,15 @@ import 'storage_usage_models.dart';
 final class StorageScanWorkerStart {
   const StorageScanWorkerStart({
     required this.root,
-    required this.toolIds,
+    required this.specs,
     required this.sessions,
   });
 
   final String root;
-  final List<String> toolIds;
+
+  /// Per-tool disposable/protected path specs, sent to the isolate so it can
+  /// rebuild the same [StoragePathRules] as the host.
+  final Map<String, ToolStorageSpec> specs;
   final List<StorageScanWorkerSession> sessions;
 }
 
@@ -106,7 +109,7 @@ Future<void> _runWorker(
   bool Function() isCancelled,
 ) async {
   final fs = LocalFilesystem(pathContext: p.context);
-  final rules = StoragePathRules(toolIds: start.toolIds.toSet());
+  final rules = StoragePathRules(tools: start.specs);
   const sizer = DirectorySizer();
   final total = start.sessions.length;
   var totalBytes = 0;

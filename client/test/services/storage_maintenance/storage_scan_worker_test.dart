@@ -10,7 +10,6 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage_maintenance/directory_sizer.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
-import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_worker.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_worker_client.dart';
@@ -18,8 +17,7 @@ import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart
 import 'package:teampilot_isolate/teampilot_isolate.dart';
 
 import '../../support/in_memory_filesystem.dart';
-
-const _toolIds = {'codex', 'opencode', 'claude', 'codebuddy'};
+import 'storage_test_specs.dart';
 
 void _writeFile(String path, int bytes) {
   final file = File(path);
@@ -30,7 +28,7 @@ void _writeFile(String path, int bytes) {
 Future<({int bytes, int log, int cache})> _measureInProcess(
   String sessionDir,
 ) async {
-  final rule = const StoragePathRules(toolIds: _toolIds);
+  final rule = testStorageRules;
   var log = 0;
   var cache = 0;
   final measure = await const DirectorySizer().measure(
@@ -75,7 +73,7 @@ StorageScanWorkerStart _start(Directory temp, {int secondFiles = 2}) {
   }
   return StorageScanWorkerStart(
     root: temp.path,
-    toolIds: _toolIds.toList(),
+    specs: testStorageSpecs,
     sessions: [_session(temp.path, 's1'), _session(temp.path, 's2')],
   );
 }
@@ -201,7 +199,7 @@ void main() {
         storage: storage,
         catalog: _FakeCatalog(),
         isBusy: (_) => false,
-        rules: const StoragePathRules(toolIds: _toolIds),
+        rules: testStorageRules,
         workerClient: StorageScanWorkerClient(
           launcher: const _ThrowingLauncher(),
         ),

@@ -406,7 +406,7 @@ class StorageScanService {
     if (pending.isNotEmpty && completed) {
       final start = StorageScanWorkerStart(
         root: storage.paths.basePath,
-        toolIds: rules.toolIds.toList(growable: false),
+        specs: rules.tools,
         sessions: [
           for (final entry in pending.values)
             StorageScanWorkerSession(

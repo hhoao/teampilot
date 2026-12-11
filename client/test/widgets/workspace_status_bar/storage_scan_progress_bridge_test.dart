@@ -80,13 +80,13 @@ class _TestStorageCubit extends StorageMaintenanceCubit {
           storage: storage,
           catalog: _NoopCatalog(),
           isBusy: (_) => false,
-          rules: const StoragePathRules(toolIds: {}),
+          rules: const StoragePathRules(tools: {}),
         ),
         cleanupService: StorageCleanupService(
           storage: storage,
           catalog: _NoopCatalog(),
           isBusy: (_) => false,
-          rules: const StoragePathRules(toolIds: {}),
+          rules: const StoragePathRules(tools: {}),
         ),
         settingsStore: StorageMaintenanceSettingsStore(storage: storage),
       );

@@ -6,22 +6,13 @@ import 'package:teampilot/services/storage/home_storage.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage_maintenance/directory_sizer.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
-import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_cursor.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_cursor_store.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 
 import '../../support/in_memory_filesystem.dart';
-
-const _toolIds = {
-  'codex',
-  'opencode',
-  'cursor',
-  'qoder-cn',
-  'claude',
-  'codebuddy',
-};
+import 'storage_test_specs.dart';
 
 /// In-memory plane that can report directory mtimes (used by the reuse rule).
 class _MtimeFilesystem extends InMemoryFilesystem {
@@ -138,7 +129,7 @@ void main() {
       catalog: catalog,
       isBusy: (_) => false,
       sizer: sizer ?? const DirectorySizer(),
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
       cursorStore: store,
       clock: clock ?? DateTime.now,
     );
@@ -181,7 +172,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final usage = await service.scan();
@@ -212,7 +203,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (id) => id == 's1',
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final usage = await service.scan();
@@ -242,7 +233,7 @@ void main() {
       storage: remote,
       catalog: catalog,
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
 
     final usage = await service.scan();
@@ -263,7 +254,7 @@ void main() {
       storage: storage,
       catalog: catalog,
       isBusy: (_) => false,
-      rules: const StoragePathRules(toolIds: _toolIds),
+      rules: testStorageRules,
     );
     final progress = <int>[];
 
@@ -283,7 +274,7 @@ void main() {
         storage: storage,
         catalog: catalog,
         isBusy: (_) => false,
-        rules: const StoragePathRules(toolIds: _toolIds),
+        rules: testStorageRules,
       );
       final events = <StorageScanProgress>[];
 

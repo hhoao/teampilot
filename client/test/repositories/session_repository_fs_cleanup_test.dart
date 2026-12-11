@@ -124,6 +124,15 @@ final class _RecordingCleanup implements SessionCleanupCapability {
   final bool preventsTreeDeletionOnFailure;
 
   @override
+  List<String> get disposableLogPaths => const [];
+
+  @override
+  List<String> get disposableCachePaths => const [];
+
+  @override
+  List<String> get protectedRuntimePaths => const [];
+
+  @override
   Future<void> cleanup(SessionCleanupContext context) => onCleanup(context);
 }
 
