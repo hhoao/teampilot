@@ -45,7 +45,7 @@ class StorageHeaderBlock extends StatelessWidget {
       children: [
         Text(
           totalText ?? stageText ?? l10n.scanning(done: 0, total: 0),
-          style: styles.lgColored(cs.onSurface),
+          style: styles.mdSemiboldColored(cs.onSurface),
         ),
         if (scanning) ...[
           SizedBox(height: spacing.sm),
@@ -99,6 +99,7 @@ class StorageCutoffChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n.storage;
     final spacing = context.tpSpacing;
+    final labelStyle = TpTextStyles.of(context).md;
     return Wrap(
       spacing: spacing.sm,
       runSpacing: spacing.sm,
@@ -106,11 +107,13 @@ class StorageCutoffChips extends StatelessWidget {
         for (final days in _presets)
           ChoiceChip(
             label: Text(_cutoffLabel(context, days)),
+            labelStyle: labelStyle,
             selected: state.cutoffDays == days,
             onSelected: (_) => onCutoff(days),
           ),
         ChoiceChip(
           label: Text(l10n.cutoffMore),
+          labelStyle: labelStyle,
           selected: !_presets.contains(state.cutoffDays),
           onSelected: (_) async {
             final days = await showStorageCutoffDialog(
