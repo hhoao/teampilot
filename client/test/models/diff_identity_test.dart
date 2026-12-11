@@ -50,6 +50,42 @@ void main() {
         isNot(const ScmDiffIdentity('/r/a.dart', ScmDiffMode.unstaged)),
       );
     });
+
+    test('unversioned mode is a writable working-tree diff', () {
+      const identity = ScmDiffIdentity(
+        '/repo/new.dart',
+        ScmDiffMode.unversioned,
+        repoRoot: '/repo',
+        targetId: 'local',
+      );
+      expect(identity.isWritableWorkingTree, isTrue);
+      expect(identity.storageKey, '/repo/new.dart::scm.unversioned');
+    });
+
+    test(
+      'runtime fields do not change the storage key but do affect equality',
+      () {
+        const a = ScmDiffIdentity('/repo/a.dart', ScmDiffMode.unstaged);
+        const b = ScmDiffIdentity(
+          '/repo/a.dart',
+          ScmDiffMode.unstaged,
+          repoRoot: '/repo',
+          targetId: 'local',
+        );
+        expect(a.storageKey, b.storageKey);
+        expect(a, isNot(b));
+      },
+    );
+
+    test('unversioned identity round-trips through parseStorageKey', () {
+      const identity = ScmDiffIdentity(
+        '/repo/new.dart',
+        ScmDiffMode.unversioned,
+      );
+      final parsed = DiffIdentity.parseStorageKey(identity.storageKey);
+      expect(parsed, isA<ScmDiffIdentity>());
+      expect((parsed! as ScmDiffIdentity).mode, ScmDiffMode.unversioned);
+    });
   });
 
   group('CompareDiffIdentity', () {
