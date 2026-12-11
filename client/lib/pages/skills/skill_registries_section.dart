@@ -8,6 +8,7 @@ import '../../models/skill_registry_source.dart';
 import '../../services/skill/registry/api_registry_source.dart';
 import '../../services/skill/registry/git_repo_registry_source.dart';
 import '../../services/skill/registry/skill_registry_source.dart';
+import '../../services/skill/registry/skillhub_registry_source.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../../utils/debounce/button_callbacks.dart';
 import '../../widgets/app_toast/app_toast.dart';
@@ -15,6 +16,15 @@ import '../../widgets/catalog/catalog_registry_row_actions.dart';
 import '../../widgets/tp_password_input.dart';
 import '../../widgets/workspace_library_card.dart';
 import 'skill_management_cards.dart';
+
+SkillRegistrySourceConfig _sourceConfigOf(SkillRegistrySource source) {
+  return switch (source) {
+    ApiRegistrySource(:final config) => config,
+    GitRepoRegistrySource(:final config) => config,
+    SkillHubRegistrySource(:final config) => config,
+    _ => SkillRegistriesConfig.defaults().sources.first,
+  };
+}
 
 class SkillRegistriesSection extends StatefulWidget {
   const SkillRegistriesSection({super.key});
@@ -70,11 +80,8 @@ class _SkillRegistriesSectionState extends State<SkillRegistriesSection> {
     );
   }
 
-  SkillRegistrySourceConfig _configOf(SkillRegistrySource source) {
-    if (source is ApiRegistrySource) return source.config;
-    if (source is GitRepoRegistrySource) return source.config;
-    return SkillRegistriesConfig.defaults().sources.first;
-  }
+  SkillRegistrySourceConfig _configOf(SkillRegistrySource source) =>
+      _sourceConfigOf(source);
 
   Future<void> _editSource(
     BuildContext context,
@@ -110,7 +117,9 @@ class _SkillRegistriesSectionState extends State<SkillRegistriesSection> {
     SkillRegistrySource source,
   ) async {
     final l10n = context.l10n;
-    final isBuiltIn = source.id == 'skillsSh' || source.id == 'skillsMp';
+    final isBuiltIn = SkillRegistriesConfig.builtInSourceIds.contains(
+      source.id,
+    );
     final cfg = _configOf(source);
     final title = isBuiltIn
         ? l10n.skills.registryRemoveTitle
@@ -223,6 +232,11 @@ class _SkillRegistriesSectionState extends State<SkillRegistriesSection> {
               icon: Icons.cloud_outlined,
               title: l10n.skills.registryProtocolSkillsMp,
               onTap: () => Navigator.pop(ctx, SkillRegistryProtocol.skillsMp),
+            ),
+            _DialogListTile(
+              icon: Icons.cloud_outlined,
+              title: l10n.skills.registryProtocolSkillhub,
+              onTap: () => Navigator.pop(ctx, SkillRegistryProtocol.skillhub),
             ),
           ],
         ),
@@ -483,12 +497,12 @@ class _RegistryRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final textBase = cs.onSurface;
-    final cfg = source is ApiRegistrySource
-        ? (source as ApiRegistrySource).config
-        : (source as GitRepoRegistrySource).config;
+    final cfg = _sourceConfigOf(source);
     final needsAuth =
         source is ApiRegistrySource &&
-        cfg.protocol == SkillRegistryProtocol.skillsMp;
+        (cfg.protocol == SkillRegistryProtocol.skillsMp ||
+            cfg.protocol == SkillRegistryProtocol.skillhub);
+    final builtIn = SkillRegistriesConfig.builtInSourceIds.contains(source.id);
     final subtitle = source is GitRepoRegistrySource
         ? '@${(source as GitRepoRegistrySource).gitRepo.branch}'
         : '@${source.label}';
@@ -545,7 +559,7 @@ class _RegistryRow extends StatelessWidget {
               ),
               Switch(value: source.enabled, onChanged: onToggle),
               IconButton(
-                tooltip: source.id == 'skillsSh' || source.id == 'skillsMp'
+                tooltip: builtIn
                     ? l10n.skills.registryRemoveTitle
                     : l10n.skills.remove,
                 onPressed: onReset,
@@ -683,12 +697,17 @@ class _RegistryEditDialogState extends State<_RegistryEditDialog> {
                 ),
               ),
             ),
-            if (widget.config.protocol == SkillRegistryProtocol.skillsMp) ...[
+            if (widget.config.protocol == SkillRegistryProtocol.skillsMp ||
+                widget.config.protocol == SkillRegistryProtocol.skillhub) ...[
               const SizedBox(height: 12),
               TpPasswordInput(
                 controller: _tokenCtl,
                 decoration: InputDecoration(
                   labelText: l10n.skills.registryTokenLabel,
+                  helperText:
+                      widget.config.protocol == SkillRegistryProtocol.skillhub
+                      ? l10n.skills.registryTokenHint
+                      : null,
                 ),
               ),
             ],

@@ -19,6 +19,8 @@ import '../services/install/install_job_keys.dart';
 import '../services/install/install_job_registry.dart';
 import '../services/install/runners/pack_acquire_install_job_runner.dart';
 import '../services/skill/marketplace/skill_marketplace_source.dart';
+import '../services/skill/package/skill_package_archive.dart';
+import '../services/skill/package/skill_package_resolver.dart';
 import '../services/skill/registry/api_registry_source.dart';
 import '../services/skill/registry/git_repo_registry_source.dart';
 import '../services/skill/registry/skill_registry_config_service.dart';
@@ -568,6 +570,39 @@ class SkillCubit extends Cubit<SkillState> {
   }
 
   static const marketplaceRepoAddedNoticeKey = 'skillsMarketplaceRepoAdded';
+  static const registryAuthRequiredKey = 'skillsRegistryAuthRequired';
+  static const packageErrorDownloadFailedKey =
+      'skillsPackageErrorDownloadFailed';
+  static const packageErrorTooLargeKey = 'skillsPackageErrorTooLarge';
+  static const packageErrorInvalidArchiveKey =
+      'skillsPackageErrorInvalidArchive';
+  static const packageErrorHashMismatchKey = 'skillsPackageErrorHashMismatch';
+  static const packageErrorMissingSkillMdKey =
+      'skillsPackageErrorMissingSkillMd';
+  static const packageErrorResolveFailedKey = 'skillsPackageErrorResolveFailed';
+  static const packageErrorRegistryUnavailableKey =
+      'skillsPackageErrorRegistryUnavailable';
+
+  static String packageErrorKey(SkillPackageErrorCode code) => switch (code) {
+    SkillPackageErrorCode.downloadFailed => packageErrorDownloadFailedKey,
+    SkillPackageErrorCode.tooLarge => packageErrorTooLargeKey,
+    SkillPackageErrorCode.invalidArchive => packageErrorInvalidArchiveKey,
+    SkillPackageErrorCode.hashMismatch => packageErrorHashMismatchKey,
+    SkillPackageErrorCode.missingSkillMd => packageErrorMissingSkillMdKey,
+    SkillPackageErrorCode.resolveFailed => packageErrorResolveFailedKey,
+    SkillPackageErrorCode.registryUnavailable =>
+      packageErrorRegistryUnavailableKey,
+  };
+
+  SkillPackageResolver? _packageResolver(String registryId) {
+    for (final s in state.sources) {
+      if (s.id == registryId && s.enabled && s is SkillPackageResolver) {
+        return s as SkillPackageResolver;
+      }
+    }
+    return null;
+  }
+
   static const _unifiedPageSize = 20;
 
   List<SkillRegistrySource> get _enabledSources =>
@@ -786,6 +821,8 @@ class SkillCubit extends Cubit<SkillState> {
   ) {
     final message = error is MarketplaceQuotaException
         ? marketplaceQuotaErrorKey
+        : error is MarketplaceAuthException
+        ? registryAuthRequiredKey
         : CatalogErrorSanitizer.sanitize('$error');
     return CatalogSourceFailure(
       sourceId: source.id,
@@ -972,39 +1009,72 @@ class SkillCubit extends Cubit<SkillState> {
       state.copyWith(busyIds: {...state.busyIds, skill.key}, clearError: true),
     );
     try {
-      final spec = skill.install;
-      if (spec is GitDirSpec && spec.isDirect) {
-        await _acquisitionEngine.installGitDir(
-          DiscoverableSkill(
-            key: skill.key,
-            name: skill.name,
-            description: skill.description,
-            directory: spec.directory!,
-            readmeUrl: spec.readmeUrl ?? skill.detailUrl,
-            repoOwner: spec.owner,
-            repoName: spec.repo,
-            repoBranch: spec.branch,
-          ),
-        );
-        final installed = await _repo.loadInstalled();
-        emit(state.copyWith(installed: installed));
-      } else if (spec is GitDirSpec) {
-        final added = await addRegistrySource(
-          SkillRegistrySourceConfig(
-            id: 'git-${spec.owner}-${spec.repo}',
-            kind: SkillRegistryKind.gitRepo,
-            label: '${spec.owner}/${spec.repo}',
-            gitOwner: spec.owner,
-            gitName: spec.repo,
-            gitBranch: spec.branch,
-          ),
-        );
-        if (added) {
-          emit(state.copyWith(noticeMessage: marketplaceRepoAddedNoticeKey));
-        }
-      } else {
-        throw UnsupportedError('package install is wired in Task 7');
+      switch (skill.install) {
+        case GitDirSpec(
+          :final isDirect,
+          :final directory,
+          :final owner,
+          :final repo,
+          :final branch,
+          :final readmeUrl,
+        ):
+          if (isDirect) {
+            await _acquisitionEngine.installGitDir(
+              DiscoverableSkill(
+                key: skill.key,
+                name: skill.name,
+                description: skill.description,
+                directory: directory!,
+                readmeUrl: readmeUrl ?? skill.detailUrl,
+                repoOwner: owner,
+                repoName: repo,
+                repoBranch: branch,
+              ),
+            );
+            final installed = await _repo.loadInstalled();
+            emit(state.copyWith(installed: installed));
+          } else {
+            final added = await addRegistrySource(
+              SkillRegistrySourceConfig(
+                id: 'git-$owner-$repo',
+                kind: SkillRegistryKind.gitRepo,
+                label: '$owner/$repo',
+                gitOwner: owner,
+                gitName: repo,
+                gitBranch: branch,
+              ),
+            );
+            if (added) {
+              emit(
+                state.copyWith(noticeMessage: marketplaceRepoAddedNoticeKey),
+              );
+            }
+          }
+        case PackageSpec(:final registryId, :final slug):
+          final resolver = _packageResolver(registryId);
+          if (resolver == null) {
+            throw SkillPackageException(
+              SkillPackageErrorCode.registryUnavailable,
+              registryId,
+            );
+          }
+          final plan = await resolver.resolvePackage(slug);
+          await _acquisitionEngine.installPackage(
+            PackageInstruction(
+              url: plan.downloadUrl,
+              sha256: plan.sha256,
+              id: skill.key,
+              version: plan.version,
+              registryId: registryId,
+              slug: slug,
+            ),
+          );
+          final installed = await _repo.loadInstalled();
+          emit(state.copyWith(installed: installed));
       }
+    } on SkillPackageException catch (e) {
+      appLogger.w('[skills] package install failed: $e');
+      emit(state.copyWith(errorMessage: packageErrorKey(e.code)));
     } catch (e) {
       emit(state.copyWith(errorMessage: '$e'));
     } finally {

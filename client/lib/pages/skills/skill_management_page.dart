@@ -9,6 +9,7 @@ import '../../utils/ui/app_keys.dart';
 import '../../widgets/settings/workspace_section_host.dart';
 import '../../widgets/settings/workspace_section_nav_item.dart';
 import 'skill_discovery_section.dart';
+import 'skill_error_text.dart';
 import 'skill_installed_section.dart';
 import 'skill_registries_section.dart';
 import 'skill_section.dart';
@@ -61,7 +62,7 @@ class SkillManagementPage extends StatelessWidget {
           if (!context.mounted) return;
           AppToast.show(
             context,
-            message: state.errorMessage!,
+            message: skillErrorText(context, state.errorMessage!),
             variant: TpToastVariant.error,
             duration: const Duration(seconds: 4),
           );

@@ -8519,11 +8519,35 @@ class AppLocalizations$skills$en {
 	/// en: '{name: String} already installed. Overwrite?'
 	String overwriteConfirm({required String name}) => '${name} already installed. Overwrite?';
 
+	/// en: 'Could not download the skill package.'
+	String get packageErrorDownloadFailed => 'Could not download the skill package.';
+
+	/// en: 'The skill package failed integrity validation.'
+	String get packageErrorHashMismatch => 'The skill package failed integrity validation.';
+
+	/// en: 'The skill package is not a valid archive.'
+	String get packageErrorInvalidArchive => 'The skill package is not a valid archive.';
+
+	/// en: 'The skill package does not contain SKILL.md.'
+	String get packageErrorMissingSkillMd => 'The skill package does not contain SKILL.md.';
+
+	/// en: 'The source for this skill is disabled or missing.'
+	String get packageErrorRegistryUnavailable => 'The source for this skill is disabled or missing.';
+
+	/// en: 'Could not resolve the skill package for this source.'
+	String get packageErrorResolveFailed => 'Could not resolve the skill package for this source.';
+
+	/// en: 'The skill package is too large.'
+	String get packageErrorTooLarge => 'The skill package is too large.';
+
 	/// en: 'Add registry source'
 	String get registryAddSource => 'Add registry source';
 
 	/// en: 'API key set'
 	String get registryApiKeySet => 'API key set';
+
+	/// en: 'This source requires an API token.'
+	String get registryAuthRequired => 'This source requires an API token.';
 
 	/// en: 'Base URL'
 	String get registryBaseUrlLabel => 'Base URL';
@@ -8548,6 +8572,9 @@ class AppLocalizations$skills$en {
 
 	/// en: 'Protocol'
 	String get registryProtocolLabel => 'Protocol';
+
+	/// en: 'SkillHub compatible'
+	String get registryProtocolSkillhub => 'SkillHub compatible';
 
 	/// en: 'SkillsMP compatible'
 	String get registryProtocolSkillsMp => 'SkillsMP compatible';
@@ -8581,6 +8608,9 @@ class AppLocalizations$skills$en {
 
 	/// en: 'Connection OK'
 	String get registryTestOk => 'Connection OK';
+
+	/// en: 'Optional. Required for restricted skills or private instances.'
+	String get registryTokenHint => 'Optional. Required for restricted skills or private instances.';
 
 	/// en: 'API Key'
 	String get registryTokenLabel => 'API Key';
@@ -13172,8 +13202,16 @@ extension on AppLocalizations {
 			'skills.noInstalledHint' => 'Open Discovery to install your first skill.',
 			'skills.noUpdates' => 'All skills are up to date',
 			'skills.overwriteConfirm' => ({required String name}) => '${name} already installed. Overwrite?',
+			'skills.packageErrorDownloadFailed' => 'Could not download the skill package.',
+			'skills.packageErrorHashMismatch' => 'The skill package failed integrity validation.',
+			'skills.packageErrorInvalidArchive' => 'The skill package is not a valid archive.',
+			'skills.packageErrorMissingSkillMd' => 'The skill package does not contain SKILL.md.',
+			'skills.packageErrorRegistryUnavailable' => 'The source for this skill is disabled or missing.',
+			'skills.packageErrorResolveFailed' => 'Could not resolve the skill package for this source.',
+			'skills.packageErrorTooLarge' => 'The skill package is too large.',
 			'skills.registryAddSource' => 'Add registry source',
 			'skills.registryApiKeySet' => 'API key set',
+			'skills.registryAuthRequired' => 'This source requires an API token.',
 			'skills.registryBaseUrlLabel' => 'Base URL',
 			'skills.registryBrowseQueryLabel' => 'Default browse query',
 			'skills.registryEditTitle' => 'Edit registry source',
@@ -13182,6 +13220,7 @@ extension on AppLocalizations {
 			'skills.registryNameOfRepoLabel' => 'Repository',
 			'skills.registryOwnerLabel' => 'Owner',
 			'skills.registryProtocolLabel' => 'Protocol',
+			'skills.registryProtocolSkillhub' => 'SkillHub compatible',
 			'skills.registryProtocolSkillsMp' => 'SkillsMP compatible',
 			'skills.registryProtocolSkillsSh' => 'skills.sh compatible',
 			'skills.registryRemoveTitle' => 'Reset registry',
@@ -13193,6 +13232,7 @@ extension on AppLocalizations {
 			'skills.registrySourceKindGit' => 'Git repository',
 			'skills.registryTestFailed' => ({required String error}) => 'Connection failed: ${error}',
 			'skills.registryTestOk' => 'Connection OK',
+			'skills.registryTokenHint' => 'Optional. Required for restricted skills or private instances.',
 			'skills.registryTokenLabel' => 'API Key',
 			'skills.remove' => 'Remove',
 			'skills.repoAdd' => 'Add repo',
@@ -13660,6 +13700,8 @@ extension on AppLocalizations {
 			'workspace.cliEffortInheritHint' => 'Use provider default',
 			'workspace.cliEffortLevel' => 'Reasoning effort',
 			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliManagePresets' => 'Manage',
 			'workspace.cliNoPresetHint' => 'No preset selected',
 			'workspace.cliNoProviderCatalog' => 'No provider setup required for this CLI',
@@ -13670,8 +13712,6 @@ extension on AppLocalizations {
 			'workspace.cliPresetsEmptyHint' => 'No presets yet. Create one to get started.',
 			'workspace.cliPresetsManageTitle' => 'Manage Presets',
 			'workspace.cliProviderConfig' => 'Provider configuration',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliProviderModelTitle' => 'Provider & model',
 			'workspace.createdAt' => 'Created',
 			'workspace.deadTargetBadge' => 'Missing machine',

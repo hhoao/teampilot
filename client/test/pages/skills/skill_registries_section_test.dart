@@ -14,6 +14,7 @@ import 'package:teampilot/services/skill/registry/api_registry_source.dart';
 import 'package:teampilot/services/skill/registry/git_repo_registry_source.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_config_service.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
+import 'package:teampilot/services/skill/registry/skillhub_registry_source.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
 import '../../support/test_runtime_context.dart';
 import 'package:teampilot/services/storage/home_storage.dart';
@@ -22,7 +23,9 @@ import 'package:teampilot/l10n/l10n_compat.dart';
 List<SkillRegistrySource> _rebuild(SkillRegistriesConfig c) => [
   for (final cfg in c.sources)
     if (cfg.kind == SkillRegistryKind.api)
-      ApiRegistrySource(cfg)
+      cfg.protocol == SkillRegistryProtocol.skillhub
+          ? SkillHubRegistrySource(cfg)
+          : ApiRegistrySource(cfg)
     else
       GitRepoRegistrySource(
         cfg,
@@ -279,5 +282,43 @@ void main() {
       await tester.pump();
     }
     expect(find.text('https://github.com/vercel/ai'), findsNothing);
+  });
+
+  testWidgets('SkillHub is a built-in row that edits its API token', (
+    tester,
+  ) async {
+    final cubit = await buildCubit(tester);
+    await tester.pumpWidget(wrap(cubit));
+    await tester.pumpAndSettle();
+
+    // Renders as a normal API row using the SkillHub default base URL.
+    expect(find.text('https://skill.xfyun.cn'), findsOneWidget);
+    expect(find.text('@SkillHub'), findsOneWidget);
+    // Three built-in sources (skills.sh, SkillsMP, SkillHub) reset rather than
+    // remove, so all three expose the reset tooltip.
+    expect(find.byTooltip('Reset registry'), findsNWidgets(3));
+
+    await tester.tap(find.text('https://skill.xfyun.cn'));
+    await tester.pumpAndSettle();
+    // SkillHub edit dialog shows the token field with the hint helper text.
+    expect(
+      find.text(
+        'Optional. Required for restricted skills or private instances.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('add-source protocol list offers SkillHub', (tester) async {
+    final cubit = await buildCubit(tester);
+    await tester.pumpWidget(wrap(cubit));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add registry source'));
+    await tester.tap(find.text('Add registry source'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('API source'));
+    await tester.pumpAndSettle();
+    expect(find.text('SkillHub compatible'), findsOneWidget);
+    expect(find.text('SkillsMP compatible'), findsOneWidget);
   });
 }

@@ -3368,8 +3368,16 @@ class _AppLocalizations$skills$zh extends AppLocalizations$skills$en {
 	@override String get noInstalledHint => '打开发现页安装你的第一个 Skill。';
 	@override String get noUpdates => '所有 Skill 均为最新';
 	@override String overwriteConfirm({required String name}) => '${name} 已安装。是否覆盖？';
+	@override String get packageErrorDownloadFailed => '无法下载技能包。';
+	@override String get packageErrorHashMismatch => '技能包完整性校验失败。';
+	@override String get packageErrorInvalidArchive => '技能包不是有效的压缩包。';
+	@override String get packageErrorMissingSkillMd => '技能包中缺少 SKILL.md。';
+	@override String get packageErrorRegistryUnavailable => '该技能的来源已禁用或不存在。';
+	@override String get packageErrorResolveFailed => '无法从该来源解析技能包。';
+	@override String get packageErrorTooLarge => '技能包过大。';
 	@override String get registryAddSource => '添加注册源';
 	@override String get registryApiKeySet => '已设置 API Key';
+	@override String get registryAuthRequired => '该来源需要 API Token。';
 	@override String get registryBaseUrlLabel => 'API 地址';
 	@override String get registryBrowseQueryLabel => '默认浏览词';
 	@override String get registryEditTitle => '编辑注册源';
@@ -3378,6 +3386,7 @@ class _AppLocalizations$skills$zh extends AppLocalizations$skills$en {
 	@override String get registryNameOfRepoLabel => '仓库名';
 	@override String get registryOwnerLabel => 'Owner';
 	@override String get registryProtocolLabel => '协议';
+	@override String get registryProtocolSkillhub => 'SkillHub 兼容';
 	@override String get registryProtocolSkillsMp => 'SkillsMP 兼容';
 	@override String get registryProtocolSkillsSh => 'skills.sh 兼容';
 	@override String get registryRemoveTitle => '重置注册源';
@@ -3389,6 +3398,7 @@ class _AppLocalizations$skills$zh extends AppLocalizations$skills$en {
 	@override String get registrySourceKindGit => 'Git 仓库';
 	@override String registryTestFailed({required String error}) => '连接失败：${error}';
 	@override String get registryTestOk => '连接成功';
+	@override String get registryTokenHint => '可选。受限技能或私有实例需要填写。';
 	@override String get registryTokenLabel => 'API Key';
 	@override String get remove => '移除';
 	@override String get repoAdd => '添加仓库';
@@ -6728,8 +6738,16 @@ extension on AppLocalizationsZh {
 			'skills.noInstalledHint' => '打开发现页安装你的第一个 Skill。',
 			'skills.noUpdates' => '所有 Skill 均为最新',
 			'skills.overwriteConfirm' => ({required String name}) => '${name} 已安装。是否覆盖？',
+			'skills.packageErrorDownloadFailed' => '无法下载技能包。',
+			'skills.packageErrorHashMismatch' => '技能包完整性校验失败。',
+			'skills.packageErrorInvalidArchive' => '技能包不是有效的压缩包。',
+			'skills.packageErrorMissingSkillMd' => '技能包中缺少 SKILL.md。',
+			'skills.packageErrorRegistryUnavailable' => '该技能的来源已禁用或不存在。',
+			'skills.packageErrorResolveFailed' => '无法从该来源解析技能包。',
+			'skills.packageErrorTooLarge' => '技能包过大。',
 			'skills.registryAddSource' => '添加注册源',
 			'skills.registryApiKeySet' => '已设置 API Key',
+			'skills.registryAuthRequired' => '该来源需要 API Token。',
 			'skills.registryBaseUrlLabel' => 'API 地址',
 			'skills.registryBrowseQueryLabel' => '默认浏览词',
 			'skills.registryEditTitle' => '编辑注册源',
@@ -6738,6 +6756,7 @@ extension on AppLocalizationsZh {
 			'skills.registryNameOfRepoLabel' => '仓库名',
 			'skills.registryOwnerLabel' => 'Owner',
 			'skills.registryProtocolLabel' => '协议',
+			'skills.registryProtocolSkillhub' => 'SkillHub 兼容',
 			'skills.registryProtocolSkillsMp' => 'SkillsMP 兼容',
 			'skills.registryProtocolSkillsSh' => 'skills.sh 兼容',
 			'skills.registryRemoveTitle' => '重置注册源',
@@ -6749,6 +6768,7 @@ extension on AppLocalizationsZh {
 			'skills.registrySourceKindGit' => 'Git 仓库',
 			'skills.registryTestFailed' => ({required String error}) => '连接失败：${error}',
 			'skills.registryTestOk' => '连接成功',
+			'skills.registryTokenHint' => '可选。受限技能或私有实例需要填写。',
 			'skills.registryTokenLabel' => 'API Key',
 			'skills.remove' => '移除',
 			'skills.repoAdd' => '添加仓库',
@@ -7216,6 +7236,8 @@ extension on AppLocalizationsZh {
 			'workspace.cliEffortInheritHint' => '使用提供商默认',
 			'workspace.cliEffortLevel' => '推理力度',
 			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.cliManagePresets' => '管理',
 			'workspace.cliNoPresetHint' => '未选择预设',
 			'workspace.cliNoProviderCatalog' => '此 CLI 无需配置提供商',
@@ -7226,8 +7248,6 @@ extension on AppLocalizationsZh {
 			'workspace.cliPresetsEmptyHint' => '还没有预设，创建一个开始使用',
 			'workspace.cliPresetsManageTitle' => '管理预设',
 			'workspace.cliProviderConfig' => '供应商配置',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliProviderModelTitle' => '提供商与模型',
 			'workspace.createdAt' => '创建时间',
 			'workspace.deadTargetBadge' => '机器不可用',

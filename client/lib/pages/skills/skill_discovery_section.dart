@@ -11,6 +11,7 @@ import '../../utils/debounce/debounce.dart';
 import '../../widgets/workspace_library_card.dart';
 import 'registry_skill_card.dart';
 import 'skill_discovery_helpers.dart';
+import 'skill_error_text.dart';
 
 class SkillDiscoverySection extends StatefulWidget {
   const SkillDiscoverySection({super.key, required this.onGoRegistries});
@@ -425,7 +426,9 @@ class _ErrorBody extends StatelessWidget {
           TpEmptyState(
             icon: isQuota ? Icons.key_off_outlined : Icons.error_outline,
             title: l10n.skills.discoveryErrorTitle,
-            hint: isQuota ? l10n.skills.mpQuotaHint : error,
+            hint: isQuota
+                ? l10n.skills.mpQuotaHint
+                : skillErrorText(context, error),
             actionLabel: isQuota ? l10n.skills.registryGoSetKey : null,
             onAction: isQuota ? onGoRegistries : null,
             centered: true,

@@ -215,9 +215,11 @@ class SkillInstalledRow extends StatelessWidget {
     final textBase = cs.onSurface;
     final cubit = context.read<SkillCubit>();
     final hasUpdate = updateInfo != null;
-    final sourceLabel = skill.repoOwner != null && skill.repoName != null
-        ? '${skill.repoOwner}/${skill.repoName}'
-        : l10n.skills.local;
+    final sourceLabel = skill.effectiveOrigin?.kind == SkillOriginKind.package
+        ? skill.source
+        : (skill.repoOwner != null && skill.repoName != null
+              ? '${skill.repoOwner}/${skill.repoName}'
+              : l10n.skills.local);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
