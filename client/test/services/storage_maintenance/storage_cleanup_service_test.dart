@@ -1,0 +1,207 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
+import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
+import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
+import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/workspace.dart';
+
+import '../../support/in_memory_filesystem.dart';
+
+class _FakeCatalog implements SessionCatalogPort {
+  _FakeCatalog(this.byWorkspace);
+
+  final Map<String, List<AppSession>> byWorkspace;
+  final List<String> deleted = [];
+  final Set<String> failOn = {};
+
+  @override
+  Future<List<Workspace>> loadWorkspaces() async => const [];
+
+  @override
+  Future<List<AppSession>> loadSessionsForWorkspace(String workspaceId) async =>
+      byWorkspace[workspaceId] ?? const [];
+
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    if (failOn.contains(sessionId)) throw StateError('boom');
+    deleted.add(sessionId);
+  }
+}
+
+const root = '/root';
+const sessionDir = '$root/workspace/workspaces/w1/sessions/s1';
+
+void main() {
+  late InMemoryFilesystem fs;
+  late HomeStorage storage;
+
+  setUp(() async {
+    fs = InMemoryFilesystem();
+    storage = HomeStorage.forTesting(
+      filesystem: fs,
+      paths: const AppPaths(root),
+    );
+    await fs.writeString('$sessionDir/runtime/codex/logs/a.log', 'aaaa');
+    await fs.writeString('$sessionDir/runtime/codex/traces/t.json', 'bb');
+    await fs.writeString('$sessionDir/runtime/codex/cache/c.bin', 'ccc');
+    await fs.writeString(
+      '$sessionDir/runtime/codex/plugins/cache/p.pptx',
+      'dddd',
+    );
+    await fs.writeString(
+      '$sessionDir/runtime/codex/skills/s/logs/keep.txt',
+      'e',
+    );
+    await fs.writeString('$sessionDir/runtime/codex/state.sqlite', 'ff');
+    await fs.writeString('$sessionDir/rewind/objects/pack/p', 'ggg');
+    await fs.writeString('$sessionDir/session.json', '{}');
+  });
+
+  SessionRef ref({bool running = false, bool pinned = false}) => SessionRef(
+    workspaceId: 'w1',
+    sessionId: 's1',
+    title: 'S1',
+    updatedAt: 0,
+    pinned: pinned,
+    running: running,
+    dir: sessionDir,
+  );
+
+  test('clears only whitelisted log paths and keeps skill assets', () async {
+    final service = StorageCleanupService(
+      storage: storage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (_) => false,
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref()],
+    );
+
+    expect(report.releasedBytes, 4 + 2);
+    expect((await fs.stat('$sessionDir/runtime/codex/logs')).exists, isFalse);
+    expect((await fs.stat('$sessionDir/runtime/codex/traces')).exists, isFalse);
+    expect(
+      (await fs.stat(
+        '$sessionDir/runtime/codex/skills/s/logs/keep.txt',
+      )).exists,
+      isTrue,
+    );
+    expect(
+      (await fs.stat('$sessionDir/runtime/codex/cache/c.bin')).exists,
+      isTrue,
+    );
+    expect((await fs.stat('$sessionDir/session.json')).exists, isTrue);
+    expect((await fs.stat('$sessionDir/rewind/objects/pack/p')).exists, isTrue);
+  });
+
+  test(
+    'clears cache copies but keeps the plugins cache target when linked',
+    () async {
+      await fs.ensureDir('$root/shared/plugins/cache');
+      await fs.writeString('$root/shared/plugins/cache/keep.pptx', 'zzzz');
+      await fs.createSymlink(
+        target: '$root/shared/plugins/cache',
+        linkPath: '$sessionDir/runtime/opencode/cache',
+      );
+      final service = StorageCleanupService(
+        storage: storage,
+        catalog: _FakeCatalog(const {}),
+        isBusy: (_) => false,
+      );
+
+      await service.clearDisposable(
+        categories: const {StorageCategory.cliCaches},
+        sessions: [ref()],
+      );
+
+      expect(
+        (await fs.stat('$sessionDir/runtime/codex/cache/c.bin')).exists,
+        isFalse,
+      );
+      expect(
+        (await fs.stat(
+          '$sessionDir/runtime/codex/plugins/cache/p.pptx',
+        )).exists,
+        isFalse,
+      );
+      expect(
+        (await fs.stat('$root/shared/plugins/cache/keep.pptx')).exists,
+        isTrue,
+      );
+    },
+  );
+
+  test('skips running sessions', () async {
+    final service = StorageCleanupService(
+      storage: storage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (id) => id == 's1',
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref(running: true)],
+    );
+
+    expect(report.skippedBusy, 1);
+    expect(report.releasedBytes, 0);
+    expect((await fs.stat('$sessionDir/runtime/codex/logs')).exists, isTrue);
+  });
+
+  test(
+    'deletes sessions through the catalog and aggregates failures',
+    () async {
+      final catalog = _FakeCatalog(const {})..failOn.add('s2');
+      final service = StorageCleanupService(
+        storage: storage,
+        catalog: catalog,
+        isBusy: (_) => false,
+      );
+      final candidates = [
+        SessionUsage(ref: ref(), bytes: 100, logBytes: 6, cacheBytes: 7),
+        SessionUsage(
+          ref: SessionRef(
+            workspaceId: 'w1',
+            sessionId: 's2',
+            title: 'S2',
+            updatedAt: 0,
+            pinned: false,
+            running: false,
+            dir: '$root/workspace/workspaces/w1/sessions/s2',
+          ),
+          bytes: 50,
+          logBytes: 0,
+          cacheBytes: 0,
+        ),
+      ];
+
+      final report = await service.deleteSessions(candidates);
+
+      expect(catalog.deleted, ['s1']);
+      expect(report.deletedSessions, 1);
+      expect(report.releasedBytes, 100);
+      expect(report.failures.single.path, contains('s2'));
+    },
+  );
+
+  test('stops when cancelled', () async {
+    final service = StorageCleanupService(
+      storage: storage,
+      catalog: _FakeCatalog(const {}),
+      isBusy: (_) => false,
+    );
+
+    final report = await service.clearDisposable(
+      categories: const {StorageCategory.runtimeLogs},
+      sessions: [ref()],
+      isCancelled: () => true,
+    );
+
+    expect(report.releasedBytes, 0);
+    expect((await fs.stat('$sessionDir/runtime/codex/logs')).exists, isTrue);
+  });
+}
