@@ -12,6 +12,9 @@ import '../../cubits/session_preferences_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/cli/cli_display_name.dart';
 import '../../services/cli/cli_executable_resolver.dart';
+import '../../services/provider/provider_login_executable.dart';
+import '../../services/remote/remote_cli_readiness.dart';
+import '../../services/storage/runtime_context.dart';
 import '../../utils/logging/logger.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_common/teampilot_common.dart';
@@ -268,13 +271,24 @@ class _ProviderCredentialActionBarState
   Future<bool?> _runInteractiveLogin(
     InteractiveCliLoginCapability capability,
     AppProviderConfig provider,
-  ) {
+  ) async {
     final intent = _resolveLaunchIntent(provider.cli);
-    // Login runs a real PTY on this machine, so the binary must be startable
-    // here — not merely configured. Catches npm `.cmd` shims that were never
-    // wired into PATH and vendor binaries that are gone, before a terminal
-    // pops up with `Win32 error 2`.
-    final executable = CliSpawnPath().tryResolve(intent.executable);
+    // The login child runs on the home plane (local, SSH, or Termux), so the
+    // executable must be resolved there — a local-only check would reject a
+    // CLI that is installed on the remote home.
+    final homeContext = homeStorageOf(context).context;
+    final readiness = homeContext.mode == StorageBackendMode.ssh
+        ? context.read<RemoteCliReadinessService>()
+        : null;
+    final executable = await resolveProviderLoginExecutable(
+      mode: homeContext.mode,
+      fallback: intent.executable,
+      resolveLocal: () => CliSpawnPath().tryResolve(intent.executable),
+      probeRemote: readiness == null
+          ? null
+          : () => readiness.probe(target: homeContext.target, cli: provider.cli),
+    );
+    if (!mounted) return false;
     if (executable == null) {
       AppLogger.instance.w(
         'Provider sign-in: cannot start '
@@ -291,7 +305,7 @@ class _ProviderCredentialActionBarState
         ),
         variant: TpToastVariant.error,
       );
-      return Future.value(false);
+      return false;
     }
     return showDialog<bool>(
       context: context,
