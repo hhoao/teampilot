@@ -38,6 +38,17 @@ class _Catalog implements SessionCatalogPort {
   Future<void> deleteSession(String sessionId) async => deleted.add(sessionId);
 }
 
+/// Exposes [emit] so a test can put the cubit in a specific phase.
+class _TestCubit extends StorageMaintenanceCubit {
+  _TestCubit({
+    required super.scanService,
+    required super.cleanupService,
+    required super.settingsStore,
+  });
+
+  void seed(StorageMaintenanceState state) => emit(state);
+}
+
 void main() {
   const root = '/root';
   late InMemoryFilesystem fs;
@@ -59,7 +70,7 @@ void main() {
     );
   });
 
-  ({StorageMaintenanceCubit cubit, _Catalog catalog}) build({
+  ({_TestCubit cubit, _Catalog catalog}) build({
     List<AppSession>? sessions,
     bool Function(String id)? isBusy,
     StorageScanCursorStore? store,
@@ -78,7 +89,7 @@ void main() {
     );
     final busy = isBusy ?? (_) => false;
     return (
-      cubit: StorageMaintenanceCubit(
+      cubit: _TestCubit(
         scanService: StorageScanService(
           storage: storage,
           catalog: catalog,
@@ -358,4 +369,45 @@ void main() {
       expect(built.cubit.state.phase, StoragePhase.ready);
     },
   );
+
+  test('resetSelection restores the entry-point default', () {
+    final built = build();
+    built.cubit.seed(
+      const StorageMaintenanceState(
+        phase: StoragePhase.ready,
+        selected: {
+          StorageCategory.oldSessions,
+          StorageCategory.runtimeLogs,
+          StorageCategory.cliCaches,
+        },
+      ),
+    );
+
+    built.cubit.resetSelection();
+
+    expect(
+      built.cubit.state.selected,
+      StorageMaintenanceCubit.defaultSelection,
+    );
+    expect(
+      built.cubit.state.selected.contains(StorageCategory.oldSessions),
+      isFalse,
+    );
+  });
+
+  test('resetSelection is a no-op while cleaning', () {
+    final built = build();
+    const seeded = {StorageCategory.oldSessions, StorageCategory.runtimeLogs};
+    built.cubit.seed(
+      const StorageMaintenanceState(
+        phase: StoragePhase.cleaning,
+        selected: seeded,
+      ),
+    );
+
+    built.cubit.resetSelection();
+
+    expect(built.cubit.state.phase, StoragePhase.cleaning);
+    expect(built.cubit.state.selected, seeded);
+  });
 }

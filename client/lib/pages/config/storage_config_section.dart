@@ -32,7 +32,9 @@ class _StorageConfigSectionState extends State<StorageConfigSection> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<StorageMaintenanceCubit>().ensureLoaded();
+      final cubit = context.read<StorageMaintenanceCubit>();
+      cubit.resetSelection();
+      cubit.ensureLoaded();
     });
   }
 

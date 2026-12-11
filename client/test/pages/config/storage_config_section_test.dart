@@ -1,13 +1,71 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/storage_maintenance_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
+import 'package:teampilot/models/app_session.dart';
+import 'package:teampilot/models/workspace.dart';
 import 'package:teampilot/pages/config/storage_config_section.dart';
 import 'package:teampilot/pages/config/storage_dialogs.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
+import 'package:teampilot/services/storage_maintenance/storage_cleanup_service.dart';
+import 'package:teampilot/services/storage_maintenance/storage_maintenance_settings_store.dart';
+import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
+
+import '../../services/storage_maintenance/storage_test_specs.dart';
+import '../../support/in_memory_filesystem.dart';
+
+class _EmptyCatalog implements SessionCatalogPort {
+  @override
+  Future<List<Workspace>> loadWorkspaces() async => [];
+
+  @override
+  Future<List<AppSession>> loadSessionsForWorkspace(String workspaceId) async =>
+      [];
+
+  @override
+  Future<void> deleteSession(String sessionId) async {}
+}
+
+/// Exposes [emit] so a test can start the section from a pre-seeded state.
+class _SeedCubit extends StorageMaintenanceCubit {
+  _SeedCubit({
+    required super.scanService,
+    required super.cleanupService,
+    required super.settingsStore,
+  });
+
+  void seed(StorageMaintenanceState state) => emit(state);
+}
+
+_SeedCubit _seededCubit() {
+  final storage = HomeStorage.forTesting(
+    filesystem: InMemoryFilesystem(),
+    paths: const AppPaths('/root'),
+  );
+  final catalog = _EmptyCatalog();
+  return _SeedCubit(
+    scanService: StorageScanService(
+      storage: storage,
+      catalog: catalog,
+      isBusy: (_) => false,
+      rules: testStorageRules,
+    ),
+    cleanupService: StorageCleanupService(
+      storage: storage,
+      catalog: catalog,
+      isBusy: (_) => false,
+      rules: testStorageRules,
+    ),
+    settingsStore: StorageMaintenanceSettingsStore(storage: storage),
+  );
+}
 
 StorageUsage _usage({
   bool measurable = true,
@@ -68,6 +126,19 @@ Widget _host(
         onClean: onClean ?? () {},
         onAutoChanged: (_) {},
         onToggleExpanded: () {},
+      ),
+    ),
+  );
+}
+
+Widget _sectionHost(StorageMaintenanceCubit cubit) {
+  return MaterialApp(
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appLocalizationsSupportedLocales,
+    home: Scaffold(
+      body: BlocProvider<StorageMaintenanceCubit>.value(
+        value: cubit,
+        child: const StorageConfigSection(),
       ),
     ),
   );
@@ -315,5 +386,36 @@ void main() {
     await submit('120');
     expect(find.byType(TpTextPromptDialog), findsNothing);
     expect(days, 120);
+  });
+
+  testWidgets('entry clears a pre-seeded old-sessions selection', (
+    tester,
+  ) async {
+    final cubit = _seededCubit()
+      ..seed(
+        StorageMaintenanceState(
+          phase: StoragePhase.ready,
+          usage: _usage(),
+          selected: const {
+            StorageCategory.oldSessions,
+            StorageCategory.runtimeLogs,
+            StorageCategory.cliCaches,
+          },
+        ),
+      );
+
+    await tester.pumpWidget(_sectionHost(cubit));
+    await tester.pump();
+
+    final oldSessionsCheckbox = tester.widget<Checkbox>(
+      find.byType(Checkbox).first,
+    );
+    expect(oldSessionsCheckbox.value, isFalse);
+    expect(cubit.state.selected, StorageMaintenanceCubit.defaultSelection);
+
+    final button = tester.widget<TpButton>(
+      find.byKey(AppKeys.storageCleanupButton),
+    );
+    expect(button.onPressed, isNotNull);
   });
 }

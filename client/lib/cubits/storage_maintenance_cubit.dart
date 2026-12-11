@@ -15,10 +15,7 @@ class StorageMaintenanceState extends Equatable {
   const StorageMaintenanceState({
     this.phase = StoragePhase.idle,
     this.usage,
-    this.selected = const {
-      StorageCategory.runtimeLogs,
-      StorageCategory.cliCaches,
-    },
+    this.selected = StorageMaintenanceCubit.defaultSelection,
     this.cutoffDays = 30,
     this.scanProgress,
     this.cleanupProgress,
@@ -162,6 +159,17 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
   var _lastProgressAt = DateTime.fromMillisecondsSinceEpoch(0);
   StorageScanStage? _lastProgressStage;
   var _loadRequested = false;
+
+  /// Entry-point selection: 旧会话 is always opt-in.
+  static const Set<StorageCategory> defaultSelection = {
+    StorageCategory.runtimeLogs,
+    StorageCategory.cliCaches,
+  };
+
+  void resetSelection() {
+    if (state.phase == StoragePhase.cleaning) return;
+    emit(state.copyWith(selected: defaultSelection));
+  }
 
   /// Runs the first load exactly once, and only while still [StoragePhase.idle].
   ///
