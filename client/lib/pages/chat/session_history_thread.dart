@@ -204,6 +204,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
   /// distance cannot silently change layout-clamp detection.
   static const _layoutClampSlack = 80.0;
 
+  /// Origin of the current turn's live clock, kept here so it survives the
+  /// transcript chunk being unmounted while scrolled away.
+  DateTime? _liveTurnStartedAt;
+
   /// Frames the anchor restore waits for the virtualized viewport to grow
   /// its extent toward the anchor (turns mount lazily / in chunks).
   static const _anchorRestoreFrames = 24;
@@ -1531,6 +1535,11 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
                   pendingEdit: _pendingEdit != null,
                 ))
         : widget.sendStatus;
+    _liveTurnStartedAt = advanceLiveTurnStart(
+      status: liveStatus,
+      previous: _liveTurnStartedAt,
+      now: DateTime.now(),
+    );
     // While the worktree step is running it already owns the progress line;
     // stacking the generic launch status under it reads as two states at once.
     final worktreeOwnsProgress = step.phase == SendWorktreePhase.creating;
@@ -1654,7 +1663,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       lastMessageId: lastMessageId,
       realTipId: realTipId,
       liveStatusBlockLast: liveStatusBlockLast,
-      liveStatusStartedAt: widget.sends.head?.createdAt,
+      liveStatusStartedAt: _liveTurnStartedAt,
       highlightMessageId: widget.highlightMessageId,
       userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
       userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,

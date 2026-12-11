@@ -1,3 +1,4 @@
+import '../../models/session_live_status.dart';
 import '../../models/member_remote_provision_progress.dart';
 
 /// In-thread tip chrome under History while a turn is in flight.
@@ -32,6 +33,23 @@ bool historyTurnInFlight({
   if (isSubmitting || awaitingAssistant) return true;
   if (userStoppedTurn) return false;
   return sessionBusy;
+}
+
+/// Advances the turn-clock origin across live-status transitions.
+///
+/// A turn is active while starting, running, or provisioning. Inactive
+/// statuses (none, background work) clear the origin, so the next active
+/// status starts a fresh clock; every transition inside a turn keeps it.
+DateTime? advanceLiveTurnStart({
+  required SessionLiveStatus status,
+  required DateTime? previous,
+  required DateTime now,
+}) {
+  final active = status is SessionStartingStatus ||
+      status is SessionRunningStatus ||
+      status is SessionProvisioningStatus;
+  if (!active) return null;
+  return previous ?? now;
 }
 
 extension SessionHistoryLiveChromeX on SessionHistoryLiveChrome {

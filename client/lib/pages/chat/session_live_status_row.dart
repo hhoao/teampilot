@@ -53,13 +53,12 @@ SessionLiveStatus resolveSessionLiveStatus({
   };
 }
 
-/// Renders the single tail live status.
-///
-/// Owns the turn clock: the row only exists while a status is live (the
-/// transcript drops the block for [NoSessionLiveStatus]), so mount time is the
-/// turn start. The clock resets only when a new turn begins after out-of-turn
-/// background work; connect, delivery retries, and remote provisioning all
-/// belong to the same turn and keep it.
+/// Renders the turn clock. The transcript supplies [startedAt] from the turn
+/// itself, so the clock survives this row being unmounted while scrolled
+/// away; without it the row falls back to mount time and resets when a new
+/// turn begins after out-of-turn background work. Connect, delivery
+/// retries, and remote provisioning all belong to the same turn and keep
+/// the clock.
 class SessionLiveStatusRow extends StatefulWidget {
   const SessionLiveStatusRow({
     required this.status,
