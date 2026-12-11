@@ -42,5 +42,8 @@
   "autoLastRun": "上次自动清理：{date: String}",
   "autoNever": "上次自动清理：从未",
   "emptyTitle": "没有会话数据",
-  "emptyBody": "该 home plane 上还没有会话数据。"
+  "emptyBody": "该 home plane 上还没有会话数据。",
+  "progressTitle": "存储扫描",
+  "progressEnumerating": "枚举会话 {done: int}/{total: int}",
+  "progressMeasuring": "正在计算 {done: int}/{total: int}"
 }

@@ -9062,6 +9062,15 @@ class AppLocalizations$storage$en {
 
 	/// en: 'Nothing is stored on this home plane yet.'
 	String get emptyBody => 'Nothing is stored on this home plane yet.';
+
+	/// en: 'Storage scan'
+	String get progressTitle => 'Storage scan';
+
+	/// en: 'Enumerating sessions {done: int}/{total: int}'
+	String progressEnumerating({required int done, required int total}) => 'Enumerating sessions ${done}/${total}';
+
+	/// en: 'Calculating {done: int}/{total: int}'
+	String progressMeasuring({required int done, required int total}) => 'Calculating ${done}/${total}';
 }
 
 // Path: team
@@ -13470,6 +13479,9 @@ extension on AppLocalizations {
 			'storage.autoNever' => 'Last automatic cleanup: never',
 			'storage.emptyTitle' => 'No session data',
 			'storage.emptyBody' => 'Nothing is stored on this home plane yet.',
+			'storage.progressTitle' => 'Storage scan',
+			'storage.progressEnumerating' => ({required int done, required int total}) => 'Enumerating sessions ${done}/${total}',
+			'storage.progressMeasuring' => ({required int done, required int total}) => 'Calculating ${done}/${total}',
 			'team.cliComingSoon' => 'Coming soon',
 			'team.cliLabel' => 'CLI backend',
 			'team.cliLockedSubtitle' => 'Set when this team was created.',
@@ -13794,11 +13806,11 @@ extension on AppLocalizations {
 			'workspace.chatLandingCustomLaunch' => 'Custom…',
 			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
 			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingModeSimple' => 'Simple chat',
 			'workspace.chatLandingModeTeam' => 'Team',
 			'workspace.chatLandingSelectLaunchDirectory' => 'Select directory >',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.chatLandingSelectProject' => 'Select project >',
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',

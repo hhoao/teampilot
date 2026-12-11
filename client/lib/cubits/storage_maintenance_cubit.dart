@@ -161,6 +161,32 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
   var _scanToken = 0;
   var _lastProgressAt = DateTime.fromMillisecondsSinceEpoch(0);
   StorageScanStage? _lastProgressStage;
+  var _loadRequested = false;
+
+  /// Runs the first load exactly once, and only while still [StoragePhase.idle].
+  ///
+  /// The Settings page calls this from `initState`; mounting the section twice
+  /// (rebuilds, navigation) must not restart the scan.
+  Future<void> ensureLoaded() async {
+    if (_loadRequested || state.phase != StoragePhase.idle) return;
+    _loadRequested = true;
+    await load();
+  }
+
+  /// Cancels an in-flight scan and restores the previous usage.
+  ///
+  /// Bumping the token makes the pending [StorageScanService.scan] result a
+  /// no-op. Cleanup is untouched: [runCleanup] owns its own lifetime.
+  void cancelScan() {
+    if (state.phase != StoragePhase.scanning) return;
+    ++_scanToken;
+    final usage = state.usage;
+    emit(
+      state.copyWith(
+        phase: usage == null ? StoragePhase.idle : StoragePhase.ready,
+      ),
+    );
+  }
 
   Future<void> load() async {
     final settings = await settingsStore.load();

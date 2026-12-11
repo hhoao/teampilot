@@ -54,6 +54,7 @@ import '../services/session_sync/session_protocol_controller.dart';
 import 'session_protocol_home.dart';
 import '../cubits/chat_cubit.dart';
 import '../cubits/session_usage_cubit.dart';
+import '../cubits/storage_maintenance_cubit.dart';
 import '../services/cursor_usage/cursor_usage_api_client.dart';
 import '../services/agent_runtime/agent_runtime.dart';
 import '../services/agent_runtime/production_agent_runtime.dart';
@@ -199,6 +200,13 @@ import '../services/storage/home_storage.dart';
 import '../services/storage/workspace_directory_picker.dart';
 import '../services/storage/home_target_store.dart';
 import '../services/storage/runtime_target_registry.dart';
+import '../services/storage_maintenance/session_catalog_port.dart';
+import '../services/storage_maintenance/storage_cleanup_service.dart';
+import '../services/storage_maintenance/storage_maintenance_settings_store.dart';
+import '../services/storage_maintenance/storage_path_rules.dart';
+import '../services/storage_maintenance/storage_scan_cursor_store.dart';
+import '../services/storage_maintenance/storage_scan_service.dart';
+import '../services/storage_maintenance/storage_scan_worker_client.dart';
 import '../services/termux/termux_config.dart';
 import '../services/termux/termux_transport_profile.dart';
 import '../services/termux/termux_work_ops_message.dart';
@@ -292,6 +300,7 @@ class AppShell {
     required this.identityRepository,
     required this.teamCubit,
     required this.sessionUsageCubit,
+    required this.storageMaintenanceCubit,
     required this.cursorUsageApiClient,
     required this.configCubit,
     required this.connectCubit,
@@ -398,6 +407,7 @@ class AppShell {
   final SessionRepository sessionRepo;
   final WorkspaceProjectConfigRepository workspaceProjectConfigRepository;
   final SshProfileRepository sshProfileRepo;
+
   /// Combined B-first + A-fallback point-lookup repository for work-plane
   /// execution chains (workspace terminals, folder liveness). Provided to the
   /// widget tree under its own type so workspace consumers get B hosts while
@@ -423,6 +433,7 @@ class AppShell {
   final LaunchProfileRepository identityRepository;
   final LaunchProfileCubit teamCubit;
   final SessionUsageCubit sessionUsageCubit;
+  final StorageMaintenanceCubit storageMaintenanceCubit;
 
   /// Owned by the shell so its HTTP client is closed with the shell.
   final CursorUsageApiClient cursorUsageApiClient;
@@ -952,8 +963,7 @@ Future<AppShell> buildAppShell({
       managedProviderControlPlane.usageRepository;
   final resolvedManagedProviderSecretStore =
       managedProviderControlPlane.secretStore;
-  final resolvedManagedProviderCatalog =
-      managedProviderControlPlane.catalog;
+  final resolvedManagedProviderCatalog = managedProviderControlPlane.catalog;
   final resolvedManagedProviderUsageCoordinator =
       managedProviderControlPlane.usageCoordinator;
 
@@ -1520,6 +1530,39 @@ Future<AppShell> buildAppShell({
       onOpenFile: openFloatingFilePicker,
     );
     final workbenchCubit = WorkbenchCubit();
+
+    // Settings → Storage scan is hoisted to the shell so its progress keeps
+    // showing in the status bar after the page is closed. Streams are not
+    // started here; the section triggers the first scan via ensureLoaded().
+    bool storageSessionBusy(String sessionId) =>
+        chatCubit.isSessionRunning(sessionId) ||
+        workbenchCubit.openSessionIds().contains(sessionId);
+    final storageScanCatalog = SessionRepositoryCatalog(sessionRepo);
+    final storageScanRules = StoragePathRules(
+      toolIds: {
+        for (final definition in cliToolRegistry.all) definition.id.value,
+      },
+    );
+    final storageMaintenanceCubit = StorageMaintenanceCubit(
+      scanService: StorageScanService(
+        storage: homeStorage,
+        catalog: storageScanCatalog,
+        isBusy: storageSessionBusy,
+        rules: storageScanRules,
+        cursorStore: JsonStorageScanCursorStore(
+          fs: homeStorage.fs,
+          filePath: homeStorage.paths.storageScanCursorsJson,
+        ),
+        workerClient: StorageScanWorkerClient(),
+      ),
+      cleanupService: StorageCleanupService(
+        storage: homeStorage,
+        catalog: storageScanCatalog,
+        isBusy: storageSessionBusy,
+        rules: storageScanRules,
+      ),
+      settingsStore: StorageMaintenanceSettingsStore(storage: homeStorage),
+    );
 
     // Per-workbench split-layout persistence (Task 9): one debounced save
     // subscription for every workspace; restore is triggered per workspace
@@ -2497,6 +2540,7 @@ Future<AppShell> buildAppShell({
       identityRepository: identityRepository,
       teamCubit: teamCubit,
       sessionUsageCubit: sessionUsageCubit,
+      storageMaintenanceCubit: storageMaintenanceCubit,
       cursorUsageApiClient: cursorUsageApiClient,
       configCubit: configCubit,
       connectCubit: connectCubit,

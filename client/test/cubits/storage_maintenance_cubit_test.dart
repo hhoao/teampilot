@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/storage_maintenance_cubit.dart';
 import 'package:teampilot/services/storage/app_paths.dart';
@@ -28,6 +30,7 @@ class _Catalog implements SessionCatalogPort {
 
   final List<AppSession> sessions;
   final List<String> deleted = [];
+  int loads = 0;
 
   @override
   Future<List<Workspace>> loadWorkspaces() async => [
@@ -35,8 +38,10 @@ class _Catalog implements SessionCatalogPort {
   ];
 
   @override
-  Future<List<AppSession>> loadSessionsForWorkspace(String workspaceId) async =>
-      sessions;
+  Future<List<AppSession>> loadSessionsForWorkspace(String workspaceId) async {
+    loads++;
+    return sessions;
+  }
 
   @override
   Future<void> deleteSession(String sessionId) async => deleted.add(sessionId);
@@ -328,4 +333,38 @@ void main() {
     await built.cubit.recalculate();
     expect(built.cubit.state.cacheHits, 0);
   });
+
+  test('ensureLoaded only runs the first scan once', () async {
+    final built = build();
+
+    await built.cubit.ensureLoaded();
+    await built.cubit.ensureLoaded();
+
+    expect(built.catalog.loads, 1);
+    expect(built.cubit.state.phase, StoragePhase.ready);
+  });
+
+  test(
+    'cancelScan during a scan returns to ready with the previous usage',
+    () async {
+      final built = build();
+      await built.cubit.load();
+      final usage = built.cubit.state.usage;
+      expect(built.cubit.state.phase, StoragePhase.ready);
+
+      // _scan emits `scanning` synchronously before its first await, so the
+      // state is already scanning when refresh() returns the future.
+      unawaited(built.cubit.refresh());
+      expect(built.cubit.state.phase, StoragePhase.scanning);
+
+      built.cubit.cancelScan();
+
+      expect(built.cubit.state.phase, StoragePhase.ready);
+      expect(built.cubit.state.usage, same(usage));
+
+      // The stale scan result must not overwrite the cancelled state.
+      await Future<void>.delayed(Duration.zero);
+      expect(built.cubit.state.phase, StoragePhase.ready);
+    },
+  );
 }

@@ -36,6 +36,7 @@ import '../../widgets/managed_provider/managed_provider_usage_status_item.dart';
 import '../../widgets/workspace_status_bar/progress_activities_status_item.dart';
 import '../../widgets/workspace_status_bar/scheduled_tasks_status_item.dart';
 import '../../widgets/workspace_status_bar/session_usage_progress_bridge.dart';
+import '../../widgets/workspace_status_bar/storage_scan_progress_bridge.dart';
 import '../../widgets/workspace_status_bar/resource_usage_status_item.dart';
 import '../../widgets/workspace_status_bar/ssh_hosts_status_item.dart';
 import '../../widgets/workspace_status_bar/workspace_status_bar.dart';
@@ -398,39 +399,41 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
             Expanded(child: widget.child),
             if (!isMobile)
               SessionUsageProgressBridge(
-                child: WorkspaceStatusBar(
-                  leadingItems: [
-                    ManagedProviderUsageStatusItem(
-                      onManage: () => context.go(
-                        HomeGlobalView.managedProviders.homeLocation,
-                      ),
-                    ),
-                  ],
-                  trailingItems: [
-                    ScheduledTasksStatusItem(
-                      onEditAutomation: (automation) =>
-                          unawaited(_editAutomation(automation)),
-                      onManage: () => unawaited(
-                        showAutomationsPanelDialog(
-                          context,
-                          listScope: const AutomationListScope.all(),
-                          allowCreate: false,
+                child: StorageScanProgressBridge(
+                  child: WorkspaceStatusBar(
+                    leadingItems: [
+                      ManagedProviderUsageStatusItem(
+                        onManage: () => context.go(
+                          HomeGlobalView.managedProviders.homeLocation,
                         ),
                       ),
-                    ),
-                    ProgressActivitiesStatusItem(workspaceId: workspaceId),
-                    ResourceUsageStatusItem(),
-                    SshHostsStatusItem(
-                      // Hide the current home storage-pool connection from the
-                      // workload host list; it is still connectable for boot /
-                      // disconnected-banner reconnect.
-                      homeSshProfileId: () =>
-                          homeController.current.sshProfileId,
-                      onManage: () => openSshProfilesManagement(context),
-                      onOpenTerminal: (profileId) =>
-                          _openSshHostTerminal(profileId, workspaceId ?? ''),
-                    ),
-                  ],
+                    ],
+                    trailingItems: [
+                      ScheduledTasksStatusItem(
+                        onEditAutomation: (automation) =>
+                            unawaited(_editAutomation(automation)),
+                        onManage: () => unawaited(
+                          showAutomationsPanelDialog(
+                            context,
+                            listScope: const AutomationListScope.all(),
+                            allowCreate: false,
+                          ),
+                        ),
+                      ),
+                      ProgressActivitiesStatusItem(workspaceId: workspaceId),
+                      ResourceUsageStatusItem(),
+                      SshHostsStatusItem(
+                        // Hide the current home storage-pool connection from the
+                        // workload host list; it is still connectable for boot /
+                        // disconnected-banner reconnect.
+                        homeSshProfileId: () =>
+                            homeController.current.sshProfileId,
+                        onManage: () => openSshProfilesManagement(context),
+                        onOpenTerminal: (profileId) =>
+                            _openSshHostTerminal(profileId, workspaceId ?? ''),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

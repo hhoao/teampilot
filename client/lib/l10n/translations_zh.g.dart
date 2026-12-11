@@ -3567,6 +3567,9 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get autoNever => '上次自动清理：从未';
 	@override String get emptyTitle => '没有会话数据';
 	@override String get emptyBody => '该 home plane 上还没有会话数据。';
+	@override String get progressTitle => '存储扫描';
+	@override String progressEnumerating({required int done, required int total}) => '枚举会话 ${done}/${total}';
+	@override String progressMeasuring({required int done, required int total}) => '正在计算 ${done}/${total}';
 }
 
 // Path: team
@@ -6948,6 +6951,9 @@ extension on AppLocalizationsZh {
 			'storage.autoNever' => '上次自动清理：从未',
 			'storage.emptyTitle' => '没有会话数据',
 			'storage.emptyBody' => '该 home plane 上还没有会话数据。',
+			'storage.progressTitle' => '存储扫描',
+			'storage.progressEnumerating' => ({required int done, required int total}) => '枚举会话 ${done}/${total}',
+			'storage.progressMeasuring' => ({required int done, required int total}) => '正在计算 ${done}/${total}',
 			'team.cliComingSoon' => '即将支持',
 			'team.cliLabel' => 'CLI 后端',
 			'team.cliLockedSubtitle' => '在创建团队时已选定。',
@@ -7272,11 +7278,11 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingCustomLaunch' => '自定义…',
 			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
 			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingModeSimple' => '简单对话',
 			'workspace.chatLandingModeTeam' => '团队',
 			'workspace.chatLandingSelectLaunchDirectory' => '选择目录 >',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.chatLandingSelectProject' => '选择项目 >',
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',

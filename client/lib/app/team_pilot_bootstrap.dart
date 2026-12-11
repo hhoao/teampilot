@@ -313,6 +313,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
       unawaited(_teardownConnect(shell));
       unawaited(shell.managedProviderControlPlane.close());
       unawaited(shell.sessionUsageCubit.close());
+      unawaited(shell.storageMaintenanceCubit.close());
       unawaited(shell.homeConnectionCubit.close());
       shell.sessionActivitySource.dispose();
       unawaited(shell.sessionProtocolController.applyNone());

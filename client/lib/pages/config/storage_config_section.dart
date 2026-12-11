@@ -2,85 +2,43 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
-import '../../cubits/chat_cubit.dart';
 import '../../cubits/storage_maintenance_cubit.dart';
-import '../../cubits/workbench/workbench_cubit.dart';
 import '../../l10n/l10n_extensions.dart';
-import '../../repositories/session_repository.dart';
-import '../../services/storage/home_storage.dart';
-import '../../services/storage_maintenance/session_catalog_port.dart';
-import '../../services/storage_maintenance/storage_cleanup_service.dart';
-import '../../services/storage_maintenance/storage_maintenance_settings_store.dart';
-import '../../services/storage_maintenance/storage_path_rules.dart';
-import '../../services/storage_maintenance/storage_scan_cursor_store.dart';
-import '../../services/storage_maintenance/storage_scan_service.dart';
-import '../../services/storage_maintenance/storage_scan_worker_client.dart';
 import '../../services/storage_maintenance/storage_usage_models.dart';
-import '../../utils/logging/logger.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/ui/format_bytes.dart';
-import '../../widgets/cli/agent_catalog_scope.dart';
 import 'storage_category_rows.dart';
 import 'storage_dialogs.dart';
 import 'storage_section_controls.dart';
 import 'storage_session_list.dart';
 
 /// Settings → Storage.
-class StorageConfigSection extends StatelessWidget {
+///
+/// Reads the shell-hoisted [StorageMaintenanceCubit] so a running scan keeps
+/// reporting to the status bar after this page is popped. The first scan is
+/// started lazily from `initState` (post-frame) to keep boot cheap.
+class StorageConfigSection extends StatefulWidget {
   const StorageConfigSection({this.showHeading = true, super.key});
 
   final bool showHeading;
 
   @override
+  State<StorageConfigSection> createState() => _StorageConfigSectionState();
+}
+
+class _StorageConfigSectionState extends State<StorageConfigSection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<StorageMaintenanceCubit>().ensureLoaded();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) {
-        final storage = context.read<HomeStorage>();
-        final catalog = SessionRepositoryCatalog(
-          context.read<SessionRepository>(),
-        );
-        final chat = context.read<ChatCubit>();
-        final workbench = context.read<WorkbenchCubit>();
-        final catalogRegistry = AgentCatalogScope.read(context);
-        if (catalogRegistry == null) {
-          appLogger.w(
-            'StorageConfigSection: no AgentCatalogScope above the section; '
-            'cleanup path rules get no tool ids and classify nothing.',
-          );
-        }
-        final toolIds = catalogRegistry == null
-            ? const <String>{}
-            : {
-                for (final definition in catalogRegistry.all)
-                  definition.id.value,
-              };
-        final rules = StoragePathRules(toolIds: toolIds);
-        bool isBusy(String sessionId) =>
-            chat.isSessionRunning(sessionId) ||
-            workbench.openSessionIds().contains(sessionId);
-        return StorageMaintenanceCubit(
-          scanService: StorageScanService(
-            storage: storage,
-            catalog: catalog,
-            isBusy: isBusy,
-            rules: rules,
-            cursorStore: JsonStorageScanCursorStore(
-              fs: storage.fs,
-              filePath: storage.paths.storageScanCursorsJson,
-            ),
-            workerClient: StorageScanWorkerClient(),
-          ),
-          cleanupService: StorageCleanupService(
-            storage: storage,
-            catalog: catalog,
-            isBusy: isBusy,
-            rules: rules,
-          ),
-          settingsStore: StorageMaintenanceSettingsStore(storage: storage),
-        )..load();
-      },
-      child: _StorageConfigBody(showHeading: showHeading),
-    );
+    return _StorageConfigBody(showHeading: widget.showHeading);
   }
 }
 

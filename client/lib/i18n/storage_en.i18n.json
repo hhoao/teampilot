@@ -42,5 +42,8 @@
   "autoLastRun": "Last automatic cleanup: {date: String}",
   "autoNever": "Last automatic cleanup: never",
   "emptyTitle": "No session data",
-  "emptyBody": "Nothing is stored on this home plane yet."
+  "emptyBody": "Nothing is stored on this home plane yet.",
+  "progressTitle": "Storage scan",
+  "progressEnumerating": "Enumerating sessions {done: int}/{total: int}",
+  "progressMeasuring": "Calculating {done: int}/{total: int}"
 }

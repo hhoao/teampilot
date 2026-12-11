@@ -11,6 +11,7 @@ enum ProgressActivityKind {
   repoClone,
   gitOperation,
   sessionUsage,
+  storageScan,
 }
 
 enum ProgressActivityPhase {
