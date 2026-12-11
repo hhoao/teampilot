@@ -525,6 +525,10 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       if (_pendingEdit == null) {
         _messages = widget.runtime.messages;
       }
+      // A seat switch must not inherit the previous seat's clock. An edit
+      // rollback swaps the runtime for the same seat mid-turn, so keep the
+      // origin while an edit is pending.
+      if (_pendingEdit == null) _liveTurnStartedAt = null;
       // The restore swaps the seat runtime mid-edit; keep the optimistic
       // branch and wait for the new runtime to publish the resent prompt.
       _runtimeSub = widget.runtime.changes.listen((_) => _onRuntimeChanged());
