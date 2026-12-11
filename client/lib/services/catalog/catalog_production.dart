@@ -4,6 +4,7 @@ import '../../config/mcp_presets.dart';
 import '../../models/mcp_catalog_listing.dart';
 import '../../models/mcp_registry_source.dart';
 import '../../models/mcp_server.dart';
+import '../../models/registry_skill_entry.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../repositories/plugin_repository.dart';
 import '../../repositories/skill_repository.dart';
@@ -16,7 +17,6 @@ import '../mcp/smithery_mcp_service.dart';
 import '../plugin/plugin_external_fetch_service.dart';
 import '../plugin/plugin_repo_disk_cache_service.dart';
 import '../plugin/plugin_repo_service.dart';
-import '../skill/marketplace/skill_marketplace_source.dart';
 import '../skill/registry/skill_registry_config_service.dart';
 import '../skill/registry/skill_registry_factory.dart';
 import '../skill/registry/skill_registry_source.dart';
@@ -334,16 +334,18 @@ abstract final class CatalogProduction {
     return null;
   }
 
-  static Map<String, Object?> _skillHit(MarketplaceSkill entry) => {
+  static Map<String, Object?> _skillHit(RegistrySkillEntry entry) => {
     'id': entry.key,
     'key': entry.key,
     'name': entry.name,
     'description': entry.description,
-    'repoOwner': entry.repoOwner,
-    'repoName': entry.repoName,
-    'repoBranch': entry.repoBranch,
-    if (entry.directory != null) 'directory': entry.directory,
-    'githubUrl': entry.githubUrl,
+    if (entry.install case final GitDirSpec spec) ...{
+      'repoOwner': spec.owner,
+      'repoName': spec.repo,
+      'repoBranch': spec.branch,
+      if (spec.directory != null) 'directory': spec.directory,
+    },
+    if (entry.detailsUrl != null) 'githubUrl': entry.detailsUrl,
   };
 
   static bool _containsQuery(String query, List<String> fields) {

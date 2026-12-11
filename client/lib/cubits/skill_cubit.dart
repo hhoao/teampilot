@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../models/registry_skill_entry.dart';
 import '../models/skill_registry_source.dart';
 import '../models/unified_skill_entry.dart';
 import '../repositories/skill_repository.dart';
@@ -971,35 +972,38 @@ class SkillCubit extends Cubit<SkillState> {
       state.copyWith(busyIds: {...state.busyIds, skill.key}, clearError: true),
     );
     try {
-      if (skill.isInstalledDirectly) {
+      final spec = skill.install;
+      if (spec is GitDirSpec && spec.isDirect) {
         await _acquisitionEngine.installGitDir(
           DiscoverableSkill(
             key: skill.key,
             name: skill.name,
             description: skill.description,
-            directory: skill.directory!,
-            readmeUrl: skill.githubUrl,
-            repoOwner: skill.repoOwner,
-            repoName: skill.repoName,
-            repoBranch: skill.repoBranch,
+            directory: spec.directory!,
+            readmeUrl: spec.readmeUrl ?? skill.detailUrl,
+            repoOwner: spec.owner,
+            repoName: spec.repo,
+            repoBranch: spec.branch,
           ),
         );
         final installed = await _repo.loadInstalled();
         emit(state.copyWith(installed: installed));
-      } else {
+      } else if (spec is GitDirSpec) {
         final added = await addRegistrySource(
           SkillRegistrySourceConfig(
-            id: 'git-${skill.repoOwner}-${skill.repoName}',
+            id: 'git-${spec.owner}-${spec.repo}',
             kind: SkillRegistryKind.gitRepo,
-            label: '${skill.repoOwner}/${skill.repoName}',
-            gitOwner: skill.repoOwner,
-            gitName: skill.repoName,
-            gitBranch: skill.repoBranch,
+            label: '${spec.owner}/${spec.repo}',
+            gitOwner: spec.owner,
+            gitName: spec.repo,
+            gitBranch: spec.branch,
           ),
         );
         if (added) {
           emit(state.copyWith(noticeMessage: marketplaceRepoAddedNoticeKey));
         }
+      } else {
+        throw UnsupportedError('package install is wired in Task 7');
       }
     } catch (e) {
       emit(state.copyWith(errorMessage: '$e'));
@@ -1112,7 +1116,7 @@ class _UnifiedSkillCatalogEntry implements CatalogEntry {
 
   final UnifiedSkillEntry entry;
 
-  MarketplaceSkill get skill => entry.skill;
+  RegistrySkillEntry get skill => entry.skill;
 
   @override
   String get id => skill.key;
@@ -1130,7 +1134,10 @@ class _UnifiedSkillCatalogEntry implements CatalogEntry {
   String? get sourceLabel => entry.sourceId;
 
   @override
-  String? get author => skill.repoOwner;
+  String? get author => switch (skill.install) {
+    GitDirSpec(:final owner) => owner,
+    PackageSpec() => null,
+  };
 
   @override
   List<String> get tags => const [];

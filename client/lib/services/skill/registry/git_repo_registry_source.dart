@@ -1,4 +1,5 @@
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../models/registry_skill_entry.dart';
 import '../../../models/skill_registry_source.dart';
 import '../marketplace/skill_marketplace_source.dart';
 import 'skill_registry_source.dart';
@@ -52,21 +53,26 @@ class GitRepoRegistrySource implements SkillRegistrySource {
               )
               .toList();
     return SkillRegistryPage(
-      entries: filtered.map(_toMarketplace).toList(),
+      entries: filtered.map(_toEntry).toList(),
       hasNext: false,
       total: filtered.length,
     );
   }
 
-  MarketplaceSkill _toMarketplace(DiscoverableSkill d) => MarketplaceSkill(
+  RegistrySkillEntry _toEntry(DiscoverableSkill d) => RegistrySkillEntry(
     key: d.key,
     name: d.name,
     description: d.description,
-    repoOwner: d.repoOwner,
-    repoName: d.repoName,
-    repoBranch: d.repoBranch,
-    directory: d.directory,
-    githubUrl: d.readmeUrl ?? 'https://github.com/${d.repoOwner}/${d.repoName}',
+    sourceLabel: config.label,
+    detailUrl: d.readmeUrl ?? 'https://github.com/${d.repoOwner}/${d.repoName}',
+    metrics: d.metrics,
+    install: GitDirSpec(
+      owner: d.repoOwner,
+      repo: d.repoName,
+      branch: d.repoBranch.isEmpty ? 'main' : d.repoBranch,
+      directory: d.directory,
+      readmeUrl: d.readmeUrl,
+    ),
   );
 
   @override

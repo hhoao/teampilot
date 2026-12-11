@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../../models/registry_skill_entry.dart';
 import '../../../models/skill_registry_source.dart';
 import '../marketplace/skill_marketplace_source.dart';
 import '../skills_sh_service.dart';
@@ -108,19 +109,22 @@ class ApiRegistrySource implements SkillRegistrySource {
     return SkillRegistryPage(
       entries: res.skills
           .map(
-            (e) => MarketplaceSkill(
+            (e) => RegistrySkillEntry(
               key: e.key,
               name: e.name,
               description: '',
-              repoOwner: e.repoOwner,
-              repoName: e.repoName,
-              repoBranch: e.repoBranch,
-              directory: e.directory,
-              githubUrl:
+              sourceLabel: config.label,
+              detailUrl:
                   e.readmeUrl ??
                   'https://github.com/${e.repoOwner}/${e.repoName}',
-              installs: e.installs,
               metrics: e.metrics,
+              install: GitDirSpec(
+                owner: e.repoOwner,
+                repo: e.repoName,
+                branch: e.repoBranch,
+                directory: e.directory,
+                readmeUrl: e.readmeUrl,
+              ),
             ),
           )
           .toList(),
@@ -174,7 +178,7 @@ class ApiRegistrySource implements SkillRegistrySource {
       final rawSkills = data['skills'] as List<dynamic>? ?? const [];
       final pagination =
           data['pagination'] as Map<String, dynamic>? ?? const {};
-      final skills = <MarketplaceSkill>[];
+      final skills = <RegistrySkillEntry>[];
       for (final raw in rawSkills) {
         final m = (raw as Map).cast<String, Object?>();
         final githubUrl = (m['githubUrl'] as String?) ?? '';
@@ -182,22 +186,19 @@ class ApiRegistrySource implements SkillRegistrySource {
         final repo = _repoOf(githubUrl);
         if (owner.isEmpty || repo.isEmpty) continue;
         skills.add(
-          MarketplaceSkill(
+          RegistrySkillEntry(
             key: (m['id'] as String?) ?? githubUrl,
             name: (m['name'] as String?) ?? '',
             description: (m['description'] as String?) ?? '',
-            repoOwner: owner,
-            repoName: repo,
-            githubUrl: githubUrl,
-            stars: (m['stars'] as num?)?.toInt(),
-            updatedAt: (m['updatedAt'] as num?)?.toInt(),
-            contentLanguage: (m['contentLanguage'] as String?)?.trim(),
+            sourceLabel: config.label,
+            detailUrl: githubUrl,
             metrics: CatalogMetrics(
               rating: (m['rating'] as num?)?.toDouble(),
               ratingCount: (m['ratingCount'] as num?)?.toInt(),
               updatedAtMs: _epochMilliseconds(m['updatedAt']),
               publishedAtMs: _epochMilliseconds(m['publishedAt']),
             ),
+            install: GitDirSpec(owner: owner, repo: repo, readmeUrl: githubUrl),
           ),
         );
       }

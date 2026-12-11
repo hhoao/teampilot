@@ -1,31 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/services/skill/marketplace/skill_marketplace_source.dart';
 
 void main() {
-  test('MarketplaceSkill defaults repoBranch to main', () {
-    const skill = MarketplaceSkill(
+  test('GitDirSpec defaults repoBranch to main', () {
+    const spec = GitDirSpec(owner: 'o', repo: 'r');
+    expect(spec.branch, 'main');
+    const entry = RegistrySkillEntry(
       key: 'k',
       name: 'n',
       description: 'd',
-      repoOwner: 'o',
-      repoName: 'r',
-      githubUrl: 'https://github.com/o/r',
+      sourceLabel: 'test',
+      install: spec,
     );
-    expect(skill.repoBranch, 'main');
-    expect(skill.isInstalledDirectly, isFalse);
+    expect(entry.isInstalledDirectly, isFalse);
   });
 
   test('isInstalledDirectly true when directory present', () {
-    const skill = MarketplaceSkill(
+    const entry = RegistrySkillEntry(
       key: 'k',
       name: 'n',
       description: 'd',
-      repoOwner: 'o',
-      repoName: 'r',
-      directory: 'skills/x',
-      githubUrl: 'https://github.com/o/r',
+      sourceLabel: 'test',
+      install: GitDirSpec(owner: 'o', repo: 'r', directory: 'skills/x'),
     );
-    expect(skill.isInstalledDirectly, isTrue);
+    expect(entry.isInstalledDirectly, isTrue);
   });
 
   test('MarketplaceCapabilities.hasAnyFilter', () {

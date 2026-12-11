@@ -1,4 +1,4 @@
-import '../services/skill/marketplace/skill_marketplace_source.dart';
+import 'registry_skill_entry.dart';
 
 class UnifiedSkillEntry {
   const UnifiedSkillEntry({
@@ -7,13 +7,11 @@ class UnifiedSkillEntry {
     this.repoKey,
   });
 
-  final MarketplaceSkill skill;
+  final RegistrySkillEntry skill;
   final String sourceId;
 
   /// git 源过滤用（`owner__name`）。
   final String? repoKey;
 
-  String get dedupeKey =>
-      '${skill.repoOwner}/${skill.repoName}/${skill.directory ?? ''}'
-          .toLowerCase();
+  String get dedupeKey => skill.key.toLowerCase();
 }

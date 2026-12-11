@@ -1,14 +1,20 @@
 import '../../l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../models/registry_skill_entry.dart';
 import '../../models/unified_skill_entry.dart';
 
 Set<String> skillInstalledKeys(List<Skill> installed) {
-  return installed
-      .map(
-        (s) =>
-            '${s.directory.toLowerCase()}:${(s.repoOwner ?? '').toLowerCase()}:${(s.repoName ?? '').toLowerCase()}',
-      )
-      .toSet();
+  return installed.expand((s) {
+    final keys = <String>{
+      '${s.directory.toLowerCase()}:'
+          '${(s.repoOwner ?? '').toLowerCase()}:'
+          '${(s.repoName ?? '').toLowerCase()}',
+    };
+    if (s.effectiveOrigin?.kind == SkillOriginKind.package) {
+      keys.add(s.id.toLowerCase());
+    }
+    return keys;
+  }).toSet();
 }
 
 bool sameDiscoverableSkills(
@@ -122,18 +128,28 @@ String skillCatalogSortLabel(AppLocalizations l10n, CatalogSortKey key) {
   };
 }
 
+bool unifiedEntryIsInstalled(
+  UnifiedSkillEntry entry,
+  Set<String> installedKeys,
+) {
+  final spec = entry.skill.install;
+  final key = switch (spec) {
+    GitDirSpec(:final directory, :final owner, :final repo) =>
+      directory == null || directory.trim().isEmpty
+          ? null
+          : '${directory.split('/').last.toLowerCase()}:'
+                '${owner.toLowerCase()}:${repo.toLowerCase()}',
+    PackageSpec() => entry.skill.key.toLowerCase(),
+  };
+  return key != null && installedKeys.contains(key);
+}
+
 bool unifiedEntryMatchesStatus(
   UnifiedSkillEntry entry,
   Set<String> installedKeys,
   String filterStatus,
 ) {
-  final dirLast = entry.skill.directory?.split('/').last ?? '';
-  final installKey = dirLast.isEmpty
-      ? ''
-      : '${dirLast.toLowerCase()}:'
-            '${entry.skill.repoOwner.toLowerCase()}:'
-            '${entry.skill.repoName.toLowerCase()}';
-  final installed = installedKeys.contains(installKey);
+  final installed = unifiedEntryIsInstalled(entry, installedKeys);
   if (filterStatus == 'installed' && !installed) return false;
   if (filterStatus == 'uninstalled' && installed) return false;
   return true;

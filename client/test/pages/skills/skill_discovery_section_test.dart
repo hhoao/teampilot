@@ -7,6 +7,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/pages/skills/skill_discovery_section.dart';
 import 'package:teampilot/repositories/skill_repository.dart';
@@ -38,20 +39,19 @@ class _FakeSource implements SkillRegistrySource {
     searchCount++;
     return SkillRegistryPage(
       entries: [
-        MarketplaceSkill(
+        RegistrySkillEntry(
           key: '$id-skill-1',
           name: '$id-skill-1',
           description: 'd',
-          repoOwner: 'o',
-          repoName: 'r',
-          directory: '$id/1',
-          githubUrl: 'https://github.com/o/r',
+          sourceLabel: id,
+          detailUrl: 'https://github.com/o/r',
           metrics: const CatalogMetrics(
             adoptionCount: 42,
             rating: 4.5,
             updatedAtMs: 1_700_000_000_000,
             publishedAtMs: 1_600_000_000_000,
           ),
+          install: GitDirSpec(owner: 'o', repo: 'r', directory: '$id/1'),
         ),
       ],
       hasNext: false,

@@ -1,3 +1,4 @@
+import '../../../models/registry_skill_entry.dart';
 import '../../../models/skill_registry_source.dart';
 import '../marketplace/skill_marketplace_source.dart';
 
@@ -29,7 +30,7 @@ class SkillRegistryPage {
     this.total = 0,
   });
 
-  final List<MarketplaceSkill> entries;
+  final List<RegistrySkillEntry> entries;
   final bool hasNext;
   final int total;
 }

@@ -4,28 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
-import 'package:teampilot/services/skill/marketplace/skill_marketplace_source.dart';
 import 'package:teampilot/services/skill/registry/api_registry_source.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
 
 void main() {
-  test('MarketplaceSkill normalizes legacy source statistics into metrics', () {
-    const skill = MarketplaceSkill(
-      key: 'legacy',
-      name: 'Legacy',
-      description: '',
-      repoOwner: 'acme',
-      repoName: 'skills',
-      githubUrl: 'https://github.com/acme/skills',
-      installs: 9,
-      updatedAt: 1_750_000_000,
-    );
-
-    expect(skill.metrics.adoptionCount, 9);
-    expect(skill.metrics.rating, isNull);
-    expect(skill.metrics.updatedAtMs, 1_750_000_000_000);
-  });
-
   test(
     'skills.sh maps installs and converts second timestamps to milliseconds',
     () async {

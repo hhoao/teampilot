@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/repositories/skill_repository.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
@@ -47,16 +48,15 @@ class _FakeRegistry implements SkillRegistrySource {
     if (quota) throw MarketplaceQuotaException('quota');
     final start = (q.page - 1) * pageSize;
     final end = start + pageSize;
-    final items = <MarketplaceSkill>[
+    final items = <RegistrySkillEntry>[
       for (var i = start; i < end && i < total; i++)
-        MarketplaceSkill(
+        RegistrySkillEntry(
           key: '$id-$i',
           name: '$id-$i',
           description: 'd',
-          repoOwner: id,
-          repoName: 'r',
-          directory: 'dir/$i',
-          githubUrl: 'https://github.com/$id/r',
+          sourceLabel: id,
+          detailUrl: 'https://github.com/$id/r',
+          install: GitDirSpec(owner: id, repo: 'r', directory: 'dir/$i'),
         ),
     ];
     return SkillRegistryPage(

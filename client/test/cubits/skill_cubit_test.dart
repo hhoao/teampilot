@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot/cubits/discovery_settings_cubit.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/repositories/app_settings_repository.dart';
 import 'package:teampilot/repositories/skill_repository.dart';
@@ -309,7 +310,7 @@ void main() {
         id: 'healthy',
         label: 'Healthy source',
         entries: [
-          _marketplaceSkill(
+          _registrySkill(
             key: 'healthy-skill',
             name: 'Healthy skill',
             adoptionCount: 20,
@@ -351,7 +352,7 @@ void main() {
         id: 'source',
         label: 'Source',
         entries: [
-          _marketplaceSkill(
+          _registrySkill(
             key: 'cached-skill',
             name: 'Cached skill',
             adoptionCount: 1,
@@ -381,20 +382,20 @@ void main() {
       id: 'source',
       label: 'Source',
       entries: [
-        _marketplaceSkill(key: 'missing', name: 'Zed', updatedAtMs: 300),
-        _marketplaceSkill(
+        _registrySkill(key: 'missing', name: 'Zed', updatedAtMs: 300),
+        _registrySkill(
           key: 'low',
           name: 'Low',
           adoptionCount: 2,
           updatedAtMs: 100,
         ),
-        _marketplaceSkill(
+        _registrySkill(
           key: 'high',
           name: 'High',
           adoptionCount: 10,
           updatedAtMs: 200,
         ),
-        _marketplaceSkill(
+        _registrySkill(
           key: 'tie-new',
           name: 'Tie new',
           adoptionCount: 10,
@@ -449,24 +450,23 @@ SkillCubit cubitWithDiscoverySources(List<SkillRegistrySource> sources) {
   );
 }
 
-MarketplaceSkill _marketplaceSkill({
+RegistrySkillEntry _registrySkill({
   required String key,
   required String name,
   int? adoptionCount,
   int? updatedAtMs,
 }) {
-  return MarketplaceSkill(
+  return RegistrySkillEntry(
     key: key,
     name: name,
     description: 'description',
-    repoOwner: 'owner',
-    repoName: 'repo',
-    directory: key,
-    githubUrl: 'https://github.com/owner/repo',
+    sourceLabel: 'test',
+    detailUrl: 'https://github.com/owner/repo',
     metrics: CatalogMetrics(
       adoptionCount: adoptionCount,
       updatedAtMs: updatedAtMs,
     ),
+    install: GitDirSpec(owner: 'owner', repo: 'repo', directory: key),
   );
 }
 
@@ -482,7 +482,7 @@ class _DiscoverySource implements SkillRegistrySource {
   final String id;
   @override
   final String label;
-  final List<MarketplaceSkill> entries;
+  final List<RegistrySkillEntry> entries;
   final Object? error;
   Future<SkillRegistryPage>? nextResult;
   int searchCount = 0;

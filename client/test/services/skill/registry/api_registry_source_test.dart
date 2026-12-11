@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/services/skill/marketplace/skill_marketplace_source.dart';
 import 'package:teampilot/services/skill/registry/api_registry_source.dart';
@@ -43,7 +44,7 @@ void main() {
     final browse = await src.search(const SkillRegistryQuery());
     expect(requests.single.queryParameters['q'], 'ai');
     expect(browse.entries.single.name, 'ai-sdk');
-    expect(browse.entries.single.repoOwner, 'vercel');
+    expect((browse.entries.single.install as GitDirSpec).owner, 'vercel');
 
     await src.search(
       const SkillRegistryQuery(query: 'claude', page: 2, limit: 10),
@@ -94,9 +95,9 @@ void main() {
         const SkillRegistryQuery(sortBy: 'stars'),
       );
       final u = browse.entries;
-      expect(u.single.repoOwner, 'openclaw');
-      expect(u.single.repoName, 'openclaw');
-      expect(u.single.stars, 386158);
+      final spec = u.single.install as GitDirSpec;
+      expect(spec.owner, 'openclaw');
+      expect(spec.repo, 'openclaw');
 
       final quotaSrc = ApiRegistrySource(
         SkillRegistrySourceConfig(

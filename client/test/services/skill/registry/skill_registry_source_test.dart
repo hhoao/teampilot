@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/services/skill/marketplace/skill_marketplace_source.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
@@ -44,25 +45,23 @@ void main() {
     await src.setApiKey('k');
   });
 
-  test('marketplace skill flags', () {
-    const direct = MarketplaceSkill(
+  test('registry skill flags', () {
+    const direct = RegistrySkillEntry(
       key: 'k',
       name: 'n',
       description: 'd',
-      repoOwner: 'o',
-      repoName: 'r',
-      directory: 'dir/skill',
-      githubUrl: 'https://github.com/o/r',
+      sourceLabel: 'test',
+      detailUrl: 'https://github.com/o/r',
+      install: GitDirSpec(owner: 'o', repo: 'r', directory: 'dir/skill'),
     );
     expect(direct.isInstalledDirectly, isTrue);
-    const undirected = MarketplaceSkill(
+    const undirected = RegistrySkillEntry(
       key: 'k2',
       name: 'n',
       description: 'd',
-      repoOwner: 'o',
-      repoName: 'r',
-      directory: null,
-      githubUrl: 'https://github.com/o/r',
+      sourceLabel: 'test',
+      detailUrl: 'https://github.com/o/r',
+      install: GitDirSpec(owner: 'o', repo: 'r'),
     );
     expect(undirected.isInstalledDirectly, isFalse);
   });

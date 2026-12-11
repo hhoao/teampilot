@@ -2,19 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
-import '../../services/skill/marketplace/skill_marketplace_source.dart';
+import '../../models/registry_skill_entry.dart';
 import '../../widgets/github_details_button.dart';
 
-class MarketplaceSkillCard extends StatelessWidget {
-  const MarketplaceSkillCard({
+class RegistrySkillCard extends StatelessWidget {
+  const RegistrySkillCard({
     super.key,
-    required this.skill,
+    required this.entry,
     required this.installed,
     required this.busy,
     required this.onInstall,
   });
 
-  final MarketplaceSkill skill;
+  final RegistrySkillEntry entry;
   final bool installed;
   final bool busy;
   final VoidCallback onInstall;
@@ -24,7 +24,7 @@ class MarketplaceSkillCard extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final styles = TpTextStyles.of(context);
-    final metrics = skill.metrics;
+    final metrics = entry.metrics;
 
     return TpCatalogListCard(
       showTags: false,
@@ -41,9 +41,9 @@ class MarketplaceSkillCard extends StatelessWidget {
           ),
         ),
       ),
-      title: skill.name,
-      source: '${skill.repoOwner}/${skill.repoName}',
-      description: skill.description,
+      title: entry.name,
+      source: entry.sourceLabel,
+      description: entry.description,
       emptyDescription: l10n.skills.catalogCardNoDescription,
       adoption: TpCatalogMetricView(
         icon: Icons.download_outlined,
@@ -61,7 +61,7 @@ class MarketplaceSkillCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           GithubDetailsButton(
-            url: skill.githubUrl,
+            url: entry.detailsUrl,
             label: l10n.skills.cardDetails,
           ),
           if (installed)
@@ -82,7 +82,7 @@ class MarketplaceSkillCard extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(
-                      skill.isInstalledDirectly
+                      entry.isInstalledDirectly
                           ? l10n.skills.cardInstall
                           : l10n.skills.marketplaceAddRepo,
                     ),

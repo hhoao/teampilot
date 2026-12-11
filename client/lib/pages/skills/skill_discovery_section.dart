@@ -9,7 +9,7 @@ import '../../services/skill/marketplace/skill_marketplace_source.dart';
 import '../../services/skill/registry/skill_registry_source.dart';
 import '../../utils/debounce/debounce.dart';
 import '../../widgets/workspace_library_card.dart';
-import 'marketplace_skill_card.dart';
+import 'registry_skill_card.dart';
 import 'skill_discovery_helpers.dart';
 
 class SkillDiscoverySection extends StatefulWidget {
@@ -360,11 +360,12 @@ class _ResultsBody extends StatelessWidget {
                     ),
                     itemBuilder: (context, i) {
                       final entry = filtered[i];
-                      return MarketplaceSkillCard(
+                      return RegistrySkillCard(
                         key: ValueKey('${entry.sourceId}:${entry.skill.key}'),
-                        skill: entry.skill,
-                        installed: installedKeys.contains(
-                          '${(entry.skill.directory ?? entry.skill.repoName).split('/').last.toLowerCase()}:${entry.skill.repoOwner.toLowerCase()}:${entry.skill.repoName.toLowerCase()}',
+                        entry: entry.skill,
+                        installed: unifiedEntryIsInstalled(
+                          entry,
+                          installedKeys,
                         ),
                         busy: grid.busyIds.contains(entry.skill.key),
                         onInstall: () => context

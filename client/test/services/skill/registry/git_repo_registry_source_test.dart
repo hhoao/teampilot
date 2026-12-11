@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import 'package:teampilot/models/registry_skill_entry.dart';
 import 'package:teampilot/models/skill_registry_source.dart';
 import 'package:teampilot/services/skill/registry/git_repo_registry_source.dart';
 import 'package:teampilot/services/skill/registry/skill_registry_source.dart';
@@ -33,8 +34,9 @@ void main() {
     final page = await src.search(const SkillRegistryQuery());
     expect(page.entries.length, 2);
     expect(page.entries.first.name, 'foo');
-    expect(page.entries.first.repoOwner, 'vercel');
-    expect(page.entries.first.directory, 'skills/foo');
+    final spec = page.entries.first.install as GitDirSpec;
+    expect(spec.owner, 'vercel');
+    expect(spec.directory, 'skills/foo');
     expect(page.entries.first.isInstalledDirectly, isTrue);
   });
 
