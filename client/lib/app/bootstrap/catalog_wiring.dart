@@ -14,6 +14,8 @@ import '../../services/skill/skill_install_service.dart';
 import '../../services/skill/skill_manifest_service.dart';
 import '../../services/skill/skill_repo_disk_cache_service.dart';
 import '../../services/skill/skill_repo_git_service.dart';
+import '../../services/skill/registry/skill_registry_config_service.dart';
+import '../../services/skill/registry/skill_registry_factory.dart';
 import '../../services/storage/home_storage.dart';
 import '../../services/storage/runtime_context.dart';
 
@@ -49,11 +51,17 @@ SkillCatalogWiring wireSkillCatalog({required HomeStorage storage}) {
     storage: storage,
     fetch: skillFetch,
   );
+  final skillRegistryConfigService = SkillRegistryConfigService(
+    storage: storage,
+  );
   final skillInstallService = SkillInstallService(
     storage: storage,
     manifest: skillManifest,
     fetch: skillFetch,
     repoCache: skillRepoCache,
+    packageResolvers: SkillRegistryFactory.resolverLookup(
+      skillRegistryConfigService,
+    ),
   );
   final skillRepo = SkillRepository(
     storage: storage,
@@ -85,6 +93,7 @@ SkillCatalogWiring wireSkillCatalog({required HomeStorage storage}) {
     isLocalAcquireSupported: () =>
         storage.context.mode == StorageBackendMode.native,
     repoCache: skillRepoCache,
+    installPackage: skillInstallService.installPackage,
   );
   return (
     skillRepository: skillRepo,

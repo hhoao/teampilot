@@ -210,6 +210,7 @@ class SkillCubit extends Cubit<SkillState> {
                    readmeUrl: readmeUrl,
                  ),
              repoCache: _repo.repoCache,
+             installPackage: _repo.install.installPackage,
            ),
        _onSkillUninstalled = onSkillUninstalled,
        _installJobRegistry = installJobRegistry,

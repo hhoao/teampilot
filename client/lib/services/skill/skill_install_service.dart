@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+import 'package:pub_semver/pub_semver.dart';
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../utils/logging/logger.dart';
@@ -13,6 +14,7 @@ import 'skill_fetch_service.dart';
 import 'skill_manifest_service.dart';
 import 'skill_repo_disk_cache_service.dart';
 import './package/skill_package_archive.dart';
+import './package/skill_package_resolver.dart';
 
 class SkillInstallException implements Exception {
   SkillInstallException(this.message, [this.cause]);
@@ -29,19 +31,50 @@ class SkillInstallService {
     SkillFetchService? fetch,
     SkillRepoDiskCacheService? repoCache,
     SkillPackageArchive? packageArchive,
+    SkillPackageResolverLookup? packageResolvers,
   }) : _storage = storage,
        fetch = fetch ?? SkillFetchService(),
        repoCache =
            repoCache ??
            SkillRepoDiskCacheService(storage: storage, fetch: fetch),
-       _packageArchive = packageArchive ?? SkillPackageArchive();
+       _packageArchive = packageArchive ?? SkillPackageArchive(),
+       _packageResolvers = packageResolvers;
 
   final HomeStorage _storage;
   final SkillManifestService manifest;
   final SkillFetchService fetch;
   final SkillRepoDiskCacheService repoCache;
   final SkillPackageArchive _packageArchive;
+  final SkillPackageResolverLookup? _packageResolvers;
   static const int backupRetention = 20;
+
+  Future<SkillPackageResolver?> _resolverFor(SkillOrigin origin) async {
+    final registryId = origin.registryId?.trim() ?? '';
+    final lookup = _packageResolvers;
+    if (registryId.isEmpty || lookup == null) return null;
+    try {
+      return await lookup(registryId);
+    } catch (e) {
+      appLogger.w('[skills] resolver lookup failed for $registryId: $e');
+      return null;
+    }
+  }
+
+  static Version? _tryVersion(String text) {
+    try {
+      return Version.parse(text.trim());
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static bool _isNewerVersion(String remote, String? current) {
+    final remoteVersion = _tryVersion(remote);
+    if (remoteVersion == null) return remote.trim() != (current ?? '');
+    final currentVersion = current == null ? null : _tryVersion(current);
+    if (currentVersion == null) return true;
+    return remoteVersion > currentVersion;
+  }
 
   String _idFor({
     String? repoOwner,
@@ -555,6 +588,31 @@ class SkillInstallService {
   Future<List<SkillUpdateInfo>> checkUpdates(List<Skill> installed) async {
     final updates = <SkillUpdateInfo>[];
     for (final s in installed) {
+      final origin = s.effectiveOrigin;
+      if (origin?.kind == SkillOriginKind.package) {
+        try {
+          final resolver = await _resolverFor(origin!);
+          if (resolver == null) {
+            appLogger.d('[skills] package source unavailable for ${s.id}');
+            continue;
+          }
+          final plan = await resolver.resolvePackage(origin.slug ?? '');
+          if (!_isNewerVersion(plan.version, origin.version)) continue;
+          updates.add(
+            SkillUpdateInfo(
+              id: s.id,
+              name: s.name,
+              currentHash: s.contentHash,
+              remoteHash: plan.version,
+              currentVersion: origin.version,
+              remoteVersion: plan.version,
+            ),
+          );
+        } catch (e) {
+          appLogger.w('[skills] package update check failed for ${s.id}: $e');
+        }
+        continue;
+      }
       if (s.repoOwner == null || s.repoName == null || s.repoBranch == null) {
         continue;
       }
@@ -585,6 +643,37 @@ class SkillInstallService {
   }
 
   Future<Skill> updateSkill(Skill skill) async {
+    final origin = skill.effectiveOrigin;
+    if (origin?.kind == SkillOriginKind.package) {
+      final resolver = await _resolverFor(origin!);
+      if (resolver == null) {
+        throw SkillInstallException(
+          'Skill ${skill.id} source is unavailable',
+        );
+      }
+      final plan = await resolver.resolvePackage(origin.slug ?? '');
+      final backup = await uninstall(skill);
+      try {
+        return await installPackage(
+          PackageInstruction(
+            url: plan.downloadUrl,
+            sha256: plan.sha256,
+            id: skill.id,
+            version: plan.version,
+            registryId: origin.registryId,
+            slug: origin.slug,
+          ),
+          overwrite: true,
+          enabled: skill.enabled,
+          installedAt: skill.installedAt,
+        );
+      } catch (e) {
+        try {
+          await restoreBackup(backup);
+        } catch (_) {}
+        rethrow;
+      }
+    }
     if (skill.repoOwner == null ||
         skill.repoName == null ||
         skill.repoBranch == null) {
