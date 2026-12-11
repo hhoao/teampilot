@@ -61,13 +61,22 @@ SessionLiveStatus resolveSessionLiveStatus({
 /// background work; connect, delivery retries, and remote provisioning all
 /// belong to the same turn and keep it.
 class SessionLiveStatusRow extends StatefulWidget {
-  const SessionLiveStatusRow({required this.status, this.clock, super.key});
+  const SessionLiveStatusRow({
+    required this.status,
+    this.clock,
+    this.startedAt,
+    super.key,
+  });
 
   final SessionLiveStatus status;
 
   /// Test seam for the turn clock; production reads the wall clock.
   @visibleForTesting
   final DateTime Function()? clock;
+
+  /// Authoritative turn start when the caller has one (a send transaction);
+  /// null falls back to mount time plus the background→turn reset rule.
+  final DateTime? startedAt;
 
   @override
   State<SessionLiveStatusRow> createState() => _SessionLiveStatusRowState();
@@ -84,18 +93,21 @@ class _SessionLiveStatusRowState extends State<SessionLiveStatusRow> {
   @override
   void initState() {
     super.initState();
-    _startedAt = _now;
+    _startedAt = widget.startedAt ?? _now;
     _syncTimer();
   }
 
   @override
   void didUpdateWidget(SessionLiveStatusRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final startedNewTurn =
-        oldWidget.status is SessionBackgroundStatus &&
+    final startedAt = widget.startedAt;
+    if (startedAt != null) {
+      if (startedAt != oldWidget.startedAt) _startedAt = startedAt;
+    } else if (oldWidget.status is SessionBackgroundStatus &&
         (widget.status is SessionStartingStatus ||
-            widget.status is SessionRunningStatus);
-    if (startedNewTurn) _startedAt = _now;
+            widget.status is SessionRunningStatus)) {
+      _startedAt = _now;
+    }
     _syncTimer();
   }
 

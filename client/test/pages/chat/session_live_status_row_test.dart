@@ -137,6 +137,75 @@ void main() {
     expect(find.byKey(kSessionHistoryRunningFooterKey), findsNothing);
   });
 
+  testWidgets('background to running restarts the clock', (tester) async {
+    var now = DateTime(2026, 1, 1, 12);
+    Widget row(SessionLiveStatus status) => _host(
+      SessionLiveStatusRow(status: status, clock: () => now),
+    );
+
+    await tester.pumpWidget(row(const SessionBackgroundStatus(null)));
+    now = now.add(const Duration(seconds: 5));
+    await tester.pumpWidget(row(const SessionRunningStatus()));
+
+    expect(find.text('Running · 00:00'), findsOneWidget);
+  });
+
+  testWidgets('starting to running keeps the clock', (tester) async {
+    var now = DateTime(2026, 1, 1, 12);
+    Widget row(SessionLiveStatus status) => _host(
+      SessionLiveStatusRow(status: status, clock: () => now),
+    );
+
+    await tester.pumpWidget(row(const SessionStartingStatus()));
+    now = now.add(const Duration(seconds: 4));
+    await tester.pumpWidget(row(const SessionRunningStatus()));
+
+    expect(find.text('Running · 00:04'), findsOneWidget);
+  });
+
+  testWidgets('running to starting stops the timer but keeps the clock', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 1, 1, 12);
+    Widget row(SessionLiveStatus status) => _host(
+      SessionLiveStatusRow(status: status, clock: () => now),
+    );
+
+    await tester.pumpWidget(row(const SessionRunningStatus()));
+    now = now.add(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Running · 00:03'), findsOneWidget);
+
+    await tester.pumpWidget(row(const SessionStartingStatus()));
+    expect(find.text('Starting…'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 5));
+    await tester.pumpWidget(row(const SessionRunningStatus()));
+    expect(find.text('Running · 00:08'), findsOneWidget);
+  });
+
+  testWidgets('explicit startedAt wins and survives a remount', (
+    tester,
+  ) async {
+    final startedAt = DateTime(2026, 1, 1, 12);
+    var now = startedAt.add(const Duration(seconds: 30));
+    Widget row() => _host(
+      SessionLiveStatusRow(
+        status: const SessionRunningStatus(),
+        clock: () => now,
+        startedAt: startedAt,
+      ),
+    );
+
+    await tester.pumpWidget(row());
+    expect(find.text('Running · 00:30'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    now = startedAt.add(const Duration(seconds: 31));
+    await tester.pumpWidget(row());
+    expect(find.text('Running · 00:31'), findsOneWidget);
+  });
+
   group('resolveSessionLiveStatus precedence', () {
     SessionLiveStatus resolve({
       SessionHistoryLiveChrome liveChrome = SessionHistoryLiveChrome.none,

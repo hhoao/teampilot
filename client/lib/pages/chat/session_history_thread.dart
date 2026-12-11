@@ -1654,6 +1654,7 @@ class _SessionHistoryThreadState extends State<SessionHistoryThread> {
       lastMessageId: lastMessageId,
       realTipId: realTipId,
       liveStatusBlockLast: liveStatusBlockLast,
+      liveStatusStartedAt: widget.sends.head?.createdAt,
       highlightMessageId: widget.highlightMessageId,
       userAttachmentWorkspaceRoot: widget.userAttachmentWorkspaceRoot,
       userAttachmentUsesPosixPaths: widget.userAttachmentUsesPosixPaths,
