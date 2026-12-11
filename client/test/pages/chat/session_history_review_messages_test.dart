@@ -252,7 +252,7 @@ void main() {
 
       expect(find.text('failed hello'), findsOneWidget);
       expect(find.byKey(kSessionHistoryRunningFooterKey), findsNothing);
-      expect(find.text('Running…'), findsNothing);
+      expect(find.textContaining('Running ·'), findsNothing);
       expect(find.text('Starting…'), findsNothing);
     },
   );
@@ -478,6 +478,6 @@ void main() {
 
     expect(find.text('Worktree created'), findsOneWidget);
     expect(find.text('Starting…'), findsOneWidget);
-    expect(find.text('Running…'), findsNothing);
+    expect(find.textContaining('Running ·'), findsNothing);
   });
 }

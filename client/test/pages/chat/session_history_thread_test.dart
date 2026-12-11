@@ -58,6 +58,7 @@ Widget _harness({
     required bool reopenEditor,
   })?
   onEditUserMessage,
+  DateTime Function()? clock,
 }) {
   return MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
@@ -85,6 +86,7 @@ Widget _harness({
           onJumpToUserRequested: onJumpToUserRequested,
           sends: sends,
           onEditUserMessage: onEditUserMessage,
+          clock: clock,
         ),
       ),
     ),
@@ -878,6 +880,38 @@ void main() {
 
     expect(find.byKey(kSessionHistoryRunningFooterKey), findsOneWidget);
     expect(find.textContaining('Running ·'), findsOneWidget);
+  });
+
+  testWidgets('seat swap starts a fresh turn clock', (tester) async {
+    var now = DateTime(2026, 1, 1, 12);
+    final first = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(5));
+    final second = ExternalStoreAiThreadRuntime()
+      ..setMessages(_soloUserMessages(3));
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: first,
+        liveChrome: SessionHistoryLiveChrome.running,
+        clock: () => now,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Running · 00:00'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Running · 00:10'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _harness(
+        runtime: second,
+        liveChrome: SessionHistoryLiveChrome.running,
+        clock: () => now,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Running · 00:00'), findsOneWidget);
   });
 
   testWidgets('running footer spinner ticks paint without rebuilding widgets', (
