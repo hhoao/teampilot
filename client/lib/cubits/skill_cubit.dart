@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../models/registry_skill_entry.dart';
@@ -21,9 +22,9 @@ import '../services/install/runners/pack_acquire_install_job_runner.dart';
 import '../services/skill/marketplace/skill_marketplace_source.dart';
 import '../services/skill/package/skill_package_archive.dart';
 import '../services/skill/package/skill_package_resolver.dart';
-import '../services/skill/registry/api_registry_source.dart';
 import '../services/skill/registry/git_repo_registry_source.dart';
 import '../services/skill/registry/skill_registry_config_service.dart';
+import '../services/skill/registry/skill_registry_factory.dart';
 import '../services/skill/registry/skill_registry_source.dart';
 import '../services/skill/skill_acquisition_engine.dart';
 import '../services/skill/skill_repo_disk_cache_service.dart';
@@ -184,6 +185,7 @@ class SkillCubit extends Cubit<SkillState> {
     SkillUninstalledHandler? onSkillUninstalled,
     InstallJobRegistry? installJobRegistry,
     DiscoverySettingsCubit? discoverySettings,
+    http.Client? probeClient,
   }) : _rebuildSources = rebuildSources,
        _acquisitionEngine =
            acquisitionEngine ??
@@ -212,6 +214,7 @@ class SkillCubit extends Cubit<SkillState> {
        _onSkillUninstalled = onSkillUninstalled,
        _installJobRegistry = installJobRegistry,
        _discoverySettings = discoverySettings,
+       _probeClient = probeClient,
        super(SkillState(sources: initialSources));
 
   final SkillRepository _repo;
@@ -220,6 +223,7 @@ class SkillCubit extends Cubit<SkillState> {
   final SkillUninstalledHandler? _onSkillUninstalled;
   final InstallJobRegistry? _installJobRegistry;
   final DiscoverySettingsCubit? _discoverySettings;
+  final http.Client? _probeClient;
   final List<SkillRegistrySource> Function(SkillRegistriesConfig)
   _rebuildSources;
   int _discoveryGeneration = 0;
@@ -883,29 +887,14 @@ class SkillCubit extends Cubit<SkillState> {
     final exists = state.sources.any((s) => s.id == candidate.id);
     if (!exists) return 'source-not-found';
     try {
-      final probe = switch (candidate.kind) {
-        SkillRegistryKind.api => ApiRegistrySource(candidate),
-        SkillRegistryKind.gitRepo => GitRepoRegistrySource(
-          candidate,
-          discoverableProvider: () => _repo.readCachedDiscoverable(
-            SkillRepo(
-              owner: candidate.gitOwner ?? '',
-              name: candidate.gitName ?? '',
-              branch: candidate.gitBranch ?? 'main',
-            ),
-          ),
-          syncNow: () async {
-            await _repo.syncRepoCache(
-              SkillRepo(
-                owner: candidate.gitOwner ?? '',
-                name: candidate.gitName ?? '',
-                branch: candidate.gitBranch ?? 'main',
-              ),
-              force: true,
-            );
-          },
-        ),
-      };
+      // Build the probe through the same factory as the live sources so the
+      // SkillHub protocol is routed to SkillHubRegistrySource (its search
+      // performs the connection check) instead of ApiRegistrySource.
+      final probe = SkillRegistryFactory.build(
+        SkillRegistriesConfig(sources: [candidate]),
+        repository: _repo,
+        client: _probeClient,
+      ).single;
       await probe.testConnection();
       return null;
     } catch (e) {

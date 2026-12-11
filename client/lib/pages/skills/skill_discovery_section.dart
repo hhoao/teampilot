@@ -216,7 +216,7 @@ class _FilterBar extends StatelessWidget {
             for (final failure in slice.failures)
               TpCatalogFailureView(
                 sourceLabel: failure.sourceLabel,
-                message: failure.message,
+                message: skillErrorText(context, failure.message),
               ),
           ],
           onRefresh: onRefresh,

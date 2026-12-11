@@ -84,6 +84,15 @@ class _ErrorSource extends _FakeSource {
   }
 }
 
+class _AuthSource extends _FakeSource {
+  _AuthSource(super.id);
+  @override
+  Future<SkillRegistryPage> search(SkillRegistryQuery q) async {
+    searchCount++;
+    throw MarketplaceAuthException('401');
+  }
+}
+
 void main() {
   late Directory tmp;
 
@@ -199,5 +208,26 @@ void main() {
     expect(find.text('Set API key in Registries'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.textContaining('network down'), findsOneWidget);
+  });
+
+  testWidgets('auth failure copy is localized, not the raw sentinel', (
+    tester,
+  ) async {
+    final source = _AuthSource('auth');
+    final cubit = buildCubit([source]);
+    await tester.pumpWidget(wrap(cubit));
+    await tester.pumpAndSettle();
+
+    // 401/403 becomes a localized message in both the failure warning and the
+    // error body; the sentinel key must never reach user-visible copy.
+    final warning = tester.widget<TpCatalogSourceWarning>(
+      find.byType(TpCatalogSourceWarning),
+    );
+    expect(
+      warning.failures.single.message,
+      'This source requires an API token.',
+    );
+    expect(find.text('This source requires an API token.'), findsWidgets);
+    expect(find.textContaining('skillsRegistryAuthRequired'), findsNothing);
   });
 }

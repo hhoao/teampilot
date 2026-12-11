@@ -242,7 +242,9 @@ void main() {
       reason: 'badge should drop Authenticated after clearing the token',
     );
     expect(find.text('Authenticated'), findsNothing);
-    expect(find.text('Unauthenticated'), findsOneWidget);
+    // Both SkillsMP (token just cleared) and the default SkillHub source now
+    // show the unauthenticated badge; SkillHub is a built-in auth-bearing row.
+    expect(find.text('Unauthenticated'), findsNWidgets(2));
     expect(find.text('@SkillsMP'), findsOneWidget);
   });
 
@@ -297,6 +299,9 @@ void main() {
     // Three built-in sources (skills.sh, SkillsMP, SkillHub) reset rather than
     // remove, so all three expose the reset tooltip.
     expect(find.byTooltip('Reset registry'), findsNWidgets(3));
+    // SkillHub shows the auth badge even though the live source is a
+    // SkillHubRegistrySource (not an ApiRegistrySource).
+    expect(find.text('Unauthenticated'), findsNWidgets(2));
 
     await tester.tap(find.text('https://skill.xfyun.cn'));
     await tester.pumpAndSettle();

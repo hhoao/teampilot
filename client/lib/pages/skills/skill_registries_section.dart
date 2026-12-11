@@ -499,9 +499,8 @@ class _RegistryRow extends StatelessWidget {
     final textBase = cs.onSurface;
     final cfg = _sourceConfigOf(source);
     final needsAuth =
-        source is ApiRegistrySource &&
-        (cfg.protocol == SkillRegistryProtocol.skillsMp ||
-            cfg.protocol == SkillRegistryProtocol.skillhub);
+        cfg.protocol == SkillRegistryProtocol.skillsMp ||
+        cfg.protocol == SkillRegistryProtocol.skillhub;
     final builtIn = SkillRegistriesConfig.builtInSourceIds.contains(source.id);
     final subtitle = source is GitRepoRegistrySource
         ? '@${(source as GitRepoRegistrySource).gitRepo.branch}'

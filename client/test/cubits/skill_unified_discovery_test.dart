@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:teampilot/cubits/skill_cubit.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot/models/registry_skill_entry.dart';
@@ -511,5 +513,36 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('testRegistryConnection succeeds for a skillhub source', () async {
+    Uri? seen;
+    final client = MockClient((request) async {
+      seen = request.url;
+      return http.Response('{"items":[]}', 200);
+    });
+    final registry = _FakeRegistry('skillHub', 1);
+    final cubit = SkillCubit(
+      repo,
+      registryConfigService: cfg,
+      initialSources: [registry],
+      rebuildSources: (_) => [registry],
+      storage: fakeHomeStorage(),
+      probeClient: client,
+    );
+
+    final err = await cubit.testRegistryConnection(
+      const SkillRegistrySourceConfig(
+        id: 'skillHub',
+        kind: SkillRegistryKind.api,
+        label: 'SkillHub',
+        protocol: SkillRegistryProtocol.skillhub,
+        baseUrl: 'https://skill.example.com',
+      ),
+    );
+
+    expect(err, isNull);
+    expect(seen?.path, '/api/v1/skills');
+    await cubit.close();
   });
 }
