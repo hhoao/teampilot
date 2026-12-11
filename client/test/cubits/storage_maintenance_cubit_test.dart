@@ -46,6 +46,10 @@ void main() {
       '$root/workspace/workspaces/w1/sessions/old/runtime/codex/logs/a.log',
       'aaaa',
     );
+    await fs.writeString(
+      '$root/workspace/workspaces/w1/sessions/keep/runtime/codex/logs/a.log',
+      'bbbb',
+    );
   });
 
   ({StorageMaintenanceCubit cubit, _Catalog catalog}) build({
@@ -110,7 +114,26 @@ void main() {
   });
 
   test('cleanup deletes selected sessions and clears logs', () async {
-    final built = build();
+    final keepLog =
+        '$root/workspace/workspaces/w1/sessions/keep/runtime/codex/logs/a.log';
+    final built = build(
+      sessions: [
+        AppSession(
+          sessionId: 'old',
+          workspaceId: 'w1',
+          display: 'Old',
+          createdAt: 0,
+          updatedAt: 0,
+        ),
+        AppSession(
+          sessionId: 'keep',
+          workspaceId: 'w1',
+          display: 'Keep',
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      ],
+    );
     await built.cubit.load();
     built.cubit.setCutoffDays(1);
     built.cubit.toggleCategory(StorageCategory.oldSessions, true);
@@ -119,6 +142,8 @@ void main() {
 
     expect(built.catalog.deleted, ['old']);
     expect(built.cubit.state.lastReport!.deletedSessions, 1);
+    expect(built.cubit.state.lastReport!.deletedPaths, greaterThan(0));
+    expect((await fs.stat(keepLog)).exists, isFalse);
     expect(built.cubit.state.phase, StoragePhase.ready);
   });
 
