@@ -14,6 +14,7 @@ import '../../services/storage_maintenance/storage_maintenance_settings_store.da
 import '../../services/storage_maintenance/storage_path_rules.dart';
 import '../../services/storage_maintenance/storage_scan_cursor_store.dart';
 import '../../services/storage_maintenance/storage_scan_service.dart';
+import '../../services/storage_maintenance/storage_scan_worker_client.dart';
 import '../../services/storage_maintenance/storage_usage_models.dart';
 import '../../utils/logging/logger.dart';
 import '../../utils/ui/app_keys.dart';
@@ -65,6 +66,7 @@ class StorageConfigSection extends StatelessWidget {
               fs: storage.fs,
               filePath: storage.paths.storageScanCursorsJson,
             ),
+            workerClient: StorageScanWorkerClient(),
           ),
           cleanupService: StorageCleanupService(
             storage: storage,

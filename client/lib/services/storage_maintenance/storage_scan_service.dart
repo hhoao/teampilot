@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../models/app_session.dart';
 import '../../models/workspace.dart';
+import '../../utils/logging/logger.dart';
 import '../io/filesystem.dart';
 import '../storage/home_storage.dart';
 import 'directory_sizer.dart';
@@ -9,6 +10,8 @@ import 'session_catalog_port.dart';
 import 'storage_path_rules.dart';
 import 'storage_scan_cursor.dart';
 import 'storage_scan_cursor_store.dart';
+import 'storage_scan_worker.dart';
+import 'storage_scan_worker_client.dart';
 import 'storage_usage_models.dart';
 
 /// Enumerates every session on the home plane and measures its directory.
@@ -20,6 +23,7 @@ class StorageScanService {
     this.sizer = const DirectorySizer(),
     required this.rules,
     this.cursorStore,
+    this.workerClient,
     this.clock = DateTime.now,
   });
 
@@ -33,6 +37,10 @@ class StorageScanService {
 
   /// Persisted per-session sizes; null disables incremental scanning.
   final StorageScanCursorStore? cursorStore;
+
+  /// Runs the local-plane walk on a worker isolate. Null (tests, remote
+  /// planes) keeps the in-process port walk.
+  final StorageScanWorkerClient? workerClient;
 
   /// Injectable wall clock for the reuse window and `scannedAt`.
   final DateTime Function() clock;
@@ -112,6 +120,44 @@ class StorageScanService {
     final cursors = (!force && measurable && cursorStore != null)
         ? await cursorStore!.readAll()
         : const <String, StorageScanCursor>{};
+    if (measurable && workerClient != null && refs.isNotEmpty) {
+      try {
+        return await _scanWithWorker(
+          refs,
+          cursors: cursors,
+          force: force,
+          now: now,
+          onProgress: onProgress,
+          isCancelled: isCancelled,
+        );
+      } on Object catch (error, stackTrace) {
+        appLogger.w(
+          '[storage] scan worker failed; falling back to in-process walk',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
+    return _scanWithPort(
+      refs,
+      cursors: cursors,
+      force: force,
+      measurable: measurable,
+      now: now,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
+  }
+
+  Future<StorageUsage> _scanWithPort(
+    List<SessionRef> refs, {
+    required Map<String, StorageScanCursor> cursors,
+    required bool force,
+    required bool measurable,
+    required DateTime now,
+    required void Function(StorageScanProgress progress)? onProgress,
+    required bool Function()? isCancelled,
+  }) async {
     final sessions = <SessionUsage>[];
     final pending = <String, StorageScanCursor>{};
     var totalBytes = 0;
@@ -245,8 +291,183 @@ class StorageScanService {
     );
   }
 
+  Future<StorageUsage> _scanWithWorker(
+    List<SessionRef> refs, {
+    required Map<String, StorageScanCursor> cursors,
+    required bool force,
+    required DateTime now,
+    required void Function(StorageScanProgress progress)? onProgress,
+    required bool Function()? isCancelled,
+  }) async {
+    final sessions = List<SessionUsage?>.filled(refs.length, null);
+    final pending = <String, _PendingSession>{};
+    final pendingCursors = <String, StorageScanCursor>{};
+    var totalBytes = 0;
+    var logBytes = 0;
+    var cacheBytes = 0;
+    var cacheHits = 0;
+    var cachedBytes = 0;
+    var measuredSinceFlush = 0;
+    var completed = true;
+
+    Future<void> flush() async {
+      if (pendingCursors.isEmpty) return;
+      final batch = Map<String, StorageScanCursor>.of(pendingCursors);
+      pendingCursors.clear();
+      await cursorStore?.saveBatch(batch);
+    }
+
+    // Reuse cursors exactly as the port path does, then hand only the stale
+    // sessions to the worker.
+    for (var i = 0; i < refs.length; i++) {
+      if (isCancelled?.call() ?? false) {
+        completed = false;
+        break;
+      }
+      final ref = refs[i];
+      final runtimeMtime = await _mtimeMs(ref, 'runtime');
+      final rewindMtime = await _mtimeMs(ref, 'rewind');
+      final key = StorageScanCursor.keyFor(ref);
+      final cursor = force ? null : cursors[key];
+      if (StorageScanCursor.reusable(
+        cursor,
+        ref,
+        runtimeMtime,
+        rewindMtime,
+        now,
+      )) {
+        final cached = cursor!;
+        sessions[i] = SessionUsage(
+          ref: ref,
+          bytes: cached.bytes,
+          logBytes: cached.logBytes,
+          cacheBytes: cached.cacheBytes,
+        );
+        totalBytes += cached.bytes;
+        logBytes += cached.logBytes;
+        cacheBytes += cached.cacheBytes;
+        cachedBytes += cached.bytes;
+        cacheHits++;
+      } else {
+        pending[key] = _PendingSession(ref: ref, index: i);
+      }
+    }
+
+    var workerErrored = false;
+    if (pending.isNotEmpty && completed) {
+      final start = StorageScanWorkerStart(
+        root: storage.paths.basePath,
+        toolIds: rules.toolIds.toList(growable: false),
+        sessions: [
+          for (final entry in pending.values)
+            StorageScanWorkerSession(
+              workspaceId: entry.ref.workspaceId,
+              sessionId: entry.ref.sessionId,
+              dir: entry.ref.dir,
+            ),
+        ],
+      );
+      await for (final event in workerClient!.run(start)) {
+        if (isCancelled?.call() ?? false) {
+          if (completed) {
+            completed = false;
+            workerClient!.cancel();
+          }
+        }
+        if (event is StorageScanWorkerProgress) {
+          onProgress?.call(
+            StorageScanProgress(
+              stage: StorageScanStage.measuring,
+              done: cacheHits + event.done,
+              total: refs.length,
+              bytes: cachedBytes + event.bytes,
+            ),
+          );
+        } else if (event is StorageScanWorkerResult) {
+          final entry = pending['${event.workspaceId}/${event.sessionId}'];
+          if (entry == null) continue;
+          sessions[entry.index] = SessionUsage(
+            ref: entry.ref,
+            bytes: event.bytes,
+            logBytes: event.logBytes,
+            cacheBytes: event.cacheBytes,
+          );
+          totalBytes += event.bytes;
+          logBytes += event.logBytes;
+          cacheBytes += event.cacheBytes;
+          pendingCursors[entry.key] = StorageScanCursor(
+            bytes: event.bytes,
+            logBytes: event.logBytes,
+            cacheBytes: event.cacheBytes,
+            sessionUpdatedAt: entry.ref.updatedAt,
+            runtimeMtimeMs: event.runtimeMtimeMs,
+            rewindMtimeMs: event.rewindMtimeMs,
+            scannedAtMs: now.millisecondsSinceEpoch,
+          );
+          measuredSinceFlush++;
+          if (measuredSinceFlush >= _cursorFlushEvery) {
+            measuredSinceFlush = 0;
+            await flush();
+          }
+        } else if (event is StorageScanWorkerDone) {
+          workerErrored = event.errored;
+        }
+      }
+    } else if (pending.isEmpty && refs.isNotEmpty) {
+      // Everything came from cursors; still land one measuring update so the
+      // header can leave the enumerating stage.
+      onProgress?.call(
+        StorageScanProgress(
+          stage: StorageScanStage.measuring,
+          done: refs.length,
+          total: refs.length,
+          bytes: totalBytes,
+          fromCache: true,
+        ),
+      );
+    }
+
+    await flush();
+    if (workerErrored) {
+      throw StateError('storage scan worker reported an error');
+    }
+    final built = <SessionUsage>[];
+    for (final session in sessions) {
+      if (session == null) {
+        if (!completed) break;
+        throw StateError('storage scan worker did not report every session');
+      }
+      built.add(session);
+    }
+    final cursorsIntact = completed && !(isCancelled?.call() ?? false);
+    if (cursorsIntact && cursorStore != null) {
+      await cursorStore!.prune({
+        for (final ref in refs) StorageScanCursor.keyFor(ref),
+      });
+    }
+    return StorageUsage(
+      sessions: built,
+      totalBytes: totalBytes,
+      runtimeLogBytes: logBytes,
+      cliCacheBytes: cacheBytes,
+      measurable: true,
+      scannedAt: now,
+      cacheHits: cacheHits,
+    );
+  }
+
   Future<int> _mtimeMs(SessionRef ref, String child) async {
     final stat = await _fs.lstat(_fs.pathContext.join(ref.dir, child));
     return stat.mtime?.millisecondsSinceEpoch ?? 0;
   }
+}
+
+/// One stale session queued for the worker.
+final class _PendingSession {
+  const _PendingSession({required this.ref, required this.index});
+
+  final SessionRef ref;
+  final int index;
+
+  String get key => StorageScanCursor.keyFor(ref);
 }
