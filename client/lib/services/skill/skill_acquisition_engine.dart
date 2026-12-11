@@ -9,6 +9,7 @@ import '../io/filesystem.dart';
 import '../storage/app_paths.dart';
 import '../storage/home_storage.dart';
 import 'acquire/skill_acquire_context.dart';
+import 'package/skill_package_archive.dart';
 import 'skill_install_service.dart';
 import 'skill_manifest_service.dart';
 import 'skill_pack_install_store.dart';
@@ -35,6 +36,14 @@ typedef SkillDirectoryRegistrar =
 
 typedef SkillRepoEnsureSynced =
     Future<SkillRepoSyncResult> Function(SkillRepo repo);
+
+typedef SkillPackageInstallStep =
+    Future<Skill> Function(
+      PackageInstruction step, {
+      bool overwrite,
+      bool enabled,
+      int? installedAt,
+    });
 
 class SkillAcquireResult {
   const SkillAcquireResult({
@@ -79,6 +88,7 @@ class SkillAcquisitionEngine {
     SkillRepoEnsureSynced? ensureSynced,
     SkillPackInstallStore? packInstallStore,
     Filesystem? fs,
+    SkillPackageInstallStep? installPackage,
   }) : _storage = storage,
        _runner = runner ?? _defaultLocalRunner,
        _usesDefaultRunner = runner == null,
@@ -91,6 +101,12 @@ class SkillAcquisitionEngine {
              storage: storage,
              manifest: SkillManifestService(storage: storage),
            ).registerInstalledDirectory,
+       _packageInstaller =
+           installPackage ??
+           SkillInstallService(
+             storage: storage,
+             manifest: SkillManifestService(storage: storage),
+           ).installPackage,
        _packRegistry = packRegistry ?? SkillPackRegistry(storage: storage),
        _repoCache = repoCache ?? SkillRepoDiskCacheService(storage: storage),
        _ensureSynced = ensureSynced,
@@ -107,6 +123,7 @@ class SkillAcquisitionEngine {
   final SkillGitDirInstaller _installGitDir;
   final bool Function() _isLocalAcquireSupported;
   final SkillDirectoryRegistrar _registerDirectory;
+  final SkillPackageInstallStep _packageInstaller;
   late final Future<Set<String>> Function() _listSkillDirsWithSkillMd;
   final SkillPackRegistry _packRegistry;
   final SkillRepoDiskCacheService _repoCache;
@@ -211,6 +228,18 @@ class SkillAcquisitionEngine {
     String? idOverride,
   }) => _installGitDir(discovery, overwrite: overwrite, idOverride: idOverride);
 
+  Future<Skill> installPackage(
+    PackageInstruction step, {
+    bool overwrite = false,
+    bool enabled = true,
+    int? installedAt,
+  }) => _packageInstaller(
+    step,
+    overwrite: overwrite,
+    enabled: enabled,
+    installedAt: installedAt,
+  );
+
   Future<SkillAcquireResult> _runPack({
     required String packId,
     required String expectedSkillId,
@@ -285,7 +314,8 @@ class SkillAcquisitionEngine {
       if (!stepResult.success) {
         final optional =
             (step is RunInstruction && step.optional) ||
-            (step is ScriptInstruction && step.optional);
+            (step is ScriptInstruction && step.optional) ||
+            (step is PackageInstruction && step.optional);
         if (optional) {
           appLogger.w(
             '[skills] optional install[$i] failed: ${stepResult.message}',
@@ -326,10 +356,7 @@ class SkillAcquisitionEngine {
       WorkdirInstruction() => _onWorkdir(step, ctx, index: index),
       PathInstruction() => _onPath(step, ctx, index: index),
       EnvInstruction() => _onEnv(step, ctx, index: index),
-      // TODO(skillhub): implement PACKAGE execution in a follow-up task.
-      PackageInstruction() => throw UnsupportedError(
-        'PACKAGE install instruction is not yet supported',
-      ),
+      PackageInstruction() => _onPackage(step, ctx, index: index),
     };
   }
 
@@ -697,6 +724,32 @@ class SkillAcquisitionEngine {
     }
     ctx.mergeEnv(resolved);
     return _InstrResult.ok;
+  }
+
+  Future<_InstrResult> _onPackage(
+    PackageInstruction step,
+    SkillAcquireContext ctx, {
+    required int index,
+  }) async {
+    try {
+      final skill = await _packageInstaller(step, overwrite: ctx.overwrite);
+      if (!ctx.installedSkillIds.contains(skill.id)) {
+        ctx.installedSkillIds.add(skill.id);
+      }
+      return _InstrResult.ok;
+    } on SkillPackageException catch (e) {
+      return _InstrResult(
+        success: false,
+        message:
+            'install[$index] PACKAGE: ${e.code.name}'
+            '${e.message.isEmpty ? '' : ' ${e.message}'}',
+      );
+    } catch (e) {
+      return _InstrResult(
+        success: false,
+        message: 'install[$index] PACKAGE: $e',
+      );
+    }
   }
 
   Future<List<String>> _resolveSkillDirs(

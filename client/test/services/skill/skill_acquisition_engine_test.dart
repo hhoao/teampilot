@@ -513,4 +513,54 @@ void main() {
     expect(out.message, contains('PATH'));
     expect(out.message, contains('FROM'));
   });
+
+  test('PACKAGE installs via the injected package installer', () async {
+    final calls = <PackageInstruction>[];
+    final engine = SkillAcquisitionEngine(
+      storage: buildTestHomeStorage(),
+      installGitDir: (d, {bool overwrite = false, String? idOverride}) async {
+        throw StateError('unexpected git install');
+      },
+      installPackage:
+          (
+            step, {
+            bool overwrite = false,
+            bool enabled = true,
+            int? installedAt,
+          }) async {
+            calls.add(step);
+            return Skill(
+              id: step.id ?? '',
+              name: step.slug ?? '',
+              description: '',
+              directory: 'dir',
+              installedAt: 1,
+              updatedAt: 1,
+            );
+          },
+    );
+    const discovery = DiscoverableSkill(
+      key: 'skillHub:pdf',
+      name: 'pdf',
+      description: '',
+      directory: '',
+      repoOwner: '',
+      repoName: '',
+      repoBranch: '',
+      id: 'skillHub:pdf',
+      install: [
+        PackageInstruction(
+          url: 'https://cdn.example.com/pdf.zip',
+          id: 'skillHub:pdf',
+          version: '1.0.0',
+          registryId: 'skillHub',
+          slug: 'pdf',
+        ),
+      ],
+    );
+    final result = await engine.installDiscoverable(discovery);
+    expect(result.success, isTrue);
+    expect(result.installedSkillIds, ['skillHub:pdf']);
+    expect(calls.single.url, 'https://cdn.example.com/pdf.zip');
+  });
 }

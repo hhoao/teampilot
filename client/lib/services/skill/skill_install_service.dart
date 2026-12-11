@@ -12,6 +12,7 @@ import '../storage/home_storage.dart';
 import 'skill_fetch_service.dart';
 import 'skill_manifest_service.dart';
 import 'skill_repo_disk_cache_service.dart';
+import './package/skill_package_archive.dart';
 
 class SkillInstallException implements Exception {
   SkillInstallException(this.message, [this.cause]);
@@ -27,16 +28,19 @@ class SkillInstallService {
     required this.manifest,
     SkillFetchService? fetch,
     SkillRepoDiskCacheService? repoCache,
+    SkillPackageArchive? packageArchive,
   }) : _storage = storage,
        fetch = fetch ?? SkillFetchService(),
        repoCache =
            repoCache ??
-           SkillRepoDiskCacheService(storage: storage, fetch: fetch);
+           SkillRepoDiskCacheService(storage: storage, fetch: fetch),
+       _packageArchive = packageArchive ?? SkillPackageArchive();
 
   final HomeStorage _storage;
   final SkillManifestService manifest;
   final SkillFetchService fetch;
   final SkillRepoDiskCacheService repoCache;
+  final SkillPackageArchive _packageArchive;
   static const int backupRetention = 20;
 
   String _idFor({
@@ -141,6 +145,72 @@ class SkillInstallService {
     );
     await manifest.upsertSkill(skill);
     return skill;
+  }
+
+  static String? _nonEmpty(String? value) {
+    final t = value?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  static String _safeSkillId(String raw) =>
+      raw.replaceAll(RegExp(r'[^A-Za-z0-9._:-]'), '-');
+
+  String _packageSkillId(PackageInstruction step) {
+    final explicit = _nonEmpty(step.id);
+    if (explicit != null) return _safeSkillId(explicit);
+    final registryId = _nonEmpty(step.registryId);
+    final slug = _nonEmpty(step.slug);
+    if (registryId != null && slug != null) {
+      return _safeSkillId('$registryId:$slug');
+    }
+    throw SkillPackageException(
+      SkillPackageErrorCode.resolveFailed,
+      'package id missing',
+    );
+  }
+
+  Future<Skill> installPackage(
+    PackageInstruction step, {
+    bool overwrite = false,
+    bool enabled = true,
+    int? installedAt,
+  }) async {
+    final id = _packageSkillId(step);
+    final directory = id.replaceAll(':', '-');
+    final registryId = _nonEmpty(step.registryId);
+    final slug = _nonEmpty(step.slug);
+    final files = await _packageArchive.fetch(
+      url: step.url,
+      sha256: _nonEmpty(step.sha256),
+      expectedSlug: slug,
+      expectedVersion: _nonEmpty(step.version),
+    );
+    final skillMd = files['SKILL.md'];
+    if (skillMd == null) {
+      throw SkillPackageException(SkillPackageErrorCode.missingSkillMd);
+    }
+    final fm = parseSkillFrontmatter(String.fromCharCodes(skillMd));
+    return installLocal(
+      basename: directory,
+      files: files,
+      repoOwner: null,
+      repoName: null,
+      repoBranch: null,
+      readmeUrl: null,
+      name: fm.name,
+      description: fm.description,
+      overwrite: overwrite,
+      idOverride: id,
+      origin: registryId == null || slug == null
+          ? null
+          : SkillOrigin.package(
+              registryId: registryId,
+              slug: slug,
+              version: _nonEmpty(step.version),
+            ),
+      enabled: enabled,
+      installedAt: installedAt,
+    );
   }
 
   Future<Skill> installFromDiscovery(

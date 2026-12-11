@@ -1,0 +1,105 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:teampilot/services/io/local_filesystem.dart';
+import 'package:teampilot/services/skill/package/skill_package_archive.dart';
+import 'package:teampilot/services/skill/skill_install_service.dart';
+import 'package:teampilot/services/skill/skill_manifest_service.dart';
+import 'package:teampilot/services/storage/app_paths.dart';
+import 'package:teampilot/services/storage/home_storage.dart';
+import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+
+import '../../support/test_runtime_context.dart';
+
+Uint8List _zip(Map<String, String> files) {
+  final archive = Archive();
+  for (final e in files.entries) {
+    archive.addFile(ArchiveFile.string(e.key, e.value));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+void main() {
+  late Directory tmp;
+  late SkillManifestService manifest;
+  late SkillInstallService svc;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('skill_pkg_install_');
+    final paths = AppPaths(tmp.path);
+    final fs = LocalFilesystem(
+      pathContext: AppPaths.pathContextForDataRoot(paths.basePath),
+    );
+    installTestHomeStorage(
+      filesystem: fs,
+      paths: paths,
+      home: tmp.path,
+      cwd: tmp.path,
+    );
+    final storage = HomeStorage.forTesting(
+      filesystem: fs,
+      paths: paths,
+      home: tmp.path,
+      cwd: tmp.path,
+    );
+    manifest = SkillManifestService(rootDir: tmp.path, storage: storage);
+    svc = SkillInstallService(
+      storage: storage,
+      manifest: manifest,
+      packageArchive: SkillPackageArchive(
+        client: MockClient(
+          (_) async => http.Response.bytes(
+            _zip({
+              'SKILL.md': '---\nname: PDF\ndescription: d\n---\n',
+              '_meta.json': '{"slug":"pdf","version":"1.0.0"}',
+            }),
+            200,
+          ),
+        ),
+      ),
+    );
+  });
+
+  tearDown(() {
+    resetTestHomeStorage();
+    AppPathsBootstrapper.resetForTesting();
+    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+  });
+
+  test('installPackage writes files and persists package origin', () async {
+    const step = PackageInstruction(
+      url: 'https://cdn.example.com/pdf.zip',
+      id: 'skillHub:pdf',
+      version: '1.0.0',
+      registryId: 'skillHub',
+      slug: 'pdf',
+    );
+    final skill = await svc.installPackage(step);
+    expect(skill.id, 'skillHub:pdf');
+    expect(skill.directory, 'skillHub-pdf');
+    expect(skill.name, 'PDF');
+    expect(skill.origin?.kind, SkillOriginKind.package);
+    expect(skill.origin?.version, '1.0.0');
+    final installed = await manifest.loadSkills();
+    expect(installed.single.id, 'skillHub:pdf');
+  });
+
+  test('installPackage without overwrite refuses to clobber', () async {
+    const step = PackageInstruction(
+      url: 'https://cdn.example.com/pdf.zip',
+      id: 'skillHub:pdf',
+      version: '1.0.0',
+      registryId: 'skillHub',
+      slug: 'pdf',
+    );
+    await svc.installPackage(step);
+    await expectLater(
+      svc.installPackage(step),
+      throwsA(isA<SkillInstallException>()),
+    );
+  });
+}

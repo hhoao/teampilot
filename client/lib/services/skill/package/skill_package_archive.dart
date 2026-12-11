@@ -1,0 +1,224 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:http/http.dart' as http;
+
+enum SkillPackageErrorCode {
+  downloadFailed,
+  tooLarge,
+  invalidArchive,
+  hashMismatch,
+  missingSkillMd,
+  resolveFailed,
+  registryUnavailable,
+}
+
+class SkillPackageException implements Exception {
+  SkillPackageException(this.code, [this.message = '']);
+
+  final SkillPackageErrorCode code;
+  final String message;
+
+  @override
+  String toString() =>
+      'SkillPackageException(${code.name})'
+      '${message.isEmpty ? '' : ': $message'}';
+}
+
+class SkillPackageArchive {
+  SkillPackageArchive({http.Client? client})
+    : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  static const int maxDownloadBytes = 20 * 1024 * 1024;
+  static const int maxExtractedBytes = 100 * 1024 * 1024;
+  static const int maxEntries = 2000;
+  static const int maxFileBytes = 20 * 1024 * 1024;
+
+  Future<Map<String, Uint8List>> fetch({
+    required String url,
+    String? sha256,
+    String? expectedSlug,
+    String? expectedVersion,
+  }) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.downloadFailed,
+        'HTTPS URL required',
+      );
+    }
+    final http.Response resp;
+    try {
+      resp = await _client.get(uri).timeout(const Duration(seconds: 60));
+    } catch (e) {
+      throw SkillPackageException(SkillPackageErrorCode.downloadFailed, '$e');
+    }
+    if (resp.statusCode != 200) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.downloadFailed,
+        'HTTP ${resp.statusCode}',
+      );
+    }
+    final bytes = resp.bodyBytes;
+    if (bytes.length > maxDownloadBytes) {
+      throw SkillPackageException(SkillPackageErrorCode.tooLarge);
+    }
+    final expectedHash = sha256?.trim();
+    if (expectedHash != null && expectedHash.isNotEmpty) {
+      final actual = crypto.sha256.convert(bytes).toString();
+      if (actual.toLowerCase() != expectedHash.toLowerCase()) {
+        throw SkillPackageException(SkillPackageErrorCode.hashMismatch);
+      }
+    }
+    return extract(
+      bytes,
+      expectedSlug: expectedSlug,
+      expectedVersion: expectedVersion,
+    );
+  }
+
+  Map<String, Uint8List> extract(
+    Uint8List bytes, {
+    String? expectedSlug,
+    String? expectedVersion,
+  }) {
+    final Archive decoded;
+    try {
+      decoded = ZipDecoder().decodeBytes(bytes);
+    } catch (e) {
+      throw SkillPackageException(SkillPackageErrorCode.invalidArchive, '$e');
+    }
+    final files = <String, Uint8List>{};
+    var total = 0;
+    for (final entry in decoded) {
+      if (entry.isDirectory) continue;
+      if (entry.isSymbolicLink) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.invalidArchive,
+          'symlink ${entry.name}',
+        );
+      }
+      final name = entry.name.replaceAll('\\', '/');
+      final segments = name.split('/');
+      if (segments.contains('__MACOSX')) continue;
+      if (!_isSafeRelative(name)) {
+        throw SkillPackageException(
+          SkillPackageErrorCode.invalidArchive,
+          'unsafe path $name',
+        );
+      }
+      final content = entry.readBytes();
+      if (content == null) continue;
+      if (content.length > maxFileBytes) {
+        throw SkillPackageException(SkillPackageErrorCode.tooLarge, name);
+      }
+      total += content.length;
+      if (total > maxExtractedBytes || files.length >= maxEntries) {
+        throw SkillPackageException(SkillPackageErrorCode.tooLarge);
+      }
+      final normalized = segments
+          .where((s) => s.isNotEmpty && s != '.')
+          .join('/');
+      if (normalized.isEmpty) continue;
+      files[normalized] = content;
+    }
+    return _unwrapSkillRoot(
+      files,
+      expectedSlug: expectedSlug,
+      expectedVersion: expectedVersion,
+    );
+  }
+
+  static bool _isSafeRelative(String name) {
+    if (name.isEmpty || name.startsWith('/')) return false;
+    if (name.length >= 2 && name[1] == ':') return false;
+    return !name.split('/').contains('..');
+  }
+
+  Map<String, Uint8List> _unwrapSkillRoot(
+    Map<String, Uint8List> files, {
+    String? expectedSlug,
+    String? expectedVersion,
+  }) {
+    String? bestRoot;
+    var bestDepth = 1 << 30;
+    var ambiguous = false;
+    for (final name in files.keys) {
+      final segments = name.split('/');
+      if (segments.last != 'SKILL.md') continue;
+      final depth = segments.length - 1;
+      final root = depth == 0 ? '' : segments.take(depth).join('/');
+      if (depth < bestDepth) {
+        bestDepth = depth;
+        bestRoot = root;
+        ambiguous = false;
+      } else if (depth == bestDepth && root != bestRoot) {
+        ambiguous = true;
+      }
+    }
+    if (bestRoot == null) {
+      throw SkillPackageException(SkillPackageErrorCode.missingSkillMd);
+    }
+    if (ambiguous) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.invalidArchive,
+        'multiple skill roots',
+      );
+    }
+    final prefix = bestRoot.isEmpty ? '' : '$bestRoot/';
+    final out = <String, Uint8List>{};
+    for (final entry in files.entries) {
+      if (!entry.key.startsWith(prefix)) continue;
+      final rel = entry.key.substring(prefix.length);
+      if (rel == '_meta.json') {
+        _validateMeta(
+          entry.value,
+          expectedSlug: expectedSlug,
+          expectedVersion: expectedVersion,
+        );
+        continue;
+      }
+      out[rel] = entry.value;
+    }
+    if (!out.containsKey('SKILL.md')) {
+      throw SkillPackageException(SkillPackageErrorCode.missingSkillMd);
+    }
+    return out;
+  }
+
+  static void _validateMeta(
+    Uint8List bytes, {
+    String? expectedSlug,
+    String? expectedVersion,
+  }) {
+    final Map<String, Object?> meta;
+    try {
+      final raw = jsonDecode(utf8.decode(bytes));
+      if (raw is! Map) throw const FormatException('not an object');
+      meta = raw.cast<String, Object?>();
+    } catch (e) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.invalidArchive,
+        '_meta.json: $e',
+      );
+    }
+    final slug = expectedSlug?.trim();
+    if (slug != null && slug.isNotEmpty && meta['slug'] != slug) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.invalidArchive,
+        '_meta.json slug mismatch',
+      );
+    }
+    final version = expectedVersion?.trim();
+    if (version != null && version.isNotEmpty && meta['version'] != version) {
+      throw SkillPackageException(
+        SkillPackageErrorCode.invalidArchive,
+        '_meta.json version mismatch',
+      );
+    }
+  }
+}
