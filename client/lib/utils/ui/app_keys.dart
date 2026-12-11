@@ -487,4 +487,16 @@ class AppKeys {
   static const bootstrapNativeStorageFallbackButton = Key(
     'bootstrap-native-storage-fallback-button',
   );
+
+  static const configStorageSectionButton = Key(
+    'config-storage-section-button',
+  );
+  static const storageCleanupButton = Key('storage-cleanup-button');
+  static const storageRefreshButton = Key('storage-refresh-button');
+  static const storageAutoCleanSwitch = Key('storage-auto-clean-switch');
+  static const storageConfirmDialog = Key('storage-confirm-dialog');
+  static const storageConfirmDeleteButton = Key(
+    'storage-confirm-delete-button',
+  );
+  static const storageSessionListToggle = Key('storage-session-list-toggle');
 }

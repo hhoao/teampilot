@@ -414,6 +414,7 @@ class AppLocalizationsZh extends AppLocalizations with BaseTranslations<AppLocal
 	@override late final _AppLocalizations$skills$zh skills = _AppLocalizations$skills$zh._(_root);
 	@override late final _AppLocalizations$ssh$zh ssh = _AppLocalizations$ssh$zh._(_root);
 	@override late final _AppLocalizations$sshProfile$zh sshProfile = _AppLocalizations$sshProfile$zh._(_root);
+	@override late final _AppLocalizations$storage$zh storage = _AppLocalizations$storage$zh._(_root);
 	@override late final _AppLocalizations$team$zh team = _AppLocalizations$team$zh._(_root);
 	@override late final _AppLocalizations$teamHub$zh teamHub = _AppLocalizations$teamHub$zh._(_root);
 	@override late final _AppLocalizations$terminal$zh terminal = _AppLocalizations$terminal$zh._(_root);
@@ -3513,6 +3514,53 @@ class _AppLocalizations$sshProfile$zh extends AppLocalizations$sshProfile$en {
 	@override String get sSettingsTitle => 'SSH 服务器';
 	@override String get sTargetsSubtitle => '添加远程主机以在 TeamPilot 中连接到它。';
 	@override String get sTargetsTitle => '目标';
+}
+
+// Path: storage
+class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
+	_AppLocalizations$storage$zh._(AppLocalizationsZh root) : this._root = root, super.internal(root);
+
+	final AppLocalizationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get settingsTitle => '存储';
+	@override String get settingsSubtitle => 'TeamPilot 在该 home plane 上保存的数据。';
+	@override String headerTotal({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话';
+	@override String headerTotalRemote({required int sessions}) => '${sessions} 个会话';
+	@override String scanning({required int done, required int total}) => '正在计算… ${done}/${total}';
+	@override String get scanFailed => '无法统计存储占用。';
+	@override String get remoteNoSizes => '远程主机不逐文件统计，只显示数量。';
+	@override String get cutoff7 => '早于 7 天';
+	@override String get cutoff30 => '早于 30 天';
+	@override String get cutoff90 => '早于 90 天';
+	@override String get cutoff365 => '早于 1 年';
+	@override String get cutoffMore => '更多…';
+	@override String get cutoffCustomTitle => '删除早于以下天数的会话';
+	@override String get cutoffCustomLabel => '天数（5–3650）';
+	@override String get cutoffCustomInvalid => '请输入 5 到 3650 之间的整数天数。';
+	@override String get categoryOldSessions => '旧会话';
+	@override String categoryOldSessionsSubtitle({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）';
+	@override String get categoryRuntimeLogs => '会话运行日志';
+	@override String get categoryRuntimeLogsSubtitle => 'logs · traces · file-history · *.log · *-wal';
+	@override String get categoryCliCaches => 'CLI 缓存副本';
+	@override String get categoryCliCachesSubtitle => 'cache · tmp · node_modules · plugins/cache';
+	@override String expandSessions({required int count}) => '查看 ${count} 个会话';
+	@override String get collapseSessions => '收起会话列表';
+	@override String sessionLastUsed({required String date}) => '最后使用 ${date}';
+	@override String get refresh => '刷新';
+	@override String get clean => '清理';
+	@override String cleaning({required int done, required int total}) => '正在清理… ${done}/${total}';
+	@override String get confirmTitle => '清理存储';
+	@override String confirmSessionsBody({required int sessions, required String size}) => '将删除 ${sessions} 个会话、释放 ${size}。此操作不可恢复。';
+	@override String confirmDisposableBody({required String size}) => '将清理日志与缓存，释放 ${size}。会话历史不受影响。';
+	@override String get confirmDelete => '删除';
+	@override String reportReleased({required String size}) => '已释放 ${size}';
+	@override String reportSkippedBusy({required int count}) => '跳过 ${count} 个运行中的会话';
+	@override String reportFailures({required int count}) => '${count} 项删除失败';
+	@override String get autoTitle => '自动清理';
+	@override String get autoSubtitle => '每 7 天启动时清理日志与缓存，不含会话。';
+	@override String autoLastRun({required String date}) => '上次自动清理：${date}';
+	@override String get autoNever => '上次自动清理：从未';
 }
 
 // Path: team
@@ -6850,6 +6898,44 @@ extension on AppLocalizationsZh {
 			'sshProfile.sSettingsTitle' => 'SSH 服务器',
 			'sshProfile.sTargetsSubtitle' => '添加远程主机以在 TeamPilot 中连接到它。',
 			'sshProfile.sTargetsTitle' => '目标',
+			'storage.settingsTitle' => '存储',
+			'storage.settingsSubtitle' => 'TeamPilot 在该 home plane 上保存的数据。',
+			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话',
+			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} 个会话',
+			'storage.scanning' => ({required int done, required int total}) => '正在计算… ${done}/${total}',
+			'storage.scanFailed' => '无法统计存储占用。',
+			'storage.remoteNoSizes' => '远程主机不逐文件统计，只显示数量。',
+			'storage.cutoff7' => '早于 7 天',
+			'storage.cutoff30' => '早于 30 天',
+			'storage.cutoff90' => '早于 90 天',
+			'storage.cutoff365' => '早于 1 年',
+			'storage.cutoffMore' => '更多…',
+			'storage.cutoffCustomTitle' => '删除早于以下天数的会话',
+			'storage.cutoffCustomLabel' => '天数（5–3650）',
+			'storage.cutoffCustomInvalid' => '请输入 5 到 3650 之间的整数天数。',
+			'storage.categoryOldSessions' => '旧会话',
+			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} 个会话（${cutoff}）',
+			'storage.categoryRuntimeLogs' => '会话运行日志',
+			'storage.categoryRuntimeLogsSubtitle' => 'logs · traces · file-history · *.log · *-wal',
+			'storage.categoryCliCaches' => 'CLI 缓存副本',
+			'storage.categoryCliCachesSubtitle' => 'cache · tmp · node_modules · plugins/cache',
+			'storage.expandSessions' => ({required int count}) => '查看 ${count} 个会话',
+			'storage.collapseSessions' => '收起会话列表',
+			'storage.sessionLastUsed' => ({required String date}) => '最后使用 ${date}',
+			'storage.refresh' => '刷新',
+			'storage.clean' => '清理',
+			'storage.cleaning' => ({required int done, required int total}) => '正在清理… ${done}/${total}',
+			'storage.confirmTitle' => '清理存储',
+			'storage.confirmSessionsBody' => ({required int sessions, required String size}) => '将删除 ${sessions} 个会话、释放 ${size}。此操作不可恢复。',
+			'storage.confirmDisposableBody' => ({required String size}) => '将清理日志与缓存，释放 ${size}。会话历史不受影响。',
+			'storage.confirmDelete' => '删除',
+			'storage.reportReleased' => ({required String size}) => '已释放 ${size}',
+			'storage.reportSkippedBusy' => ({required int count}) => '跳过 ${count} 个运行中的会话',
+			'storage.reportFailures' => ({required int count}) => '${count} 项删除失败',
+			'storage.autoTitle' => '自动清理',
+			'storage.autoSubtitle' => '每 7 天启动时清理日志与缓存，不含会话。',
+			'storage.autoLastRun' => ({required String date}) => '上次自动清理：${date}',
+			'storage.autoNever' => '上次自动清理：从未',
 			'team.cliComingSoon' => '即将支持',
 			'team.cliLabel' => 'CLI 后端',
 			'team.cliLockedSubtitle' => '在创建团队时已选定。',
@@ -7183,6 +7269,8 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
 			'workspace.chatLandingStartingTask' => '正在启动任务',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',
 			'workspace.chatLandingSkills' => '技能',
 			'workspace.chatLandingTeamLaunchBlocked' => '请先在团队设置中配置团队与成员的模型预设，再发送消息。',
@@ -7221,8 +7309,6 @@ extension on AppLocalizationsZh {
 			'workspace.deadTargetBadge' => '机器不可用',
 			'workspace.deadTargetRemap' => '重新映射…',
 			'workspace.deadTargetRemapBody' => ({required String from}) => '将 ${from} 替换为另一台机器。目录路径不会改动，目标机器上必须已有相同路径。',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.deadTargetRemapConfirm' => '重新映射',
 			'workspace.deadTargetRemapFailed' => '无法重新映射机器。',
 			'workspace.deadTargetRemapFromLaunch' => '重新映射机器…',
