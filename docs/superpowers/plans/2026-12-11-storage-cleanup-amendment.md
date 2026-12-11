@@ -237,3 +237,31 @@ hand-rolled padding or Material dialog.
 - Worker isolates go through `teampilot_isolate` (`WorkerLauncher`), never
   hand-written `Isolate.spawn`.
 - Format + conventional commits.
+
+## Amendment 6 — declare disposable runtime paths per agent
+
+Date: 2026-12-11
+
+Supersedes amendment #1 in `2026-12-11-storage-cleanup.md` ("`StoragePathRules`
+now requires the segment immediately before a whitelisted suffix to be a
+built-in CLI tool id"). The name whitelist could not tell durable agent state
+(`runtime` projects, chat stores, required `package.json` files) from
+regenerable output, so deletion is now decided by the owning agent:
+
+- `SessionCleanupCapability` exposes `disposableLogPaths`,
+  `disposableCachePaths` and `protectedRuntimePaths`; `StoragePathRules`
+  classifies only declared paths (protected first, then cache, then log, then a
+  `*.log` fallback). A CLI that registers no capability is never touched.
+- `DeclaredSessionCleanupCapability` in `teampilot-agent-api` is the path-only
+  implementation for CLIs with no bespoke cleanup work.
+- Declared per agent: codebuddy (`logs`, `traces`, `file-history`), claude
+  (`file-history`), qoder (`logs`, `file-history`), qoder-cn (`logs`,
+  `file-history`, `tmp`), grok (`logs`), codex (`.tmp/plugins`,
+  `plugins/cache`, `cache/remote_plugin_catalog`). Cursor keeps its
+  junction-removal class and adds the two shared-cache mirrors as
+  `disposableCachePaths`. Antigravity, doubao, copilot, gemini, flashskyai and
+  opencode register nothing and are left untouched.
+- `client/test/agent/storage_cleanup_declarations_test.dart` guards path
+  shape, forbidden durable segments, cache-binding agreement and the specific
+  declarations above.
+

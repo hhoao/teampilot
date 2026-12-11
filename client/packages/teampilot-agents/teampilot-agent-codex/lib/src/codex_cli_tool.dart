@@ -132,6 +132,14 @@ final class CodexCliTool implements CliToolDefinition {
     acpSettings,
     codexCacheLayout,
     rewindExclude,
+    // Shared-cache mirrors that are regenerated on demand; no durable state.
+    const DeclaredSessionCleanupCapability(
+      disposableCachePaths: [
+        '.tmp/plugins',
+        'plugins/cache',
+        'cache/remote_plugin_catalog',
+      ],
+    ),
     managedProviderUsage,
     if (headless != null) headless!,
   ];

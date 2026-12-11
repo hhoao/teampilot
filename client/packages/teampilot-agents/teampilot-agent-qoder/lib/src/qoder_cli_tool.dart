@@ -45,8 +45,10 @@ final class QoderCliTool implements CliToolDefinition {
         const AcpAskFullAccessCliLaunchSecurityCapability(),
     QoderAcpCapability? acp,
     this.rewindExclude = const QoderRewindExclude(),
+    SessionCleanupCapability? sessionCleanup,
   }) : _flavor = flavor,
        managedProviderUsage = QoderManagedProviderUsageCapability(flavor),
+       sessionCleanup = sessionCleanup ?? qoderSessionCleanupForFlavor(flavor),
        teamBehavior = teamBehavior,
        executable = executable ?? qoderExecutableForFlavor(flavor),
        session = session,
@@ -95,6 +97,7 @@ final class QoderCliTool implements CliToolDefinition {
   final CliLaunchSecurityCapability launchSecurity;
   final AcpCapability acp;
   final RewindExcludeCapability rewindExclude;
+  final SessionCleanupCapability sessionCleanup;
   final QoderManagedProviderUsageCapability managedProviderUsage;
 
   @override
@@ -129,9 +132,22 @@ final class QoderCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     rewindExclude,
+    sessionCleanup,
     managedProviderUsage,
   ];
 }
+
+/// Disposable runtime paths for a Qoder flavor: `logs` is debug output;
+/// `file-history` holds per-edit backups; the CN build also keeps scratch state
+/// under `tmp`.
+SessionCleanupCapability qoderSessionCleanupForFlavor(QoderFlavor flavor) =>
+    flavor.isCn
+    ? const DeclaredSessionCleanupCapability(
+        disposableLogPaths: ['logs', 'file-history', 'tmp'],
+      )
+    : const DeclaredSessionCleanupCapability(
+        disposableLogPaths: ['logs', 'file-history'],
+      );
 
 CliExecutableCapability qoderExecutableForFlavor(QoderFlavor flavor) =>
     flavor.isCn

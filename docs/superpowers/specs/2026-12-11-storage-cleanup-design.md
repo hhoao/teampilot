@@ -109,14 +109,25 @@ runtime/{memberId}/{tool}/…
 runtime/_shared/{tool}/…
 ```
 
-A match is therefore `runtime/` + **at most two** leading segments + an exact
-whitelisted suffix. A match additionally requires the segment before the suffix
-to be a known CLI tool id, so `runtime/{tool}/skills/logs` never matches.
+A path is disposable only when the CLI that owns the tool directory declares it
+through `SessionCleanupCapability`:
 
-| Category | Suffix whitelist | Kind |
+```dart
+List<String> get disposableLogPaths;     // regenerable log output
+List<String> get disposableCachePaths;   // per-session cache mirrors
+List<String> get protectedRuntimePaths;  // wins over a broader disposable parent
+```
+
+Paths are relative to the owning tool root under `runtime/` and match
+themselves and every descendant. `protected` wins, then cache, then log, and
+finally any `*.log` file. **Deletion is decided by the owning agent, never by a
+global path-name list; a CLI that does not register the capability is never
+touched.**
+
+| Category | Declared paths | Kind |
 |---|---|---|
-| 会话运行日志 | `logs/` (whole tree), `traces/` (whole tree), `file-history/` (whole tree), `*.log` | tree / file |
-| CLI 缓存副本 | `cache/` (whole tree), `tmp/` (whole tree), `node_modules/` (whole tree), `plugins/cache/` (whole tree) | tree |
+| 会话运行日志 | `disposableLogPaths` + any `*.log` file | tree / file |
+| CLI 缓存副本 | `disposableCachePaths` | tree / file |
 
 Everything else under `runtime/` is kept: `skills/`, `plugins/` (non-cache),
 `agents/`, `sessions/`, `projects/`, `*.db`, `state_*.sqlite`, `thread_history_*`.
@@ -142,8 +153,9 @@ part of deleting the session directory.
    which also destroys CLI state, updates `sessions-index.json`, the manifest,
    and notifies the sidebar. Never `removeRecursive` a session directory
    directly from this feature.
-5. **Only whitelisted paths.** No wildcard deletion outside the table above; the
-   disposable categories never touch `session.json`, `bus/`, or workspace files.
+5. **Only declared paths.** No wildcard deletion outside the owning agent's
+   declared lists; the disposable categories never touch `session.json`, `bus/`,
+   or workspace files.
 6. **Best-effort per item.** One failure is recorded and the run continues.
 
 ## Data model
@@ -335,7 +347,7 @@ subtitles, which name generic path kinds (`cache`, `logs`, `*.log`).
 |---|---|
 | `directory_sizer_test.dart` | byte totals; symlink contributes 0 and is not descended; cancellation returns early; missing root → 0 |
 | `storage_scan_service_test.dart` | runtime/rewind/other split; `updatedAt` from `session.json`; pinned excluded from candidates but counted in totals; running session flagged |
-| `storage_cleanup_service_test.dart` | only whitelisted suffixes deleted; depth cap (`skills/x/logs` survives); symlink unlinked but target intact; session deletion goes through the repository fake; failures aggregated and the run continues; running/open skipped |
+| `storage_cleanup_service_test.dart` | only declared paths deleted; a path outside a tool's declaration survives (`skills/x/logs`); symlink unlinked but target intact; session deletion goes through the repository fake; failures aggregated and the run continues; running/open skipped |
 | `storage_maintenance_cubit_test.dart` | idle → scanning → ready; chip change re-filters without re-scan; selection toggles enable/disable 清理; running → done → re-scan |
 | `storage_config_section_test.dart` | chips disabled when 旧会话 unchecked; `清理` disabled with empty selection; confirm dialog text for both modes; `—` shown on remote |
 

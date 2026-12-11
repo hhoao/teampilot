@@ -259,7 +259,15 @@ tool 列表。
 | `AgentManifest` | `supportedProtocols` / `supportedTransports` / `compatibleLaunches` 声明合法启动组合；kernel registry build 时校验。Gemini/CodeBuddy/Antigravity/Qoder/Grok 只声明 ACP（Antigravity、Qoder 与 Grok 是 ACP-only：`launchesAcpOnly` 为 true）；session create 与 compose 读 `AgentCatalog.launchesAcpOnly`，不比较 CLI 值。 |
 | `InteractiveCliLoginCapability` | Provider sign-in that only exists in the CLI's TUI (CodeBuddy `/login`): the credential bar opens the capability-built terminal dialog, then records completion. |
 | `AcpSettingsCapability` | Settings extras: `usesSeparateAdapter` / `adapterExecutableName` / `adapterInstaller`。个人 ACP 开关不在这里——由 manifest 是否同时声明 ACP 与 TUI protocol 派生；ACP-only CLI 没有可选项。Antigravity 声明 `usesSeparateAdapter: true` + 置顶 `agy_acp_server` 安装器。 |
+| `SessionCleanupCapability` | 声明 CLI 在 `runtime/<tool>/` 下的可回收路径（`disposableLogPaths` / `disposableCachePaths`）与必须保留的 `protectedRuntimePaths`；仅声明路径、无额外删除逻辑的 CLI 用 `DeclaredSessionCleanupCapability`。未注册该能力的 CLI 永不被存储页清理。 |
 | 团队能力细分 | `TeamBehaviorCapability.supportsNativeTeam`（仅 claude、flashskyai）、`agentPresetStyle`（agent 预设） |
+
+`SessionCleanupCapability` 的三个路径列表（`disposableLogPaths` /
+`disposableCachePaths` / `protectedRuntimePaths`）由每个 CLI 在自身的
+`*_agent_definition.dart` 中声明，路径相对 `<session>/runtime/<toolId>/`。
+**哪些路径可被删除由所属 agent 决定，绝不依赖全局路径名白名单**：
+`StoragePathRules` 只分类该 CLI 显式声明的路径（`protected` 优先，其次
+`cache`，再 `log`，最后兜底 `*.log` 文件），未声明该能力的 CLI 保持原样。
 
 Boot discovery locates separate adapters via `AcpAdapterDiscovery`; Settings must not `if (cli == …)`.
 

@@ -46,6 +46,10 @@ final class ClaudeAgentDefinition implements AgentDefinition {
     claudeHookSupport,
     const CacheLayoutCapability([]),
     const ClaudeWorkspaceTrustCapability(),
+    // `file-history` holds per-edit backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['file-history'],
+    ),
   ];
 
   @override

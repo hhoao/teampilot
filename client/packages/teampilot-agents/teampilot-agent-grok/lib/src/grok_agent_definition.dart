@@ -36,6 +36,8 @@ final class GrokAgentDefinition implements AgentDefinition {
     GrokNativeCommands(),
     grokHookSupport,
     CacheLayoutCapability([]),
+    // `logs` is debug output.
+    const DeclaredSessionCleanupCapability(disposableLogPaths: ['logs']),
   ];
 
   @override

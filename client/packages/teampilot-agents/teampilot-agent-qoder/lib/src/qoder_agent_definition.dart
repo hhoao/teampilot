@@ -34,6 +34,10 @@ final class QoderAgentDefinition implements AgentDefinition {
     QoderMcpCapability(),
     qoderHookSupport,
     CacheLayoutCapability([]),
+    // `logs` is debug output; `file-history` holds per-edit backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['logs', 'file-history'],
+    ),
   ];
 
   @override
