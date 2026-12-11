@@ -12,6 +12,7 @@ import '../../services/app/platform_utils.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../widgets/app_provider/app_provider_detail_panel.dart';
 import '../../widgets/app_provider/app_provider_form_sheet.dart';
+import '../../widgets/app_provider/provider_cli_install_gate.dart';
 import '../../widgets/settings/workspace_hub_shell.dart';
 import '../../widgets/settings/workspace_pane_header.dart';
 import '../../widgets/settings/workspace_pane_insets.dart';
@@ -153,21 +154,24 @@ class LlmProviderAddPage extends StatelessWidget {
       pageKey: AppKeys.llmProviderDetail,
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: AppProviderFormPage(
+        child: ProviderCliInstallGate(
           cli: cli,
-          registry: AgentCatalogScope.of(context),
-          onCliChanged: (nextCli) => context.go(llmProviderAddRoute(nextCli)),
-          onCancel: () => context.go(llmCliRoute(cli)),
-          onSaved: (submit) async {
-            final saved = await saveNewAppProvider(
-              context,
-              submit.draft,
-              presetId: submit.presetId,
-            );
-            if (!context.mounted || saved == null) return;
-            appCubit.selectProvider(saved.id);
-            context.go(llmProviderConfigRoute(saved.cli, saved.id));
-          },
+          child: AppProviderFormPage(
+            cli: cli,
+            registry: AgentCatalogScope.of(context),
+            onCliChanged: (nextCli) => context.go(llmProviderAddRoute(nextCli)),
+            onCancel: () => context.go(llmCliRoute(cli)),
+            onSaved: (submit) async {
+              final saved = await saveNewAppProvider(
+                context,
+                submit.draft,
+                presetId: submit.presetId,
+              );
+              if (!context.mounted || saved == null) return;
+              appCubit.selectProvider(saved.id);
+              context.go(llmProviderConfigRoute(saved.cli, saved.id));
+            },
+          ),
         ),
       ),
     );

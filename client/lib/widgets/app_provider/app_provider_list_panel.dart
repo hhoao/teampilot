@@ -12,6 +12,7 @@ import '../../utils/ui/app_keys.dart';
 import '../../services/cli/cli_display_name.dart';
 import 'brand_dropdown_rows.dart';
 import 'provider_brand_icon.dart';
+import 'provider_cli_install_gate.dart';
 
 class AppProviderListPanel extends StatefulWidget {
   const AppProviderListPanel({
@@ -137,13 +138,20 @@ class _AppProviderListPanelState extends State<AppProviderListPanel> {
                 BlocSelector<
                   AppProviderCubit,
                   AppProviderState,
-                  List<AppProviderConfig>
+                  ({List<AppProviderConfig> providers, AgentId cli})
                 >(
-                  selector: (state) => state.providers,
-                  builder: (context, allProviders) {
-                    final providers = _filterProviders(allProviders);
+                  selector: (state) => (
+                    providers: state.providers,
+                    cli: state.selectedCli,
+                  ),
+                  builder: (context, scope) {
+                    final providers = _filterProviders(scope.providers);
                     if (providers.isEmpty) {
-                      return Center(child: Text(l10n.selectProvider));
+                      return ProviderCliInstallGate(
+                        cli: scope.cli,
+                        gateWhen: widget.hubStyle,
+                        child: Center(child: Text(l10n.selectProvider)),
+                      );
                     }
                     return ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
