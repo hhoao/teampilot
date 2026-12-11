@@ -27,12 +27,8 @@ class DiffGitActions {
   final Future<void> Function(DiffResult result, DiffBlock block)?
   onRevertHunk;
 
-  /// True while a git mutation is in flight; toolbar shows a spinner and the
-  /// hunk gutter disables itself.
+  /// True while a git mutation is in flight; the hunk rail disables itself.
   final bool busy;
-
-  bool get hasFileActions =>
-      onStageFile != null || onUnstageFile != null || onDiscardFile != null;
 
   bool get hasHunkActions =>
       onStageHunk != null || onUnstageHunk != null || onRevertHunk != null;

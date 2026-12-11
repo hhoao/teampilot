@@ -13,8 +13,6 @@ import '../../services/editor_platform/document_session_token_provider.dart';
 import '../../services/editor_platform/editor_platform.dart';
 import '../../services/editor_platform/editor_viewport_token_binder.dart';
 import '../../theme/workspace_surface_layers.dart';
-import 'diff_git_actions.dart';
-import 'diff_hunk_action_gutter.dart';
 import 'diff_hunk_apply_gutter.dart';
 import 'diff_overview_ruler.dart';
 import 'diff_palette.dart';
@@ -37,7 +35,6 @@ class SideBySideDiffView extends StatefulWidget {
     this.canonicalText = '',
     this.onCanonicalChanged,
     this.onApplyHunk,
-    this.gitActions = const DiffGitActions(),
     super.key,
   });
 
@@ -63,10 +60,6 @@ class SideBySideDiffView extends StatefulWidget {
 
   /// Invoked when the user taps `>>` on a change block while [writable].
   final Future<void> Function(DiffResult result, DiffBlock block)? onApplyHunk;
-
-  /// Git operations available for the current diff; the ribbon shows a per-hunk
-  /// `+` / `−` / `>>` gutter when this carries hunk callbacks.
-  final DiffGitActions gitActions;
 
   @override
   State<SideBySideDiffView> createState() => _SideBySideDiffViewState();
@@ -347,11 +340,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
       color: cs.outlineVariant,
     );
     final lineHeight = _lineHeight(style);
-    // The hunk action gutter is wider than the plain ribbon; a writable
-    // non-SCM diff keeps the narrower ribbon for its `>>` apply control.
-    final gutterWidth = widget.gitActions.hasHunkActions
-        ? DiffHunkActionGutter.width
-        : (widget.writable ? 36.0 : 24.0);
+    final gutterWidth = widget.writable ? 36.0 : 24.0;
     return Row(
       children: [
         divider,
@@ -375,16 +364,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                         colors: colors,
                       ),
                     ),
-                    if (widget.gitActions.hasHunkActions)
-                      DiffHunkActionGutter(
-                        result: _result,
-                        blocks: _result.blocks,
-                        scrollOffset: offset,
-                        lineHeight: lineHeight,
-                        topPadding: _kEditorTopPadding,
-                        actions: widget.gitActions,
-                      )
-                    else if (widget.writable && widget.onApplyHunk != null)
+                    if (widget.writable && widget.onApplyHunk != null)
                       DiffHunkApplyGutter(
                         blocks: _result.blocks,
                         scrollOffset: offset,

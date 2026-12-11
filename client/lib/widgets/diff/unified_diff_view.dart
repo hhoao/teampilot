@@ -270,6 +270,23 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.gitActions.hasHunkActions)
+          ListenableBuilder(
+            listenable: _scroll.verticalScroller,
+            builder: (context, _) {
+              final scroller = _scroll.verticalScroller;
+              final offset = scroller.hasClients ? scroller.offset : 0.0;
+              return DiffHunkActionGutter(
+                result: widget.result,
+                blocks: pane.blocks,
+                actionBlocks: widget.result.blocks,
+                scrollOffset: offset,
+                lineHeight: _lineHeightCache,
+                topPadding: 5,
+                actions: widget.gitActions,
+              );
+            },
+          ),
         Expanded(
           child: CodeEditor(
             controller: _controller,
@@ -297,23 +314,6 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
                 },
           ),
         ),
-        if (widget.gitActions.hasHunkActions)
-          ListenableBuilder(
-            listenable: _scroll.verticalScroller,
-            builder: (context, _) {
-              final scroller = _scroll.verticalScroller;
-              final offset = scroller.hasClients ? scroller.offset : 0.0;
-              return DiffHunkActionGutter(
-                result: widget.result,
-                blocks: pane.blocks,
-                actionBlocks: widget.result.blocks,
-                scrollOffset: offset,
-                lineHeight: _lineHeightCache,
-                topPadding: 5,
-                actions: widget.gitActions,
-              );
-            },
-          ),
         DiffOverviewRuler(
           blocks: pane.blocks,
           totalRows: pane.lineCount,

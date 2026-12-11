@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../theme/workspace_surface_layers.dart';
 import '../workbench/file_diff_surface_toggle.dart';
-import 'diff_git_actions.dart';
 import 'diff_view_controller.dart';
 
 /// Which diff layout the viewer is showing.
@@ -34,7 +31,6 @@ class DiffToolbar extends StatelessWidget {
     this.title,
     this.isDirty = false,
     this.onSave,
-    this.gitActions = const DiffGitActions(),
     super.key,
   });
 
@@ -69,9 +65,6 @@ class DiffToolbar extends StatelessWidget {
 
   final bool isDirty;
   final VoidCallback? onSave;
-
-  /// Git operations available for the current diff; empty hides the buttons.
-  final DiffGitActions gitActions;
 
   static const double _actionSize = TpIconButton.kCompactSize;
 
@@ -201,51 +194,6 @@ class DiffToolbar extends StatelessWidget {
               );
             },
           ),
-          if (gitActions.hasFileActions) ...[
-            const SizedBox(width: 4),
-            if (gitActions.busy)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                child: SizedBox(
-                  key: Key('diff-git-busy'),
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else ...[
-              if (gitActions.onDiscardFile != null)
-                TpIconButton(
-                  key: const Key('diff-discard-file'),
-                  icon: Icons.undo,
-                  tooltip: l10n.git.discard,
-                  size: _actionSize,
-                  compact: true,
-                  color: iconColor,
-                  onTap: () => unawaited(gitActions.onDiscardFile!()),
-                ),
-              if (gitActions.onUnstageFile != null)
-                TpIconButton(
-                  key: const Key('diff-unstage-file'),
-                  icon: Icons.remove,
-                  tooltip: l10n.git.unstageFile,
-                  size: _actionSize,
-                  compact: true,
-                  color: iconColor,
-                  onTap: () => unawaited(gitActions.onUnstageFile!()),
-                ),
-              if (gitActions.onStageFile != null)
-                TpIconButton(
-                  key: const Key('diff-stage-file'),
-                  icon: Icons.add,
-                  tooltip: l10n.git.stageFile,
-                  size: _actionSize,
-                  compact: true,
-                  color: iconColor,
-                  onTap: () => unawaited(gitActions.onStageFile!()),
-                ),
-            ],
-          ],
           if (onSwitchToFile != null) ...[
             const SizedBox(width: 4),
             FileDiffSurfaceToggle(
