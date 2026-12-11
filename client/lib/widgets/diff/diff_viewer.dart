@@ -11,6 +11,7 @@ import '../../services/diff/diff_model.dart';
 import '../../services/diff/diff_options.dart';
 import '../../services/diff/unified_diff_parser.dart';
 import '../../theme/workspace_surface_layers.dart';
+import 'diff_git_actions.dart';
 import 'diff_toolbar.dart';
 import 'diff_view_controller.dart';
 import 'side_by_side_diff_view.dart';
@@ -43,6 +44,8 @@ class DiffViewer extends StatefulWidget {
     this.onApplyHunk,
     this.isDirty = false,
     this.onSave,
+    this.gitActions = const DiffGitActions(),
+    this.onSecondaryTapDown,
     super.key,
   });
 
@@ -61,6 +64,8 @@ class DiffViewer extends StatefulWidget {
     Future<void> Function(DiffResult result, DiffBlock block)? onApplyHunk,
     bool isDirty = false,
     VoidCallback? onSave,
+    DiffGitActions gitActions = const DiffGitActions(),
+    GestureTapDownCallback? onSecondaryTapDown,
     Key? key,
   }) {
     return DiffViewer._(
@@ -85,6 +90,8 @@ class DiffViewer extends StatefulWidget {
       onApplyHunk: onApplyHunk,
       isDirty: isDirty,
       onSave: onSave,
+      gitActions: gitActions,
+      onSecondaryTapDown: onSecondaryTapDown,
       key: key,
     );
   }
@@ -106,6 +113,8 @@ class DiffViewer extends StatefulWidget {
     Future<void> Function(DiffResult result, DiffBlock block)? onApplyHunk,
     bool isDirty = false,
     VoidCallback? onSave,
+    DiffGitActions gitActions = const DiffGitActions(),
+    GestureTapDownCallback? onSecondaryTapDown,
     Key? key,
   }) {
     return DiffViewer._(
@@ -131,6 +140,8 @@ class DiffViewer extends StatefulWidget {
       onApplyHunk: onApplyHunk,
       isDirty: isDirty,
       onSave: onSave,
+      gitActions: gitActions,
+      onSecondaryTapDown: onSecondaryTapDown,
       key: key,
     );
   }
@@ -174,6 +185,13 @@ class DiffViewer extends StatefulWidget {
 
   final bool isDirty;
   final VoidCallback? onSave;
+
+  /// Git operations available for the current diff; forwarded to the toolbar
+  /// and hunk gutter.
+  final DiffGitActions gitActions;
+
+  /// Right-click / secondary tap on the diff body.
+  final GestureTapDownCallback? onSecondaryTapDown;
 
   @override
   State<DiffViewer> createState() => _DiffViewerState();
@@ -298,17 +316,22 @@ class _DiffViewerState extends State<DiffViewer> {
           title: widget.title,
           isDirty: widget.isDirty,
           onSave: widget.onSave,
+          gitActions: widget.gitActions,
         ),
         Expanded(
-          child: _bodyReady
-              ? _buildBody(context)
-              : const Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTapDown: widget.onSecondaryTapDown,
+            child: _bodyReady
+                ? _buildBody(context)
+                : const Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ),
-                ),
+          ),
         ),
       ],
     );
