@@ -8946,6 +8946,9 @@ class AppLocalizations$storage$en {
 	/// en: 'Calculating… {done: int}/{total: int}'
 	String scanning({required int done, required int total}) => 'Calculating… ${done}/${total}';
 
+	/// en: 'Collecting sessions… {done: int}/{total: int}'
+	String enumerating({required int done, required int total}) => 'Collecting sessions… ${done}/${total}';
+
 	/// en: 'Could not measure storage.'
 	String get scanFailed => 'Could not measure storage.';
 
@@ -13416,6 +13419,7 @@ extension on AppLocalizations {
 			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot data uses ${size} · ${sessions} sessions',
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} sessions',
 			'storage.scanning' => ({required int done, required int total}) => 'Calculating… ${done}/${total}',
+			'storage.enumerating' => ({required int done, required int total}) => 'Collecting sessions… ${done}/${total}',
 			'storage.scanFailed' => 'Could not measure storage.',
 			'storage.remoteNoSizes' => 'A remote host is not measured byte by byte; only counts are shown.',
 			'storage.cutoff7' => 'Older than 7 days',
@@ -13781,9 +13785,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
-			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',
 			'workspace.chatLandingStartingTask' => 'Starting task',
 			'workspace.chatLandingWorktreeCreated' => 'Worktree created',
 			'workspace.chatLandingSkills' => 'Skills',

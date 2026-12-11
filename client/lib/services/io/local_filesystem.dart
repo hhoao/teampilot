@@ -60,21 +60,21 @@ class LocalFilesystem
   Future<FsStat> lstat(String path) async {
     // Non-following stat: a symlink-to-directory reports symlink, not the
     // target's directory kind. The size is read only for paths already known
-    // to be regular files, so `statSync` cannot follow a link.
-    final type = FileSystemEntity.typeSync(path, followLinks: false);
+    // to be regular files, so `stat` cannot follow a link.
+    final type = await FileSystemEntity.type(path, followLinks: false);
     return switch (type) {
       FileSystemEntityType.directory => const FsStat(
         kind: FsEntityKind.directory,
       ),
-      FileSystemEntityType.file => _fileStatOf(path),
+      FileSystemEntityType.file => await _fileStatOf(path),
       FileSystemEntityType.link => const FsStat(kind: FsEntityKind.symlink),
       _ => const FsStat(kind: FsEntityKind.notFound),
     };
   }
 
-  FsStat _fileStatOf(String path) {
+  Future<FsStat> _fileStatOf(String path) async {
     try {
-      final stat = File(path).statSync();
+      final stat = await File(path).stat();
       return FsStat(
         kind: FsEntityKind.file,
         size: stat.size,

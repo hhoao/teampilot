@@ -151,7 +151,13 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
   final StorageCleanupService cleanupService;
   final StorageMaintenanceSettingsStore settingsStore;
 
+  /// Progress is throttled to ~10 emits/s, but stage changes and the final
+  /// entry always go through so the header never freezes on an old stage.
+  static const Duration _progressInterval = Duration(milliseconds: 100);
+
   var _scanToken = 0;
+  var _lastProgressAt = DateTime.fromMillisecondsSinceEpoch(0);
+  StorageScanStage? _lastProgressStage;
 
   Future<void> load() async {
     final settings = await settingsStore.load();
@@ -170,15 +176,24 @@ class StorageMaintenanceCubit extends Cubit<StorageMaintenanceState> {
 
   Future<void> _scan() async {
     final token = ++_scanToken;
+    _lastProgressAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _lastProgressStage = null;
     emit(state.copyWith(phase: StoragePhase.scanning));
     try {
       final usage = await scanService.scan(
         isCancelled: () => isClosed || token != _scanToken,
         onProgress: (progress) {
           if (isClosed || token != _scanToken) return;
-          if (progress.done % 25 != 0 && progress.done != progress.total) {
+          final now = DateTime.now();
+          final stageChanged = progress.stage != _lastProgressStage;
+          final finished = progress.done == progress.total;
+          if (!stageChanged &&
+              !finished &&
+              now.difference(_lastProgressAt) < _progressInterval) {
             return;
           }
+          _lastProgressAt = now;
+          _lastProgressStage = progress.stage;
           emit(state.copyWith(scanProgress: progress));
         },
       );

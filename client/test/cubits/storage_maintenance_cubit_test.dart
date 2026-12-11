@@ -183,6 +183,45 @@ void main() {
   });
 
   test(
+    'emits progress through enumeration and ends at done == total',
+    () async {
+      final built = build(
+        sessions: [
+          for (final id in ['s1', 's2', 's3'])
+            AppSession(
+              sessionId: id,
+              workspaceId: 'w1',
+              display: id,
+              createdAt: 0,
+              updatedAt: 0,
+            ),
+        ],
+      );
+      final states = <StorageScanProgress>[];
+      final subscription = built.cubit.stream.listen((state) {
+        final progress = state.scanProgress;
+        if (progress != null) states.add(progress);
+      });
+
+      await built.cubit.load();
+      // Bloc's broadcast stream delivers asynchronously; flush the queue before
+      // cancelling so the subscription sees the last measuring emit.
+      await Future<void>.delayed(Duration.zero);
+      await subscription.cancel();
+
+      expect(states.length, greaterThanOrEqualTo(3));
+      expect(
+        states.any(
+          (progress) => progress.stage == StorageScanStage.enumerating,
+        ),
+        isTrue,
+      );
+      expect(states.last.done, states.last.total);
+      expect(states.last.total, 3);
+    },
+  );
+
+  test(
     'selectedBytes does not double-count a candidate own logs and caches',
     () {
       final now = DateTime.now().millisecondsSinceEpoch;

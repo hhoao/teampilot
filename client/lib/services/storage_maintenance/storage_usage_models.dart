@@ -1,6 +1,33 @@
 /// The three cleanup groups shown in Settings → Storage.
 enum StorageCategory { oldSessions, runtimeLogs, cliCaches }
 
+/// Which half of a scan is running.
+///
+/// Enumeration resolves workspaces to sessions; measuring walks each session
+/// directory. [StorageScanProgress.total] means workspaces or sessions
+/// depending on the stage, so the UI must label them differently.
+enum StorageScanStage { enumerating, measuring }
+
+/// Progress for one scan, tagged with the stage it belongs to.
+class StorageScanProgress {
+  const StorageScanProgress({
+    required this.stage,
+    required this.done,
+    required this.total,
+    required this.bytes,
+    this.fromCache = false,
+  });
+
+  final StorageScanStage stage;
+  final int done;
+  final int total;
+  final int bytes;
+
+  /// Whether this entry was served from the persisted cursor store instead of
+  /// being measured (always false until the cursor store lands).
+  final bool fromCache;
+}
+
 /// One session directory, without any size measurement.
 class SessionRef {
   const SessionRef({

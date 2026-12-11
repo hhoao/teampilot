@@ -279,4 +279,11 @@ void main() {
     expect(stat.kind, FsEntityKind.symlink);
     expect(stat.size, isNull);
   });
+
+  test('lstat reports notFound for a missing path', () async {
+    final stat = await fs.lstat(p.join(root.path, 'missing.txt'));
+
+    expect(stat.kind, FsEntityKind.notFound);
+    expect(stat.exists, isFalse);
+  });
 }

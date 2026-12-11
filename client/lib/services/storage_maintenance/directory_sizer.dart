@@ -23,6 +23,9 @@ class TreeMeasure {
 class DirectorySizer {
   const DirectorySizer();
 
+  /// Emit at most once per interval, with an entry-count floor so a fast tree
+  /// still reports before the walk ends.
+  static const Duration _reportInterval = Duration(milliseconds: 100);
   static const int _reportEvery = 200;
 
   Future<TreeMeasure> measure(
@@ -44,6 +47,7 @@ class DirectorySizer {
     var files = 0;
     var dirs = 0;
     var seen = 0;
+    final reportClock = Stopwatch()..start();
     final pending = <String>[root];
     while (pending.isNotEmpty) {
       if (isCancelled?.call() ?? false) break;
@@ -71,7 +75,9 @@ class DirectorySizer {
             break;
         }
         seen++;
-        if (seen % _reportEvery == 0) {
+        final due = reportClock.elapsed >= _reportInterval;
+        if (due || seen % _reportEvery == 0) {
+          reportClock.reset();
           onProgress?.call(TreeMeasure(bytes: bytes, files: files, dirs: dirs));
           // Yield so a large local tree does not starve the frame loop.
           await Future<void>.delayed(Duration.zero);

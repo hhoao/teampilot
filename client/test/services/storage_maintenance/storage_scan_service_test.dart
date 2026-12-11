@@ -6,6 +6,7 @@ import 'package:teampilot/services/storage/app_paths.dart';
 import 'package:teampilot/services/storage_maintenance/session_catalog_port.dart';
 import 'package:teampilot/services/storage_maintenance/storage_path_rules.dart';
 import 'package:teampilot/services/storage_maintenance/storage_scan_service.dart';
+import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -187,4 +188,36 @@ void main() {
 
     expect(progress.last, 2);
   });
+
+  test(
+    'emits enumerating per workspace then measuring from done == 1',
+    () async {
+      final catalog = _FakeCatalog({
+        'w1': [_appSession(id: 's1', workspaceId: 'w1')],
+        'w2': [_appSession(id: 's2', workspaceId: 'w2')],
+      });
+      final service = StorageScanService(
+        storage: storage,
+        catalog: catalog,
+        isBusy: (_) => false,
+        rules: const StoragePathRules(toolIds: _toolIds),
+      );
+      final events = <StorageScanProgress>[];
+
+      await service.scan(onProgress: events.add);
+
+      final enumerating = [
+        for (final event in events)
+          if (event.stage == StorageScanStage.enumerating) event,
+      ];
+      final measuring = [
+        for (final event in events)
+          if (event.stage == StorageScanStage.measuring) event,
+      ];
+      expect(enumerating.map((event) => event.done), orderedEquals([0, 1, 2]));
+      expect(enumerating.every((event) => event.total == 2), isTrue);
+      expect(measuring.first.done, 1);
+      expect(measuring.last.done, 2);
+    },
+  );
 }

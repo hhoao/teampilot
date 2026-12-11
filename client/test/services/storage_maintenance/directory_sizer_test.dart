@@ -59,4 +59,21 @@ void main() {
   test('missing root measures zero', () async {
     expect((await sizer.measure(fs, '/nope')).bytes, 0);
   });
+
+  test('emits progress while walking a 400-file tree', () async {
+    for (var i = 0; i < 400; i++) {
+      await fs.writeString('/s/d${i % 4}/f$i.txt', 'xx');
+    }
+    final reported = <int>[];
+
+    final measure = await sizer.measure(
+      fs,
+      '/s',
+      onProgress: (progress) => reported.add(progress.bytes),
+    );
+
+    expect(reported, isNotEmpty);
+    expect(reported.last, 800);
+    expect(measure.bytes, 800);
+  });
 }

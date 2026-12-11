@@ -4,6 +4,7 @@
   "headerTotal": "TeamPilot 数据占用 {size: String} · {sessions: int} 个会话",
   "headerTotalRemote": "{sessions: int} 个会话",
   "scanning": "正在计算… {done: int}/{total: int}",
+  "enumerating": "正在枚举会话… {done: int}/{total: int}",
   "scanFailed": "无法统计存储占用。",
   "remoteNoSizes": "远程主机不逐文件统计，只显示数量。",
   "cutoff7": "早于 7 天",

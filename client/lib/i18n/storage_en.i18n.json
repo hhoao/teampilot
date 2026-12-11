@@ -4,6 +4,7 @@
   "headerTotal": "TeamPilot data uses {size: String} · {sessions: int} sessions",
   "headerTotalRemote": "{sessions: int} sessions",
   "scanning": "Calculating… {done: int}/{total: int}",
+  "enumerating": "Collecting sessions… {done: int}/{total: int}",
   "scanFailed": "Could not measure storage.",
   "remoteNoSizes": "A remote host is not measured byte by byte; only counts are shown.",
   "cutoff7": "Older than 7 days",

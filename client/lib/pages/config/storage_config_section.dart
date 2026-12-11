@@ -369,10 +369,10 @@ class StorageMaintenanceView extends StatelessWidget {
     final usage = state.usage;
     final sessions = usage?.sessionCount ?? 0;
     if (state.phase == StoragePhase.scanning && state.scanProgress != null) {
-      return l10n.scanning(
-        done: state.scanProgress!.done,
-        total: state.scanProgress!.total,
-      );
+      final progress = state.scanProgress!;
+      return progress.stage == StorageScanStage.enumerating
+          ? l10n.enumerating(done: progress.done, total: progress.total)
+          : l10n.scanning(done: progress.done, total: progress.total);
     }
     if (usage == null) return l10n.scanning(done: 0, total: 0);
     if (!usage.measurable) return l10n.headerTotalRemote(sessions: sessions);

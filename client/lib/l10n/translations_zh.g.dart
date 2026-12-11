@@ -3528,6 +3528,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String headerTotal({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话';
 	@override String headerTotalRemote({required int sessions}) => '${sessions} 个会话';
 	@override String scanning({required int done, required int total}) => '正在计算… ${done}/${total}';
+	@override String enumerating({required int done, required int total}) => '正在枚举会话… ${done}/${total}';
 	@override String get scanFailed => '无法统计存储占用。';
 	@override String get remoteNoSizes => '远程主机不逐文件统计，只显示数量。';
 	@override String get cutoff7 => '早于 7 天';
@@ -6904,6 +6905,7 @@ extension on AppLocalizationsZh {
 			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话',
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} 个会话',
 			'storage.scanning' => ({required int done, required int total}) => '正在计算… ${done}/${total}',
+			'storage.enumerating' => ({required int done, required int total}) => '正在枚举会话… ${done}/${total}',
 			'storage.scanFailed' => '无法统计存储占用。',
 			'storage.remoteNoSizes' => '远程主机不逐文件统计，只显示数量。',
 			'storage.cutoff7' => '早于 7 天',
@@ -7269,9 +7271,9 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
-			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',
 			'workspace.chatLandingStartingTask' => '正在启动任务',
 			'workspace.chatLandingWorktreeCreated' => '已创建 worktree',
 			'workspace.chatLandingSkills' => '技能',
