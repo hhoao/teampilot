@@ -326,6 +326,10 @@ class SkillAcquisitionEngine {
       WorkdirInstruction() => _onWorkdir(step, ctx, index: index),
       PathInstruction() => _onPath(step, ctx, index: index),
       EnvInstruction() => _onEnv(step, ctx, index: index),
+      // TODO(skillhub): implement PACKAGE execution in a follow-up task.
+      PackageInstruction() => throw UnsupportedError(
+        'PACKAGE install instruction is not yet supported',
+      ),
     };
   }
 

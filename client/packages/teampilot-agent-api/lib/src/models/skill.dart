@@ -577,5 +577,29 @@ Map<String, Object?> _discoverableInstallToJson(SkillPackInstruction step) {
     CopyInstruction(:final from, :final to) => {
       'COPY': [from, to],
     },
+    PackageInstruction(
+      :final url,
+      :final sha256,
+      :final id,
+      :final version,
+      :final registryId,
+      :final slug,
+      :final primaryDirectory,
+      :final optional,
+    ) =>
+      {
+        'PACKAGE': {
+          'url': url,
+          if (sha256 != null && sha256.isNotEmpty) 'sha256': sha256,
+          if (id != null && id.isNotEmpty) 'id': id,
+          if (version != null && version.isNotEmpty) 'version': version,
+          if (registryId != null && registryId.isNotEmpty)
+            'registryId': registryId,
+          if (slug != null && slug.isNotEmpty) 'slug': slug,
+          if (primaryDirectory != null && primaryDirectory.isNotEmpty)
+            'primaryDirectory': primaryDirectory,
+        },
+        if (optional) 'optional': true,
+      },
   };
 }

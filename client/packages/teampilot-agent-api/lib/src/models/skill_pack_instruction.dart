@@ -4,6 +4,7 @@ const _instructionKeys = <String>{
   'COPY',
   'ENV',
   'FROM',
+  'PACKAGE',
   'PATH',
   'RUN',
   'SCRIPT',
@@ -102,6 +103,53 @@ final class ScriptInstruction extends SkillPackInstruction {
     id,
     primaryDirectory,
     Object.hashAll(alternatives),
+    optional,
+  );
+}
+
+@immutable
+final class PackageInstruction extends SkillPackInstruction {
+  const PackageInstruction({
+    required this.url,
+    this.sha256,
+    this.id,
+    this.version,
+    this.registryId,
+    this.slug,
+    this.primaryDirectory,
+    this.optional = false,
+  });
+
+  final String url;
+  final String? sha256;
+  final String? id;
+  final String? version;
+  final String? registryId;
+  final String? slug;
+  final String? primaryDirectory;
+  final bool optional;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PackageInstruction &&
+      url == other.url &&
+      sha256 == other.sha256 &&
+      id == other.id &&
+      version == other.version &&
+      registryId == other.registryId &&
+      slug == other.slug &&
+      primaryDirectory == other.primaryDirectory &&
+      optional == other.optional;
+
+  @override
+  int get hashCode => Object.hash(
+    url,
+    sha256,
+    id,
+    version,
+    registryId,
+    slug,
+    primaryDirectory,
     optional,
   );
 }
@@ -268,13 +316,14 @@ SkillPackInstruction _parseInstructionElement(
 
   final key = instructionKeys.single;
   final optional = map['optional'] == true;
-  if (optional && key != 'RUN' && key != 'SCRIPT') {
+  if (optional && key != 'RUN' && key != 'SCRIPT' && key != 'PACKAGE') {
     throw FormatException('install[$index] $key: optional not allowed');
   }
 
   return switch (key) {
     'FROM' => _parseFrom(map['FROM'], index: index),
     'SCRIPT' => _parseScript(map['SCRIPT'], index: index, optional: optional),
+    'PACKAGE' => _parsePackage(map['PACKAGE'], index: index, optional: optional),
     'COPY' => _parseCopy(map['COPY'], index: index),
     'SKILLS' => _parseSkills(map['SKILLS'], index: index),
     'SHELL' => _parseShell(map['SHELL'], index: index),
@@ -344,6 +393,66 @@ ScriptInstruction _parseScript(
     );
   }
   throw FormatException('install[$index] SCRIPT: expected string or object');
+}
+
+PackageInstruction _parsePackage(
+  Object? raw, {
+  required int index,
+  required bool optional,
+}) {
+  String? url;
+  String? sha256;
+  String? id;
+  String? version;
+  String? registryId;
+  String? slug;
+  String? primaryDirectory;
+  if (raw is String) {
+    url = raw.trim();
+  } else if (raw is Map) {
+    final map = raw.map((key, value) => MapEntry(key.toString(), value));
+    const allowed = {
+      'url',
+      'sha256',
+      'id',
+      'version',
+      'registryId',
+      'slug',
+      'primaryDirectory',
+    };
+    final unknown = map.keys.where((key) => !allowed.contains(key)).toList();
+    if (unknown.isNotEmpty) {
+      throw FormatException(
+        'install[$index] PACKAGE: unknown key ${unknown.first}',
+      );
+    }
+    url = (map['url'] as String?)?.trim();
+    sha256 = (map['sha256'] as String?)?.trim();
+    id = (map['id'] as String?)?.trim();
+    version = (map['version'] as String?)?.trim();
+    registryId = (map['registryId'] as String?)?.trim();
+    slug = (map['slug'] as String?)?.trim();
+    primaryDirectory = (map['primaryDirectory'] as String?)?.trim();
+  } else {
+    throw FormatException(
+      'install[$index] PACKAGE: expected string or object',
+    );
+  }
+  if (url == null || url.isEmpty) {
+    throw FormatException('install[$index] PACKAGE: expected non-empty url');
+  }
+  String? clean(String? value) =>
+      value == null || value.isEmpty ? null : value;
+  return PackageInstruction(
+    url: url,
+    sha256: clean(sha256),
+    id: clean(id),
+    version: clean(version),
+    registryId: clean(registryId),
+    slug: clean(slug),
+    primaryDirectory: clean(primaryDirectory),
+    optional: optional,
+  );
 }
 
 CopyInstruction _parseCopy(Object? raw, {required int index}) {
