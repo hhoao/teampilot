@@ -27,7 +27,7 @@
   "sessionLastUsed": "Last used {date: String}",
   "refresh": "Refresh",
   "recalculate": "Recalculate",
-  "cacheReused": "Reused cached sizes for {count: int} sessions",
+  "cacheReused": "{count: int} sessions reused from cache",
   "clean": "Clean",
   "cleaning": "Cleaning… {done: int}/{total: int}",
   "confirmTitle": "Clean storage",
@@ -40,5 +40,7 @@
   "autoTitle": "Automatic cleanup",
   "autoSubtitle": "Every 7 days on startup, clear logs and caches. Never deletes sessions.",
   "autoLastRun": "Last automatic cleanup: {date: String}",
-  "autoNever": "Last automatic cleanup: never"
+  "autoNever": "Last automatic cleanup: never",
+  "emptyTitle": "No session data",
+  "emptyBody": "Nothing is stored on this home plane yet."
 }

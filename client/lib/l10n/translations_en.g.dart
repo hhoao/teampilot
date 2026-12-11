@@ -9015,8 +9015,8 @@ class AppLocalizations$storage$en {
 	/// en: 'Recalculate'
 	String get recalculate => 'Recalculate';
 
-	/// en: 'Reused cached sizes for {count: int} sessions'
-	String cacheReused({required int count}) => 'Reused cached sizes for ${count} sessions';
+	/// en: '{count: int} sessions reused from cache'
+	String cacheReused({required int count}) => '${count} sessions reused from cache';
 
 	/// en: 'Clean'
 	String get clean => 'Clean';
@@ -9056,6 +9056,12 @@ class AppLocalizations$storage$en {
 
 	/// en: 'Last automatic cleanup: never'
 	String get autoNever => 'Last automatic cleanup: never';
+
+	/// en: 'No session data'
+	String get emptyTitle => 'No session data';
+
+	/// en: 'Nothing is stored on this home plane yet.'
+	String get emptyBody => 'Nothing is stored on this home plane yet.';
 }
 
 // Path: team
@@ -13448,7 +13454,7 @@ extension on AppLocalizations {
 			'storage.sessionLastUsed' => ({required String date}) => 'Last used ${date}',
 			'storage.refresh' => 'Refresh',
 			'storage.recalculate' => 'Recalculate',
-			'storage.cacheReused' => ({required int count}) => 'Reused cached sizes for ${count} sessions',
+			'storage.cacheReused' => ({required int count}) => '${count} sessions reused from cache',
 			'storage.clean' => 'Clean',
 			'storage.cleaning' => ({required int done, required int total}) => 'Cleaning… ${done}/${total}',
 			'storage.confirmTitle' => 'Clean storage',
@@ -13462,6 +13468,8 @@ extension on AppLocalizations {
 			'storage.autoSubtitle' => 'Every 7 days on startup, clear logs and caches. Never deletes sessions.',
 			'storage.autoLastRun' => ({required String date}) => 'Last automatic cleanup: ${date}',
 			'storage.autoNever' => 'Last automatic cleanup: never',
+			'storage.emptyTitle' => 'No session data',
+			'storage.emptyBody' => 'Nothing is stored on this home plane yet.',
 			'team.cliComingSoon' => 'Coming soon',
 			'team.cliLabel' => 'CLI backend',
 			'team.cliLockedSubtitle' => 'Set when this team was created.',
@@ -13789,10 +13797,10 @@ extension on AppLocalizations {
 			'workspace.chatLandingModeSimple' => 'Simple chat',
 			'workspace.chatLandingModeTeam' => 'Team',
 			'workspace.chatLandingSelectLaunchDirectory' => 'Select directory >',
-			'workspace.chatLandingSelectProject' => 'Select project >',
-			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingSelectProject' => 'Select project >',
+			'workspace.chatLandingSelectWorkspace' => 'Select workspace >',
 			'workspace.chatLandingSelectWorktree' => 'Select worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => 'Auto-create worktree',
 			'workspace.chatLandingCreatingWorktree' => 'Creating worktree',

@@ -27,7 +27,7 @@
   "sessionLastUsed": "最后使用 {date: String}",
   "refresh": "刷新",
   "recalculate": "重新计算",
-  "cacheReused": "已复用 {count: int} 个会话的缓存",
+  "cacheReused": "已复用 {count: int} 个会话缓存",
   "clean": "清理",
   "cleaning": "正在清理… {done: int}/{total: int}",
   "confirmTitle": "清理存储",
@@ -40,5 +40,7 @@
   "autoTitle": "自动清理",
   "autoSubtitle": "每 7 天启动时清理日志与缓存，不含会话。",
   "autoLastRun": "上次自动清理：{date: String}",
-  "autoNever": "上次自动清理：从未"
+  "autoNever": "上次自动清理：从未",
+  "emptyTitle": "没有会话数据",
+  "emptyBody": "该 home plane 上还没有会话数据。"
 }

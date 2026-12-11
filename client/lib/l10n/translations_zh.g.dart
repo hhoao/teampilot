@@ -3551,7 +3551,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String sessionLastUsed({required String date}) => '最后使用 ${date}';
 	@override String get refresh => '刷新';
 	@override String get recalculate => '重新计算';
-	@override String cacheReused({required int count}) => '已复用 ${count} 个会话的缓存';
+	@override String cacheReused({required int count}) => '已复用 ${count} 个会话缓存';
 	@override String get clean => '清理';
 	@override String cleaning({required int done, required int total}) => '正在清理… ${done}/${total}';
 	@override String get confirmTitle => '清理存储';
@@ -3565,6 +3565,8 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String get autoSubtitle => '每 7 天启动时清理日志与缓存，不含会话。';
 	@override String autoLastRun({required String date}) => '上次自动清理：${date}';
 	@override String get autoNever => '上次自动清理：从未';
+	@override String get emptyTitle => '没有会话数据';
+	@override String get emptyBody => '该 home plane 上还没有会话数据。';
 }
 
 // Path: team
@@ -6930,7 +6932,7 @@ extension on AppLocalizationsZh {
 			'storage.sessionLastUsed' => ({required String date}) => '最后使用 ${date}',
 			'storage.refresh' => '刷新',
 			'storage.recalculate' => '重新计算',
-			'storage.cacheReused' => ({required int count}) => '已复用 ${count} 个会话的缓存',
+			'storage.cacheReused' => ({required int count}) => '已复用 ${count} 个会话缓存',
 			'storage.clean' => '清理',
 			'storage.cleaning' => ({required int done, required int total}) => '正在清理… ${done}/${total}',
 			'storage.confirmTitle' => '清理存储',
@@ -6944,6 +6946,8 @@ extension on AppLocalizationsZh {
 			'storage.autoSubtitle' => '每 7 天启动时清理日志与缓存，不含会话。',
 			'storage.autoLastRun' => ({required String date}) => '上次自动清理：${date}',
 			'storage.autoNever' => '上次自动清理：从未',
+			'storage.emptyTitle' => '没有会话数据',
+			'storage.emptyBody' => '该 home plane 上还没有会话数据。',
 			'team.cliComingSoon' => '即将支持',
 			'team.cliLabel' => 'CLI 后端',
 			'team.cliLockedSubtitle' => '在创建团队时已选定。',
@@ -7271,10 +7275,10 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingModeSimple' => '简单对话',
 			'workspace.chatLandingModeTeam' => '团队',
 			'workspace.chatLandingSelectLaunchDirectory' => '选择目录 >',
-			'workspace.chatLandingSelectProject' => '选择项目 >',
-			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingSelectProject' => '选择项目 >',
+			'workspace.chatLandingSelectWorkspace' => '选择工作空间 >',
 			'workspace.chatLandingSelectWorktree' => '选择 worktree >',
 			'workspace.chatLandingAutoCreateWorktree' => '自动创建工作树',
 			'workspace.chatLandingCreatingWorktree' => '正在创建 worktree',

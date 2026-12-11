@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/shared_ui.dart';
 import 'package:teampilot/cubits/storage_maintenance_cubit.dart';
 import 'package:teampilot/l10n/app_localizations.dart';
 import 'package:teampilot/l10n/l10n_compat.dart';
 import 'package:teampilot/pages/config/storage_config_section.dart';
+import 'package:teampilot/pages/config/storage_dialogs.dart';
 import 'package:teampilot/services/storage_maintenance/storage_usage_models.dart';
 import 'package:teampilot/utils/ui/app_keys.dart';
 
@@ -36,6 +38,15 @@ StorageUsage _usage({
   cacheHits: cacheHits,
 );
 
+StorageUsage _emptyUsage() => StorageUsage(
+  sessions: const [],
+  totalBytes: 0,
+  runtimeLogBytes: 0,
+  cliCacheBytes: 0,
+  measurable: true,
+  scannedAt: DateTime.utc(2026, 12, 11),
+);
+
 Widget _host(
   StorageMaintenanceState state, {
   void Function(StorageCategory, bool)? onToggle,
@@ -61,6 +72,21 @@ Widget _host(
   );
 }
 
+Widget _dialogHost(Future<void> Function(BuildContext) open) {
+  return MaterialApp(
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appLocalizationsSupportedLocales,
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => open(context),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+}
+
 void main() {
   testWidgets('shows the total and per-category sizes', (tester) async {
     await tester.pumpWidget(
@@ -71,6 +97,18 @@ void main() {
 
     expect(find.textContaining('2.0 KB'), findsWidgets);
     expect(find.byKey(AppKeys.storageCleanupButton), findsOneWidget);
+  });
+
+  testWidgets('renders category and auto-clean rows as TpPreferenceRow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(phase: StoragePhase.ready, usage: _usage()),
+      ),
+    );
+
+    expect(find.byType(TpPreferenceRow), findsNWidgets(4));
   });
 
   testWidgets('disables the clean button with an empty selection', (
@@ -86,7 +124,7 @@ void main() {
       ),
     );
 
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<TpButton>(
       find.byKey(AppKeys.storageCleanupButton),
     );
     expect(button.onPressed, isNull);
@@ -109,6 +147,23 @@ void main() {
     expect(chip.onSelected, isNull);
   });
 
+  testWidgets('keeps the cutoff chips enabled when old sessions are checked', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(
+          phase: StoragePhase.ready,
+          usage: _usage(),
+          selected: const {StorageCategory.oldSessions},
+        ),
+      ),
+    );
+
+    final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
+    expect(chip.onSelected, isNotNull);
+  });
+
   testWidgets('shows a dash instead of bytes on remote planes', (tester) async {
     await tester.pumpWidget(
       _host(
@@ -120,6 +175,21 @@ void main() {
     );
 
     expect(find.text('—'), findsWidgets);
+  });
+
+  testWidgets('renders an empty state when no sessions are measured', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(
+          phase: StoragePhase.ready,
+          usage: _emptyUsage(),
+        ),
+      ),
+    );
+
+    expect(find.byType(TpEmptyState), findsOneWidget);
   });
 
   testWidgets('clean button invokes the callback', (tester) async {
@@ -166,5 +236,68 @@ void main() {
     await tester.pump();
 
     expect(recalculated, isTrue);
+  });
+
+  testWidgets('confirm dialog uses the Tp dialog shell', (tester) async {
+    bool? accepted;
+    await tester.pumpWidget(
+      _dialogHost((context) async {
+        accepted = await showStorageCleanupConfirm(
+          context,
+          sessions: 2,
+          size: '2.0 KB',
+          includeSessions: true,
+        );
+      }),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TpDialog), findsOneWidget);
+    expect(find.byKey(AppKeys.storageConfirmDialog), findsOneWidget);
+
+    await tester.tap(find.byKey(AppKeys.storageConfirmDeleteButton));
+    await tester.pumpAndSettle();
+
+    expect(accepted, isTrue);
+  });
+
+  testWidgets('custom days prompt rejects 0 and 9999 and accepts 120', (
+    tester,
+  ) async {
+    int? days;
+    await tester.pumpWidget(
+      _dialogHost((context) async {
+        days = await showStorageCutoffDialog(context, 30);
+      }),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TpTextPromptDialog), findsOneWidget);
+
+    Future<void> submit(String value) async {
+      await tester.enterText(find.byType(TextField), value);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TpTextPromptDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await submit('0');
+    expect(find.byType(TpTextPromptDialog), findsOneWidget);
+    expect(days, isNull);
+
+    await submit('9999');
+    expect(find.byType(TpTextPromptDialog), findsOneWidget);
+    expect(days, isNull);
+
+    await submit('120');
+    expect(find.byType(TpTextPromptDialog), findsNothing);
+    expect(days, 120);
   });
 }

@@ -20,7 +20,9 @@ import '../../utils/logging/logger.dart';
 import '../../utils/ui/app_keys.dart';
 import '../../utils/ui/format_bytes.dart';
 import '../../widgets/cli/agent_catalog_scope.dart';
+import 'storage_category_rows.dart';
 import 'storage_dialogs.dart';
+import 'storage_section_controls.dart';
 import 'storage_session_list.dart';
 
 /// Settings → Storage.
@@ -156,12 +158,15 @@ class StorageMaintenanceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n.storage;
-    final styles = TpTextStyles.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final spacing = context.tpSpacing;
     final usage = state.usage;
     final oldSelected = state.selected.contains(StorageCategory.oldSessions);
     final candidates =
         usage?.oldSessionCandidates(state.cutoffDays) ?? const [];
+    final isEmpty =
+        usage != null &&
+        usage.sessionCount == 0 &&
+        state.phase != StoragePhase.scanning;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,93 +178,49 @@ class StorageMaintenanceView extends StatelessWidget {
                 if (showHeading) ...[
                   TpSectionHeader(title: l10n.settingsTitle),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    padding: EdgeInsets.fromLTRB(
+                      spacing.lg,
+                      0,
+                      spacing.lg,
+                      spacing.xs,
+                    ),
                     child: Text(
                       l10n.settingsSubtitle,
-                      style: styles.smMediumColored(cs.onSurfaceVariant),
+                      style: TpTextStyles.of(context).smMediumColored(
+                        Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _headerText(context),
-                        style: styles.lgColored(cs.onSurface),
-                      ),
-                      if (state.phase == StoragePhase.scanning &&
-                          state.scanProgress != null) ...[
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: state.scanProgress!.total == 0
-                              ? null
-                              : state.scanProgress!.done /
-                                    state.scanProgress!.total,
-                        ),
-                      ],
-                      if (state.phase == StoragePhase.ready &&
-                          state.cacheHits > 0) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.cacheReused(count: state.cacheHits),
-                          style: styles.smColored(cs.onSurfaceVariant),
-                        ),
-                      ],
-                      if (usage != null && !usage.measurable) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.remoteNoSizes,
-                          style: styles.smColored(cs.onSurfaceVariant),
-                        ),
-                      ],
-                      if (state.phase == StoragePhase.failed) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.scanFailed,
-                          style: styles.smColored(cs.error),
-                        ),
-                      ],
-                    ],
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.lg,
+                    spacing.md,
+                    spacing.lg,
+                    spacing.sm,
                   ),
+                  child: isEmpty
+                      ? TpEmptyState(
+                          icon: Icons.inbox_outlined,
+                          title: l10n.emptyTitle,
+                          hint: l10n.emptyBody,
+                        )
+                      : StorageHeaderBlock(state: state),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final days in const [7, 30, 90, 365])
-                        ChoiceChip(
-                          label: Text(_cutoffLabel(context, days)),
-                          selected: state.cutoffDays == days,
-                          onSelected: oldSelected
-                              ? (_) => onCutoff(days)
-                              : null,
-                        ),
-                      ChoiceChip(
-                        label: Text(l10n.cutoffMore),
-                        selected: !const [
-                          7,
-                          30,
-                          90,
-                          365,
-                        ].contains(state.cutoffDays),
-                        onSelected: oldSelected
-                            ? (_) async {
-                                final days = await showStorageCutoffDialog(
-                                  context,
-                                  state.cutoffDays,
-                                );
-                                if (days != null) onCutoff(days);
-                              }
-                            : null,
-                      ),
-                    ],
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.lg,
+                    0,
+                    spacing.lg,
+                    spacing.md,
+                  ),
+                  child: StorageCutoffChips(
+                    state: state,
+                    enabled: oldSelected,
+                    onCutoff: onCutoff,
                   ),
                 ),
-                _CategoryRow(
+                StorageCategoryRow(
                   title: l10n.categoryOldSessions,
                   subtitle: l10n.categoryOldSessionsSubtitle(
                     count: candidates.length,
@@ -270,15 +231,22 @@ class StorageMaintenanceView extends StatelessWidget {
                   selected: oldSelected,
                   onChanged: (value) =>
                       onToggleCategory(StorageCategory.oldSessions, value),
-                  trailing: candidates.isEmpty
+                  expandButton: candidates.isEmpty
                       ? null
-                      : TextButton(
-                          key: AppKeys.storageSessionListToggle,
-                          onPressed: onToggleExpanded,
-                          child: Text(
-                            state.expanded
-                                ? l10n.collapseSessions
-                                : l10n.expandSessions(count: candidates.length),
+                      : Tooltip(
+                          message: state.expanded
+                              ? l10n.collapseSessions
+                              : l10n.expandSessions(count: candidates.length),
+                          child: TpButton(
+                            key: AppKeys.storageSessionListToggle,
+                            variant: TpButtonVariant.ghost,
+                            size: TpControlSize.small,
+                            onPressed: onToggleExpanded,
+                            child: Icon(
+                              state.expanded
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                            ),
                           ),
                         ),
                 ),
@@ -287,7 +255,7 @@ class StorageMaintenanceView extends StatelessWidget {
                     sessions: candidates,
                     measurable: state.measurable,
                   ),
-                _CategoryRow(
+                StorageCategoryRow(
                   title: l10n.categoryRuntimeLogs,
                   subtitle: l10n.categoryRuntimeLogsSubtitle,
                   bytes: state.categoryBytes(StorageCategory.runtimeLogs),
@@ -298,7 +266,7 @@ class StorageMaintenanceView extends StatelessWidget {
                   onChanged: (value) =>
                       onToggleCategory(StorageCategory.runtimeLogs, value),
                 ),
-                _CategoryRow(
+                StorageCategoryRow(
                   title: l10n.categoryCliCaches,
                   subtitle: l10n.categoryCliCachesSubtitle,
                   bytes: state.categoryBytes(StorageCategory.cliCaches),
@@ -308,101 +276,24 @@ class StorageMaintenanceView extends StatelessWidget {
                       onToggleCategory(StorageCategory.cliCaches, value),
                 ),
                 if (state.lastReport != null)
-                  _ReportBanner(report: state.lastReport!),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Row(
-                    children: [
-                      TextButton(
-                        key: AppKeys.storageRefreshButton,
-                        onPressed: state.busy ? null : onRefresh,
-                        child: Text(l10n.refresh),
-                      ),
-                      const SizedBox(width: 4),
-                      TextButton(
-                        key: AppKeys.storageRecalculateButton,
-                        onPressed: state.busy ? null : onRecalculate,
-                        child: Text(l10n.recalculate),
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        key: AppKeys.storageCleanupButton,
-                        onPressed: state.canClean ? onClean : null,
-                        child: Text(
-                          state.phase == StoragePhase.cleaning
-                              ? l10n.cleaning(
-                                  done: state.cleanupProgress?.done ?? 0,
-                                  total: state.cleanupProgress?.total ?? 0,
-                                )
-                              : l10n.clean,
-                        ),
-                      ),
-                    ],
-                  ),
+                  StorageResultBanner(report: state.lastReport!),
+                StorageActionFooter(
+                  state: state,
+                  onRefresh: onRefresh,
+                  onRecalculate: onRecalculate,
+                  onClean: onClean,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          TpCard.outlined(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.autoTitle,
-                          style: styles.lgColored(cs.onSurface),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.autoSubtitle,
-                          style: styles.smColored(cs.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          state.lastAutoRunAt == 0
-                              ? l10n.autoNever
-                              : l10n.autoLastRun(
-                                  date: _formatDate(state.lastAutoRunAt),
-                                ),
-                          style: styles.smColored(cs.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    key: AppKeys.storageAutoCleanSwitch,
-                    value: state.autoEnabled,
-                    onChanged: onAutoChanged,
-                  ),
-                ],
-              ),
-            ),
+          SizedBox(height: spacing.md),
+          StorageAutoCleanCard(
+            autoEnabled: state.autoEnabled,
+            lastAutoRunAt: state.lastAutoRunAt,
+            onChanged: onAutoChanged,
           ),
         ],
       ),
-    );
-  }
-
-  String _headerText(BuildContext context) {
-    final l10n = context.l10n.storage;
-    final usage = state.usage;
-    final sessions = usage?.sessionCount ?? 0;
-    if (state.phase == StoragePhase.scanning && state.scanProgress != null) {
-      final progress = state.scanProgress!;
-      return progress.stage == StorageScanStage.enumerating
-          ? l10n.enumerating(done: progress.done, total: progress.total)
-          : l10n.scanning(done: progress.done, total: progress.total);
-    }
-    if (usage == null) return l10n.scanning(done: 0, total: 0);
-    if (!usage.measurable) return l10n.headerTotalRemote(sessions: sessions);
-    return l10n.headerTotal(
-      size: formatBytesSize(usage.totalBytes.toDouble()),
-      sessions: sessions,
     );
   }
 
@@ -416,101 +307,4 @@ class StorageMaintenanceView extends StatelessWidget {
       _ => l10n.cutoffDays(days: days),
     };
   }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    required this.title,
-    required this.subtitle,
-    required this.bytes,
-    required this.measurable,
-    required this.selected,
-    required this.onChanged,
-    this.trailing,
-  });
-
-  final String title;
-  final String subtitle;
-  final int bytes;
-  final bool measurable;
-  final bool selected;
-  final ValueChanged<bool> onChanged;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final styles = TpTextStyles.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 20, 4),
-      child: Row(
-        children: [
-          Checkbox(
-            value: selected,
-            onChanged: (value) => onChanged(value ?? false),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: styles.smMediumColored(cs.onSurface)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: styles.smColored(cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          if (trailing != null) trailing!,
-          const SizedBox(width: 8),
-          Text(
-            measurable ? formatBytesSize(bytes.toDouble()) : '—',
-            style: styles.smColored(cs.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReportBanner extends StatelessWidget {
-  const _ReportBanner({required this.report});
-
-  final CleanupReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n.storage;
-    final cs = Theme.of(context).colorScheme;
-    final styles = TpTextStyles.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.reportReleased(
-              size: formatBytesSize(report.releasedBytes.toDouble()),
-            ),
-            style: styles.smMediumColored(cs.primary),
-          ),
-          if (report.skippedBusy > 0)
-            Text(
-              l10n.reportSkippedBusy(count: report.skippedBusy),
-              style: styles.smColored(cs.onSurfaceVariant),
-            ),
-          if (report.failures.isNotEmpty)
-            Text(
-              l10n.reportFailures(count: report.failures.length),
-              style: styles.smColored(cs.error),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-String _formatDate(int milliseconds) {
-  final date = DateTime.fromMillisecondsSinceEpoch(milliseconds);
-  final month = date.month.toString().padLeft(2, '0');
-  final day = date.day.toString().padLeft(2, '0');
-  return '${date.year}-$month-$day';
 }
