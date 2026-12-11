@@ -179,28 +179,32 @@ class CleanupReport {
 
 ## Scanning
 
-`StorageScanService.scan()`:
+`StorageScanService.scan()` reports progress as `StorageScanProgress(stage,
+done, total)` in two stages:
 
-1. Enumerate workspace dirs (`WorkspaceLayout.workspacesDir`) → each
-   `sessions/` → each session dir containing `session.json`.
-2. Read the session document once
+1. **`enumerating`** — enumerate workspace dirs
+   (`WorkspaceLayout.workspacesDir`) → each `sessions/` → each session dir
+   containing `session.json`, then read the session document once
    (`SessionRepository.loadSessionListForWorkspace(workspaceId)`,
    `client/lib/repositories/session_repository.dart:411`, returns
-   `SessionListEntry` with `display`, `updatedAt`, `pinned`).
-3. Measure the session tree with `DirectorySizer` and split the result into
-   `runtime/`, `rewind/`, and everything else.
-4. Aggregate into `StorageUsage`.
+   `SessionListEntry` with `display`, `updatedAt`, `pinned`). `total` counts
+   workspaces, then sessions.
+2. **`measuring`** — measure each session tree with `DirectorySizer` and split
+   the result into `runtime/`, `rewind/`, and everything else. `total` counts
+   sessions.
+3. Aggregate into `StorageUsage`.
 
 `DirectorySizer.walk(fs, root, {onProgress, isCancelled})` is a plain recursive
 walk over the `Filesystem` port (`listDir` + `lstat`), not a `du` subprocess:
 
 - `followLinks: false` semantics: symlinks contribute 0 bytes and are not
   descended into.
-- Emits `(bytesSoFar, entriesDone)` roughly every 200 entries so the UI can show
-  progress; checks `isCancelled` between directories.
-- Runs in the UI isolate (it is I/O-bound, not CPU-bound) but must be
-  cancellable and must not allocate the whole tree: one directory level at a
-  time, no accumulated entry list.
+- Emits `(bytesSoFar, entriesDone)` at most about every 100 ms (time-throttled,
+  so a fast tree does not rebuild the header per entry); checks `isCancelled`
+  between directories.
+- Must be cancellable and must not allocate the whole tree: one directory
+  level at a time, no accumulated entry list. On local planes it runs in a
+  worker isolate (see below); the fallback runs in the UI isolate.
 
 Cost on the measured tree: 453k `lstat` calls, ≈5–10 s warm. Acceptable because
 it is cancellable and only runs on page entry / 刷新 / after cleanup.
@@ -216,6 +220,38 @@ it is cancellable and only runs on page entry / 刷新 / after cleanup.
 - the 旧会话 list rows show last-used but no size.
 
 The page states this once: `远程主机不计算大小，只统计数量`.
+
+## Scan cache, resume, and the worker isolate
+
+Per-session measurements are cached at `ui/storage-scan-cursors.json` under
+`<teampilotRoot>`. The file is a whole-map JSON document,
+`{"version":1,"sessions":{"{workspaceId}/{sessionId}": {…}}}`, written with one
+atomic write per batch. A cursor stores the measured `bytes`, the
+`logBytes`/`cacheBytes` split, the `session.json` `updatedAt`, the `runtime` and
+`rewind` directory mtimes, and `scannedAtMs`.
+
+A cached entry is reused only when the session's `updatedAt` and both directory
+mtimes are unchanged **and** the session has been idle for more than two days
+(`storageScanCursorFreshWindow`). The idle rule matters because a directory
+mtime does not change when a log file inside it grows, so matching mtimes alone
+would keep reporting stale bytes for a session that is still active; recently
+active sessions are always re-measured. 强制重算 (`force: true`) bypasses the
+cache entirely and measures every session.
+
+**Resume.** Cursors are flushed every 25 measured sessions and once more on
+cancel, so a cancelled scan continues from where it stopped the next time the
+page is opened. A cursor is written only for a session whose measurement
+completed, so a partially walked directory is never cached.
+
+**Prune.** After a complete, non-cancelled scan, entries whose session no longer
+appears in the enumerated set are dropped (`prune(activeKeys)`), so deleted
+sessions do not leave stale rows behind.
+
+**Worker isolate.** On local planes the measuring walk runs inside a
+`teampilot_isolate` worker (`WorkerLauncher`), so the UI isolate never blocks on
+the 453k `lstat` calls. Remote planes stay on the `Filesystem` port in-process
+because SFTP cannot cross an isolate boundary. If the worker fails to start or
+dies mid-run, the scan falls back to the in-process walk and logs a warning.
 
 ## Cleanup
 
