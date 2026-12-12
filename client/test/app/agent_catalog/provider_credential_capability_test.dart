@@ -66,7 +66,8 @@ void main() {
       capability.actionsFor(provider).map((a) => a.kind),
       contains(ProviderCredentialActionKind.login),
     );
-    expect(capability.hidesApiKeyFields(provider), isTrue);
+    // The official row offers sign-in *and* an API key, so the key field stays.
+    expect(capability.hidesApiKeyFields(provider), isFalse);
   });
 
   test('duplicate codex official rows keep login capability', () {
@@ -85,7 +86,7 @@ void main() {
       capability.actionsFor(provider).map((a) => a.kind),
       contains(ProviderCredentialActionKind.login),
     );
-    expect(capability.hidesApiKeyFields(provider), isTrue);
+    expect(capability.hidesApiKeyFields(provider), isFalse);
   });
 
   test('azure codex preset (isOfficial but third-party) stays API-key', () {
