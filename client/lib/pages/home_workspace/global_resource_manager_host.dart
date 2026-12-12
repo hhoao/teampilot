@@ -35,6 +35,7 @@ import '../../services/resource_manager/resource_binding.dart';
 import '../../services/resource_manager/resource_binding_adapter.dart';
 import '../../services/resource_manager/resource_manager_lifecycle.dart';
 import '../../services/resource_manager/resource_tree_merge.dart';
+import '../../services/storage/home_storage.dart';
 import '../../services/storage/home_target_controller.dart';
 import '../../services/terminal/workspace_terminal_registry.dart';
 import '../../services/terminal/workspace_terminal_run_service.dart';
@@ -80,6 +81,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
   TerminalResourceHost? _terminalResources;
   CliUpdateCubit? _cliUpdateCubit;
   StreamSubscription<SessionPreferencesState>? _sessionPreferencesSub;
+  StreamSubscription<StoragePlaneChange>? _homeStorageSub;
   bool _localDiscoveryHandled = false;
   String? _lastCliUpdatePlaneId;
 
@@ -130,6 +132,8 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     unawaited(_cubit.close());
     unawaited(_sessionPreferencesSub?.cancel());
     _sessionPreferencesSub = null;
+    unawaited(_homeStorageSub?.cancel());
+    _homeStorageSub = null;
     unawaited(_cliUpdateCubit?.close());
     _cliUpdateCubit = null;
     super.dispose();
@@ -420,6 +424,14 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         return;
       }
       _localDiscoveryHandled = true;
+      _scheduleCliUpdateCheck();
+    });
+
+    // A home-plane swap can happen without this widget rebuilding (neither
+    // ConnectionModeService nor HomeTargetController is a listenable), so react
+    // to the storage plane stream directly; the build-time plane-id check stays
+    // as a cheap secondary path.
+    _homeStorageSub = homeStorageOf(context).changes.listen((_) {
       _scheduleCliUpdateCheck();
     });
 

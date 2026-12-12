@@ -38,12 +38,52 @@ void main() {
       CliUpdateCheckResult(entries: [entry], checkedCount: 1),
     );
     await Future.wait([first, second]);
+    // The coalesced request replays once after the active run settles.
+    await pumpEventQueue();
 
     expect(cubit.state.phase, CliUpdatePhase.ready);
     expect(cubit.state.entries, [entry]);
     expect(cubit.state.checkedCount, 1);
     expect(cubit.state.planeId, 'ssh:p1');
     expect(cubit.state.lastCheckedAt, isNotNull);
+  });
+
+  test('a check requested during an in-flight run reruns afterwards', () async {
+    var calls = 0;
+    final first = Completer<CliUpdateCheckResult>();
+    final second = Completer<CliUpdateCheckResult>();
+    final seenPlanes = <String>[];
+    final cubit = CliUpdateCubit(
+      check: (requested) {
+        calls++;
+        seenPlanes.add(requested.id);
+        return calls == 1 ? first.future : second.future;
+      },
+    );
+    addTearDown(cubit.close);
+    const otherPlane = RemoteCliUpdatePlane(
+      id: 'local',
+      remoteInstalledVersionOf: _noVersion,
+    );
+
+    final active = cubit.check(plane);
+    final coalesced = cubit.check(otherPlane);
+    expect(calls, 1);
+    expect(identical(active, coalesced), isTrue);
+
+    first.complete(const CliUpdateCheckResult(entries: [], checkedCount: 0));
+    await active;
+    await pumpEventQueue();
+
+    expect(calls, 2);
+    expect(seenPlanes, ['ssh:p1', 'local']);
+
+    second.complete(CliUpdateCheckResult(entries: [entry], checkedCount: 1));
+    await pumpEventQueue();
+
+    expect(cubit.state.phase, CliUpdatePhase.ready);
+    expect(cubit.state.planeId, 'local');
+    expect(cubit.state.entries, [entry]);
   });
 
   test('a failed check keeps the previous entries', () async {

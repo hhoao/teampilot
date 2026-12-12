@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:teampilot_common/agent_id.dart';
@@ -75,16 +77,29 @@ class CliUpdateCubit extends Cubit<CliUpdateState> {
 
   final CliUpdateCheck _check;
   Future<void>? _inFlight;
+  CliUpdatePlane? _pendingPlane;
   var _generation = 0;
 
-  /// Runs a check for [plane]; concurrent callers share the in-flight future.
+  /// Runs a check for [plane]; concurrent callers coalesce into one follow-up.
+  ///
+  /// A request that arrives while a check is running is remembered and replayed
+  /// once after the active run settles, so a check requested right after local
+  /// discovery completes is not dropped when it lands mid-probe.
   Future<void> check(CliUpdatePlane plane) {
     if (isClosed) return Future<void>.value();
     final existing = _inFlight;
-    if (existing != null) return existing;
+    if (existing != null) {
+      _pendingPlane = plane;
+      return existing;
+    }
     late final Future<void> future;
     future = _run(plane).whenComplete(() {
       if (identical(_inFlight, future)) _inFlight = null;
+      final pending = _pendingPlane;
+      if (pending != null && !isClosed) {
+        _pendingPlane = null;
+        unawaited(check(pending));
+      }
     });
     _inFlight = future;
     return future;
@@ -125,6 +140,7 @@ class CliUpdateCubit extends Cubit<CliUpdateState> {
   void clear() {
     _generation++;
     _inFlight = null;
+    _pendingPlane = null;
     if (!isClosed) emit(const CliUpdateState());
   }
 
