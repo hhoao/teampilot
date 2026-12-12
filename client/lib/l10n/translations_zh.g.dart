@@ -1026,6 +1026,16 @@ class _AppLocalizations$cli$zh extends AppLocalizations$cli$en {
 	@override String get acpProxyOutdated => '有可用更新';
 	@override String get acpProxyRetry => '重试';
 	@override String get acpProxyNoSsh => '安装保活前请先选择 SSH 服务器。';
+	@override String get updateAll => '全部更新';
+	@override String get updateChecking => '正在检查…';
+	@override String get updateFailed => '检查更新失败';
+	@override String get updateInstalling => '安装中…';
+	@override String get updatePanelEmpty => '所有 CLI 已是最新';
+	@override String updatePanelTitle({required int count}) => '有 ${count} 个 CLI 更新可用';
+	@override String updatePillCount({required int count}) => '${count} 个 CLI 更新';
+	@override String get updatePillNone => 'CLI 更新';
+	@override String get updateRefresh => '刷新';
+	@override String get updateSingle => '更新';
 }
 
 // Path: clone
@@ -4974,6 +4984,16 @@ extension on AppLocalizationsZh {
 			'cli.acpProxyOutdated' => '有可用更新',
 			'cli.acpProxyRetry' => '重试',
 			'cli.acpProxyNoSsh' => '安装保活前请先选择 SSH 服务器。',
+			'cli.updateAll' => '全部更新',
+			'cli.updateChecking' => '正在检查…',
+			'cli.updateFailed' => '检查更新失败',
+			'cli.updateInstalling' => '安装中…',
+			'cli.updatePanelEmpty' => '所有 CLI 已是最新',
+			'cli.updatePanelTitle' => ({required int count}) => '有 ${count} 个 CLI 更新可用',
+			'cli.updatePillCount' => ({required int count}) => '${count} 个 CLI 更新',
+			'cli.updatePillNone' => 'CLI 更新',
+			'cli.updateRefresh' => '刷新',
+			'cli.updateSingle' => '更新',
 			'clone.repositoryAddToExistingSucceeded' => ({required Object repo, required Object workspace}) => '已将 ${repo} 加入工作区 ${workspace}',
 			'clone.repositoryAddToWorkspace' => '加入现有工作区…',
 			'clone.repositoryCancelled' => ({required Object repo}) => '已取消克隆：${repo}',
@@ -5232,6 +5252,8 @@ extension on AppLocalizationsZh {
 			'expert.hubAddFromHub' => '从专家中心添加',
 			'expert.hubAddPartial' => ({required Object name, required int skillCount, required int failedCount, required Object failedNames}) => '已添加「${name}」。安装了 ${skillCount} 个技能。${failedCount} 个无法安装：${failedNames}。',
 			'expert.hubAddSuccess' => ({required Object name}) => '已将「${name}」添加到团队。',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubAddSuccessWithSkills' => ({required Object name, required int skillCount}) => '已添加「${name}」。安装了 ${skillCount} 个技能。',
 			'expert.hubAddToTeam' => '添加到团队',
 			'expert.hubAdding' => '添加中…',
@@ -5242,8 +5264,6 @@ extension on AppLocalizationsZh {
 			'expert.hubConfirmSelection' => '确认',
 			'expert.hubCreate' => '新建',
 			'expert.hubEmptyHint' => '刷新以从注册表获取专家。',
-			_ => null,
-		} ?? switch (path) {
 			'expert.hubEmptyTitle' => '暂无专家',
 			'expert.hubFavorites' => '收藏',
 			'expert.hubFavoritesEmptyHint' => '点击专家卡片上的星标即可收藏。',
@@ -5746,6 +5766,8 @@ extension on AppLocalizationsZh {
 			'landing.teamSettingsNavMachines' => '机器分配',
 			'landing.teamSettingsNavTeam' => '团队默认',
 			'llm.config' => '服务商',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configCurrentEffectivePathPrefix' => '当前文件：',
 			'llm.configEffectivePathUnresolved' => '尚未解析出路径（请指定 CLI 或自定义路径）',
 			'llm.configOpenSessionSettings' => '会话设置…',
@@ -5756,8 +5778,6 @@ extension on AppLocalizationsZh {
 			'llm.configPathHint' => '留空则使用默认路径',
 			'llm.configPathLabel' => 'LLM 配置文件',
 			'llm.configPathPickerTitle' => '选择 llm_config.json',
-			_ => null,
-		} ?? switch (path) {
 			'llm.configPathReset' => '默认',
 			'llm.configPathSave' => '更新',
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
@@ -6260,6 +6280,8 @@ extension on AppLocalizationsZh {
 			'plugins.updateAvailable' => '有新版本',
 			'provider.provider' => '提供商',
 			'provider.credentialBinding' => 'OAuth 凭证来源',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialBindingIsolated' => '隔离副本（仅 TeamPilot）',
 			'provider.credentialBindingIsolatedHint' => ({required String cliName}) => '在 TeamPilot 目录保存独立凭证副本；适用于不能与全局 ${cliName} 共用登录的场景。',
 			'provider.credentialBindingLinked' => ({required String credentialDirectory}) => '跟随全局（~/${credentialDirectory}）',
@@ -6270,8 +6292,6 @@ extension on AppLocalizationsZh {
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
 			'provider.credentialsDeviceCodeTitle' => '设备验证码',
 			'provider.credentialsFailureDestinationExists' => '凭据已存在。请先退出登录，或再次导入以覆盖。',
@@ -6774,6 +6794,8 @@ extension on AppLocalizationsZh {
 			'skills.discoveryEmptyHint' => '添加仓库或试用 skills.sh 来发现 Skill。',
 			'skills.discoveryErrorTitle' => '发现失败',
 			'skills.discoverySyncing' => '正在后台检查仓库更新并同步 Skill…',
+			_ => null,
+		} ?? switch (path) {
 			'skills.enabled' => '启用',
 			'skills.filterAll' => '全部',
 			'skills.filterAnyCategory' => '全部',
@@ -6784,8 +6806,6 @@ extension on AppLocalizationsZh {
 			'skills.filterLanguage' => '语言',
 			'skills.filterOccupation' => '职业',
 			'skills.filterRepoAll' => '所有仓库',
-			_ => null,
-		} ?? switch (path) {
 			'skills.filterSortBy' => '排序',
 			'skills.filterSortByRecent' => '最新',
 			'skills.filterSortByStars' => '星数',
@@ -7288,6 +7308,8 @@ extension on AppLocalizationsZh {
 			'vault.passphraseConfirm' => '确认主密码',
 			'vault.passphraseMismatch' => '两次输入的密码不一致',
 			'vault.passphraseRequired' => '请输入主密码',
+			_ => null,
+		} ?? switch (path) {
 			'vault.references' => '被引用',
 			'vault.reveal' => '显示',
 			'vault.save' => '保存',
@@ -7298,8 +7320,6 @@ extension on AppLocalizationsZh {
 			'vault.storedInVault' => '已存入保险库',
 			'vault.typeApiKey' => '供应商 API Key',
 			'vault.typeCustom' => '自定义',
-			_ => null,
-		} ?? switch (path) {
 			'vault.typeLogin' => '账号密码',
 			'vault.typeSecureNote' => '安全笔记',
 			'vault.typeSshPassword' => 'SSH 密码',

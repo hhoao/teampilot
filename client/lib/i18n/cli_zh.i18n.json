@@ -56,5 +56,15 @@
   "acpProxyStopped": "已安装，未运行",
   "acpProxyOutdated": "有可用更新",
   "acpProxyRetry": "重试",
-  "acpProxyNoSsh": "安装保活前请先选择 SSH 服务器。"
+  "acpProxyNoSsh": "安装保活前请先选择 SSH 服务器。",
+  "updateAll": "全部更新",
+  "updateChecking": "正在检查…",
+  "updateFailed": "检查更新失败",
+  "updateInstalling": "安装中…",
+  "updatePanelEmpty": "所有 CLI 已是最新",
+  "updatePanelTitle": "有 {count: int} 个 CLI 更新可用",
+  "updatePillCount": "{count: int} 个 CLI 更新",
+  "updatePillNone": "CLI 更新",
+  "updateRefresh": "刷新",
+  "updateSingle": "更新"
 }

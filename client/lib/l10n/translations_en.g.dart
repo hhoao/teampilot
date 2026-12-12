@@ -2536,6 +2536,36 @@ class AppLocalizations$cli$en {
 
 	/// en: 'Select an SSH server before installing keep-alive.'
 	String get acpProxyNoSsh => 'Select an SSH server before installing keep-alive.';
+
+	/// en: 'Update all'
+	String get updateAll => 'Update all';
+
+	/// en: 'Checking…'
+	String get updateChecking => 'Checking…';
+
+	/// en: 'Failed to check for updates'
+	String get updateFailed => 'Failed to check for updates';
+
+	/// en: 'Installing…'
+	String get updateInstalling => 'Installing…';
+
+	/// en: 'All CLIs are up to date'
+	String get updatePanelEmpty => 'All CLIs are up to date';
+
+	/// en: 'CLI updates available: {count: int}'
+	String updatePanelTitle({required int count}) => 'CLI updates available: ${count}';
+
+	/// en: 'CLI updates: {count: int}'
+	String updatePillCount({required int count}) => 'CLI updates: ${count}';
+
+	/// en: 'CLI updates'
+	String get updatePillNone => 'CLI updates';
+
+	/// en: 'Refresh'
+	String get updateRefresh => 'Refresh';
+
+	/// en: 'Update'
+	String get updateSingle => 'Update';
 }
 
 // Path: clone
@@ -11564,6 +11594,16 @@ extension on AppLocalizations {
 			'cli.acpProxyOutdated' => 'Update available',
 			'cli.acpProxyRetry' => 'Retry',
 			'cli.acpProxyNoSsh' => 'Select an SSH server before installing keep-alive.',
+			'cli.updateAll' => 'Update all',
+			'cli.updateChecking' => 'Checking…',
+			'cli.updateFailed' => 'Failed to check for updates',
+			'cli.updateInstalling' => 'Installing…',
+			'cli.updatePanelEmpty' => 'All CLIs are up to date',
+			'cli.updatePanelTitle' => ({required int count}) => 'CLI updates available: ${count}',
+			'cli.updatePillCount' => ({required int count}) => 'CLI updates: ${count}',
+			'cli.updatePillNone' => 'CLI updates',
+			'cli.updateRefresh' => 'Refresh',
+			'cli.updateSingle' => 'Update',
 			'clone.repositoryAddToExistingSucceeded' => ({required Object repo, required Object workspace}) => 'Added ${repo} to workspace ${workspace}',
 			'clone.repositoryAddToWorkspace' => 'Add to existing workspace…',
 			'clone.repositoryCancelled' => ({required Object repo}) => 'Clone cancelled: ${repo}',
@@ -11822,6 +11862,8 @@ extension on AppLocalizations {
 			'expert.hubAddFromHub' => 'Add from Expert Hub',
 			'expert.hubAddPartial' => ({required Object name, required int skillCount, required int failedCount, required Object failedNames}) => 'Added "${name}". Installed ${skillCount} skills. ${failedCount} could not be installed: ${failedNames}.',
 			'expert.hubAddSuccess' => ({required Object name}) => 'Added "${name}" to team.',
+			_ => null,
+		} ?? switch (path) {
 			'expert.hubAddSuccessWithSkills' => ({required Object name, required int skillCount}) => 'Added "${name}". Installed ${skillCount} skills.',
 			'expert.hubAddToTeam' => 'Add to team',
 			'expert.hubAdding' => 'Adding…',
@@ -11832,8 +11874,6 @@ extension on AppLocalizations {
 			'expert.hubConfirmSelection' => 'Confirm',
 			'expert.hubCreate' => 'New',
 			'expert.hubEmptyHint' => 'Refresh to fetch experts from the registry.',
-			_ => null,
-		} ?? switch (path) {
 			'expert.hubEmptyTitle' => 'No experts yet',
 			'expert.hubFavorites' => 'Favorites',
 			'expert.hubFavoritesEmptyHint' => 'Tap the star on an expert to save it here.',
@@ -12336,6 +12376,8 @@ extension on AppLocalizations {
 			'landing.teamSettingsNavMachines' => 'Machine assignment',
 			'landing.teamSettingsNavTeam' => 'Team defaults',
 			'llm.config' => 'Provider',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configCurrentEffectivePathPrefix' => 'Active file:',
 			'llm.configEffectivePathUnresolved' => 'Could not resolve a path yet (set the CLI location or enter a path).',
 			'llm.configOpenSessionSettings' => 'Session settings…',
@@ -12346,8 +12388,6 @@ extension on AppLocalizations {
 			'llm.configPathHint' => 'Leave empty to use the default path',
 			'llm.configPathLabel' => 'LLM config file',
 			'llm.configPathPickerTitle' => 'Select llm_config.json',
-			_ => null,
-		} ?? switch (path) {
 			'llm.configPathReset' => 'Use default',
 			'llm.configPathSave' => 'Apply',
 			'llm.configPathSessionCardDescription' => 'Absolute path to the LLM config file (llm_config.json). Leave empty to use the default path next to the CLI install.',
@@ -12850,6 +12890,8 @@ extension on AppLocalizations {
 			'plugins.updateAvailable' => 'Update available',
 			'provider.provider' => 'Provider',
 			'provider.credentialBinding' => 'OAuth credential source',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialBindingIsolated' => 'Isolated copy (TeamPilot only)',
 			'provider.credentialBindingIsolatedHint' => ({required String cliName}) => 'Keeps a separate credential copy under TeamPilot. Use when this provider must not share login with global ${cliName}.',
 			'provider.credentialBindingLinked' => ({required String credentialDirectory}) => 'Follow global (~/${credentialDirectory})',
@@ -12860,8 +12902,6 @@ extension on AppLocalizations {
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
 			'provider.credentialsDeviceCodeTitle' => 'Device code',
 			'provider.credentialsFailureDestinationExists' => 'Credentials already exist. Sign out first or import again to replace.',
@@ -13364,6 +13404,8 @@ extension on AppLocalizations {
 			'skills.discoveryEmptyHint' => 'Add a repo or try skills.sh to find skills.',
 			'skills.discoveryErrorTitle' => 'Discovery failed',
 			'skills.discoverySyncing' => 'Checking repos for updates and syncing skills in the background…',
+			_ => null,
+		} ?? switch (path) {
 			'skills.enabled' => 'Enabled',
 			'skills.filterAll' => 'All',
 			'skills.filterAnyCategory' => 'All',
@@ -13374,8 +13416,6 @@ extension on AppLocalizations {
 			'skills.filterLanguage' => 'Language',
 			'skills.filterOccupation' => 'Occupation',
 			'skills.filterRepoAll' => 'All repos',
-			_ => null,
-		} ?? switch (path) {
 			'skills.filterSortBy' => 'Sort',
 			'skills.filterSortByRecent' => 'Recent',
 			'skills.filterSortByStars' => 'Stars',
@@ -13878,6 +13918,8 @@ extension on AppLocalizations {
 			'vault.passphraseConfirm' => 'Confirm passphrase',
 			'vault.passphraseMismatch' => 'Passphrases do not match',
 			'vault.passphraseRequired' => 'Passphrase is required',
+			_ => null,
+		} ?? switch (path) {
 			'vault.references' => 'Used by',
 			'vault.reveal' => 'Reveal',
 			'vault.save' => 'Save',
@@ -13888,8 +13930,6 @@ extension on AppLocalizations {
 			'vault.storedInVault' => 'Stored in vault',
 			'vault.typeApiKey' => 'Provider API key',
 			'vault.typeCustom' => 'Custom',
-			_ => null,
-		} ?? switch (path) {
 			'vault.typeLogin' => 'Login',
 			'vault.typeSecureNote' => 'Secure note',
 			'vault.typeSshPassword' => 'SSH password',

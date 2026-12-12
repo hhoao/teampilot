@@ -56,5 +56,15 @@
   "acpProxyStopped": "Installed, not running",
   "acpProxyOutdated": "Update available",
   "acpProxyRetry": "Retry",
-  "acpProxyNoSsh": "Select an SSH server before installing keep-alive."
+  "acpProxyNoSsh": "Select an SSH server before installing keep-alive.",
+  "updateAll": "Update all",
+  "updateChecking": "Checking…",
+  "updateFailed": "Failed to check for updates",
+  "updateInstalling": "Installing…",
+  "updatePanelEmpty": "All CLIs are up to date",
+  "updatePanelTitle": "CLI updates available: {count: int}",
+  "updatePillCount": "CLI updates: {count: int}",
+  "updatePillNone": "CLI updates",
+  "updateRefresh": "Refresh",
+  "updateSingle": "Update"
 }
