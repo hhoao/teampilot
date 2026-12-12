@@ -1954,14 +1954,16 @@ final workspaceStatusBar = WorkspaceStatusBar(
   ],
 );
 
-// 原来的 SessionUsageProgressBridge 保持在外层：
+// 原来的 SessionUsageProgressBridge + StorageScanProgressBridge 保持在外层：
 SessionUsageProgressBridge(
-  child: cliUpdateCubit == null
-      ? workspaceStatusBar
-      : BlocProvider<CliUpdateCubit>.value(
-          value: cliUpdateCubit,
-          child: workspaceStatusBar,
-        ),
+  child: StorageScanProgressBridge(
+    child: cliUpdateCubit == null
+        ? workspaceStatusBar
+        : BlocProvider<CliUpdateCubit>.value(
+            value: cliUpdateCubit,
+            child: workspaceStatusBar,
+          ),
+  ),
 )
 ```
 
