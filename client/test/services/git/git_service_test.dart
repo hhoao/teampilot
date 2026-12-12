@@ -250,50 +250,6 @@ void main() {
       ]);
     });
 
-    test(
-      'commitSelected stages the paths then commits only those paths',
-      () async {
-        final runner = _FakeRunner({});
-        final service = GitService(
-          runner: LocalGitCommandRunner(runner: runner.call),
-        );
-
-        await service.commitSelected('/repo', 'feat: x', ['a.txt', 'b.dart']);
-
-        expect(runner.calls, [
-          ['add', '--', 'a.txt', 'b.dart'],
-          ['commit', '-m', 'feat: x', '--', 'a.txt', 'b.dart'],
-        ]);
-      },
-    );
-
-    test('commitAmend stages the paths then amends those paths', () async {
-      final runner = _FakeRunner({});
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      await service.commitAmend('/repo', 'feat: x', ['a.txt', 'b.dart']);
-
-      expect(runner.calls, [
-        ['add', '--', 'a.txt', 'b.dart'],
-        ['commit', '--amend', '-m', 'feat: x', '--', 'a.txt', 'b.dart'],
-      ]);
-    });
-
-    test('commitAmend with no paths amends the message only', () async {
-      final runner = _FakeRunner({});
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      await service.commitAmend('/repo', 'fix typo', const []);
-
-      expect(runner.calls, [
-        ['commit', '--amend', '-m', 'fix typo'],
-      ]);
-    });
-
     test('headCommitMessage returns the trimmed HEAD body', () async {
       final runner = _FakeRunner({
         'log -1 --pretty=format:%B': _ok('feat: last\n\nbody\n'),
@@ -310,115 +266,6 @@ void main() {
       expect(message, 'feat: last\n\nbody');
     });
 
-    test('diffSelectedPaths diffs each path against HEAD and joins', () async {
-      final runner = _FakeRunner({
-        'diff HEAD --no-color -- a.txt': _ok('diff a\n'),
-        'diff HEAD --no-color -- b.txt': _ok('diff b\n'),
-      });
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      final out = await service.diffSelectedPaths('/repo', ['a.txt', 'b.txt']);
-
-      expect(runner.calls, [
-        ['diff', 'HEAD', '--no-color', '--', 'a.txt'],
-        ['diff', 'HEAD', '--no-color', '--', 'b.txt'],
-      ]);
-      expect(out, 'diff a\n\ndiff b\n');
-    });
-
-    test('diffSelectedPaths skips empty per-path diffs', () async {
-      final runner = _FakeRunner({
-        'diff HEAD --no-color -- a.txt': _ok('diff a\n'),
-        'diff HEAD --no-color -- b.txt': _ok(''),
-      });
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      final out = await service.diffSelectedPaths('/repo', ['a.txt', 'b.txt']);
-
-      expect(runner.calls, [
-        ['diff', 'HEAD', '--no-color', '--', 'a.txt'],
-        ['diff', 'HEAD', '--no-color', '--', 'b.txt'],
-      ]);
-      expect(out, 'diff a\n');
-    });
-
-    test('diffSelectedPaths truncates an oversized joined diff', () async {
-      final runner = _FakeRunner({
-        'diff HEAD --no-color -- big.txt': _ok('${'x' * 8000}\n'),
-        'diff HEAD --no-color -- other.txt': _ok('${'y' * 8000}\n'),
-      });
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      final out = await service.diffSelectedPaths('/repo', [
-        'big.txt',
-        'other.txt',
-      ]);
-
-      // ~16000 joined chars exceed the 12000 cap; the tail is trimmed and
-      // annotated rather than handed to the prompt in full.
-      expect(out.length, lessThan(12000 + 200));
-      expect(out, contains('diff truncated'));
-      expect(out, contains('more characters'));
-    });
-
-    test('diffSelectedPaths skips a stale path whose diff throws', () async {
-      final runner = _FakeRunner({
-        'diff HEAD --no-color -- a.txt': _ok('diff a\n'),
-        'diff --no-index --no-color /dev/null stale.txt': ProcessResult(
-          0,
-          128,
-          '',
-          'fatal: Pathspec stale.txt is in submodule',
-        ),
-      });
-      final service = GitService(
-        runner: LocalGitCommandRunner(runner: runner.call),
-      );
-
-      final out = await service.diffSelectedPaths(
-        '/repo',
-        ['a.txt', 'stale.txt'],
-        untrackedPaths: {'stale.txt'},
-      );
-
-      // The stale (deleted) untracked path must not abort the whole prompt;
-      // it is skipped and the healthy path's diff is still returned.
-      expect(out, 'diff a\n');
-    });
-
-    test(
-      'diffSelectedPaths uses --no-index for paths in untrackedPaths',
-      () async {
-        final runner = _FakeRunner({
-          'diff HEAD --no-color -- a.txt': _ok('diff a\n'),
-          'diff --no-index --no-color /dev/null new.txt': _ok('diff new\n'),
-        });
-        final service = GitService(
-          runner: LocalGitCommandRunner(runner: runner.call),
-        );
-
-        final out = await service.diffSelectedPaths(
-          '/repo',
-          ['a.txt', 'new.txt'],
-          untrackedPaths: {'new.txt'},
-        );
-
-        // Tracked path diffs against HEAD; the untracked path goes through
-        // --no-index against /dev/null instead of an (empty) HEAD diff.
-        expect(runner.calls, [
-          ['diff', 'HEAD', '--no-color', '--', 'a.txt'],
-          ['diff', '--no-index', '--no-color', '/dev/null', 'new.txt'],
-        ]);
-        expect(out, 'diff a\n\ndiff new\n');
-      },
-    );
-
     test(
       'discard chooses restore for tracked and clean for untracked',
       () async {
@@ -427,22 +274,8 @@ void main() {
           runner: LocalGitCommandRunner(runner: runner.call),
         );
 
-        await service.discard(
-          '/repo',
-          const GitFileChange(
-            path: 'a.txt',
-            kind: GitChangeKind.modified,
-            staged: false,
-          ),
-        );
-        await service.discard(
-          '/repo',
-          const GitFileChange(
-            path: 'b.txt',
-            kind: GitChangeKind.untracked,
-            staged: false,
-          ),
-        );
+        await service.discardPath('/repo', 'a.txt', untracked: false);
+        await service.discardPath('/repo', 'b.txt', untracked: true);
 
         expect(runner.calls[0], ['restore', '--', 'a.txt']);
         expect(runner.calls[1], ['clean', '-f', '--', 'b.txt']);

@@ -10,6 +10,10 @@ enum ScmDiffMode {
   /// Worktree vs index (`git diff`).
   unstaged,
 
+  /// Untracked file (`git diff --no-index /dev/null <path>`); the right side
+  /// is still the working tree, so the diff stays editable.
+  unversioned,
+
   /// Worktree vs HEAD (uncommitted; Orca "Changes" mode).
   changes,
 }
@@ -40,21 +44,33 @@ sealed class DiffIdentity extends Equatable {
 String _keyPath(String path) => path.replaceAll('\\', '/');
 
 final class ScmDiffIdentity extends DiffIdentity {
-  const ScmDiffIdentity(this.absolutePath, this.mode);
+  const ScmDiffIdentity(
+    this.absolutePath,
+    this.mode, {
+    this.repoRoot,
+    this.targetId,
+  });
 
   @override
   final String absolutePath;
 
   final ScmDiffMode mode;
 
+  /// Repo root and workspace target captured at open time so restored tabs can
+  /// reload the diff without the surrounding widget tree. Runtime-only: they
+  /// are excluded from [storageKey] and from tab identity.
+  final String? repoRoot;
+  final String? targetId;
+
   @override
   String get storageKey => '${_keyPath(absolutePath)}::scm.${mode.name}';
 
   @override
-  bool get isWritableWorkingTree => mode == ScmDiffMode.unstaged;
+  bool get isWritableWorkingTree =>
+      mode == ScmDiffMode.unstaged || mode == ScmDiffMode.unversioned;
 
   @override
-  List<Object?> get props => [absolutePath, mode];
+  List<Object?> get props => [absolutePath, mode, repoRoot, targetId];
 }
 
 final class CompareDiffIdentity extends DiffIdentity {

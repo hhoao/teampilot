@@ -1,6 +1,7 @@
 import 'package:teampilot/services/host/agent_catalog.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,8 @@ import 'package:teampilot/services/git/git_service.dart';
 import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/storage/runtime_context.dart';
 import 'package:teampilot/services/workbench/workbench_editor_opener.dart';
+import 'package:teampilot/services/workspace/workspace_tools_context.dart';
+import 'package:teampilot/services/workspace/workspace_tools_scope.dart';
 import 'package:teampilot/widgets/git/git_change_tile.dart';
 import 'package:teampilot/widgets/git/git_source_control_panel.dart';
 
@@ -60,7 +63,17 @@ class _UnstagedGitStub extends GitService {
   }
 
   @override
-  Future<String> diffAgainstHead(
+  Future<String> diffStaged(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) async {
+    return _fakeDiff(relativePath);
+  }
+
+  @override
+  Future<String> diffUnstaged(
     String dir,
     String relativePath, {
     bool ignoreWhitespace = false,
@@ -78,6 +91,33 @@ class _UnstagedGitStub extends GitService {
       '+new\n';
 }
 
+class _StagedGitStub extends GitService {
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<GitRepoStatus> status(String dir) async => const GitRepoStatus(
+    isRepository: true,
+    branch: 'main',
+    staged: [
+      GitFileChange(path: 'a.txt', kind: GitChangeKind.modified, staged: true),
+    ],
+  );
+
+  @override
+  Future<List<String>> branches(String dir) async => const ['main'];
+
+  @override
+  Future<String> diffStaged(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) async {
+    return 'diff --cached -- $relativePath\n';
+  }
+}
+
 class _RecordingOpener extends WorkbenchEditorOpener {
   _RecordingOpener({
     required super.editor,
@@ -92,6 +132,7 @@ class _RecordingOpener extends WorkbenchEditorOpener {
   final openedWorkspaceIds = <String>[];
   final openedFs = <Filesystem>[];
   final openedDiffs = <String>[];
+  final openedDiffModes = <ScmDiffMode>[];
 
   @override
   Future<void> openFile(
@@ -117,6 +158,7 @@ class _RecordingOpener extends WorkbenchEditorOpener {
     bool asNewTab = false,
   }) {
     openedDiffs.add(identity.absolutePath);
+    if (identity is ScmDiffIdentity) openedDiffModes.add(identity.mode);
   }
 }
 
@@ -156,18 +198,35 @@ void main() {
     return MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appLocalizationsSupportedLocales,
-      home: MultiRepositoryProvider(
-        providers: [
-          RepositoryProvider<GitRepoStore>.value(value: store),
-          RepositoryProvider<WorkbenchEditorOpener>.value(value: opener!),
-        ],
-        child: MultiBlocProvider(
-          providers: [
-            BlocProvider.value(value: aiSettingsCubit),
-            BlocProvider.value(value: editor),
-            BlocProvider.value(value: workbench),
+      home: WorkspaceToolsScope(
+        state: WorkspaceToolsScopeState(
+          tools: WorkspaceToolsContext(targetId: 'local', context: workContext),
+          roots: const ['/repo'],
+          targetSlices: [
+            WorkspaceTargetSlice(
+              targetId: 'local',
+              tools: WorkspaceToolsContext(
+                targetId: 'local',
+                context: workContext,
+              ),
+              roots: const ['/repo'],
+            ),
           ],
-          child: Scaffold(body: child),
+          resolving: false,
+        ),
+        child: MultiRepositoryProvider(
+          providers: [
+            RepositoryProvider<GitRepoStore>.value(value: store),
+            RepositoryProvider<WorkbenchEditorOpener>.value(value: opener!),
+          ],
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: aiSettingsCubit),
+              BlocProvider.value(value: editor),
+              BlocProvider.value(value: workbench),
+            ],
+            child: Scaffold(body: child),
+          ),
         ),
       ),
     );
@@ -310,6 +369,7 @@ void main() {
       expect(opener!.openedDiffs, [
         workContext.filesystem.pathContext.join('/repo', 'a.txt'),
       ]);
+      expect(opener!.openedDiffModes, [ScmDiffMode.unstaged]);
       expect(opener!.openedPaths, isEmpty);
 
       // Selection enables "Discard Selected Change".
@@ -323,6 +383,90 @@ void main() {
         ),
       );
       expect(selectedItem.enabled, isTrue);
+    });
+  });
+
+  testWidgets('clicking a staged row opens the staged diff', (tester) async {
+    await runOnDesktop(tester, () async {
+      GitService.debugOverrideFactory = _StagedGitStub.new;
+      final aiSettingsCubit = AiFeatureSettingsCubit(
+        repository: InMemoryAppSettingsRepository(),
+      );
+      addTearDown(aiSettingsCubit.close);
+
+      await tester.pumpWidget(
+        wrap(
+          aiSettingsCubit,
+          GitSourceControlPanel(
+            roots: const ['/repo'],
+            workContext: workContext,
+            workspaceId: 'ws-test',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final stagedRow = find.byKey(const ValueKey('staged:file:a.txt'));
+      expect(stagedRow, findsOneWidget);
+
+      await tester.tap(stagedRow);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(opener!.openedDiffs, [
+        workContext.filesystem.pathContext.join('/repo', 'a.txt'),
+      ]);
+      expect(opener!.openedDiffModes, [ScmDiffMode.staged]);
+      expect(opener!.openedPaths, isEmpty);
+    });
+  });
+
+  testWidgets('right-click Show Diff on a staged row opens the staged diff', (
+    tester,
+  ) async {
+    await runOnDesktop(tester, () async {
+      GitService.debugOverrideFactory = _StagedGitStub.new;
+      final aiSettingsCubit = AiFeatureSettingsCubit(
+        repository: InMemoryAppSettingsRepository(),
+      );
+      addTearDown(aiSettingsCubit.close);
+
+      await tester.pumpWidget(
+        wrap(
+          aiSettingsCubit,
+          GitSourceControlPanel(
+            roots: const ['/repo'],
+            workContext: workContext,
+            workspaceId: 'ws-test',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final stagedRow = find.byKey(const ValueKey('staged:file:a.txt'));
+      expect(stagedRow, findsOneWidget);
+
+      // Right-click does not select the row, so the menu action alone must
+      // resolve the staged section.
+      final gesture = await tester.startGesture(
+        tester.getCenter(stagedRow),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('Show Diff'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(opener!.openedDiffs, [
+        workContext.filesystem.pathContext.join('/repo', 'a.txt'),
+      ]);
+      expect(opener!.openedDiffModes, [ScmDiffMode.staged]);
     });
   });
 

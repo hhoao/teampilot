@@ -106,6 +106,7 @@ class WorkbenchTabId extends Equatable {
     return switch (diffIdentity) {
       ScmDiffIdentity(mode: ScmDiffMode.staged) => true,
       ScmDiffIdentity(mode: ScmDiffMode.unstaged) => false,
+      ScmDiffIdentity(mode: ScmDiffMode.unversioned) => false,
       _ => null,
     };
   }

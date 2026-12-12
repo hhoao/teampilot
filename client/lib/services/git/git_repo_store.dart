@@ -56,6 +56,7 @@ class GitRepoStore {
     return GitCubit(
       service: service,
       storage: _storage ?? HomeStorage(workContext),
+      filesystem: workContext.filesystem,
       headless: _headlessAiService,
       registry: _registry,
       onHeadChanged: notifyHeadChanged,

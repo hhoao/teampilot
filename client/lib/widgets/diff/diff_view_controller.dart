@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:re_editor/re_editor.dart';
 
 /// Shared navigation state between a [DiffToolbar] and a diff body (side-by-side
 /// or unified). The toolbar drives [next]/[previous]; the body listens and
@@ -7,6 +8,13 @@ import 'package:flutter/foundation.dart';
 class DiffViewController extends ChangeNotifier {
   int _changeCount = 0;
   int _current = -1;
+
+  /// Editor backing the visible pane, registered by the body. The page menu
+  /// uses it for copy / select all.
+  CodeLineEditingController? editor;
+
+  /// Side-by-side's left pane, so a selection made there is still copied.
+  CodeLineEditingController? secondaryEditor;
 
   int get changeCount => _changeCount;
 

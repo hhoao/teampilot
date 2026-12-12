@@ -10,8 +10,11 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../services/ai_generation/commit_message_prompt.dart';
 import '../services/ai_generation/headless_ai_service.dart';
 import '../services/cli/agent_capability_catalog.dart';
+import '../services/diff/diff_hunk_applier.dart';
+import '../services/diff/diff_model.dart';
 import '../services/git/git_changes_visible_rows.dart';
 import '../services/git/git_service.dart';
+import '../services/io/filesystem.dart';
 import '../services/io/local_filesystem.dart';
 import '../services/storage/app_paths.dart';
 import '../services/storage/home_storage.dart';
@@ -35,7 +38,11 @@ class GitState extends Equatable {
     this.branches = const [],
     this.errorMessage,
     this.expandedFolderPaths = const {},
-    this.selectedPaths = const {},
+    this.stagedTreeView = const GitChangesTreeViewData(
+      rows: [],
+      selectedCount: 0,
+      totalCount: 0,
+    ),
     this.generatingCommitMessage = false,
     this.amend = false,
     this.changesTreeView = const GitChangesTreeViewData(
@@ -67,16 +74,15 @@ class GitState extends Equatable {
   final String? errorMessage;
   final Set<String> expandedFolderPaths;
 
-  /// Paths included in the next commit (IDEA-style selection model: checkbox
-  /// = include). Pure UI state, reconciled against the status on refresh.
-  final Set<String> selectedPaths;
+  /// Flattened rows for the staged section (index vs HEAD).
+  final GitChangesTreeViewData stagedTreeView;
   final bool generatingCommitMessage;
 
   /// IDEA-style: when true the next commit amends HEAD instead of creating a
   /// new commit (see [GitCubit.commit]).
   final bool amend;
 
-  /// Flattened staged/unstaged rows for the changes tree (recomputed in cubit).
+  /// Flattened tracked-change rows for the changes section (worktree vs index).
   final GitChangesTreeViewData changesTreeView;
 
   /// Flattened rows for the unversioned-files section (new/untracked paths).
@@ -105,7 +111,7 @@ class GitState extends Equatable {
     List<String>? branches,
     String? errorMessage,
     Set<String>? expandedFolderPaths,
-    Set<String>? selectedPaths,
+    GitChangesTreeViewData? stagedTreeView,
     bool? generatingCommitMessage,
     bool? amend,
     GitChangesTreeViewData? changesTreeView,
@@ -124,7 +130,7 @@ class GitState extends Equatable {
       branches: branches ?? this.branches,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       expandedFolderPaths: expandedFolderPaths ?? this.expandedFolderPaths,
-      selectedPaths: selectedPaths ?? this.selectedPaths,
+      stagedTreeView: stagedTreeView ?? this.stagedTreeView,
       generatingCommitMessage:
           generatingCommitMessage ?? this.generatingCommitMessage,
       amend: amend ?? this.amend,
@@ -144,7 +150,7 @@ class GitState extends Equatable {
     branches,
     errorMessage,
     expandedFolderPaths,
-    selectedPaths,
+    stagedTreeView,
     generatingCommitMessage,
     amend,
     changesTreeView,
@@ -164,9 +170,11 @@ class GitCubit extends Cubit<GitState> {
     HeadlessAiService? headless,
     required AgentCapabilityCatalog registry,
     HomeStorage? storage,
+    Filesystem? filesystem,
     this.onHeadChanged,
     this.minOperationVisible = const Duration(milliseconds: 300),
   }) : _service = service,
+       _fs = filesystem ?? LocalFilesystem(),
        _headless =
            headless ??
            HeadlessAiService(
@@ -187,6 +195,7 @@ class GitCubit extends Cubit<GitState> {
        super(const GitState());
 
   final GitService _service;
+  final Filesystem _fs;
   final HeadlessAiService _headless;
 
   /// Fired after a branch-affecting mutation succeeds; `repoRoot` is the repo
@@ -222,10 +231,6 @@ class GitCubit extends Cubit<GitState> {
   /// Seeds [GitState.expandedFolderPaths] once after the first status load.
   bool _treeExpansionInitialized = false;
 
-  /// Paths seen in the last status refresh. Used by [_reconcileSelectedPaths]
-  /// to auto-check newly-appeared changes while preserving manual unchecks.
-  Set<String> _knownChangedPaths = {};
-
   /// Draft in the commit box before amend was checked; restored on uncheck.
   String? _messageBeforeAmend;
 
@@ -242,9 +247,9 @@ class GitCubit extends Cubit<GitState> {
         staged: next.status.staged,
         unstaged: next.status.unstaged,
         expandedFolderPaths: next.expandedFolderPaths,
-        selectedPaths: next.selectedPaths,
       );
       published = next.copyWith(
+        stagedTreeView: sections.staged,
         changesTreeView: sections.changes,
         unversionedTreeView: sections.unversioned,
       );
@@ -258,14 +263,17 @@ class GitCubit extends Cubit<GitState> {
     _treeExpansionInitialized = false;
     _branchesLoaded = false;
     _branchesInFlight = null;
-    _knownChangedPaths = {};
     _publish(
       state.copyWith(
         repoRoot: path,
         operation: null,
         branches: const [],
         expandedFolderPaths: const {},
-        selectedPaths: const {},
+        stagedTreeView: const GitChangesTreeViewData(
+          rows: [],
+          selectedCount: 0,
+          totalCount: 0,
+        ),
         changesTreeView: const GitChangesTreeViewData(
           rows: [],
           selectedCount: 0,
@@ -373,17 +381,14 @@ class GitCubit extends Cubit<GitState> {
         ]);
         _treeExpansionInitialized = true;
       }
-      final selected = _reconcileSelectedPaths(status);
       final next = state.copyWith(
         gitAvailable: true,
         isLoading: false,
         status: status,
         expandedFolderPaths: expanded,
-        selectedPaths: selected,
       );
       if (next.status == state.status &&
           next.expandedFolderPaths == state.expandedFolderPaths &&
-          next.selectedPaths == state.selectedPaths &&
           next.isLoading == state.isLoading &&
           next.gitAvailable == state.gitAvailable &&
           next.errorMessage == state.errorMessage) {
@@ -394,27 +399,6 @@ class GitCubit extends Cubit<GitState> {
       if (isClosed || state.repoRoot != dir) return;
       _publish(state.copyWith(isLoading: false, errorMessage: e.message));
     }
-  }
-
-  /// Keeps manual selection across refreshes: drops paths that vanished,
-  /// auto-checks newly-appeared tracked or index-staged changes (untracked
-  /// worktree files stay unchecked, IDEA-style), preserves everything else.
-  Set<String> _reconcileSelectedPaths(GitRepoStatus status) {
-    final changedNow = <String>{
-      for (final c in status.staged) c.path,
-      for (final c in status.unstaged) c.path,
-    };
-    final autoCheckable = <String>{
-      for (final c in status.staged) c.path,
-      for (final c in status.unstaged)
-        if (c.kind != GitChangeKind.untracked) c.path,
-    };
-    final next = <String>{
-      ...state.selectedPaths.where(changedNow.contains),
-      ...autoCheckable.difference(_knownChangedPaths),
-    };
-    _knownChangedPaths = changedNow;
-    return next;
   }
 
   /// Lazily loads the branch list for the current repo (first call only, unless
@@ -515,68 +499,6 @@ class GitCubit extends Cubit<GitState> {
     }
   }
 
-  /// Selection-model ops: these are pure UI state (no git), matching IDEA's
-  /// "include in the next commit" checkboxes.
-  Future<void> selectPath(String path) async {
-    _publish(state.copyWith(selectedPaths: {...state.selectedPaths, path}));
-  }
-
-  Future<void> deselectPath(String path) async {
-    final next = {...state.selectedPaths}..remove(path);
-    _publish(state.copyWith(selectedPaths: next));
-  }
-
-  Future<void> selectFolder(
-    String folderPath,
-    GitChangesSection section,
-  ) async {
-    final changed = _changedPathsUnder(folderPath, section);
-    _publish(
-      state.copyWith(selectedPaths: {...state.selectedPaths, ...changed}),
-    );
-  }
-
-  Future<void> deselectFolder(
-    String folderPath,
-    GitChangesSection section,
-  ) async {
-    final changed = _changedPathsUnder(folderPath, section);
-    final next = {...state.selectedPaths}..removeAll(changed);
-    _publish(state.copyWith(selectedPaths: next));
-  }
-
-  Future<void> selectAll(GitChangesSection section) async {
-    _publish(
-      state.copyWith(
-        selectedPaths: {...state.selectedPaths, ..._sectionPaths(section)},
-      ),
-    );
-  }
-
-  Future<void> selectNone(GitChangesSection section) async {
-    final next = {...state.selectedPaths}..removeAll(_sectionPaths(section));
-    _publish(state.copyWith(selectedPaths: next));
-  }
-
-  /// All changed paths that belong to [section] (untracked ⇔ unversioned).
-  Set<String> _sectionPaths(GitChangesSection section) => <String>{
-    for (final c in mergeGitChangesByPath(
-      staged: state.status.staged,
-      unstaged: state.status.unstaged,
-    ))
-      if ((c.kind == GitChangeKind.untracked) ==
-          (section == GitChangesSection.unversioned))
-        c.path,
-  };
-
-  Set<String> _changedPathsUnder(
-    String folderPath,
-    GitChangesSection section,
-  ) => <String>{
-    for (final path in _sectionPaths(section))
-      if (path == folderPath || path.startsWith('$folderPath/')) path,
-  };
-
   /// Initializes the current root as a repository, then reloads its status.
   Future<bool> initializeRepository() {
     final dir = state.repoRoot;
@@ -593,7 +515,11 @@ class GitCubit extends Cubit<GitState> {
 
   Future<void> discard(GitFileChange change) => _mutate(
     GitOperation.discard,
-    () => _service.discard(state.repoRoot, change),
+    () => _service.discardPath(
+      state.repoRoot,
+      change.path,
+      untracked: change.kind == GitChangeKind.untracked,
+    ),
   );
 
   Future<void> discardAll() =>
@@ -605,18 +531,200 @@ class GitCubit extends Cubit<GitState> {
       state.repoRoot,
       folderPath,
       changes: [
-        for (final c in mergeGitChangesByPath(
-          staged: state.status.staged,
-          unstaged: state.status.unstaged,
-        ))
+        for (final c in state.status.unstaged)
           if (c.path == folderPath || c.path.startsWith('$folderPath/')) c,
       ],
     ),
   );
 
-  /// Commits the selected paths; in amend mode rewrites HEAD from the message
-  /// and selected paths. No-op when the message is blank, or when nothing is
-  /// selected outside amend mode.
+  /// Paths shown by [section] in the current status snapshot.
+  List<String> _pathsIn(GitChangesSection section) => switch (section) {
+    GitChangesSection.staged => [
+      for (final c in state.status.staged) c.path,
+    ],
+    GitChangesSection.changes => [
+      for (final c in state.status.unstaged)
+        if (c.kind != GitChangeKind.untracked) c.path,
+    ],
+    GitChangesSection.unversioned => [
+      for (final c in state.status.unstaged)
+        if (c.kind == GitChangeKind.untracked) c.path,
+    ],
+  };
+
+  List<String> _pathsUnder(String folderPath, GitChangesSection section) => [
+    for (final path in _pathsIn(section))
+      if (path == folderPath || path.startsWith('$folderPath/')) path,
+  ];
+
+  Future<bool> stageFile(GitFileChange change) => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, [change.path]),
+  );
+
+  Future<bool> unstageFile(GitFileChange change) => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      [change.path],
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  Future<bool> stageFolder(String folderPath, GitChangesSection section) =>
+      _mutate(
+        GitOperation.stage,
+        () => _service.stagePaths(
+          state.repoRoot,
+          _pathsUnder(folderPath, section),
+        ),
+      );
+
+  Future<bool> unstageFolder(String folderPath, GitChangesSection section) =>
+      _mutate(
+        GitOperation.unstage,
+        () => _service.unstagePaths(
+          state.repoRoot,
+          _pathsUnder(folderPath, section),
+          hasCommits: state.status.hasCommits,
+        ),
+      );
+
+  Future<bool> stageSection(GitChangesSection section) => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, _pathsIn(section)),
+  );
+
+  Future<bool> unstageSection(GitChangesSection section) => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      _pathsIn(section),
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  Future<bool> stageAll() => _mutate(
+    GitOperation.stage,
+    () => _service.stagePaths(state.repoRoot, [
+      for (final c in state.status.unstaged) c.path,
+    ]),
+  );
+
+  Future<bool> unstageAll() => _mutate(
+    GitOperation.unstage,
+    () => _service.unstagePaths(
+      state.repoRoot,
+      [for (final c in state.status.staged) c.path],
+      hasCommits: state.status.hasCommits,
+    ),
+  );
+
+  /// Stages one hunk of an unstaged diff: the index becomes the left file with
+  /// this block taken from the working-tree side.
+  Future<bool> stageHunk(
+    String relativePath,
+    DiffResult result,
+    DiffBlock block,
+  ) {
+    final dir = state.repoRoot;
+    return _mutate(GitOperation.stage, () async {
+      final indexText = await _service.readIndexText(dir, relativePath);
+      final absolute = _fs.pathContext.joinAll([
+        dir,
+        ...relativePath.split('/'),
+      ]);
+      final exists = (await _fs.stat(absolute)).exists;
+      final worktreeText = exists ? await _fs.readString(absolute) : null;
+      // When the block reaches the end of the file, the worktree owns the
+      // final newline (new files, trailing-newline edits); otherwise keep the
+      // index side's newline policy.
+      final reachesEof = result.rows
+          .skip(block.endRow)
+          .every((row) => !row.hasRight);
+      final next = DiffHunkApplier.applyRightToLeft(
+        result: result,
+        block: block,
+        leftFileText: indexText,
+        preferTrailingNewline: reachesEof && worktreeText != null
+            ? worktreeText.endsWith('\n')
+            : null,
+      );
+      await _service.stageBlob(
+        dir,
+        relativePath,
+        next,
+        fileMissing: !exists,
+      );
+    });
+  }
+
+  /// Unstages one hunk of a staged diff: the index takes the HEAD side of the
+  /// block back. On an unborn HEAD, an emptied new file loses its entry.
+  Future<bool> unstageHunk(
+    String relativePath,
+    DiffResult result,
+    DiffBlock block,
+  ) {
+    final dir = state.repoRoot;
+    return _mutate(GitOperation.unstage, () async {
+      final indexText = await _service.readIndexText(dir, relativePath);
+      final next = DiffHunkApplier.applyLeftToRight(
+        result: result,
+        block: block,
+        rightFileText: indexText,
+      );
+      final hasHead = await _service.hasHeadEntry(dir, relativePath);
+      await _service.stageBlob(
+        dir,
+        relativePath,
+        next,
+        removeIndexEntryWhenEmpty: !hasHead,
+      );
+    });
+  }
+
+  Future<String?> diffStagedPath(
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) async {
+    try {
+      return await _service.diffStaged(
+        state.repoRoot,
+        relativePath,
+        ignoreWhitespace: ignoreWhitespace,
+        fullContext: fullContext,
+      );
+    } on GitException catch (e) {
+      _publish(state.copyWith(errorMessage: e.message), recomputeRows: false);
+      return null;
+    }
+  }
+
+  Future<String?> diffUnstagedPath(
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+    bool untracked = false,
+  }) async {
+    try {
+      return await _service.diffUnstaged(
+        state.repoRoot,
+        relativePath,
+        ignoreWhitespace: ignoreWhitespace,
+        fullContext: fullContext,
+        untracked: untracked,
+      );
+    } on GitException catch (e) {
+      _publish(state.copyWith(errorMessage: e.message), recomputeRows: false);
+      return null;
+    }
+  }
+
+  /// Commits the staged index paths; in amend mode rewrites HEAD from the
+  /// message and the index. No-op when the message is blank, or when the index
+  /// has nothing staged outside amend mode.
   Future<bool> commit() async {
     final message = state.commitMessage.trim();
     if (message.isEmpty) return false;
@@ -624,22 +732,17 @@ class GitCubit extends Cubit<GitState> {
       if (!state.status.hasCommits) return false;
       final ok = await _mutate(
         GitOperation.commit,
-        () => _service.commitAmend(
-          state.repoRoot,
-          message,
-          state.selectedPaths.toList(),
-        ),
+        () => _service.commitAmend(state.repoRoot, message),
       );
       if (ok) {
         _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
       }
       return ok;
     }
-    final paths = state.selectedPaths.toList();
-    if (paths.isEmpty) return false;
+    if (state.status.staged.isEmpty) return false;
     final ok = await _mutate(
       GitOperation.commit,
-      () => _service.commitSelected(state.repoRoot, message, paths),
+      () => _service.commit(state.repoRoot, message),
     );
     if (ok) {
       _publish(state.copyWith(commitMessage: ''), recomputeRows: false);
@@ -676,25 +779,21 @@ class GitCubit extends Cubit<GitState> {
     }
   }
 
-  /// Generates a commit message draft from the diff of the selected paths via
-  /// [setting]. Fills [GitState.commitMessage]; never commits.
+  /// Generates a commit message draft from the staged index diff via [setting].
+  /// Fills [GitState.commitMessage]; never commits.
   Future<void> generateCommitMessage(AiFeatureSetting setting) async {
     final dir = state.repoRoot;
     if (dir.isEmpty ||
-        state.selectedPaths.isEmpty ||
+        state.status.staged.isEmpty ||
         state.generatingCommitMessage) {
       return;
     }
     _publish(state.copyWith(generatingCommitMessage: true, clearError: true));
     final started = DateTime.now();
     try {
-      final diff = await _service.diffSelectedPaths(
+      final diff = await _service.diffStagedPaths(
         dir,
-        state.selectedPaths.toList(),
-        untrackedPaths: <String>{
-          for (final c in state.status.unstaged)
-            if (c.kind == GitChangeKind.untracked) c.path,
-        },
+        [for (final c in state.status.staged) c.path],
       );
       if (isClosed || state.repoRoot != dir) return;
       if (diff.trim().isEmpty) {
@@ -800,6 +899,17 @@ class GitCubit extends Cubit<GitState> {
       if (isClosed) return false;
       _publish(
         state.copyWith(operation: null, errorMessage: e.message),
+        recomputeRows: false,
+      );
+      return false;
+    } catch (e) {
+      // Hunk ops touch the filesystem and appliers, which can throw
+      // StateError or IO errors that are not GitException. Surface them
+      // instead of letting them escape uncaught.
+      await _holdMinVisible(started);
+      if (isClosed) return false;
+      _publish(
+        state.copyWith(operation: null, errorMessage: e.toString()),
         recomputeRows: false,
       );
       return false;

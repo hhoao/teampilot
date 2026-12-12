@@ -1662,6 +1662,8 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get compareLoadError => '无法加载差异';
 	@override String compareSubtitle({required String ref}) => '${ref} 与当前工作区的差异';
 	@override String get compareWorkingTree => '工作区';
+	@override String confirmDiscardFileBody({required Object path}) => '将丢弃 ${path} 中所有未暂存的修改，且无法撤销。';
+	@override String get confirmDiscardFileTitle => '还原文件修改？';
 	@override String get copyPath => '复制路径';
 	@override String get createBranch => '新建分支';
 	@override String get discard => '放弃更改';
@@ -1670,32 +1672,19 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get discardAllUnstaged => '放弃全部未暂存更改';
 	@override String discardConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardConfirmTitle => '放弃更改？';
+	@override String discardFailed({required Object error}) => '还原失败：${error}';
 	@override String get discardFolder => '放弃文件夹中的更改';
 	@override String discardFolderConfirmBody({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。';
 	@override String get discardFolderConfirmTitle => '放弃文件夹更改？';
 	@override String get discardSelected => '放弃所选更改';
 	@override String get discardSubmoduleHint => '请在子模块仓库内丢弃子模块的改动。';
 	@override String error({required String message}) => 'Git：${message}';
-
-	/// Context-menu action to exclude a folder and its changed files from the next commit.
-	@override String get excludeFolderFromCommit => '从本次提交排除文件夹';
-
-	/// Context-menu action to exclude a file from the next commit.
-	@override String get excludeFromCommit => '排除出本次提交';
-
 	@override String get fetch => '从远端获取';
 	@override String get fetchDone => '已获取远端更新';
 	@override String get fetching => '正在获取远端更新…';
 	@override String get generateCommitMessage => '用 AI 生成提交信息';
 	@override String get generateCommitMessageNoProvider => '请先在 设置 → AI 功能 中配置 AI provider。';
 	@override String get generatingCommitMessage => '正在生成提交信息…';
-
-	/// Context-menu action to include a folder and its changed files in the next commit.
-	@override String get includeFolderInCommit => '纳入文件夹到本次提交';
-
-	/// Context-menu action to include a file in the next commit.
-	@override String get includeInCommit => '纳入本次提交';
-
 	@override String get initializeRepository => '创建 Git 仓库';
 	@override String get newBranchHint => '新分支名称';
 	@override String get noChanges => '没有更改';
@@ -1710,8 +1699,15 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get pushing => '正在推送…';
 	@override String get refresh => '刷新';
 	@override String get refreshing => '正在刷新…';
+	@override String get revertHunk => '还原此块';
 	@override String get showDiff => '显示差异';
+	@override String get stage => '暂存';
+	@override String get stageAll => '全部暂存';
+	@override String stageFailed({required Object error}) => '暂存失败：${error}';
+	@override String get stageFile => '暂存文件';
+	@override String get stageFolder => '暂存文件夹';
 	@override String get stagedChanges => '暂存的更改';
+	@override String get stageHunk => '暂存此块';
 	@override String get submodulePointerChanged => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。';
 	@override String get submodules => '子模块';
 	@override String get submoduleTooltip => '子模块——点击打开其独立仓库';
@@ -1719,6 +1715,12 @@ class _AppLocalizations$git$zh extends AppLocalizations$git$en {
 	@override String get initializeSubmodule => '初始化子模块';
 	@override String get initializingSubmodule => '正在初始化子模块…';
 	@override String get switchBranch => '切换分支';
+	@override String get unstage => '取消暂存';
+	@override String get unstageAll => '全部取消暂存';
+	@override String unstageFailed({required Object error}) => '取消暂存失败：${error}';
+	@override String get unstageFile => '取消暂存文件';
+	@override String get unstageFolder => '取消暂存文件夹';
+	@override String get unstageHunk => '取消暂存此块';
 	@override String get unversionedFiles => '未暂存的文件';
 }
 
@@ -5335,6 +5337,8 @@ extension on AppLocalizationsZh {
 			'git.compareLoadError' => '无法加载差异',
 			'git.compareSubtitle' => ({required String ref}) => '${ref} 与当前工作区的差异',
 			'git.compareWorkingTree' => '工作区',
+			'git.confirmDiscardFileBody' => ({required Object path}) => '将丢弃 ${path} 中所有未暂存的修改，且无法撤销。',
+			'git.confirmDiscardFileTitle' => '还原文件修改？',
 			'git.copyPath' => '复制路径',
 			'git.createBranch' => '新建分支',
 			'git.discard' => '放弃更改',
@@ -5343,22 +5347,19 @@ extension on AppLocalizationsZh {
 			'git.discardAllUnstaged' => '放弃全部未暂存更改',
 			'git.discardConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardConfirmTitle' => '放弃更改？',
+			'git.discardFailed' => ({required Object error}) => '还原失败：${error}',
 			'git.discardFolder' => '放弃文件夹中的更改',
 			'git.discardFolderConfirmBody' => ({required String path}) => '放弃 ${path} 中的所有更改？此操作无法撤销。',
 			'git.discardFolderConfirmTitle' => '放弃文件夹更改？',
 			'git.discardSelected' => '放弃所选更改',
 			'git.discardSubmoduleHint' => '请在子模块仓库内丢弃子模块的改动。',
 			'git.error' => ({required String message}) => 'Git：${message}',
-			'git.excludeFolderFromCommit' => '从本次提交排除文件夹',
-			'git.excludeFromCommit' => '排除出本次提交',
 			'git.fetch' => '从远端获取',
 			'git.fetchDone' => '已获取远端更新',
 			'git.fetching' => '正在获取远端更新…',
 			'git.generateCommitMessage' => '用 AI 生成提交信息',
 			'git.generateCommitMessageNoProvider' => '请先在 设置 → AI 功能 中配置 AI provider。',
 			'git.generatingCommitMessage' => '正在生成提交信息…',
-			'git.includeFolderInCommit' => '纳入文件夹到本次提交',
-			'git.includeInCommit' => '纳入本次提交',
 			'git.initializeRepository' => '创建 Git 仓库',
 			'git.newBranchHint' => '新分支名称',
 			'git.noChanges' => '没有更改',
@@ -5373,8 +5374,15 @@ extension on AppLocalizationsZh {
 			'git.pushing' => '正在推送…',
 			'git.refresh' => '刷新',
 			'git.refreshing' => '正在刷新…',
+			'git.revertHunk' => '还原此块',
 			'git.showDiff' => '显示差异',
+			'git.stage' => '暂存',
+			'git.stageAll' => '全部暂存',
+			'git.stageFailed' => ({required Object error}) => '暂存失败：${error}',
+			'git.stageFile' => '暂存文件',
+			'git.stageFolder' => '暂存文件夹',
 			'git.stagedChanges' => '暂存的更改',
+			'git.stageHunk' => '暂存此块',
 			'git.submodulePointerChanged' => '该子模块本地没有改动；父仓库中的子模块指针已变更，请回到父仓库提交。',
 			'git.submodules' => '子模块',
 			'git.submoduleTooltip' => '子模块——点击打开其独立仓库',
@@ -5382,6 +5390,12 @@ extension on AppLocalizationsZh {
 			'git.initializeSubmodule' => '初始化子模块',
 			'git.initializingSubmodule' => '正在初始化子模块…',
 			'git.switchBranch' => '切换分支',
+			'git.unstage' => '取消暂存',
+			'git.unstageAll' => '全部取消暂存',
+			'git.unstageFailed' => ({required Object error}) => '取消暂存失败：${error}',
+			'git.unstageFile' => '取消暂存文件',
+			'git.unstageFolder' => '取消暂存文件夹',
+			'git.unstageHunk' => '取消暂存此块',
 			'git.unversionedFiles' => '未暂存的文件',
 			'gitGraph.allBranches' => '所有分支',
 			'gitGraph.branchNameLabel' => '分支名称',
@@ -5684,6 +5698,8 @@ extension on AppLocalizationsZh {
 			'llm.configPathHint' => '留空则使用默认路径',
 			'llm.configPathLabel' => 'LLM 配置文件',
 			'llm.configPathPickerTitle' => '选择 llm_config.json',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configPathReset' => '默认',
 			'llm.configPathSave' => '更新',
 			'llm.configPathSessionCardDescription' => 'LLM 配置文件（llm_config.json）的绝对路径。留空则使用 CLI 安装目录旁的默认路径。',
@@ -5696,8 +5712,6 @@ extension on AppLocalizationsZh {
 			'log.installJobTitle' => '安装日志',
 			'log.installJobUnavailable' => '日志不可用——文件已被清理。',
 			'log.installJobViewLog' => '查看日志',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerAcpFrames' => 'ACP 协议帧日志（默认关闭）',
 			'log.viewerActionsMenu' => '更多操作',
 			'log.viewerAllCopied' => '已复制全部过滤后的日志',
@@ -6198,6 +6212,8 @@ extension on AppLocalizationsZh {
 			'provider.credentialsAuthenticated' => '已认证',
 			'provider.credentialsBrowserOpened' => '已打开浏览器进行授权',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '未找到 ${cliName} CLI。请先安装，或在设置中指定它的可执行文件路径后重试。',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => '请在浏览器中输入此一次性验证码（15 分钟内有效）',
 			'provider.credentialsDeviceCodeTitle' => '设备验证码',
 			'provider.credentialsFailureDestinationExists' => '凭据已存在。请先退出登录，或再次导入以覆盖。',
@@ -6210,8 +6226,6 @@ extension on AppLocalizationsZh {
 			'provider.credentialsFailureProviderNotFound' => '未找到 Provider',
 			'provider.credentialsFailureRequiredFileMissing' => ({required String path}) => '缺少必需文件：${path}',
 			'provider.credentialsFailureRevokeFailed' => '无法退出登录或删除凭据',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsRevokeConfirm' => ({required String name}) => '退出登录并删除 ${name} 的已保存凭据？',
 			'provider.credentialsFailureServiceUnavailable' => '凭据服务不可用',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => '未找到凭据文件：${path}',
@@ -6712,6 +6726,8 @@ extension on AppLocalizationsZh {
 			'skills.filterLanguage' => '语言',
 			'skills.filterOccupation' => '职业',
 			'skills.filterRepoAll' => '所有仓库',
+			_ => null,
+		} ?? switch (path) {
 			'skills.filterSortBy' => '排序',
 			'skills.filterSortByRecent' => '最新',
 			'skills.filterSortByStars' => '星数',
@@ -6724,8 +6740,6 @@ extension on AppLocalizationsZh {
 			'skills.installAlreadyExists' => '该位置已存在同名技能。',
 			'skills.installFromZip' => '从 ZIP 安装',
 			'skills.installSourceUnavailable' => '该技能的来源当前不可用。',
-			_ => null,
-		} ?? switch (path) {
 			'skills.installSuccess' => ({required String name}) => '已安装 ${name}',
 			'skills.installedCount' => ({required int count}) => '已安装 ${count}',
 			'skills.installs' => ({required int count}) => '${count} 次安装',
@@ -7226,6 +7240,8 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingVoiceMacOsIdeLaunch' => '从 IDE 启动时 macOS 不会把语音识别权限授予 TeamPilot。请直接运行 build/macos/Build/Products/Debug/TeamPilot.app，或在 Xcode 中启动。',
 			'workspace.chatLandingVoicePermissionDenied' => '未获得麦克风权限',
 			'workspace.chatLandingVoiceStop' => '停止录音',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingVoiceUnavailable' => '此设备不支持语音输入',
 			'workspace.cliAddPresetTitle' => '添加预设',
 			'workspace.cliConfigSummary' => ({required String provider, required String model}) => '${provider} · ${model}',
@@ -7238,8 +7254,6 @@ extension on AppLocalizationsZh {
 			'workspace.cliDeletePresetTitle' => '删除预设',
 			'workspace.cliEditPresetTitle' => '编辑预设',
 			'workspace.cliEffortInheritHint' => '使用提供商默认',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliEffortLevel' => '推理力度',
 			'workspace.cliEffortLevelSubtitle' => '本工作区使用该 CLI 时的默认力度（留空则使用提供商默认）。',
 			'workspace.cliManagePresets' => '管理',

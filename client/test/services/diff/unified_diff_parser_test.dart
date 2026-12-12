@@ -254,5 +254,47 @@ diff --git a/two.dart b/two.dart
       // The re-indented second line is context, not part of the change.
       expect(file.rows.last.kind, DiffRowKind.equal);
     });
+
+    test('a gained end-of-file newline reads as an added blank line', () {
+      const diff = '''
+--- a/f
++++ b/f
+@@ -1,2 +1,2 @@
+ keep
+-}
+\\ No newline at end of file
++}
+''';
+      final file = parseUnifiedDiff(diff).single;
+
+      // The `}` line is unchanged; the trailing newline shows up as a new
+      // empty line, matching Orca/JetBrains.
+      expect(file.rows[1].kind, DiffRowKind.equal);
+      expect(file.rows[1].leftLineNo, 2);
+      expect(file.rows[1].rightLineNo, 2);
+      expect(file.rows.last.kind, DiffRowKind.insert);
+      expect(file.rows.last.rightLineNo, 3);
+      expect(file.rows.last.rightText, '');
+      expect(file.blocks.single.startRow, 2);
+      expect(file.blocks.single.endRow, 3);
+    });
+
+    test('a lost end-of-file newline reads as a removed blank line', () {
+      const diff = '''
+--- a/f
++++ b/f
+@@ -1,2 +1,2 @@
+ keep
+-}
++}
+\\ No newline at end of file
+''';
+      final file = parseUnifiedDiff(diff).single;
+
+      expect(file.rows[1].kind, DiffRowKind.equal);
+      expect(file.rows.last.kind, DiffRowKind.delete);
+      expect(file.rows.last.leftLineNo, 3);
+      expect(file.rows.last.leftText, '');
+    });
   });
 }

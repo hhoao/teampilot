@@ -437,6 +437,30 @@ class EditorCubit extends Cubit<EditorState> {
     }
   }
 
+  /// Drops uncommitted in-place edits for [diffKey] and reloads the diff from
+  /// disk (used after discard/revert so the buffer matches the worktree).
+  Future<bool> discardDiffEdits(String workspaceId, String diffKey) async {
+    final handle = _writableDiffs[diffKey];
+    if (handle != null) {
+      handle.canonical = handle.lastLoadedCanonical;
+      _syncDirtyDiffKey(workspaceId, diffKey);
+    }
+    return _reloadDiffAfterWrite(workspaceId, diffKey);
+  }
+
+  /// Closes every diff tab for [absolutePath] in [workspaceId], e.g. after the
+  /// file was renamed or deleted from the diff context menu.
+  void closeDiffsForPath(String workspaceId, String absolutePath) {
+    final bucket = state.bucket(workspaceId);
+    final keys = [
+      for (final entry in bucket.openDiffs.entries)
+        if (entry.value.absolutePath == absolutePath) entry.key,
+    ];
+    for (final key in keys) {
+      closeDiff(workspaceId, key);
+    }
+  }
+
   Future<bool> retryDiffReload(String workspaceId, String diffKey) async {
     final reloaded = await _reloadDiffAfterWrite(workspaceId, diffKey);
     if (reloaded) {

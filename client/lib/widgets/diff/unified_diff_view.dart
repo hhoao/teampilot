@@ -14,6 +14,8 @@ import '../../services/editor_platform/document_session_token_provider.dart';
 import '../../services/editor_platform/editor_platform.dart';
 import '../../services/editor_platform/editor_viewport_token_binder.dart';
 import '../../theme/workspace_surface_layers.dart';
+import 'diff_git_actions.dart';
+import 'diff_hunk_action_gutter.dart';
 import 'diff_overview_ruler.dart';
 import 'diff_palette.dart';
 import 'diff_view_controller.dart';
@@ -31,6 +33,7 @@ class UnifiedDiffView extends StatefulWidget {
     this.controller,
     this.chrome = WorkspacePageChrome.workspace,
     this.foldUnchanged = false,
+    this.gitActions = const DiffGitActions(),
     super.key,
   });
 
@@ -41,6 +44,10 @@ class UnifiedDiffView extends StatefulWidget {
 
   /// Collapse long unchanged runs into one placeholder line. Off by default.
   final bool foldUnchanged;
+
+  /// Git operations available for the current diff; a per-hunk action rail is
+  /// shown between the editor and the overview ruler when hunk callbacks exist.
+  final DiffGitActions gitActions;
 
   @override
   State<UnifiedDiffView> createState() => _UnifiedDiffViewState();
@@ -81,6 +88,7 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     _controller = CodeLineEditingController.fromText(_pane.text);
     _scroll = CodeScrollController();
     widget.controller?.addListener(_onNavigate);
+    widget.controller?.editor = _controller;
     _publishChangeCount();
     unawaited(_openSession());
   }
@@ -97,7 +105,11 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onNavigate);
+      if (identical(oldWidget.controller?.editor, _controller)) {
+        oldWidget.controller!.editor = null;
+      }
       widget.controller?.addListener(_onNavigate);
+      widget.controller?.editor = _controller;
     }
     if (!identical(oldWidget.result, widget.result)) {
       _rows = widget.result.rows;
@@ -228,6 +240,9 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     _sessionGeneration++;
     _tokenProvider?.dispose();
     _session?.dispose();
+    if (identical(widget.controller?.editor, _controller)) {
+      widget.controller!.editor = null;
+    }
     super.dispose();
   }
 
@@ -251,7 +266,6 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
       folds: _visibleFolds,
       foldLabel: _foldLabel,
     );
-    final anchors = diffAnchorsFor(cs);
     final gutterStyle = TextStyle(
       fontSize: style.fontSize,
       fontFamily: style.fontFamily,
@@ -263,6 +277,23 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.gitActions.hasHunkActions)
+          ListenableBuilder(
+            listenable: _scroll.verticalScroller,
+            builder: (context, _) {
+              final scroller = _scroll.verticalScroller;
+              final offset = scroller.hasClients ? scroller.offset : 0.0;
+              return DiffHunkActionGutter(
+                result: widget.result,
+                blocks: pane.blocks,
+                actionBlocks: widget.result.blocks,
+                scrollOffset: offset,
+                lineHeight: _lineHeightCache,
+                topPadding: 5,
+                actions: widget.gitActions,
+              );
+            },
+          ),
         Expanded(
           child: CodeEditor(
             controller: _controller,
@@ -283,8 +314,6 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
                     focusedTextStyle: gutterStyle.copyWith(
                       color: style.textColor ?? cs.onSurface,
                     ),
-                    addColor: anchors.add,
-                    removeColor: anchors.remove,
                     onExpandFold: _expandFold,
                   );
                 },
@@ -314,8 +343,6 @@ class _UnifiedLineNumbers extends StatefulWidget {
     required this.lines,
     required this.textStyle,
     required this.focusedTextStyle,
-    required this.addColor,
-    required this.removeColor,
     required this.onExpandFold,
   });
 
@@ -325,8 +352,6 @@ class _UnifiedLineNumbers extends StatefulWidget {
   final List<UnifiedLineMeta> lines;
   final TextStyle textStyle;
   final TextStyle focusedTextStyle;
-  final Color addColor;
-  final Color removeColor;
   final ValueChanged<int> onExpandFold;
 
   @override
@@ -376,8 +401,6 @@ class _UnifiedLineNumbersState extends State<_UnifiedLineNumbers> {
       lines: widget.lines,
       textStyle: widget.textStyle,
       focusedTextStyle: widget.focusedTextStyle,
-      addColor: widget.addColor,
-      removeColor: widget.removeColor,
       onExpandFold: widget.onExpandFold,
     );
   }

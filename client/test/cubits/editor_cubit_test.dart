@@ -624,6 +624,54 @@ void main() {
       expect(cubit.isDiffDirty(diffKey), isFalse);
       expect(cubit.state.bucket(ws).dirtyDiffKeys, isEmpty);
     });
+
+    test('discardDiffEdits resets the dirty canonical and reloads', () async {
+      final cubit = EditorCubit(
+        fs: InMemoryFilesystem(),
+        storage: fakeHomeStorage(),
+      );
+      addTearDown(cubit.close);
+      await cubit.bindWritableDiff(
+        workspaceId: 'w',
+        diffKey: '/repo/a.dart::scm.unstaged',
+        absolutePath: '/repo/a.dart',
+        lastLoadedCanonical: 'base\n',
+      );
+      cubit.updateDiffCanonical('/repo/a.dart::scm.unstaged', 'edited\n');
+      expect(cubit.isDiffDirty('/repo/a.dart::scm.unstaged'), isTrue);
+
+      await cubit.discardDiffEdits('w', '/repo/a.dart::scm.unstaged');
+
+      expect(cubit.diffCanonicalFor('/repo/a.dart::scm.unstaged'), 'base\n');
+      expect(cubit.isDiffDirty('/repo/a.dart::scm.unstaged'), isFalse);
+    });
+
+    test('closeDiffsForPath closes every diff of that file only', () async {
+      final cubit = EditorCubit(
+        fs: InMemoryFilesystem(),
+        storage: fakeHomeStorage(),
+      );
+      addTearDown(cubit.close);
+      cubit.openDiff(
+        workspaceId: 'w',
+        identity: const ScmDiffIdentity('/repo/a.dart', ScmDiffMode.unstaged),
+        title: 'a.dart',
+        diffText: '',
+        reloadDiff: (_, _) async => '',
+      );
+      cubit.openDiff(
+        workspaceId: 'w',
+        identity: const ScmDiffIdentity('/repo/b.dart', ScmDiffMode.unstaged),
+        title: 'b.dart',
+        diffText: '',
+        reloadDiff: (_, _) async => '',
+      );
+
+      cubit.closeDiffsForPath('w', '/repo/a.dart');
+
+      final keys = cubit.state.bucket('w').openDiffs.keys;
+      expect(keys, ['/repo/b.dart::scm.unstaged']);
+    });
   });
 
   group('file and diff buffer sync', () {

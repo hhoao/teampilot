@@ -12,7 +12,7 @@ import '../../services/io/file_path_actions.dart';
 import '../../services/storage/runtime_context.dart';
 import '../../services/workbench/open_workspace_terminal_at_path.dart';
 import '../../services/workbench/workbench_editor_opener.dart';
-import '../../utils/debounce/debounce.dart';
+import 'file_path_operations.dart';
 
 /// Right-click menu for a file-tree row.
 abstract final class FileTreeContextMenu {
@@ -145,20 +145,20 @@ abstract final class FileTreeContextMenu {
       case 'copy':
         cubit.copyItem(targetPath);
       case 'paste':
-        await _runOp(
+        await runFileTreeOp(
           context,
           () => cubit.pasteInto(parentDir),
           success: l10n.fileTree.pasteDone,
         );
       case 'rename':
-        await _promptRename(
+        await promptRenamePath(
           context,
           cubit: cubit,
           path: targetPath,
           currentName: targetName,
         );
       case 'delete':
-        await _confirmDelete(
+        await confirmDeletePath(
           context,
           cubit: cubit,
           targetPath: targetPath,
@@ -283,7 +283,7 @@ abstract final class FileTreeContextMenu {
           workspaceId: workspaceId,
         );
       case 'paste':
-        await _runOp(
+        await runFileTreeOp(
           context,
           () => cubit.pasteInto(targetRootDir),
           success: l10n.fileTree.pasteDone,
@@ -328,7 +328,7 @@ abstract final class FileTreeContextMenu {
     );
     if (!context.mounted || name == null || name.trim().isEmpty) return;
 
-    await _runOp(
+    await runFileTreeOp(
       context,
       () => isFolder
           ? cubit.createFolder(parentDir, name)
@@ -352,111 +352,5 @@ abstract final class FileTreeContextMenu {
               }
             },
     );
-  }
-
-  static Future<void> _promptRename(
-    BuildContext context, {
-    required FileTreeCubit cubit,
-    required String path,
-    required String currentName,
-  }) async {
-    final l10n = context.l10n;
-    final name = await showTpTextPromptDialog(
-      context,
-      title: l10n.fileTree.renameTitle,
-      initialText: currentName,
-      hintText: l10n.fileTree.createNameHint,
-      confirmLabel: l10n.fileTree.rename,
-    );
-    if (!context.mounted || name == null || name.trim().isEmpty) return;
-
-    await _runOp(
-      context,
-      () => cubit.renameItem(path, name),
-      success: l10n.fileTree.renameDone,
-    );
-  }
-
-  static Future<void> _confirmDelete(
-    BuildContext context, {
-    required FileTreeCubit cubit,
-    required String targetPath,
-    required String targetName,
-  }) async {
-    final l10n = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => TpDialog(
-        maxWidth: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TpDialogHeader(title: l10n.fileTree.deleteItemTitle),
-            const SizedBox(height: 16),
-            Text(l10n.fileTree.deleteItemConfirm(name: targetName)),
-            TpDialogActions(
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text(l10n.cancel),
-                ),
-                TextButton(
-                  onPressed: throttledOnPressed('file_tree_delete', () {
-                    Navigator.pop(ctx, true);
-                  }),
-                  child: Text(l10n.delete.delete),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    await _runOp(
-      context,
-      () => cubit.deletePath(targetPath),
-      success: l10n.fileTree.deleteDone,
-    );
-  }
-
-  static Future<void> _runOp(
-    BuildContext context,
-    Future<void> Function() action, {
-    required String success,
-    VoidCallback? onSuccess,
-  }) async {
-    try {
-      await action();
-      if (!context.mounted) return;
-      onSuccess?.call();
-      AppToast.show(context, message: success, variant: TpToastVariant.success);
-    } on FileTreeOperationException catch (e) {
-      if (!context.mounted) return;
-      AppToast.show(
-        context,
-        message: _mapError(context, e.message),
-        variant: TpToastVariant.error,
-      );
-    } on Object catch (e) {
-      if (!context.mounted) return;
-      AppToast.show(
-        context,
-        message: e.toString(),
-        variant: TpToastVariant.error,
-      );
-    }
-  }
-
-  static String _mapError(BuildContext context, String key) {
-    final l10n = context.l10n;
-    return switch (key) {
-      'invalid name' => l10n.fileTree.invalidName,
-      'target already exists' => l10n.fileTree.itemExists,
-      'source missing' => l10n.fileTree.sourceMissing,
-      'invalid paste target' => l10n.fileTree.invalidPasteTarget,
-      _ => key,
-    };
   }
 }

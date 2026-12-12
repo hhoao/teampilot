@@ -44,12 +44,8 @@ class _AmendRepoGitStub extends GitService {
   Future<List<String>> branches(String dir) async => const ['main'];
 
   @override
-  Future<void> commitAmend(
-    String dir,
-    String message,
-    List<String> paths,
-  ) async {
-    commitAmendCalls.add([message, ...paths]);
+  Future<void> commitAmend(String dir, String message) async {
+    commitAmendCalls.add([message]);
   }
 
   @override
@@ -266,7 +262,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(stub.commitAmendCalls, [
-      ['fix: amend', 'a.txt'],
+      ['fix: amend'],
     ]);
 
     await aiSettingsCubit.close();

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
@@ -355,4 +356,45 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('secondary tap exposes copy and select all', (tester) async {
+    DiffTextActions? captured;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocalizationsSupportedLocales,
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            height: 400,
+            child: DiffViewer.fromTexts(
+              oldText: 'final a = 1;',
+              newText: 'final a = 2;',
+              filePath: 'sample.dart',
+              onSecondaryTapDown: (details, actions) => captured = actions,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(CodeEditor)),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await gesture.up();
+    await tester.pump();
+
+    expect(captured, isNotNull);
+    captured!.selectAll();
+    await tester.pump();
+
+    final controller = tester
+        .widget<CodeEditor>(find.byType(CodeEditor))
+        .controller!;
+    expect(controller.selectedText, controller.text);
+    expect(controller.selectedText, isNotEmpty);
+  });
 }

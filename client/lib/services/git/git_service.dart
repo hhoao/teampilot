@@ -289,37 +289,131 @@ class GitService {
     throw GitException(detail.isEmpty ? 'git ${args.first} failed' : detail);
   }
 
-  /// Concatenated HEAD-vs-worktree diffs for [paths], each path handled like
-  /// [diffAgainstHead] (untracked via --no-index). Used to summarize the
-  /// selected changes for a generated commit message.
-  ///
-  /// Paths listed in [untrackedPaths] are diffed as untracked (`--no-index`
-  /// against `/dev/null`); everything else diffs against HEAD. A path whose
-  /// diff throws (e.g. a stale untracked path deleted since the last status)
-  /// is skipped without aborting the rest.
-  Future<String> diffSelectedPaths(
+  /// Index vs HEAD for [relativePath] (`git diff --cached`).
+  Future<String> diffStaged(
     String dir,
-    List<String> paths, {
-    Set<String> untrackedPaths = const {},
-  }) async {
-    final parts = <String>[];
-    for (final path in paths) {
-      String? d;
-      try {
-        d = await diffAgainstHead(
-          dir,
-          path,
-          untracked: untrackedPaths.contains(path),
-        );
-      } on GitException {
-        d = null; // stale path (deleted since last status); skip
-      }
-      if (d != null && d.isNotEmpty) parts.add(d);
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+  }) {
+    return _runDiff(dir, [
+      'diff',
+      '--cached',
+      '--no-color',
+      if (ignoreWhitespace) '-w',
+      if (fullContext) '-U1000000',
+      '--',
+      relativePath,
+    ]);
+  }
+
+  /// Worktree vs index for [relativePath] (`git diff`). Untracked paths diff
+  /// against `/dev/null` via `--no-index`.
+  Future<String> diffUnstaged(
+    String dir,
+    String relativePath, {
+    bool ignoreWhitespace = false,
+    bool fullContext = false,
+    bool untracked = false,
+  }) {
+    if (untracked) {
+      return _runDiff(dir, [
+        'diff',
+        '--no-index',
+        '--no-color',
+        if (ignoreWhitespace) '-w',
+        if (fullContext) '-U1000000',
+        '/dev/null',
+        relativePath,
+      ]);
     }
-    var joined = parts.join('\n');
+    return _runDiff(dir, [
+      'diff',
+      '--no-color',
+      if (ignoreWhitespace) '-w',
+      if (fullContext) '-U1000000',
+      '--',
+      relativePath,
+    ]);
+  }
+
+  Future<GitRawResult> _runRaw(
+    String dir,
+    List<String> args, {
+    String? stdinText,
+    bool allowFailure = false,
+  }) async {
+    final result = await _runner.runRaw(
+      [...gitGlobalFlags, '-C', dir, ...args],
+      stdinText: stdinText,
+      allowFailure: allowFailure,
+    );
+    if (!result.succeeded && !allowFailure) {
+      final detail = result.stderr.trim().isEmpty
+          ? 'git ${args.first} failed'
+          : result.stderr.trim();
+      throw GitException(detail);
+    }
+    return result;
+  }
+
+  String _decodeRaw(GitRawResult result) =>
+      utf8.decode(result.stdout, allowMalformed: true);
+
+  /// Resolves [spec] with `git rev-parse --verify --quiet`.
+  ///
+  /// Returns stdout decoded on exit 0 and null on exit 1 (the object is
+  /// genuinely absent). Any other exit is a real failure (not a repository,
+  /// transport error, …) and throws [GitException] carrying stderr, so an
+  /// absent object is never confused with a failed probe.
+  Future<String?> _revParseVerify(String dir, String spec) async {
+    final result = await _runRaw(
+      dir,
+      ['rev-parse', '--verify', '--quiet', spec],
+      allowFailure: true,
+    );
+    if (result.succeeded) return _decodeRaw(result);
+    if (result.exitCode == 1) return null;
+    final stderr = result.stderr.trim();
+    throw GitException(
+      stderr.isEmpty
+          ? 'git rev-parse --verify --quiet $spec failed '
+                '(${result.exitCode})'
+          : stderr,
+    );
+  }
+
+  /// Index text for [relativePath]. Returns `''` when the path has no index
+  /// entry (untracked/new file); unrelated git failures throw.
+  Future<String> readIndexText(String dir, String relativePath) async {
+    final spec = ':$relativePath';
+    if (await _revParseVerify(dir, spec) == null) return '';
+    // The index entry exists, so a failure here is a real error: propagate it
+    // rather than reporting an empty file.
+    return _decodeRaw(await _runRaw(dir, ['cat-file', 'blob', spec]));
+  }
+
+  /// True when HEAD records an entry for [relativePath]. False on an unborn
+  /// branch (HEAD cannot be resolved); unrelated git failures throw.
+  Future<bool> hasHeadEntry(String dir, String relativePath) async {
+    if (await _revParseVerify(dir, 'HEAD') == null) return false;
+    return await _revParseVerify(dir, 'HEAD:$relativePath') != null;
+  }
+
+  /// Concatenated index-vs-HEAD diffs for [paths], used to build a commit
+  /// message prompt from exactly what will be committed. Truncated to
+  /// [_diffPromptMaxChars].
+  Future<String> diffStagedPaths(String dir, List<String> paths) async {
+    if (paths.isEmpty) return '';
+    final joined = await _runDiff(dir, [
+      'diff',
+      '--cached',
+      '--no-color',
+      '--',
+      ...paths,
+    ]);
     if (joined.length > _diffPromptMaxChars) {
-      joined =
-          '${joined.substring(0, _diffPromptMaxChars)}\n[diff truncated: '
+      return '${joined.substring(0, _diffPromptMaxChars)}\n[diff truncated: '
           '${joined.length - _diffPromptMaxChars} more characters]';
     }
     return joined;
@@ -333,13 +427,6 @@ class GitService {
   /// Checks out the submodule at [relativePath] inside [dir].
   Future<void> initSubmodule(String dir, String relativePath) =>
       _run(dir, ['submodule', 'update', '--init', '--', relativePath]);
-
-  Future<void> discard(String dir, GitFileChange change) {
-    if (change.kind == GitChangeKind.untracked) {
-      return _run(dir, ['clean', '-f', '--', change.path]);
-    }
-    return _run(dir, ['restore', '--', change.path]);
-  }
 
   /// Discards all unstaged changes to tracked files. Untracked files are
   /// left alone (they would need `git clean`, which is destructive).
@@ -371,36 +458,121 @@ class GitService {
     }
   }
 
+  /// Stages [paths]. `-A` records additions, modifications and deletions.
+  Future<void> stagePaths(String dir, List<String> paths) async {
+    if (paths.isEmpty) return;
+    await _run(dir, ['add', '-A', '--', ...paths]);
+  }
+
+  /// Unstages [paths]. On an unborn branch `git restore --staged` has no HEAD
+  /// to restore from, so entries are removed from the index directly.
+  Future<void> unstagePaths(
+    String dir,
+    List<String> paths, {
+    bool hasCommits = true,
+  }) async {
+    if (paths.isEmpty) return;
+    if (hasCommits) {
+      await _run(dir, ['restore', '--staged', '--', ...paths]);
+    } else {
+      await _run(dir, ['rm', '--cached', '-r', '--', ...paths]);
+    }
+  }
+
+  /// Writes [text] into the index for [relativePath]. Used for hunk-level
+  /// staging: callers compute the new index text and hand it over as one blob.
+  ///
+  /// [fileMissing] marks a worktree deletion (all content removed). Combined
+  /// with an empty [text] it removes the index entry, which is how a deletion
+  /// is staged. [removeIndexEntryWhenEmpty] does the same for a newly added
+  /// file whose last staged hunk was unstaged.
+  Future<void> stageBlob(
+    String dir,
+    String relativePath,
+    String text, {
+    bool fileMissing = false,
+    bool removeIndexEntryWhenEmpty = false,
+  }) async {
+    if (text.isEmpty && (fileMissing || removeIndexEntryWhenEmpty)) {
+      await _run(dir, ['update-index', '--force-remove', '--', relativePath]);
+      return;
+    }
+    final mode = await _indexModeFor(dir, relativePath);
+    final hashed = await _runRaw(
+      dir,
+      ['hash-object', '-w', '--stdin', '--path', relativePath],
+      stdinText: text,
+    );
+    final hash = _decodeRaw(hashed).trim();
+    if (hash.isEmpty) throw GitException('git hash-object returned no hash');
+    await _run(dir, [
+      'update-index',
+      '--add',
+      '--cacheinfo',
+      mode,
+      hash,
+      relativePath,
+    ]);
+  }
+
+  /// Index mode → HEAD mode → intent-to-add mode → `100644`.
+  Future<String> _indexModeFor(String dir, String relativePath) async {
+    final indexed = await _runRaw(
+      dir,
+      ['ls-files', '-s', '--', relativePath],
+      allowFailure: true,
+    );
+    final fromIndex = _firstMode(_decodeRaw(indexed));
+    if (fromIndex != null) return fromIndex;
+
+    final head = await _runRaw(
+      dir,
+      ['ls-tree', 'HEAD', '--', relativePath],
+      allowFailure: true,
+    );
+    final fromHead = _firstMode(_decodeRaw(head));
+    if (fromHead != null) return fromHead;
+
+    await _runRaw(
+      dir,
+      ['add', '--intent-to-add', '--', relativePath],
+      allowFailure: true,
+    );
+    final intent = await _runRaw(
+      dir,
+      ['ls-files', '-s', '--', relativePath],
+      allowFailure: true,
+    );
+    return _firstMode(_decodeRaw(intent)) ?? '100644';
+  }
+
+  static String? _firstMode(String out) {
+    final trimmed = out.trim();
+    if (trimmed.isEmpty) return null;
+    final mode = trimmed.split(RegExp(r'\s+')).first;
+    return RegExp(r'^\d{6}$').hasMatch(mode) ? mode : null;
+  }
+
+  /// Discards changes for one path: `git restore` for tracked files,
+  /// `git clean -f` for untracked files.
+  Future<void> discardPath(
+    String dir,
+    String relativePath, {
+    required bool untracked,
+  }) {
+    if (untracked) {
+      return _run(dir, ['clean', '-f', '--', relativePath]);
+    }
+    return _run(dir, ['restore', '--', relativePath]);
+  }
+
   Future<void> commit(String dir, String message) =>
       _run(dir, ['commit', '-m', message]);
 
-  /// Stages [paths] then commits exactly those paths. `git add` handles
-  /// untracked and deleted files; `git commit -- <paths>` restricts the commit
-  /// to the selected set, leaving any other index entries alone.
-  Future<void> commitSelected(
-    String dir,
-    String message,
-    List<String> paths,
-  ) async {
-    await _run(dir, ['add', '--', ...paths]);
-    await _run(dir, ['commit', '-m', message, '--', ...paths]);
-  }
-
-  /// Stages [paths] (when non-empty) then amends the HEAD commit, optionally
-  /// restricting the amend to those paths. Empty [paths] rewrites only the
-  /// commit message.
-  Future<void> commitAmend(
-    String dir,
-    String message,
-    List<String> paths,
-  ) async {
-    if (paths.isNotEmpty) {
-      await _run(dir, ['add', '--', ...paths]);
-      await _run(dir, ['commit', '--amend', '-m', message, '--', ...paths]);
-    } else {
-      await _run(dir, ['commit', '--amend', '-m', message]);
-    }
-  }
+  /// Amends HEAD using the current index. The message is rewritten; staged
+  /// content and the commit tree come from the index.
+  Future<void> commitAmend(String dir, String message) =>
+      _run(dir, ['commit', '--amend', '-m', message]);
 
   /// Subject + body of the HEAD commit, trailing whitespace stripped.
   /// Throws [GitException] when HEAD does not exist (unborn branch).

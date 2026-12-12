@@ -179,8 +179,8 @@ void main() {
       await gesture.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // An unstaged (unchecked) row offers to include it in the next commit.
-      expect(find.text('Include in Commit'), findsOneWidget);
+      // An unstaged (unchecked) row offers to stage it for the next commit.
+      expect(find.text('Stage'), findsOneWidget);
       await tester.tap(find.text('Open File'));
       await tester.pump();
       expect(openCalls, 1);
@@ -188,7 +188,7 @@ void main() {
   });
 
   testWidgets(
-    'right-click on an unstaged row shows Include; staged row shows Exclude',
+    'right-click on an unstaged row shows Stage; staged row shows Unstage',
     (tester) async {
       await runOnDesktop(tester, () async {
         Future<void> openMenu(GitFileChange change) async {
@@ -204,7 +204,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
         }
 
-        // Unstaged row → "Include in Commit" (not a legacy "Stage changes" label).
+        // Unstaged row → "Stage".
         await openMenu(
           const GitFileChange(
             path: 'main.dart',
@@ -212,10 +212,10 @@ void main() {
             staged: false,
           ),
         );
-        expect(find.text('Include in Commit'), findsOneWidget);
-        expect(find.text('Exclude from Commit'), findsNothing);
+        expect(find.text('Stage'), findsOneWidget);
+        expect(find.text('Unstage'), findsNothing);
 
-        // Staged row → "Exclude from Commit".
+        // Staged row → "Unstage".
         await openMenu(
           const GitFileChange(
             path: 'main.dart',
@@ -223,8 +223,8 @@ void main() {
             staged: true,
           ),
         );
-        expect(find.text('Exclude from Commit'), findsOneWidget);
-        expect(find.text('Include in Commit'), findsNothing);
+        expect(find.text('Unstage'), findsOneWidget);
+        expect(find.text('Stage'), findsNothing);
       });
     },
   );

@@ -4012,6 +4012,12 @@ class AppLocalizations$git$en {
 	/// en: 'Working Tree'
 	String get compareWorkingTree => 'Working Tree';
 
+	/// en: 'Discard all unstaged changes in {path}? This cannot be undone.'
+	String confirmDiscardFileBody({required Object path}) => 'Discard all unstaged changes in ${path}? This cannot be undone.';
+
+	/// en: 'Discard file changes?'
+	String get confirmDiscardFileTitle => 'Discard file changes?';
+
 	/// en: 'Copy Path'
 	String get copyPath => 'Copy Path';
 
@@ -4036,6 +4042,9 @@ class AppLocalizations$git$en {
 	/// en: 'Discard changes?'
 	String get discardConfirmTitle => 'Discard changes?';
 
+	/// en: 'Failed to discard changes: {error}'
+	String discardFailed({required Object error}) => 'Failed to discard changes: ${error}';
+
 	/// en: 'Discard changes in folder'
 	String get discardFolder => 'Discard changes in folder';
 
@@ -4054,16 +4063,6 @@ class AppLocalizations$git$en {
 	/// en: 'Git: {message: String}'
 	String error({required String message}) => 'Git: ${message}';
 
-	/// Context-menu action to exclude a folder and its changed files from the next commit.
-	///
-	/// en: 'Exclude Folder from Commit'
-	String get excludeFolderFromCommit => 'Exclude Folder from Commit';
-
-	/// Context-menu action to exclude a file from the next commit.
-	///
-	/// en: 'Exclude from Commit'
-	String get excludeFromCommit => 'Exclude from Commit';
-
 	/// en: 'Fetch from remote'
 	String get fetch => 'Fetch from remote';
 
@@ -4081,16 +4080,6 @@ class AppLocalizations$git$en {
 
 	/// en: 'Generating commit message…'
 	String get generatingCommitMessage => 'Generating commit message…';
-
-	/// Context-menu action to include a folder and its changed files in the next commit.
-	///
-	/// en: 'Include Folder in Commit'
-	String get includeFolderInCommit => 'Include Folder in Commit';
-
-	/// Context-menu action to include a file in the next commit.
-	///
-	/// en: 'Include in Commit'
-	String get includeInCommit => 'Include in Commit';
 
 	/// en: 'Create Git repository'
 	String get initializeRepository => 'Create Git repository';
@@ -4134,11 +4123,32 @@ class AppLocalizations$git$en {
 	/// en: 'Refreshing…'
 	String get refreshing => 'Refreshing…';
 
+	/// en: 'Revert hunk'
+	String get revertHunk => 'Revert hunk';
+
 	/// en: 'Show Diff'
 	String get showDiff => 'Show Diff';
 
+	/// en: 'Stage'
+	String get stage => 'Stage';
+
+	/// en: 'Stage all'
+	String get stageAll => 'Stage all';
+
+	/// en: 'Failed to stage changes: {error}'
+	String stageFailed({required Object error}) => 'Failed to stage changes: ${error}';
+
+	/// en: 'Stage file'
+	String get stageFile => 'Stage file';
+
+	/// en: 'Stage folder'
+	String get stageFolder => 'Stage folder';
+
 	/// en: 'Staged Changes'
 	String get stagedChanges => 'Staged Changes';
+
+	/// en: 'Stage hunk'
+	String get stageHunk => 'Stage hunk';
 
 	/// en: 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.'
 	String get submodulePointerChanged => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.';
@@ -4160,6 +4170,24 @@ class AppLocalizations$git$en {
 
 	/// en: 'Switch branch'
 	String get switchBranch => 'Switch branch';
+
+	/// en: 'Unstage'
+	String get unstage => 'Unstage';
+
+	/// en: 'Unstage all'
+	String get unstageAll => 'Unstage all';
+
+	/// en: 'Failed to unstage changes: {error}'
+	String unstageFailed({required Object error}) => 'Failed to unstage changes: ${error}';
+
+	/// en: 'Unstage file'
+	String get unstageFile => 'Unstage file';
+
+	/// en: 'Unstage folder'
+	String get unstageFolder => 'Unstage folder';
+
+	/// en: 'Unstage hunk'
+	String get unstageHunk => 'Unstage hunk';
 
 	/// en: 'Unversioned Files'
 	String get unversionedFiles => 'Unversioned Files';
@@ -11803,6 +11831,8 @@ extension on AppLocalizations {
 			'git.compareLoadError' => 'Could not load differences',
 			'git.compareSubtitle' => ({required String ref}) => 'Difference between ${ref} and current working tree',
 			'git.compareWorkingTree' => 'Working Tree',
+			'git.confirmDiscardFileBody' => ({required Object path}) => 'Discard all unstaged changes in ${path}? This cannot be undone.',
+			'git.confirmDiscardFileTitle' => 'Discard file changes?',
 			'git.copyPath' => 'Copy Path',
 			'git.createBranch' => 'Create branch',
 			'git.discard' => 'Discard changes',
@@ -11811,22 +11841,19 @@ extension on AppLocalizations {
 			'git.discardAllUnstaged' => 'Discard All Unstaged Changes',
 			'git.discardConfirmBody' => ({required String path}) => 'Discard all changes in ${path}? This cannot be undone.',
 			'git.discardConfirmTitle' => 'Discard changes?',
+			'git.discardFailed' => ({required Object error}) => 'Failed to discard changes: ${error}',
 			'git.discardFolder' => 'Discard changes in folder',
 			'git.discardFolderConfirmBody' => ({required String path}) => 'Discard all changes in ${path}? This cannot be undone.',
 			'git.discardFolderConfirmTitle' => 'Discard folder changes?',
 			'git.discardSelected' => 'Discard Selected Change',
 			'git.discardSubmoduleHint' => 'Submodule changes must be discarded inside the submodule repository.',
 			'git.error' => ({required String message}) => 'Git: ${message}',
-			'git.excludeFolderFromCommit' => 'Exclude Folder from Commit',
-			'git.excludeFromCommit' => 'Exclude from Commit',
 			'git.fetch' => 'Fetch from remote',
 			'git.fetchDone' => 'Fetched from remote',
 			'git.fetching' => 'Fetching from remote…',
 			'git.generateCommitMessage' => 'Generate commit message with AI',
 			'git.generateCommitMessageNoProvider' => 'Configure an AI provider in Settings → AI Features first.',
 			'git.generatingCommitMessage' => 'Generating commit message…',
-			'git.includeFolderInCommit' => 'Include Folder in Commit',
-			'git.includeInCommit' => 'Include in Commit',
 			'git.initializeRepository' => 'Create Git repository',
 			'git.newBranchHint' => 'New branch name',
 			'git.noChanges' => 'No changes',
@@ -11841,8 +11868,15 @@ extension on AppLocalizations {
 			'git.pushing' => 'Pushing…',
 			'git.refresh' => 'Refresh',
 			'git.refreshing' => 'Refreshing…',
+			'git.revertHunk' => 'Revert hunk',
 			'git.showDiff' => 'Show Diff',
+			'git.stage' => 'Stage',
+			'git.stageAll' => 'Stage all',
+			'git.stageFailed' => ({required Object error}) => 'Failed to stage changes: ${error}',
+			'git.stageFile' => 'Stage file',
+			'git.stageFolder' => 'Stage folder',
 			'git.stagedChanges' => 'Staged Changes',
+			'git.stageHunk' => 'Stage hunk',
 			'git.submodulePointerChanged' => 'This submodule has no local changes. Its pointer changed in the parent repository — commit it there.',
 			'git.submodules' => 'Submodules',
 			'git.submoduleTooltip' => 'Submodule — click to open its own repository',
@@ -11850,6 +11884,12 @@ extension on AppLocalizations {
 			'git.initializeSubmodule' => 'Initialize submodule',
 			'git.initializingSubmodule' => 'Initializing submodule…',
 			'git.switchBranch' => 'Switch branch',
+			'git.unstage' => 'Unstage',
+			'git.unstageAll' => 'Unstage all',
+			'git.unstageFailed' => ({required Object error}) => 'Failed to unstage changes: ${error}',
+			'git.unstageFile' => 'Unstage file',
+			'git.unstageFolder' => 'Unstage folder',
+			'git.unstageHunk' => 'Unstage hunk',
 			'git.unversionedFiles' => 'Unversioned Files',
 			'gitGraph.allBranches' => 'All branches',
 			'gitGraph.branchNameLabel' => 'Branch name',
@@ -12152,6 +12192,8 @@ extension on AppLocalizations {
 			'llm.configPathHint' => 'Leave empty to use the default path',
 			'llm.configPathLabel' => 'LLM config file',
 			'llm.configPathPickerTitle' => 'Select llm_config.json',
+			_ => null,
+		} ?? switch (path) {
 			'llm.configPathReset' => 'Use default',
 			'llm.configPathSave' => 'Apply',
 			'llm.configPathSessionCardDescription' => 'Absolute path to the LLM config file (llm_config.json). Leave empty to use the default path next to the CLI install.',
@@ -12164,8 +12206,6 @@ extension on AppLocalizations {
 			'log.installJobTitle' => 'Install log',
 			'log.installJobUnavailable' => 'Log unavailable — the file was cleaned up.',
 			'log.installJobViewLog' => 'View log',
-			_ => null,
-		} ?? switch (path) {
 			'log.viewerAcpFrames' => 'ACP protocol frames (off by default)',
 			'log.viewerActionsMenu' => 'More actions',
 			'log.viewerAllCopied' => 'All filtered logs copied',
@@ -12666,6 +12706,8 @@ extension on AppLocalizations {
 			'provider.credentialsAuthenticated' => 'Authenticated',
 			'provider.credentialsBrowserOpened' => 'Browser opened for authorization',
 			'provider.credentialsCliNotFound' => ({required String cliName}) => '${cliName} CLI was not found on this machine. Install it, or set its executable path in Settings and try again.',
+			_ => null,
+		} ?? switch (path) {
 			'provider.credentialsDeviceCodeHint' => 'Enter this one-time code in the browser (expires in 15 minutes)',
 			'provider.credentialsDeviceCodeTitle' => 'Device code',
 			'provider.credentialsFailureDestinationExists' => 'Credentials already exist. Sign out first or import again to replace.',
@@ -12678,8 +12720,6 @@ extension on AppLocalizations {
 			'provider.credentialsFailureProviderNotFound' => 'Provider not found',
 			'provider.credentialsFailureRequiredFileMissing' => ({required String path}) => 'Required file missing: ${path}',
 			'provider.credentialsFailureRevokeFailed' => 'Could not sign out or remove credentials',
-			_ => null,
-		} ?? switch (path) {
 			'provider.credentialsRevokeConfirm' => ({required String name}) => 'Sign out and remove saved credentials for ${name}?',
 			'provider.credentialsFailureServiceUnavailable' => 'Credential service is not available',
 			'provider.credentialsFailureSourceMissing' => ({required String path}) => 'Credential file not found: ${path}',
@@ -13180,6 +13220,8 @@ extension on AppLocalizations {
 			'skills.filterLanguage' => 'Language',
 			'skills.filterOccupation' => 'Occupation',
 			'skills.filterRepoAll' => 'All repos',
+			_ => null,
+		} ?? switch (path) {
 			'skills.filterSortBy' => 'Sort',
 			'skills.filterSortByRecent' => 'Recent',
 			'skills.filterSortByStars' => 'Stars',
@@ -13192,8 +13234,6 @@ extension on AppLocalizations {
 			'skills.installAlreadyExists' => 'A skill already exists at that location.',
 			'skills.installFromZip' => 'Install from ZIP',
 			'skills.installSourceUnavailable' => 'The source for this skill is unavailable right now.',
-			_ => null,
-		} ?? switch (path) {
 			'skills.installSuccess' => ({required String name}) => 'Installed ${name}',
 			'skills.installedCount' => ({required int count}) => '${count} installed',
 			'skills.installs' => ({required int count}) => '${count} installs',
@@ -13694,6 +13734,8 @@ extension on AppLocalizations {
 			'workspace.chatLandingVoiceMacOsIdeLaunch' => 'Voice input cannot request macOS speech permissions when TeamPilot is launched from the IDE. Run build/macos/Build/Products/Debug/TeamPilot.app directly, or launch from Xcode.',
 			'workspace.chatLandingVoicePermissionDenied' => 'Microphone permission denied',
 			'workspace.chatLandingVoiceStop' => 'Stop recording',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingVoiceUnavailable' => 'Voice input is not available on this device',
 			'workspace.cliAddPresetTitle' => 'Add Preset',
 			'workspace.cliConfigSummary' => ({required String provider, required String model}) => '${provider} · ${model}',
@@ -13706,8 +13748,6 @@ extension on AppLocalizations {
 			'workspace.cliDeletePresetTitle' => 'Delete Preset',
 			'workspace.cliEditPresetTitle' => 'Edit Preset',
 			'workspace.cliEffortInheritHint' => 'Use provider default',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.cliEffortLevel' => 'Reasoning effort',
 			'workspace.cliEffortLevelSubtitle' => 'Default effort for this CLI in the workspace (leave empty to use provider default).',
 			'workspace.cliManagePresets' => 'Manage',
