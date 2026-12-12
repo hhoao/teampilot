@@ -87,7 +87,7 @@ CLI 版本检测目前只在设置页的 `CliReadinessCard` 打开时发生：
 - 插在 trailing 组：`ScheduledTasksStatusItem` 之后、
   `ProgressActivitiesStatusItem` 之前。
 - 只要当前平面存在「已安装且可检测」的 CLI（`checkedCount > 0`）就显示；
-  一个都没有时 `SizedBox.shrink()`。
+  一个都没有时 `SizedBox.shrink()`。检测失败且没有历史结果时仍显示，便于重试。
 - 有更新：`Icons.system_update_rounded` + `{count} 个 CLI 更新`，
   使用 `cs.primary`；compact 模式只显示数字。
 - 无更新：同一图标 + `CLI 更新`，用 `cs.onSurfaceVariant` 弱化；
@@ -104,8 +104,8 @@ CLI 版本检测目前只在设置页的 `CliReadinessCard` 打开时发生：
   右侧为「全部更新」主按钮（0 时禁用）与刷新图标按钮。
 - 列表：`CliBrandIcon` + `cliDisplayName` + `{installed} → {latest}`
   （`displayCliVersion` 归一化，未知显示 `—`）+ 行尾「更新」按钮。
-- 行内进度：用 `InstallJobRegistry.watch(InstallJobKeys.cli(...))` +
-  `jobs.isRunning(key)`；安装中显示进度并禁用该行按钮。
+- 行内进度：升级中显示 `安装中…` 并禁用该行按钮；详细进度由状态栏
+  `ProgressActivitiesStatusItem` 统一展示。
 - 空态：图标 + `所有 CLI 已是最新`。
 - 整次检测失败：保留上一次 `entries`，面板顶部显示一条可重试的错误提示；
   不把列表清空。
@@ -128,8 +128,9 @@ CLI 版本检测目前只在设置页的 `CliReadinessCard` 打开时发生：
 
 ### `CliUpdateEntry`
 
-不可变值对象：`AgentId cli`、`String? installed`、`String latest`、
-`String? executablePath`；实现 `==` / `hashCode`。
+不可变值对象：`AgentId cli`、`String installed`、`String latest`、
+`String? executablePath`；实现 `==` / `hashCode`。条目只在已安装版本已知时创建，
+因此 `installed` 非空。
 
 ### `CliUpdateChecker`
 
@@ -211,9 +212,9 @@ class CliUpdateChecker {
 
 | key | zh | en |
 |---|---|---|
-| `updatePillCount` | `{count: int} 个 CLI 更新` | `{count: int} CLI updates` |
+| `updatePillCount` | `{count: int} 个 CLI 更新` | `CLI updates: {count: int}` |
 | `updatePillNone` | `CLI 更新` | `CLI updates` |
-| `updatePanelTitle` | `有 {count: int} 个 CLI 更新可用` | `{count: int} CLI updates available` |
+| `updatePanelTitle` | `有 {count: int} 个 CLI 更新可用` | `CLI updates available: {count: int}` |
 | `updatePanelEmpty` | `所有 CLI 已是最新` | `All CLIs are up to date` |
 | `updateAll` | `全部更新` | `Update all` |
 | `updateSingle` | `更新` | `Update` |
