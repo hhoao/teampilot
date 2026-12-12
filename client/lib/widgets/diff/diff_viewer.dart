@@ -4,6 +4,7 @@ import 'package:shared_ui/shared_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:re_editor/re_editor.dart';
 
 import '../../l10n/l10n_extensions.dart';
 import '../../services/diff/diff_engine.dart';
@@ -65,7 +66,7 @@ class DiffViewer extends StatefulWidget {
     bool isDirty = false,
     VoidCallback? onSave,
     DiffGitActions gitActions = const DiffGitActions(),
-    GestureTapDownCallback? onSecondaryTapDown,
+    DiffSecondaryTapCallback? onSecondaryTapDown,
     Key? key,
   }) {
     return DiffViewer._(
@@ -114,7 +115,7 @@ class DiffViewer extends StatefulWidget {
     bool isDirty = false,
     VoidCallback? onSave,
     DiffGitActions gitActions = const DiffGitActions(),
-    GestureTapDownCallback? onSecondaryTapDown,
+    DiffSecondaryTapCallback? onSecondaryTapDown,
     Key? key,
   }) {
     return DiffViewer._(
@@ -190,11 +191,24 @@ class DiffViewer extends StatefulWidget {
   /// and hunk gutter.
   final DiffGitActions gitActions;
 
-  /// Right-click / secondary tap on the diff body.
-  final GestureTapDownCallback? onSecondaryTapDown;
+  /// Right-click / secondary tap on the diff body. [DiffTextActions] lets the
+  /// menu copy or select the visible pane without owning its editor.
+  final DiffSecondaryTapCallback? onSecondaryTapDown;
 
   @override
   State<DiffViewer> createState() => _DiffViewerState();
+}
+
+/// Secondary-tap handler that also receives the diff body's text actions.
+typedef DiffSecondaryTapCallback =
+    void Function(TapDownDetails details, DiffTextActions actions);
+
+/// Copy / select-all for the diff body the tap landed on.
+class DiffTextActions {
+  const DiffTextActions({required this.copy, required this.selectAll});
+
+  final VoidCallback copy;
+  final VoidCallback selectAll;
 }
 
 class _DiffViewerState extends State<DiffViewer> {
@@ -261,6 +275,24 @@ class _DiffViewerState extends State<DiffViewer> {
     unawaited(_reload());
   }
 
+  /// Prefer a pane that actually has a selection, so a right-click copies what
+  /// the user highlighted; otherwise fall back to the primary (new-side) pane.
+  CodeLineEditingController? get _activeEditor {
+    final secondary = _controller.secondaryEditor;
+    if (secondary != null && secondary.selectedText.isNotEmpty) {
+      return secondary;
+    }
+    return _controller.editor ?? secondary;
+  }
+
+  void _copySelection() {
+    final editor = _activeEditor;
+    if (editor == null) return;
+    unawaited(editor.copy());
+  }
+
+  void _selectAll() => _activeEditor?.selectAll();
+
   Widget _buildBody(BuildContext context) {
     if (_result.rows.isEmpty) {
       return Center(
@@ -321,7 +353,15 @@ class _DiffViewerState extends State<DiffViewer> {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onSecondaryTapDown: widget.onSecondaryTapDown,
+            onSecondaryTapDown: widget.onSecondaryTapDown == null
+                ? null
+                : (details) => widget.onSecondaryTapDown!(
+                    details,
+                    DiffTextActions(
+                      copy: _copySelection,
+                      selectAll: _selectAll,
+                    ),
+                  ),
             child: _bodyReady
                 ? _buildBody(context)
                 : const Center(

@@ -102,6 +102,8 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
       _rightController.addListener(_onRightTextChanged);
     }
     widget.controller?.addListener(_onNavigate);
+    widget.controller?.editor = _rightController;
+    widget.controller?.secondaryEditor = _leftController;
     _publishChangeCount();
     unawaited(_openSessions());
   }
@@ -111,7 +113,13 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onNavigate);
+      if (identical(oldWidget.controller?.editor, _rightController)) {
+        oldWidget.controller!.editor = null;
+        oldWidget.controller!.secondaryEditor = null;
+      }
       widget.controller?.addListener(_onNavigate);
+      widget.controller?.editor = _rightController;
+      widget.controller?.secondaryEditor = _leftController;
     }
     if (!identical(oldWidget.result, widget.result)) {
       _result = widget.result;
@@ -266,6 +274,10 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
     _rightTokenProvider?.dispose();
     _leftSession?.dispose();
     _rightSession?.dispose();
+    if (identical(widget.controller?.editor, _rightController)) {
+      widget.controller!.editor = null;
+      widget.controller!.secondaryEditor = null;
+    }
     super.dispose();
   }
 

@@ -88,6 +88,7 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     _controller = CodeLineEditingController.fromText(_pane.text);
     _scroll = CodeScrollController();
     widget.controller?.addListener(_onNavigate);
+    widget.controller?.editor = _controller;
     _publishChangeCount();
     unawaited(_openSession());
   }
@@ -104,7 +105,11 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onNavigate);
+      if (identical(oldWidget.controller?.editor, _controller)) {
+        oldWidget.controller!.editor = null;
+      }
       widget.controller?.addListener(_onNavigate);
+      widget.controller?.editor = _controller;
     }
     if (!identical(oldWidget.result, widget.result)) {
       _rows = widget.result.rows;
@@ -235,6 +240,9 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
     _sessionGeneration++;
     _tokenProvider?.dispose();
     _session?.dispose();
+    if (identical(widget.controller?.editor, _controller)) {
+      widget.controller!.editor = null;
+    }
     super.dispose();
   }
 

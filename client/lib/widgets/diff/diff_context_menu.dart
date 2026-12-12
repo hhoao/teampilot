@@ -14,6 +14,8 @@ abstract final class DiffContextMenu {
     required String absolutePath,
     required String relativePath,
     required DiffGitActions actions,
+    required VoidCallback onCopy,
+    required VoidCallback onSelectAll,
     required VoidCallback onOpenFile,
     required VoidCallback onRename,
     required VoidCallback onDelete,
@@ -22,6 +24,17 @@ abstract final class DiffContextMenu {
   }) async {
     final l10n = context.l10n;
     final specs = <TpActionMenuSpec>[
+      TpActionMenuSpec.item(
+        value: 'copy',
+        icon: Icons.content_copy,
+        label: l10n.editor.copy,
+      ),
+      TpActionMenuSpec.item(
+        value: 'select_all',
+        icon: Icons.select_all,
+        label: l10n.editor.selectAll,
+      ),
+      const TpActionMenuSpec.divider(),
       TpActionMenuSpec.item(
         value: 'open',
         icon: Icons.file_open_outlined,
@@ -91,6 +104,10 @@ abstract final class DiffContextMenu {
     );
     if (!context.mounted || value == null) return;
     switch (value) {
+      case 'copy':
+        onCopy();
+      case 'select_all':
+        onSelectAll();
       case 'open':
         onOpenFile();
       case 'copy_path':

@@ -404,13 +404,15 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
         gitActions: gitActions,
         onSecondaryTapDown: resolved == null
             ? null
-            : (details) => unawaited(
+            : (details, textActions) => unawaited(
                 DiffContextMenu.show(
                   context: context,
                   tapDetails: details,
                   absolutePath: tab.absolutePath,
                   relativePath: relativeForMenu,
                   actions: gitActions,
+                  onCopy: textActions.copy,
+                  onSelectAll: textActions.selectAll,
                   onOpenFile: () => unawaited(
                     context.read<WorkbenchEditorOpener>().openFile(
                       widget.workspaceId,
