@@ -255,7 +255,7 @@ diff --git a/two.dart b/two.dart
       expect(file.rows.last.kind, DiffRowKind.equal);
     });
 
-    test('an end-of-file newline change stays a change', () {
+    test('a gained end-of-file newline reads as an added blank line', () {
       const diff = '''
 --- a/f
 +++ b/f
@@ -267,12 +267,34 @@ diff --git a/two.dart b/two.dart
 ''';
       final file = parseUnifiedDiff(diff).single;
 
-      // The texts are identical, but the new side gained a trailing newline,
-      // so this must not collapse to context.
-      expect(file.blocks, hasLength(1));
-      expect(file.rows.last.kind, DiffRowKind.modify);
-      expect(file.rows.last.leftText, '}');
-      expect(file.rows.last.rightText, '}');
+      // The `}` line is unchanged; the trailing newline shows up as a new
+      // empty line, matching Orca/JetBrains.
+      expect(file.rows[1].kind, DiffRowKind.equal);
+      expect(file.rows[1].leftLineNo, 2);
+      expect(file.rows[1].rightLineNo, 2);
+      expect(file.rows.last.kind, DiffRowKind.insert);
+      expect(file.rows.last.rightLineNo, 3);
+      expect(file.rows.last.rightText, '');
+      expect(file.blocks.single.startRow, 2);
+      expect(file.blocks.single.endRow, 3);
+    });
+
+    test('a lost end-of-file newline reads as a removed blank line', () {
+      const diff = '''
+--- a/f
++++ b/f
+@@ -1,2 +1,2 @@
+ keep
+-}
++}
+\\ No newline at end of file
+''';
+      final file = parseUnifiedDiff(diff).single;
+
+      expect(file.rows[1].kind, DiffRowKind.equal);
+      expect(file.rows.last.kind, DiffRowKind.delete);
+      expect(file.rows.last.leftLineNo, 3);
+      expect(file.rows.last.leftText, '');
     });
   });
 }

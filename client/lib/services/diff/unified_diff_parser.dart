@@ -287,20 +287,58 @@ class _FileAccumulator {
 
   void _flushChange() {
     if (_dels.isEmpty && _ins.isEmpty) return;
-    rows.addAll(
-      buildChangeRows(
-        _dels,
-        _ins,
-        leftStartNo: _oldNo,
-        rightStartNo: _newNo,
-        options: _options,
-        // Identical text with a different end-of-file newline is still a
-        // change; keep it as a modify instead of collapsing it to context.
-        collapseReindent: _oldNoNewline == _newNoNewline,
-      ),
-    );
-    _oldNo += _dels.length;
-    _newNo += _ins.length;
+
+    // Git marks a file that gains or loses its trailing newline as a `-`/`+`
+    // pair with identical text. Keep the line as context and turn the newline
+    // itself into an empty line, which is how Orca/JetBrains read it: the last
+    // line is unchanged and a blank line was added (or removed).
+    final newlineDiffers = _oldNoNewline != _newNoNewline;
+    final sharedLast =
+        newlineDiffers &&
+        _dels.isNotEmpty &&
+        _ins.isNotEmpty &&
+        _dels.last == _ins.last;
+    final dels = sharedLast ? _dels.sublist(0, _dels.length - 1) : _dels;
+    final ins = sharedLast ? _ins.sublist(0, _ins.length - 1) : _ins;
+
+    if (dels.isNotEmpty || ins.isNotEmpty) {
+      rows.addAll(
+        buildChangeRows(
+          dels,
+          ins,
+          leftStartNo: _oldNo,
+          rightStartNo: _newNo,
+          options: _options,
+        ),
+      );
+    }
+    if (sharedLast) {
+      final leftNo = _oldNo + dels.length;
+      final rightNo = _newNo + ins.length;
+      rows.add(
+        DiffRow(
+          kind: DiffRowKind.equal,
+          leftLineNo: leftNo,
+          rightLineNo: rightNo,
+          leftText: _dels.last,
+          rightText: _ins.last,
+        ),
+      );
+      if (_newNoNewline) {
+        // The new side lost its trailing newline: the old empty line is gone.
+        rows.add(
+          DiffRow(kind: DiffRowKind.delete, leftLineNo: leftNo + 1, leftText: ''),
+        );
+      } else {
+        // The new side gained a trailing newline: a blank line appears.
+        rows.add(
+          DiffRow(kind: DiffRowKind.insert, rightLineNo: rightNo + 1, rightText: ''),
+        );
+      }
+    }
+
+    _oldNo += _dels.length + (sharedLast && _newNoNewline ? 1 : 0);
+    _newNo += _ins.length + (sharedLast && !_newNoNewline ? 1 : 0);
     _dels.clear();
     _ins.clear();
     _oldNoNewline = false;
