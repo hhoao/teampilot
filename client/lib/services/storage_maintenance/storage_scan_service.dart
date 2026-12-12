@@ -111,6 +111,7 @@ class StorageScanService {
     final now = clock();
     final stopwatch = Stopwatch()..start();
     var totalSessions = 0;
+    var enumMs = 0;
     var finalStage = 'enumerating';
     StorageUsage? result;
     try {
@@ -126,6 +127,7 @@ class StorageScanService {
         ),
       );
       totalSessions = refs.length;
+      enumMs = stopwatch.elapsedMilliseconds;
       final measurable = !_fs.isRemote;
       final cursors = (!force && measurable && cursorStore != null)
           ? await cursorStore!.readAll()
@@ -183,7 +185,9 @@ class StorageScanService {
       final measured = usage == null ? 0 : usage.sessionCount - cached;
       appLogger.i(
         '[storage-scan] sessions=$totalSessions measured=$measured '
-        'cached=$cached elapsed=${stopwatch.elapsedMilliseconds}ms '
+        'cached=$cached enum=${enumMs}ms '
+        'measure=${stopwatch.elapsedMilliseconds - enumMs}ms '
+        'total=${stopwatch.elapsedMilliseconds}ms '
         'bytes=${usage?.totalBytes ?? 0} stage=$finalStage',
       );
     }
