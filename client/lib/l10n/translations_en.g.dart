@@ -9006,9 +9006,6 @@ class AppLocalizations$storage$en {
 	/// en: 'Per-session CLI cache copies · older than {cutoff: String}'
 	String categoryCliCachesSubtitle({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}';
 
-	/// en: 'The selected range applies to all three categories.'
-	String get cleanupScope => 'The selected range applies to all three categories.';
-
 	/// en: 'Show {count: int} sessions'
 	String expandSessions({required int count}) => 'Show ${count} sessions';
 
@@ -9023,9 +9020,6 @@ class AppLocalizations$storage$en {
 
 	/// en: 'Recalculate'
 	String get recalculate => 'Recalculate';
-
-	/// en: '{count: int} sessions reused from cache'
-	String cacheReused({required int count}) => '${count} sessions reused from cache';
 
 	/// en: 'Clean'
 	String get clean => 'Clean';
@@ -13469,13 +13463,11 @@ extension on AppLocalizations {
 			'storage.categoryRuntimeLogsSubtitle' => ({required String cutoff}) => 'Per-session CLI logs and traces · older than ${cutoff}',
 			'storage.categoryCliCaches' => 'CLI cache copies',
 			'storage.categoryCliCachesSubtitle' => ({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}',
-			'storage.cleanupScope' => 'The selected range applies to all three categories.',
 			'storage.expandSessions' => ({required int count}) => 'Show ${count} sessions',
 			'storage.collapseSessions' => 'Hide session list',
 			'storage.sessionLastUsed' => ({required String date}) => 'Last used ${date}',
 			'storage.refresh' => 'Refresh',
 			'storage.recalculate' => 'Recalculate',
-			'storage.cacheReused' => ({required int count}) => '${count} sessions reused from cache',
 			'storage.clean' => 'Clean',
 			'storage.cleaning' => ({required int done, required int total}) => 'Cleaning… ${done}/${total}',
 			'storage.confirmTitle' => 'Clean storage',
@@ -13815,10 +13807,10 @@ extension on AppLocalizations {
 			'workspace.chatLandingAttach' => 'Attach files',
 			'workspace.chatLandingBackToWorkbench' => 'Back to workbench',
 			'workspace.chatLandingConnectApps' => 'Connect apps',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.chatLandingCustomLaunch' => 'Custom…',
 			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
 			'workspace.chatLandingModeSimple' => 'Simple chat',
 			'workspace.chatLandingModeTeam' => 'Team',

@@ -60,13 +60,6 @@ class StorageHeaderBlock extends StatelessWidget {
           SizedBox(height: spacing.xs),
           Text(stageText, style: styles.smColored(cs.onSurfaceVariant)),
         ],
-        if (state.phase == StoragePhase.ready && state.cacheHits > 0) ...[
-          SizedBox(height: spacing.xs),
-          Text(
-            l10n.cacheReused(count: state.cacheHits),
-            style: styles.smColored(cs.onSurfaceVariant),
-          ),
-        ],
         if (usage != null && !usage.measurable) ...[
           SizedBox(height: spacing.xs),
           Text(

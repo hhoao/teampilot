@@ -399,7 +399,9 @@ class _CliReadinessCardState extends State<CliReadinessCard> {
 
   Future<String?> _resolveCliLocatePath() async {
     if (widget.locateOverride != null) return widget.locateOverride!();
-    return CliExecutableDiscovery(registry: _registry).locateLocalCli(widget.cli);
+    return CliExecutableDiscovery(
+      registry: _registry,
+    ).locateLocalCli(widget.cli);
   }
 
   Future<void> _installOrUpgradeCli({required bool upgrading}) async {

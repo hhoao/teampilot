@@ -178,15 +178,6 @@ class StorageMaintenanceView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       StorageCutoffChips(state: state, onCutoff: onCutoff),
-                      if (!isEmpty && state.usage != null) ...[
-                        SizedBox(height: spacing.xs),
-                        Text(
-                          l10n.cleanupScope,
-                          style: TpTextStyles.of(context).smColored(
-                            Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

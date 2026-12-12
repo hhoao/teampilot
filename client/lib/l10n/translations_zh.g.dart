@@ -3548,13 +3548,11 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String categoryRuntimeLogsSubtitle({required String cutoff}) => '各会话的 CLI 日志与 trace · 早于 ${cutoff}';
 	@override String get categoryCliCaches => 'CLI 缓存副本';
 	@override String categoryCliCachesSubtitle({required String cutoff}) => '各会话的 CLI 缓存副本 · 早于 ${cutoff}';
-	@override String get cleanupScope => '时间范围作用于以下全部三类。';
 	@override String expandSessions({required int count}) => '查看 ${count} 个会话';
 	@override String get collapseSessions => '收起会话列表';
 	@override String sessionLastUsed({required String date}) => '最后使用 ${date}';
 	@override String get refresh => '刷新';
 	@override String get recalculate => '重新计算';
-	@override String cacheReused({required int count}) => '已复用 ${count} 个会话缓存';
 	@override String get clean => '清理';
 	@override String cleaning({required int done, required int total}) => '正在清理… ${done}/${total}';
 	@override String get confirmTitle => '清理存储';
@@ -6935,13 +6933,11 @@ extension on AppLocalizationsZh {
 			'storage.categoryRuntimeLogsSubtitle' => ({required String cutoff}) => '各会话的 CLI 日志与 trace · 早于 ${cutoff}',
 			'storage.categoryCliCaches' => 'CLI 缓存副本',
 			'storage.categoryCliCachesSubtitle' => ({required String cutoff}) => '各会话的 CLI 缓存副本 · 早于 ${cutoff}',
-			'storage.cleanupScope' => '时间范围作用于以下全部三类。',
 			'storage.expandSessions' => ({required int count}) => '查看 ${count} 个会话',
 			'storage.collapseSessions' => '收起会话列表',
 			'storage.sessionLastUsed' => ({required String date}) => '最后使用 ${date}',
 			'storage.refresh' => '刷新',
 			'storage.recalculate' => '重新计算',
-			'storage.cacheReused' => ({required int count}) => '已复用 ${count} 个会话缓存',
 			'storage.clean' => '清理',
 			'storage.cleaning' => ({required int done, required int total}) => '正在清理… ${done}/${total}',
 			'storage.confirmTitle' => '清理存储',
@@ -7281,10 +7277,10 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingAttach' => '添加文件',
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.chatLandingCustomLaunch' => '自定义…',
 			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
+			_ => null,
+		} ?? switch (path) {
 			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
 			'workspace.chatLandingModeSimple' => '简单对话',
 			'workspace.chatLandingModeTeam' => '团队',

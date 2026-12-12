@@ -196,9 +196,7 @@ void main() {
     expect(bar.value, 0);
   });
 
-  testWidgets('shows the cleanup scope hint only outside the empty state', (
-    tester,
-  ) async {
+  testWidgets('does not surface the cleanup scope hint', (tester) async {
     await tester.pumpWidget(
       _host(
         StorageMaintenanceState(phase: StoragePhase.ready, usage: _usage()),
@@ -206,7 +204,7 @@ void main() {
     );
     expect(
       find.text('The selected range applies to all three categories.'),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.pumpWidget(
@@ -345,9 +343,7 @@ void main() {
     expect(cleaned, isTrue);
   });
 
-  testWidgets('shows the cache reuse count when sessions were served', (
-    tester,
-  ) async {
+  testWidgets('does not surface the cache reuse count', (tester) async {
     await tester.pumpWidget(
       _host(
         StorageMaintenanceState(
@@ -357,7 +353,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('3 sessions'), findsOneWidget);
+    expect(find.textContaining('reused from cache'), findsNothing);
     expect(find.byKey(AppKeys.storageRecalculateButton), findsOneWidget);
   });
 
