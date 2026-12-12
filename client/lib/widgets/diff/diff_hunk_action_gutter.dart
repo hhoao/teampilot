@@ -8,7 +8,6 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../services/diff/diff_model.dart';
 import 'diff_git_actions.dart';
-import 'diff_palette.dart';
 
 /// Change rail on the left edge of the unified diff.
 ///
@@ -75,7 +74,6 @@ class _DiffHunkActionGutterState extends State<DiffHunkActionGutter> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final anchors = diffAnchorsFor(cs);
     final alwaysVisible = defaultTargetPlatform == TargetPlatform.android;
     return SizedBox(
       width: DiffHunkActionGutter.width,
@@ -87,7 +85,7 @@ class _DiffHunkActionGutterState extends State<DiffHunkActionGutter> {
             clipBehavior: Clip.none,
             children: [
               for (var i = 0; i < widget.blocks.length; i++) ...[
-                _line(cs, anchors, widget.blocks[i]),
+                _line(cs, widget.blocks[i]),
                 if (alwaysVisible || _hovered == i)
                   _controls(context, widget.blocks[i], _actionBlocks[i]),
               ],
@@ -132,17 +130,7 @@ class _DiffHunkActionGutterState extends State<DiffHunkActionGutter> {
     setState(() => _hovered = index);
   }
 
-  Widget _line(
-    ColorScheme cs,
-    ({Color add, Color remove}) anchors,
-    DiffBlock block,
-  ) {
-    final color = switch (block.kind) {
-      DiffRowKind.insert => anchors.add,
-      DiffRowKind.delete => anchors.remove,
-      DiffRowKind.modify => cs.primary,
-      DiffRowKind.equal => cs.outlineVariant,
-    };
+  Widget _line(ColorScheme cs, DiffBlock block) {
     return Positioned(
       top: _top(block),
       height: _height(block),
@@ -150,7 +138,7 @@ class _DiffHunkActionGutterState extends State<DiffHunkActionGutter> {
       child: Container(
         width: DiffHunkActionGutter._lineWidth,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.85),
+          color: cs.outlineVariant,
           borderRadius: BorderRadius.circular(1),
         ),
       ),
