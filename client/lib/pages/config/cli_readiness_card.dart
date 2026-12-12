@@ -16,6 +16,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/acp_adapter_discovery.dart';
 import '../../services/cli/cli_executable_discovery.dart';
+import '../../services/cli/cli_version_display.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
 import 'package:teampilot/widgets/cli/agent_catalog_scope.dart';
 import '../../services/install/install_job_enqueue.dart';
@@ -43,21 +44,6 @@ CliReadinessChipKind readinessChip({
   }
   if (cliUpdate || adapterUpdate) return CliReadinessChipKind.updateAvailable;
   return CliReadinessChipKind.ready;
-}
-
-bool isVersionUpdateAvailable({
-  required String? installed,
-  required String? latest,
-}) {
-  if (installed == null || latest == null) return false;
-  final installedToken = cliVersionToken(installed) ?? installed.trim();
-  final latestToken = cliVersionToken(latest) ?? latest.trim();
-  return installedToken != latestToken;
-}
-
-String displayCliVersion(String? installed, String unknown) {
-  if (installed == null || installed.trim().isEmpty) return unknown;
-  return cliVersionToken(installed) ?? installed;
 }
 
 class CliReadinessCard extends StatefulWidget {

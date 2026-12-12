@@ -307,46 +307,6 @@ void main() {
     );
   });
 
-  test('isVersionUpdateAvailable is string inequality, not semver', () {
-    expect(
-      isVersionUpdateAvailable(installed: '0.42.0', latest: '0.44.1'),
-      isTrue,
-    );
-    expect(
-      isVersionUpdateAvailable(installed: '0.44.1', latest: '0.44.1'),
-      isFalse,
-    );
-    expect(
-      isVersionUpdateAvailable(installed: null, latest: '0.44.1'),
-      isFalse,
-    );
-    expect(
-      isVersionUpdateAvailable(
-        installed: '2.1.4 (Claude Code)',
-        latest: '2.1.4',
-      ),
-      isFalse,
-    );
-    expect(
-      isVersionUpdateAvailable(
-        installed: '2.1.4 (Claude Code)',
-        latest: '2.2.0',
-      ),
-      isTrue,
-    );
-    expect(
-      isVersionUpdateAvailable(installed: 'v0.44.1', latest: '0.44.1'),
-      isFalse,
-    );
-    expect(
-      isVersionUpdateAvailable(
-        installed: 'agentclientprotocol/codex-acp 2.2.2',
-        latest: '2.2.2',
-      ),
-      isFalse,
-    );
-  });
-
   testWidgets('Ready chip when CLI and adapter paths and versions are known', (
     tester,
   ) async {
