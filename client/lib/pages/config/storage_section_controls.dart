@@ -38,7 +38,8 @@ class StorageHeaderBlock extends StatelessWidget {
     final stageText = scanning
         ? enumerating
               ? l10n.loadingSessionList
-              : l10n.scanning(done: progress.done, total: progress.total)
+              : '${l10n.scanning(done: progress.done, total: progress.total)}'
+                    ' · ${l10n.scannedSoFar(size: formatBytesSize(progress.bytes.toDouble()))}'
         : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

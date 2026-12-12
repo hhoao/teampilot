@@ -254,9 +254,22 @@ A cached entry is reused only when the session's `updatedAt` and both directory
 mtimes are unchanged **and** the session has been idle for more than two days
 (`storageScanCursorFreshWindow`). The idle rule matters because a directory
 mtime does not change when a log file inside it grows, so matching mtimes alone
-would keep reporting stale bytes for a session that is still active; recently
-active sessions are always re-measured. 强制重算 (`force: true`) bypasses the
-cache entirely and measures every session.
+would keep reporting stale bytes for a session that is still active.
+
+There is a second reuse path for active sessions: a cursor is also reused when
+it was written by a scan at most 10 minutes ago (`_freshReuseWindow`) and the
+`updatedAt`/`runtime`/`rewind` mtimes still match. Without it every page open
+re-measures the handful of most recently active sessions (~18 s on a large
+plane) because they never satisfy the two-day idle rule. The 10-minute window
+accepts a slightly stale byte count in exchange for not re-walking hundreds of
+thousands of files; it only affects the displayed number — cleanup decisions
+read fresh sizes and never cached ones. 强制重算 (`force: true`) bypasses both
+reuse paths and measures every session.
+
+The reuse decision is made for every session before measuring starts, and the
+reusable majority is reported first. Results stay keyed by the original
+enumeration index, so the session list and `oldSessionCandidates` keep their
+order even though measurement runs cached-first.
 
 **Resume.** Cursors are flushed every 25 measured sessions and once more on
 cancel, so a cancelled scan continues from where it stopped the next time the

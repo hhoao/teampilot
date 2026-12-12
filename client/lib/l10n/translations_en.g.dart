@@ -8946,6 +8946,9 @@ class AppLocalizations$storage$en {
 	/// en: 'Calculating… {done: int}/{total: int}'
 	String scanning({required int done, required int total}) => 'Calculating… ${done}/${total}';
 
+	/// en: '{size} scanned'
+	String scannedSoFar({required Object size}) => '${size} scanned';
+
 	/// en: 'Collecting sessions… {done: int}/{total: int}'
 	String enumerating({required int done, required int total}) => 'Collecting sessions… ${done}/${total}';
 
@@ -13446,6 +13449,7 @@ extension on AppLocalizations {
 			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot data uses ${size} · ${sessions} sessions',
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} sessions',
 			'storage.scanning' => ({required int done, required int total}) => 'Calculating… ${done}/${total}',
+			'storage.scannedSoFar' => ({required Object size}) => '${size} scanned',
 			'storage.enumerating' => ({required int done, required int total}) => 'Collecting sessions… ${done}/${total}',
 			'storage.loadingSessionList' => 'Reading session list…',
 			'storage.scanFailed' => 'Could not measure storage.',
@@ -13811,9 +13815,9 @@ extension on AppLocalizations {
 			'workspace.chatLandingAttach' => 'Attach files',
 			'workspace.chatLandingBackToWorkbench' => 'Back to workbench',
 			'workspace.chatLandingConnectApps' => 'Connect apps',
-			'workspace.chatLandingCustomLaunch' => 'Custom…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCustomLaunch' => 'Custom…',
 			'workspace.chatLandingCustomLaunchTitle' => 'Custom launch',
 			'workspace.chatLandingInputHint' => 'What can I help you with today? @ reference files, / invoke skills',
 			'workspace.chatLandingModeSimple' => 'Simple chat',

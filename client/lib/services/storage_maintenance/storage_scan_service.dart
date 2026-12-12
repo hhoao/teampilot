@@ -52,7 +52,42 @@ class StorageScanService {
   /// to spot in the log without profiling.
   static const int _slowSessionMs = 2000;
 
+  /// Cached sizes are trusted for this long even for an active session.
+  ///
+  /// An active session's log files grow without changing the directory mtime,
+  /// so the idle rule alone would re-measure it on every page open. Within
+  /// this window we accept a slightly stale byte count instead of re-walking
+  /// hundreds of thousands of files; cleanup never uses cached numbers, only
+  /// the display does.
+  static const Duration _freshReuseWindow = Duration(minutes: 10);
+
   Filesystem get _fs => storage.fs;
+
+  /// The single place cache correctness is decided.
+  ///
+  /// A cursor is reusable when the session metadata and both directory mtimes
+  /// are unchanged and either the session has been idle for
+  /// [storageScanCursorFreshWindow], or the cursor is at most
+  /// [_freshReuseWindow] old. The second path keeps re-opens of the storage
+  /// page cheap for the handful of active sessions.
+  bool _reusable(
+    StorageScanCursor? cursor,
+    SessionRef ref,
+    DateTime now, {
+    required int runtimeMtime,
+    required int rewindMtime,
+  }) {
+    if (cursor == null) return false;
+    if (cursor.sessionUpdatedAt != ref.updatedAt) return false;
+    if (cursor.runtimeMtimeMs != runtimeMtime) return false;
+    if (cursor.rewindMtimeMs != rewindMtime) return false;
+    final idleCutoff = now
+        .subtract(storageScanCursorFreshWindow)
+        .millisecondsSinceEpoch;
+    if (ref.updatedAt < idleCutoff) return true;
+    final ageMs = now.millisecondsSinceEpoch - cursor.scannedAtMs;
+    return ageMs <= _freshReuseWindow.inMilliseconds;
+  }
 
   Future<List<SessionRef>> listSessions({
     bool Function()? isCancelled,
@@ -202,12 +237,13 @@ class StorageScanService {
     required void Function(StorageScanProgress progress)? onProgress,
     required bool Function()? isCancelled,
   }) async {
-    final sessions = <SessionUsage>[];
+    final sessions = List<SessionUsage?>.filled(refs.length, null);
     final pending = <String, StorageScanCursor>{};
     var totalBytes = 0;
     var logBytes = 0;
     var cacheBytes = 0;
     var cacheHits = 0;
+    var done = 0;
     var measuredSinceFlush = 0;
     var completed = true;
 
@@ -218,35 +254,97 @@ class StorageScanService {
       await cursorStore?.saveBatch(batch);
     }
 
+    void record(
+      _ScanPlan entry,
+      SessionUsage usage, {
+      required bool fromCache,
+    }) {
+      sessions[entry.index] = usage;
+      totalBytes += usage.bytes;
+      logBytes += usage.logBytes;
+      cacheBytes += usage.cacheBytes;
+      done++;
+      onProgress?.call(
+        StorageScanProgress(
+          stage: StorageScanStage.measuring,
+          done: done,
+          total: refs.length,
+          bytes: totalBytes,
+          fromCache: fromCache,
+        ),
+      );
+    }
+
+    // Decide reuse for every session before walking, so the cached majority is
+    // reported first and `done` moves immediately instead of sitting at 0
+    // while the slow active sessions are measured.
+    final plan = <_ScanPlan>[];
     for (var i = 0; i < refs.length; i++) {
       if (isCancelled?.call() ?? false) {
         completed = false;
         break;
       }
       final ref = refs[i];
-      final key = StorageScanCursor.keyFor(ref);
-      var sessionBytes = 0;
-      var sessionLog = 0;
-      var sessionCache = 0;
-      var fromCache = false;
+      var runtimeMtime = 0;
+      var rewindMtime = 0;
+      StorageScanCursor? cursor;
       if (measurable) {
-        final runtimeMtime = await _mtimeMs(ref, 'runtime');
-        final rewindMtime = await _mtimeMs(ref, 'rewind');
-        final cursor = force ? null : cursors[key];
-        if (StorageScanCursor.reusable(
-          cursor,
-          ref,
-          runtimeMtime,
-          rewindMtime,
-          now,
-        )) {
-          final cached = cursor!;
-          sessionBytes = cached.bytes;
-          sessionLog = cached.logBytes;
-          sessionCache = cached.cacheBytes;
-          fromCache = true;
-          cacheHits++;
-        } else {
+        runtimeMtime = await _mtimeMs(ref, 'runtime');
+        rewindMtime = await _mtimeMs(ref, 'rewind');
+        cursor = force ? null : cursors[StorageScanCursor.keyFor(ref)];
+      }
+      plan.add(
+        _ScanPlan(
+          ref: ref,
+          index: i,
+          cursor: cursor,
+          runtimeMtimeMs: runtimeMtime,
+          rewindMtimeMs: rewindMtime,
+          reusable:
+              measurable &&
+              _reusable(
+                cursor,
+                ref,
+                now,
+                runtimeMtime: runtimeMtime,
+                rewindMtime: rewindMtime,
+              ),
+        ),
+      );
+    }
+
+    for (final entry in plan) {
+      if (!entry.reusable) continue;
+      if (isCancelled?.call() ?? false) {
+        completed = false;
+        break;
+      }
+      final cached = entry.cursor!;
+      cacheHits++;
+      record(
+        entry,
+        SessionUsage(
+          ref: entry.ref,
+          bytes: cached.bytes,
+          logBytes: cached.logBytes,
+          cacheBytes: cached.cacheBytes,
+        ),
+        fromCache: true,
+      );
+    }
+
+    if (completed) {
+      for (final entry in plan) {
+        if (entry.reusable) continue;
+        if (isCancelled?.call() ?? false) {
+          completed = false;
+          break;
+        }
+        final ref = entry.ref;
+        var sessionBytes = 0;
+        var sessionLog = 0;
+        var sessionCache = 0;
+        if (measurable) {
           final sessionTimer = Stopwatch()..start();
           await sizer.measure(
             _fs,
@@ -255,7 +353,7 @@ class StorageScanService {
             onProgress: (measure) => onProgress?.call(
               StorageScanProgress(
                 stage: StorageScanStage.measuring,
-                done: i + 1,
+                done: done + 1,
                 total: refs.length,
                 bytes: totalBytes + measure.bytes,
               ),
@@ -286,13 +384,13 @@ class StorageScanService {
           if (isCancelled?.call() ?? false) {
             completed = false;
           } else {
-            pending[key] = StorageScanCursor(
+            pending[StorageScanCursor.keyFor(ref)] = StorageScanCursor(
               bytes: sessionBytes,
               logBytes: sessionLog,
               cacheBytes: sessionCache,
               sessionUpdatedAt: ref.updatedAt,
-              runtimeMtimeMs: runtimeMtime,
-              rewindMtimeMs: rewindMtime,
+              runtimeMtimeMs: entry.runtimeMtimeMs,
+              rewindMtimeMs: entry.rewindMtimeMs,
               scannedAtMs: now.millisecondsSinceEpoch,
             );
             measuredSinceFlush++;
@@ -302,28 +400,20 @@ class StorageScanService {
             }
           }
         }
+        record(
+          entry,
+          SessionUsage(
+            ref: ref,
+            bytes: sessionBytes,
+            logBytes: sessionLog,
+            cacheBytes: sessionCache,
+          ),
+          fromCache: false,
+        );
+        if (!completed) break;
       }
-      sessions.add(
-        SessionUsage(
-          ref: ref,
-          bytes: sessionBytes,
-          logBytes: sessionLog,
-          cacheBytes: sessionCache,
-        ),
-      );
-      totalBytes += sessionBytes;
-      logBytes += sessionLog;
-      cacheBytes += sessionCache;
-      onProgress?.call(
-        StorageScanProgress(
-          stage: StorageScanStage.measuring,
-          done: i + 1,
-          total: refs.length,
-          bytes: totalBytes,
-          fromCache: fromCache,
-        ),
-      );
     }
+
     // Persist whatever was measured before completion *or* cancellation; a
     // cancelled scan is the resume checkpoint for the next visit.
     await flush();
@@ -334,7 +424,10 @@ class StorageScanService {
       });
     }
     return StorageUsage(
-      sessions: sessions,
+      sessions: [
+        for (final session in sessions)
+          if (session != null) session,
+      ],
       totalBytes: totalBytes,
       runtimeLogBytes: logBytes,
       cliCacheBytes: cacheBytes,
@@ -371,7 +464,9 @@ class StorageScanService {
     }
 
     // Reuse cursors exactly as the port path does, then hand only the stale
-    // sessions to the worker.
+    // sessions to the worker. Cached sessions are reported first so `done`
+    // advances before the first (slow) measurement starts.
+    final plan = <_ScanPlan>[];
     for (var i = 0; i < refs.length; i++) {
       if (isCancelled?.call() ?? false) {
         completed = false;
@@ -380,18 +475,31 @@ class StorageScanService {
       final ref = refs[i];
       final runtimeMtime = await _mtimeMs(ref, 'runtime');
       final rewindMtime = await _mtimeMs(ref, 'rewind');
-      final key = StorageScanCursor.keyFor(ref);
-      final cursor = force ? null : cursors[key];
-      if (StorageScanCursor.reusable(
-        cursor,
-        ref,
-        runtimeMtime,
-        rewindMtime,
-        now,
-      )) {
-        final cached = cursor!;
-        sessions[i] = SessionUsage(
+      final cursor = force ? null : cursors[StorageScanCursor.keyFor(ref)];
+      plan.add(
+        _ScanPlan(
           ref: ref,
+          index: i,
+          cursor: cursor,
+          runtimeMtimeMs: runtimeMtime,
+          rewindMtimeMs: rewindMtime,
+          reusable: _reusable(
+            cursor,
+            ref,
+            now,
+            runtimeMtime: runtimeMtime,
+            rewindMtime: rewindMtime,
+          ),
+        ),
+      );
+    }
+
+    if (completed) {
+      for (final entry in plan) {
+        if (!entry.reusable) continue;
+        final cached = entry.cursor!;
+        sessions[entry.index] = SessionUsage(
+          ref: entry.ref,
           bytes: cached.bytes,
           logBytes: cached.logBytes,
           cacheBytes: cached.cacheBytes,
@@ -401,8 +509,22 @@ class StorageScanService {
         cacheBytes += cached.cacheBytes;
         cachedBytes += cached.bytes;
         cacheHits++;
-      } else {
-        pending[key] = _PendingSession(ref: ref, index: i);
+        onProgress?.call(
+          StorageScanProgress(
+            stage: StorageScanStage.measuring,
+            done: cacheHits,
+            total: refs.length,
+            bytes: totalBytes,
+            fromCache: true,
+          ),
+        );
+      }
+      for (final entry in plan) {
+        if (entry.reusable) continue;
+        pending[StorageScanCursor.keyFor(entry.ref)] = _PendingSession(
+          ref: entry.ref,
+          index: entry.index,
+        );
       }
     }
 
@@ -482,18 +604,6 @@ class StorageScanService {
           workerErrored = event.errored;
         }
       }
-    } else if (pending.isEmpty && refs.isNotEmpty) {
-      // Everything came from cursors; still land one measuring update so the
-      // header can leave the enumerating stage.
-      onProgress?.call(
-        StorageScanProgress(
-          stage: StorageScanStage.measuring,
-          done: refs.length,
-          total: refs.length,
-          bytes: totalBytes,
-          fromCache: true,
-        ),
-      );
     }
 
     await flush();
@@ -503,7 +613,8 @@ class StorageScanService {
     final built = <SessionUsage>[];
     for (final session in sessions) {
       if (session == null) {
-        if (!completed) break;
+        // A cancelled run keeps whatever finished, in enumeration order.
+        if (!completed) continue;
         throw StateError('storage scan worker did not report every session');
       }
       built.add(session);
@@ -529,6 +640,28 @@ class StorageScanService {
     final stat = await _fs.lstat(_fs.pathContext.join(ref.dir, child));
     return stat.mtime?.millisecondsSinceEpoch ?? 0;
   }
+}
+
+/// One session's reuse decision, made before any measuring starts.
+final class _ScanPlan {
+  const _ScanPlan({
+    required this.ref,
+    required this.index,
+    required this.cursor,
+    required this.runtimeMtimeMs,
+    required this.rewindMtimeMs,
+    required this.reusable,
+  });
+
+  final SessionRef ref;
+
+  /// Position in the caller's `refs` list; results are stored by this index so
+  /// the returned order never depends on the cached-first walk.
+  final int index;
+  final StorageScanCursor? cursor;
+  final int runtimeMtimeMs;
+  final int rewindMtimeMs;
+  final bool reusable;
 }
 
 /// One stale session queued for the worker.

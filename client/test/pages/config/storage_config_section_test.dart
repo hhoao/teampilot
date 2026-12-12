@@ -171,6 +171,31 @@ void main() {
     expect(find.byKey(AppKeys.storageCleanupButton), findsOneWidget);
   });
 
+  testWidgets('shows the scanned size while a session is in flight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        StorageMaintenanceState(
+          phase: StoragePhase.scanning,
+          scanProgress: const StorageScanProgress(
+            stage: StorageScanStage.measuring,
+            done: 0,
+            total: 10,
+            bytes: 2048,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('2.0 KB scanned'), findsOneWidget);
+    // The bar stays determinate at 0; the byte counter is what moves.
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, 0);
+  });
+
   testWidgets('shows the cleanup scope hint only outside the empty state', (
     tester,
   ) async {

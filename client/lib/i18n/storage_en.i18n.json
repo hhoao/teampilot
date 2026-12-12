@@ -4,6 +4,7 @@
   "headerTotal": "TeamPilot data uses {size: String} · {sessions: int} sessions",
   "headerTotalRemote": "{sessions: int} sessions",
   "scanning": "Calculating… {done: int}/{total: int}",
+  "scannedSoFar": "{size} scanned",
   "enumerating": "Collecting sessions… {done: int}/{total: int}",
   "loadingSessionList": "Reading session list…",
   "scanFailed": "Could not measure storage.",

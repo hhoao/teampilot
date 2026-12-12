@@ -7,8 +7,10 @@ import 'storage_usage_models.dart';
 /// when a file inside it grows — an appended runtime log leaves the directory
 /// mtime unchanged. So matching `runtime`/`rewind` mtimes alone would keep
 /// reporting stale bytes for a session that is still active. Anything updated
-/// within the last 48 hours is always re-measured; older sessions are safe to
-/// reuse because they are no longer being written to.
+/// within the last 48 hours is re-measured unless its cursor was written by a
+/// scan within the last 10 minutes (the display-only freshness window in
+/// `StorageScanService`); older sessions are safe to reuse because they are no
+/// longer being written to.
 const Duration storageScanCursorFreshWindow = Duration(days: 2);
 
 /// Last measured size of one session directory, plus the mtimes used to
@@ -42,28 +44,6 @@ class StorageScanCursor {
   /// Stable cursor-store key: `<workspaceId>/<sessionId>`.
   static String keyFor(SessionRef session) =>
       '${session.workspaceId}/${session.sessionId}';
-
-  /// The single place cache correctness is decided.
-  ///
-  /// A cursor is reusable only when the session metadata and both directory
-  /// mtimes are unchanged **and** the session has been idle for
-  /// [storageScanCursorFreshWindow].
-  static bool reusable(
-    StorageScanCursor? cursor,
-    SessionRef session,
-    int runtimeMtimeMs,
-    int rewindMtimeMs,
-    DateTime now,
-  ) {
-    if (cursor == null) return false;
-    if (cursor.sessionUpdatedAt != session.updatedAt) return false;
-    if (cursor.runtimeMtimeMs != runtimeMtimeMs) return false;
-    if (cursor.rewindMtimeMs != rewindMtimeMs) return false;
-    final idleCutoff = now
-        .subtract(storageScanCursorFreshWindow)
-        .millisecondsSinceEpoch;
-    return session.updatedAt < idleCutoff;
-  }
 
   Map<String, Object?> toJson() => {
     'bytes': bytes,

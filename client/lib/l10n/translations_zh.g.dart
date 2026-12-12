@@ -3528,6 +3528,7 @@ class _AppLocalizations$storage$zh extends AppLocalizations$storage$en {
 	@override String headerTotal({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话';
 	@override String headerTotalRemote({required int sessions}) => '${sessions} 个会话';
 	@override String scanning({required int done, required int total}) => '正在计算… ${done}/${total}';
+	@override String scannedSoFar({required Object size}) => '已扫描 ${size}';
 	@override String enumerating({required int done, required int total}) => '正在枚举会话… ${done}/${total}';
 	@override String get loadingSessionList => '正在读取会话列表…';
 	@override String get scanFailed => '无法统计存储占用。';
@@ -6914,6 +6915,7 @@ extension on AppLocalizationsZh {
 			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot 数据占用 ${size} · ${sessions} 个会话',
 			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} 个会话',
 			'storage.scanning' => ({required int done, required int total}) => '正在计算… ${done}/${total}',
+			'storage.scannedSoFar' => ({required Object size}) => '已扫描 ${size}',
 			'storage.enumerating' => ({required int done, required int total}) => '正在枚举会话… ${done}/${total}',
 			'storage.loadingSessionList' => '正在读取会话列表…',
 			'storage.scanFailed' => '无法统计存储占用。',
@@ -7279,9 +7281,9 @@ extension on AppLocalizationsZh {
 			'workspace.chatLandingAttach' => '添加文件',
 			'workspace.chatLandingBackToWorkbench' => '返回工作台',
 			'workspace.chatLandingConnectApps' => '连应用',
-			'workspace.chatLandingCustomLaunch' => '自定义…',
 			_ => null,
 		} ?? switch (path) {
+			'workspace.chatLandingCustomLaunch' => '自定义…',
 			'workspace.chatLandingCustomLaunchTitle' => '自定义启动',
 			'workspace.chatLandingInputHint' => '今天帮你做些什么？ @ 引用对话文件，/ 调用技能与指令',
 			'workspace.chatLandingModeSimple' => '简单对话',

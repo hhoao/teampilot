@@ -345,22 +345,217 @@ void main() {
   });
 
   test('always re-measures a session updated within the last 2 days', () async {
-    final recent = DateTime.now().millisecondsSinceEpoch;
+    var now = DateTime.utc(2026, 12, 12, 12);
+    final recent = now
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
     final catalog = _FakeCatalog({
       'w1': [_appSession(id: 's1', workspaceId: 'w1', updatedAt: recent)],
     });
     final store = cursorStore();
-    await service(catalog: catalog, store: store).scan();
+    await service(catalog: catalog, store: store, clock: () => now).scan();
 
+    // Past the 10-minute freshness window but still inside the 48-hour idle
+    // window: the cursor must not be reused.
+    now = now.add(const Duration(minutes: 20));
     final sizer = _RecordingSizer();
     final usage = await service(
       catalog: catalog,
       store: store,
       sizer: sizer,
+      clock: () => now,
     ).scan();
 
     expect(usage.cacheHits, 0);
     expect(sizer.roots, isNotEmpty);
+  });
+
+  test(
+    'reports cached sessions before the first measurement completes',
+    () async {
+      final catalog = _FakeCatalog({
+        'w1': [
+          _appSession(id: 's1', workspaceId: 'w1'),
+          _appSession(id: 's2', workspaceId: 'w1'),
+        ],
+      });
+      await fs.writeString(
+        '$root/workspace/workspaces/w1/sessions/s1/runtime/codex/logs/a.log',
+        'aaaaaaaaaa',
+      );
+      final store = cursorStore();
+      await store.saveBatch({
+        'w1/s2': StorageScanCursor(
+          bytes: 7,
+          logBytes: 3,
+          cacheBytes: 2,
+          sessionUpdatedAt: 1000,
+          runtimeMtimeMs: 0,
+          rewindMtimeMs: 0,
+          scannedAtMs: 1,
+        ),
+      });
+      final events = <StorageScanProgress>[];
+
+      final usage = await service(
+        catalog: catalog,
+        store: store,
+      ).scan(onProgress: events.add);
+
+      final measuring = [
+        for (final event in events)
+          if (event.stage == StorageScanStage.measuring) event,
+      ];
+      final firstPositive = measuring.firstWhere((event) => event.done > 0);
+      // The cached session is s2 (7 bytes) and is reported before s1's 10 bytes
+      // have been walked, so its bytes are the first ones counted.
+      expect(firstPositive.fromCache, isTrue);
+      expect(firstPositive.bytes, 7);
+      var previous = 0;
+      for (final event in measuring) {
+        expect(event.done, greaterThanOrEqualTo(previous));
+        previous = event.done;
+      }
+      expect(measuring.last.done, 2);
+      expect(usage.sessionCount, 2);
+    },
+  );
+
+  test(
+    'keeps the enumeration order when measurement runs cached-first',
+    () async {
+      final catalog = _FakeCatalog({
+        'w1': [
+          _appSession(id: 's1', workspaceId: 'w1'),
+          _appSession(id: 's2', workspaceId: 'w1'),
+        ],
+      });
+      final store = cursorStore();
+      await store.saveBatch({
+        'w1/s2': StorageScanCursor(
+          bytes: 7,
+          logBytes: 3,
+          cacheBytes: 2,
+          sessionUpdatedAt: 1000,
+          runtimeMtimeMs: 0,
+          rewindMtimeMs: 0,
+          scannedAtMs: 1,
+        ),
+      });
+
+      final usage = await service(catalog: catalog, store: store).scan();
+
+      expect(
+        [for (final session in usage.sessions) session.ref.sessionId],
+        ['s1', 's2'],
+      );
+    },
+  );
+
+  test('reuses a cursor inside the 10-minute freshness window', () async {
+    final now = DateTime.utc(2026, 12, 12, 12);
+    final updatedAt = now
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1', updatedAt: updatedAt)],
+    });
+    final store = cursorStore();
+    await store.saveBatch({
+      'w1/s1': StorageScanCursor(
+        bytes: 42,
+        logBytes: 10,
+        cacheBytes: 5,
+        sessionUpdatedAt: updatedAt,
+        runtimeMtimeMs: 0,
+        rewindMtimeMs: 0,
+        scannedAtMs: now
+            .subtract(const Duration(minutes: 1))
+            .millisecondsSinceEpoch,
+      ),
+    });
+    final sizer = _RecordingSizer();
+
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+      clock: () => now,
+    ).scan();
+
+    expect(usage.cacheHits, 1);
+    expect(usage.totalBytes, 42);
+    expect(sizer.roots, isEmpty);
+  });
+
+  test('re-measures once the cursor leaves the 10-minute window', () async {
+    final now = DateTime.utc(2026, 12, 12, 12);
+    final updatedAt = now
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1', updatedAt: updatedAt)],
+    });
+    final store = cursorStore();
+    await store.saveBatch({
+      'w1/s1': StorageScanCursor(
+        bytes: 42,
+        logBytes: 10,
+        cacheBytes: 5,
+        sessionUpdatedAt: updatedAt,
+        runtimeMtimeMs: 0,
+        rewindMtimeMs: 0,
+        scannedAtMs: now
+            .subtract(const Duration(minutes: 20))
+            .millisecondsSinceEpoch,
+      ),
+    });
+    final sizer = _RecordingSizer();
+
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+      clock: () => now,
+    ).scan();
+
+    expect(usage.cacheHits, 0);
+    expect(sizer.roots, ['$root/workspace/workspaces/w1/sessions/s1']);
+  });
+
+  test('force ignores the freshness window', () async {
+    final now = DateTime.utc(2026, 12, 12, 12);
+    final updatedAt = now
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    final catalog = _FakeCatalog({
+      'w1': [_appSession(id: 's1', workspaceId: 'w1', updatedAt: updatedAt)],
+    });
+    final store = cursorStore();
+    await store.saveBatch({
+      'w1/s1': StorageScanCursor(
+        bytes: 42,
+        logBytes: 10,
+        cacheBytes: 5,
+        sessionUpdatedAt: updatedAt,
+        runtimeMtimeMs: 0,
+        rewindMtimeMs: 0,
+        scannedAtMs: now
+            .subtract(const Duration(minutes: 1))
+            .millisecondsSinceEpoch,
+      ),
+    });
+    final sizer = _RecordingSizer();
+
+    final usage = await service(
+      catalog: catalog,
+      store: store,
+      sizer: sizer,
+      clock: () => now,
+    ).scan(force: true);
+
+    expect(usage.cacheHits, 0);
+    expect(sizer.roots, ['$root/workspace/workspaces/w1/sessions/s1']);
   });
 
   test('force ignores every persisted cursor', () async {

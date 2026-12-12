@@ -4,6 +4,7 @@
   "headerTotal": "TeamPilot 数据占用 {size: String} · {sessions: int} 个会话",
   "headerTotalRemote": "{sessions: int} 个会话",
   "scanning": "正在计算… {done: int}/{total: int}",
+  "scannedSoFar": "已扫描 {size}",
   "enumerating": "正在枚举会话… {done: int}/{total: int}",
   "loadingSessionList": "正在读取会话列表…",
   "scanFailed": "无法统计存储占用。",
