@@ -258,7 +258,6 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
       folds: _visibleFolds,
       foldLabel: _foldLabel,
     );
-    final anchors = diffAnchorsFor(cs);
     final gutterStyle = TextStyle(
       fontSize: style.fontSize,
       fontFamily: style.fontFamily,
@@ -307,8 +306,6 @@ class _UnifiedDiffViewState extends State<UnifiedDiffView> {
                     focusedTextStyle: gutterStyle.copyWith(
                       color: style.textColor ?? cs.onSurface,
                     ),
-                    addColor: anchors.add,
-                    removeColor: anchors.remove,
                     onExpandFold: _expandFold,
                   );
                 },
@@ -338,8 +335,6 @@ class _UnifiedLineNumbers extends StatefulWidget {
     required this.lines,
     required this.textStyle,
     required this.focusedTextStyle,
-    required this.addColor,
-    required this.removeColor,
     required this.onExpandFold,
   });
 
@@ -349,8 +344,6 @@ class _UnifiedLineNumbers extends StatefulWidget {
   final List<UnifiedLineMeta> lines;
   final TextStyle textStyle;
   final TextStyle focusedTextStyle;
-  final Color addColor;
-  final Color removeColor;
   final ValueChanged<int> onExpandFold;
 
   @override
@@ -400,8 +393,6 @@ class _UnifiedLineNumbersState extends State<_UnifiedLineNumbers> {
       lines: widget.lines,
       textStyle: widget.textStyle,
       focusedTextStyle: widget.focusedTextStyle,
-      addColor: widget.addColor,
-      removeColor: widget.removeColor,
       onExpandFold: widget.onExpandFold,
     );
   }

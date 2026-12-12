@@ -20,8 +20,6 @@ class UnifiedDiffGutter extends LeafRenderObjectWidget {
     required this.lines,
     required this.textStyle,
     required this.focusedTextStyle,
-    required this.addColor,
-    required this.removeColor,
     this.onExpandFold,
     super.key,
   });
@@ -31,8 +29,6 @@ class UnifiedDiffGutter extends LeafRenderObjectWidget {
   final List<UnifiedLineMeta> lines;
   final TextStyle textStyle;
   final TextStyle focusedTextStyle;
-  final Color addColor;
-  final Color removeColor;
 
   /// Called with the fold-region index when a placeholder line is tapped.
   final ValueChanged<int>? onExpandFold;
@@ -45,8 +41,6 @@ class UnifiedDiffGutter extends LeafRenderObjectWidget {
         lines: lines,
         textStyle: textStyle,
         focusedTextStyle: focusedTextStyle,
-        addColor: addColor,
-        removeColor: removeColor,
         onExpandFold: onExpandFold,
       );
 
@@ -61,8 +55,6 @@ class UnifiedDiffGutter extends LeafRenderObjectWidget {
       ..lines = lines
       ..textStyle = textStyle
       ..focusedTextStyle = focusedTextStyle
-      ..addColor = addColor
-      ..removeColor = removeColor
       ..onExpandFold = onExpandFold;
   }
 }
@@ -74,16 +66,12 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
     required List<UnifiedLineMeta> lines,
     required TextStyle textStyle,
     required TextStyle focusedTextStyle,
-    required Color addColor,
-    required Color removeColor,
     ValueChanged<int>? onExpandFold,
   }) : _controller = controller,
        _notifier = notifier,
        _lines = lines,
        _textStyle = textStyle,
        _focusedTextStyle = focusedTextStyle,
-       _addColor = addColor,
-       _removeColor = removeColor,
        _onExpandFold = onExpandFold;
 
   static const double _columnGap = 7;
@@ -96,8 +84,6 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
   List<UnifiedLineMeta> _lines;
   TextStyle _textStyle;
   TextStyle _focusedTextStyle;
-  Color _addColor;
-  Color _removeColor;
   ValueChanged<int>? _onExpandFold;
 
   final TextPainter _painter = TextPainter(textDirection: TextDirection.ltr);
@@ -138,18 +124,6 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
     if (_focusedTextStyle == value) return;
     _focusedTextStyle = value;
     markNeedsLayout();
-  }
-
-  set addColor(Color value) {
-    if (_addColor == value) return;
-    _addColor = value;
-    markNeedsPaint();
-  }
-
-  set removeColor(Color value) {
-    if (_removeColor == value) return;
-    _removeColor = value;
-    markNeedsPaint();
   }
 
   set onExpandFold(ValueChanged<int>? value) => _onExpandFold = value;
@@ -211,7 +185,10 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
     }
     _oldWidth = _measureText('0' * math.max(_minDigits, '$maxOld'.length));
     _newWidth = _measureText('0' * math.max(_minDigits, '$maxNew'.length));
-    _signWidth = math.max(_measureText('+'), _measureText(_foldGlyph));
+    // Measure the sign only: a fallback font can render the fold glyph wider
+    // than one cell, which would otherwise leave a gap between the sign and
+    // the code field (the diff band starts at the field's left edge).
+    _signWidth = _measureText('+');
   }
 
   double _measureText(String text) {
@@ -234,8 +211,9 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
       final dy = offset.dy + paragraph.offset.dy;
       if (meta != null) {
         if (meta.isFold) {
-          _paintAt(canvas, _foldGlyph, offset.dx + size.width - _signWidth, dy,
-              _textStyle);
+          // Right-aligned so a wider fallback glyph grows into the empty
+          // number columns instead of leaving a gap before the code field.
+          _paintRight(canvas, _foldGlyph, offset.dx + size.width, dy, _textStyle);
         } else {
           final style = paragraph.index == value.focusedIndex
               ? _focusedTextStyle
@@ -255,33 +233,16 @@ class UnifiedDiffGutterRenderObject extends RenderBox {
             );
           }
           if (meta.sign.isNotEmpty) {
-            _paintAt(
-              canvas,
-              meta.sign,
-              offset.dx + _oldWidth + _columnGap + _newWidth + _signGap,
-              dy,
-              style.copyWith(
-                color: meta.sign == '+' ? _addColor : _removeColor,
-              ),
-            );
+            // Flush with the code field so the band starts right after the
+            // sign, like Orca/JetBrains; the sign stays neutral like the
+            // line numbers.
+            _paintRight(canvas, meta.sign, offset.dx + size.width, dy, style);
           }
         }
       }
       lineIndex += _controller.codeLines[paragraph.index].lineCount;
     }
     canvas.restore();
-  }
-
-  void _paintAt(
-    Canvas canvas,
-    String text,
-    double dx,
-    double dy,
-    TextStyle style,
-  ) {
-    _painter.text = TextSpan(text: text, style: style);
-    _painter.layout();
-    _painter.paint(canvas, Offset(dx, dy));
   }
 
   void _paintRight(
