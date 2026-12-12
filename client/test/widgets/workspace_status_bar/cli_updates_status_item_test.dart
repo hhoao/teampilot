@@ -199,7 +199,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('cli-updates-refresh')));
     await tester.pumpAndSettle();
-    expect(refreshed, greaterThanOrEqualTo(1)); // 打开面板也会触发一次
+    // Opening the panel refreshes once; tapping refresh adds one more.
+    expect(refreshed, 2);
   });
 }
 

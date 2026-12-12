@@ -87,11 +87,7 @@ class CliUpdateChecker {
   Future<CliUpdateCheckResult> check(CliUpdatePlane plane) async {
     final candidates = <AgentId>[
       for (final definition in registry.launchable)
-        if (registry.capability<CliExecutableCapability>(definition.id) !=
-                null &&
-            registry.capability<CliLatestVersionCapability>(definition.id) !=
-                null)
-          definition.id,
+        if (_isUpdatableCandidate(definition.id)) definition.id,
     ];
     final limit = plane is LocalCliUpdatePlane
         ? _localConcurrency
@@ -111,6 +107,14 @@ class CliUpdateChecker {
     }
     entries.sort((a, b) => a.cli.value.compareTo(b.cli.value));
     return CliUpdateCheckResult(entries: entries, checkedCount: checkedCount);
+  }
+
+  /// A launchable CLI is updatable only when it can be installed and declares a
+  /// latest-version source; a version source alone would show a dead button.
+  bool _isUpdatableCandidate(AgentId cli) {
+    final executable = registry.capability<CliExecutableCapability>(cli);
+    if (executable == null || !executable.supportsInstaller) return false;
+    return registry.capability<CliLatestVersionCapability>(cli) != null;
   }
 
   Future<({bool update, CliUpdateEntry entry})?> _checkCli(

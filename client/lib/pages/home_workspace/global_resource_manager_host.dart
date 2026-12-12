@@ -24,6 +24,7 @@ import '../../models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../../services/app/connection_mode_service.dart';
 import '../../services/cli/cli_update_checker.dart';
+import '../../services/cli/cli_update_plane.dart';
 import '../../services/install/install_job_enqueue.dart';
 import '../../services/install/install_job_registry.dart';
 import '../../services/install/install_job_scope_resolver.dart';
@@ -41,6 +42,7 @@ import '../../services/terminal/workspace_terminal_registry.dart';
 import '../../services/terminal/workspace_terminal_run_service.dart';
 import '../../services/workbench/workbench_shell_actions.dart';
 import '../../services/workbench/workbench_shell_launcher.dart';
+import '../../utils/logging/logger.dart';
 
 import '../../widgets/app_toast/app_toast.dart';
 import '../../widgets/cli/agent_catalog_scope.dart';
@@ -435,17 +437,38 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       _scheduleCliUpdateCheck();
     });
 
+    // Seed the build-time plane guard so the first build does not schedule a
+    // second full check after the initial one below.
+    _lastCliUpdatePlaneId = _currentCliUpdatePlaneId();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _scheduleCliUpdateCheck();
     });
   }
 
+  String _currentCliUpdatePlaneId() {
+    final mode = context.read<ConnectionModeService>();
+    return cliUpdatePlaneIdFor(
+      isRemote: mode.isRemoteWorkPlane,
+      isTermux: mode.isTermuxMode,
+      sshProfileId: remoteSshProfileFromContext(context)?.id,
+    );
+  }
+
   CliUpdatePlane _currentCliUpdatePlane() {
     final mode = context.read<ConnectionModeService>();
+    final profile = remoteSshProfileFromContext(context);
+    final planeId = cliUpdatePlaneIdFor(
+      isRemote: mode.isRemoteWorkPlane,
+      isTermux: mode.isTermuxMode,
+      sshProfileId: profile?.id,
+    );
+
     if (!mode.isRemoteWorkPlane) {
       final preferences = context.read<SessionPreferencesCubit>();
       final probe = CliVersionProbe();
       return LocalCliUpdatePlane(
+        id: planeId,
         executablePathOf: (cli) {
           final configured = preferences.configuredExecutablePath(cli).trim();
           return configured.isNotEmpty
@@ -464,10 +487,9 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       );
     }
 
-    final profile = remoteSshProfileFromContext(context);
     if (profile == null) {
-      return const RemoteCliUpdatePlane(
-        id: 'remote:unbound',
+      return RemoteCliUpdatePlane(
+        id: planeId,
         remoteInstalledVersionOf: _noRemoteVersion,
       );
     }
@@ -476,7 +498,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
         ? RuntimeTarget.termux()
         : RuntimeTarget.ssh(profile.id, label: profile.name);
     return RemoteCliUpdatePlane(
-      id: target.id,
+      id: planeId,
       remoteInstalledVersionOf: (cli) async {
         final result = await readiness.probe(
           target: target,
@@ -496,6 +518,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final cubit = _cliUpdateCubit;
     if (cubit == null || !mounted) return Future<void>.value();
     final plane = _currentCliUpdatePlane();
+    _lastCliUpdatePlaneId = plane.id;
     if (cubit.state.planeId != null && cubit.state.planeId != plane.id) {
       cubit.clear();
     }
@@ -533,6 +556,10 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
 
       final installed = await plane.installedVersion(cli);
       cubit.applyInstalledVersion(cli, installed);
+    } on Object catch (error) {
+      appLogger.w(
+        '[cli-update] failed to start update for ${cli.value}: $error',
+      );
     } finally {
       cubit.markUpdating(cli, false);
     }
@@ -554,7 +581,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     final homeController = context.read<HomeTargetController>();
     final cliUpdateCubit = _cliUpdateCubit;
     if (cliUpdateCubit != null) {
-      final planeId = _currentCliUpdatePlane().id;
+      final planeId = _currentCliUpdatePlaneId();
       if (planeId != _lastCliUpdatePlaneId) {
         _lastCliUpdatePlaneId = planeId;
         WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -14,7 +14,6 @@ void main() {
   TestAgentCatalog catalogWith({
     String alphaLatest = '2.0.0',
     String betaLatest = '1.0.0',
-    bool gammaHasLatestSource = false,
   }) {
     final catalog = TestAgentCatalog()
       ..registerCapabilities(
@@ -27,8 +26,6 @@ void main() {
       )
       ..registerCapabilities(gamma, [
         const FakeCliExecutable(defaultExecutableName: 'gamma'),
-        if (gammaHasLatestSource)
-          const FakeCliLatestVersion(FixedLatestVersionSource('3.0.0')),
       ]);
     return catalog;
   }
@@ -37,7 +34,7 @@ void main() {
     final checker = CliUpdateChecker(registry: catalogWith());
     final plane = LocalCliUpdatePlane(
       executablePathOf: (cli) => '/bin/${cli.value}',
-      probe: (path) async => path.endsWith('alpha') ? '1.0.0' : '1.0.0',
+      probe: (_) async => '1.0.0',
     );
 
     final result = await checker.check(plane);
@@ -48,6 +45,28 @@ void main() {
     expect(result.entries.single.installed, '1.0.0');
     expect(result.entries.single.latest, '2.0.0');
     expect(result.entries.single.executablePath, '/bin/alpha');
+  });
+
+  test('excludes a CLI whose executable has no installer', () async {
+    const noInstaller = AgentId('noinstaller');
+    final catalog = TestAgentCatalog()
+      ..registerCapabilities(noInstaller, [
+        const FakeCliExecutable(
+          defaultExecutableName: 'noinstaller',
+          supportsInstaller: false,
+        ),
+        const FakeCliLatestVersion(FixedLatestVersionSource('9.9.9')),
+      ]);
+    final checker = CliUpdateChecker(registry: catalog);
+    final plane = LocalCliUpdatePlane(
+      executablePathOf: (_) => '/bin/noinstaller',
+      probe: (_) async => '1.0.0',
+    );
+
+    final result = await checker.check(plane);
+
+    expect(result.checkedCount, 0);
+    expect(result.entries, isEmpty);
   });
 
   test(

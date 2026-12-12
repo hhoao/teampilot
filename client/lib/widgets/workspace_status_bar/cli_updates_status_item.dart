@@ -184,7 +184,9 @@ class _CliUpdatesPanel extends StatelessWidget {
                 child: Text(
                   count > 0
                       ? l10n.cli.updatePanelTitle(count: count)
-                      : l10n.cli.updatePanelEmpty,
+                      : (state.phase == CliUpdatePhase.ready
+                            ? l10n.cli.updatePanelEmpty
+                            : l10n.cli.updatePillNone),
                   style: styles.xs.copyWith(
                     color: cs.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
@@ -214,37 +216,41 @@ class _CliUpdatesPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          if (state.phase == CliUpdatePhase.checking && count == 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Center(
-                child: Text(
-                  l10n.cli.updateChecking,
-                  style: styles.smColored(cs.onSurfaceVariant),
+          if (count == 0)
+            if (state.phase == CliUpdatePhase.checking)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Center(
+                  child: Text(
+                    l10n.cli.updateChecking,
+                    style: styles.smColored(cs.onSurfaceVariant),
+                  ),
                 ),
-              ),
-            )
-          else if (count == 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 20,
-                      color: cs.onSurfaceVariant.withValues(alpha: 0.6),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.cli.updatePanelEmpty,
-                      style: styles.smColored(cs.onSurfaceVariant),
-                    ),
-                  ],
+              )
+            else if (state.phase == CliUpdatePhase.ready)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 20,
+                        color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.cli.updatePanelEmpty,
+                        style: styles.smColored(cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            )
+              )
+            else
+              // A failed check shows only the error banner below.
+              const SizedBox.shrink()
           else
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: _listMaxHeight),

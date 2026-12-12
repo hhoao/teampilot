@@ -4,6 +4,7 @@ final class FakeCliExecutable implements CliExecutableCapability {
   const FakeCliExecutable({
     this.labelKey = 'alpha',
     this.defaultExecutableName = 'alpha',
+    this.supportsInstaller = true,
   });
 
   @override
@@ -19,7 +20,7 @@ final class FakeCliExecutable implements CliExecutableCapability {
   Future<String?> locateRemote(SshCommandRunner run) async => null;
 
   @override
-  bool get supportsInstaller => false;
+  final bool supportsInstaller;
 
   @override
   Future<CliInstallResult> install(CliInstallContext context) async =>
