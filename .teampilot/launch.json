@@ -76,6 +76,21 @@
       "interpreterPath": "/bin/bash",
       "scriptPath": ".",
       "scriptText": "bash tool/activate_fastforge.sh &&  cd client && fastforge package --platform linux --targets deb,appimage"
+    },
+    {
+      "id": "appimage-package-linux",
+      "name": "appimage package(linux)",
+      "type": "shellScript",
+      "cwd": "${workspaceFolder}",
+      "execute": "scriptText",
+      "scriptOptions": "",
+      "interpreterOptions": "",
+      "executeInTerminal": true,
+      "allowMultipleInstances": false,
+      "activateToolWindow": true,
+      "focusToolWindow": false,
+      "interpreterPath": "/bin/bash",
+      "scriptText": "'/bin/bash' -c 'tool/activate_fastforge.sh' && cd client && fastforge package --platform linux --targets 'appimage'"
     }
   ]
 }
