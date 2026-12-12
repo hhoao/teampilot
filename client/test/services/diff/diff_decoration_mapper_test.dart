@@ -89,6 +89,31 @@ void main() {
       expect(pane.blocks.single.endRow, 5);
     });
 
+    test('a trailing blank insert still gets an add band', () {
+      const rows = [
+        DiffRow(
+          kind: DiffRowKind.equal,
+          leftLineNo: 1,
+          rightLineNo: 1,
+          leftText: 'a',
+          rightText: 'a',
+        ),
+        DiffRow(kind: DiffRowKind.insert, rightLineNo: 2, rightText: 'b'),
+        DiffRow(kind: DiffRowKind.insert, rightLineNo: 3, rightText: ''),
+      ];
+      final pane = buildUnifiedPane(rows, _colors);
+
+      expect(pane.text.split('\n'), ['a', 'b', '']);
+      final addBands = pane.decorations
+          .where((d) => d.color == _colors.addBand)
+          .map((d) => d.selection.start.index)
+          .toList();
+      expect(addBands, [1, 2]);
+      // The block covers the two inserts only, endRow exclusive.
+      expect(pane.blocks.single.startRow, 1);
+      expect(pane.blocks.single.endRow, 3);
+    });
+
     test('a fold region collapses to one placeholder line', () {
       final rows = [
         const DiffRow(kind: DiffRowKind.insert, rightLineNo: 1, rightText: 'top'),

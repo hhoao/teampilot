@@ -60,8 +60,9 @@ class _DiffHunkActionGutterState extends State<DiffHunkActionGutter> {
       block.startRow * widget.lineHeight -
       widget.scrollOffset;
 
+  /// [DiffBlock.endRow] is exclusive, so the line spans exactly the block.
   double _height(DiffBlock block) =>
-      (block.endRow - block.startRow + 1) * widget.lineHeight;
+      (block.endRow - block.startRow) * widget.lineHeight;
 
   int _actionCount(DiffBlock action) {
     var count = 0;

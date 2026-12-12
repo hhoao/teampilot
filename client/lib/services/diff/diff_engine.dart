@@ -94,6 +94,7 @@ List<DiffRow> buildChangeRows(
   required int rightStartNo,
   DiffOptions options = DiffOptions.none,
   bool inlineEdits = true,
+  bool collapseReindent = true,
 }) {
   final rows = <DiffRow>[];
   final ops = pairChangeBlock(dels, ins, options: options);
@@ -107,7 +108,12 @@ List<DiffRow> buildChangeRows(
         // A pair that differs only in whitespace is not a real edit — git can
         // still classify a re-indented line as -/+. Render it as context so a
         // pure re-indent does not split the real change into fragments.
-        if (options.normalize(left) == options.normalize(right)) {
+        //
+        // [collapseReindent] is false when the pair also differs in its
+        // end-of-file newline: the text is identical, but the change is real
+        // and must stay visible.
+        if (collapseReindent &&
+            options.normalize(left) == options.normalize(right)) {
           rows.add(
             DiffRow(
               kind: DiffRowKind.equal,

@@ -213,6 +213,15 @@ class _FileAccumulator {
   int _newNo = 0;
   final List<String> _dels = [];
   final List<String> _ins = [];
+
+  /// Marker char of the previous body line, so a `\ No newline at end of
+  /// file` marker can be attributed to the old or the new side.
+  String? _lastMarker;
+
+  /// Whether the old / new side ended without a trailing newline. A `-`/`+`
+  /// pair that is otherwise identical is a real change when these differ.
+  bool _oldNoNewline = false;
+  bool _newNoNewline = false;
   final DiffOptions _options;
 
   void startHunk({
@@ -235,13 +244,23 @@ class _FileAccumulator {
   }
 
   void addBodyLine(String line) {
-    if (_isNoNewline(line)) return;
+    if (_isNoNewline(line)) {
+      // The marker describes the side of the line it follows.
+      switch (_lastMarker) {
+        case '+':
+          _newNoNewline = true;
+        case '-':
+          _oldNoNewline = true;
+      }
+      return;
+    }
     // Git prefixes every body line with a marker char; a genuinely empty line
     // is only the trailing-newline artifact, so ignore it. Empty context lines
     // arrive as a single space.
     if (line.isEmpty) return;
     final marker = line[0];
     final text = line.substring(1);
+    _lastMarker = marker;
     switch (marker) {
       case '+':
         _ins.add(text);
@@ -275,12 +294,17 @@ class _FileAccumulator {
         leftStartNo: _oldNo,
         rightStartNo: _newNo,
         options: _options,
+        // Identical text with a different end-of-file newline is still a
+        // change; keep it as a modify instead of collapsing it to context.
+        collapseReindent: _oldNoNewline == _newNoNewline,
       ),
     );
     _oldNo += _dels.length;
     _newNo += _ins.length;
     _dels.clear();
     _ins.clear();
+    _oldNoNewline = false;
+    _newNoNewline = false;
   }
 
   UnifiedFileDiff build() {
