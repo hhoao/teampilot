@@ -82,7 +82,6 @@ class _CliUpdatesStatusSegmentState extends State<_CliUpdatesStatusSegment> {
         final cs = Theme.of(context).colorScheme;
         final styles = TpTextStyles.of(context);
         final count = state.entries.length;
-        final active = count > 0;
         final label = count > 0
             ? (widget.compact
                 ? '$count'
@@ -125,14 +124,14 @@ class _CliUpdatesStatusSegmentState extends State<_CliUpdatesStatusSegment> {
                   Icon(
                     Icons.system_update_rounded,
                     size: 13,
-                    color: active ? cs.primary : cs.onSurfaceVariant,
+                    color: cs.onSurfaceVariant,
                   ),
                   if (label.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Text(
                       label,
                       style: styles.xs.copyWith(
-                        color: active ? cs.primary : cs.onSurfaceVariant,
+                        color: cs.onSurfaceVariant,
                         height: 1.0,
                       ),
                     ),
@@ -202,7 +201,7 @@ class _CliUpdatesPanel extends StatelessWidget {
                 size: TpControlSize.small,
                 onPressed:
                     count > 0 && !anyUpdating ? onUpdateAll : null,
-                child: Text(l10n.cli.updateAll),
+                child: Text(l10n.cli.updateAll, style: styles.sm),
               ),
               const SizedBox(width: 2),
               TpIconButton(
@@ -358,7 +357,7 @@ class _CliUpdateRow extends StatelessWidget {
               variant: TpButtonVariant.secondary,
               size: TpControlSize.small,
               onPressed: () => unawaited(onUpdate(entry.cli)),
-              child: Text(l10n.cli.updateSingle),
+              child: Text(l10n.cli.updateSingle, style: styles.sm),
             ),
         ],
       ),
