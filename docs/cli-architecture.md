@@ -248,7 +248,7 @@ tool 列表。
 |------|------|
 | `SkillCapability` | Skill 目标物化；全部内置可启动 CLI 均注册（claude/flashskyai/antigravity 使用共享 `DefaultSkillCapability`） |
 | `McpCapability` | MCP 目标写入；全部内置可启动 CLI 均注册（claude/flashskyai 共用 `FlashskyaiMcpCapability`；antigravity 用 `AntigravityMcpCapability` → `mcp_config.json`；grok 用 `GrokMcpCapability` → `$GROK_HOME/config.toml` 的 `[mcp_servers.*]`） |
-| `CliLatestVersionCapability` | 声明 CLI 最新版本来源（`LatestVersionSource`：npm / HTTP / fixed / delegate / cascade）。设置页据此判断 `Update available`；未注册的 CLI 不提供 Upgrade。`AcpAdapterInstaller.latestVersionSource` 使用同一套来源。 |
+| `CliLatestVersionCapability` | 声明 CLI 最新版本来源（`LatestVersionSource`：npm / HTTP / fixed / delegate / cascade）。设置页据此判断 `Update available`；未注册的 CLI 不提供 Upgrade。`AcpAdapterInstaller.latestVersionSource` 使用同一套来源。桌面端底部状态栏的批量更新检测复用同一 `LatestVersionSource`（`services/cli/cli_update_checker.dart`），不新增 capability；单个 CLI 的最新版本来源仍只由 agent 包注册。 |
 | `HookCapability` | Hook 目标渲染；全部内置可启动 CLI 均注册（claude/flashskyai 共用 `ClaudeFamilyHookWriter`；antigravity 用 6 事件的 `AntigravityHookWriter`；grok 用 `GrokHookWriter` → `$GROK_HOME/hooks/teampilot.json`） |
 | `PromptCapability` | Prompt 目标物化；`PromptContributionProvider → PromptAssembler → materialize(document)`，staged launch 经 `CliResourceProvisioner` 编排，`PromptHubService` 仅作兼容 facade |
 | `HeadlessCapability` | 无头运行（一次性调用 + 供给） |

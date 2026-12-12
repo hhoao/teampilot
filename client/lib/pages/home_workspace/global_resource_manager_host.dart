@@ -4,20 +4,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
+import 'package:teampilot_common/agent_id.dart';
 
 import '../../cubits/automation_cubit.dart';
 import '../../cubits/chat_cubit.dart';
+import '../../cubits/cli_update_cubit.dart';
 import '../../cubits/floating_workspace/floating_workspace_cubit.dart';
 import '../../cubits/launch_profile_cubit.dart';
 import '../../cubits/resource_manager_cubit.dart';
 import '../../cubits/session/acp/acp_chat_runtime_cubit.dart';
+import '../../cubits/session_preferences_cubit.dart';
 import '../../widgets/home_storage_scope.dart';
 import '../../cubits/workbench/workbench_cubit.dart';
 import '../../cubits/workbench/workbench_tab.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../../models/automation.dart';
 import '../../models/automation_list_scope.dart';
+import '../../models/cli_binary_kind.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
+import '../../services/app/connection_mode_service.dart';
+import '../../services/cli/cli_update_checker.dart';
+import '../../services/install/install_job_enqueue.dart';
+import '../../services/install/install_job_registry.dart';
+import '../../services/install/install_job_scope_resolver.dart';
+import '../../services/remote/remote_cli_readiness.dart';
+import '../../services/remote/remote_profile_context.dart';
 import '../../services/resource_manager/process_metrics_service.dart';
 import '../../services/resource_manager/pty_process_registry.dart';
 import '../../services/resource_manager/resource_binding.dart';
@@ -33,6 +44,7 @@ import '../../services/workbench/workbench_shell_launcher.dart';
 import '../../widgets/app_toast/app_toast.dart';
 import '../../widgets/cli/agent_catalog_scope.dart';
 import '../../widgets/managed_provider/managed_provider_usage_status_item.dart';
+import '../../widgets/workspace_status_bar/cli_updates_status_item.dart';
 import '../../widgets/workspace_status_bar/progress_activities_status_item.dart';
 import '../../widgets/workspace_status_bar/scheduled_tasks_status_item.dart';
 import '../../widgets/workspace_status_bar/session_usage_progress_bridge.dart';
@@ -66,6 +78,10 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
   String? _lastChatBindingsSignature;
   var _automationGlobalLoaded = false;
   TerminalResourceHost? _terminalResources;
+  CliUpdateCubit? _cliUpdateCubit;
+  StreamSubscription<SessionPreferencesState>? _sessionPreferencesSub;
+  bool _localDiscoveryHandled = false;
+  String? _lastCliUpdatePlaneId;
 
   @override
   void initState() {
@@ -90,6 +106,7 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     _bindTerminalResourceListener();
     _bindChatListener();
     _syncTerminalGroupListeners();
+    _initCliUpdates();
   }
 
   void _bindTerminalResourceListener() {
@@ -111,6 +128,10 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     _terminalResources = null;
     _detachAllGroupListeners();
     unawaited(_cubit.close());
+    unawaited(_sessionPreferencesSub?.cancel());
+    _sessionPreferencesSub = null;
+    unawaited(_cliUpdateCubit?.close());
+    _cliUpdateCubit = null;
     super.dispose();
   }
 
@@ -383,6 +404,135 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     }
   }
 
+  void _initCliUpdates() {
+    if (_cliUpdateCubit != null) return;
+    if (TpSidebarScope.maybeOf(context)?.isMobile ?? false) return;
+    final registry = AgentCatalogScope.maybeOf(context);
+    if (registry == null) return;
+
+    final checker = CliUpdateChecker(registry: registry);
+    _cliUpdateCubit = CliUpdateCubit(check: checker.check);
+
+    final preferences = context.read<SessionPreferencesCubit>();
+    _localDiscoveryHandled = preferences.localDiscoveryCompleted;
+    _sessionPreferencesSub = preferences.stream.listen((_) {
+      if (!preferences.localDiscoveryCompleted || _localDiscoveryHandled) {
+        return;
+      }
+      _localDiscoveryHandled = true;
+      _scheduleCliUpdateCheck();
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scheduleCliUpdateCheck();
+    });
+  }
+
+  CliUpdatePlane _currentCliUpdatePlane() {
+    final mode = context.read<ConnectionModeService>();
+    if (!mode.isRemoteWorkPlane) {
+      final preferences = context.read<SessionPreferencesCubit>();
+      final probe = CliVersionProbe();
+      return LocalCliUpdatePlane(
+        executablePathOf: (cli) {
+          final configured = preferences.configuredExecutablePath(cli).trim();
+          return configured.isNotEmpty
+              ? configured
+              : preferences.discoveredExecutablePath(cli).trim();
+        },
+        probe: probe.installed,
+        onResolved: (cli, installed, latest) {
+          preferences.mergeBinaryVersion(
+            cli: cli,
+            kind: CliBinaryKind.cli,
+            installed: installed,
+            latest: latest,
+          );
+        },
+      );
+    }
+
+    final profile = remoteSshProfileFromContext(context);
+    if (profile == null) {
+      return const RemoteCliUpdatePlane(
+        id: 'remote:unbound',
+        remoteInstalledVersionOf: _noRemoteVersion,
+      );
+    }
+    final readiness = context.read<RemoteCliReadinessService>();
+    final target = mode.isTermuxMode
+        ? RuntimeTarget.termux()
+        : RuntimeTarget.ssh(profile.id, label: profile.name);
+    return RemoteCliUpdatePlane(
+      id: target.id,
+      remoteInstalledVersionOf: (cli) async {
+        final result = await readiness.probe(
+          target: target,
+          cli: cli,
+          includeVersion: true,
+        );
+        return result is RemoteCliReady ? result.version : null;
+      },
+    );
+  }
+
+  void _scheduleCliUpdateCheck() {
+    unawaited(_refreshCliUpdates());
+  }
+
+  Future<void> _refreshCliUpdates() {
+    final cubit = _cliUpdateCubit;
+    if (cubit == null || !mounted) return Future<void>.value();
+    final plane = _currentCliUpdatePlane();
+    if (cubit.state.planeId != null && cubit.state.planeId != plane.id) {
+      cubit.clear();
+    }
+    return cubit.check(plane);
+  }
+
+  Future<void> _updateCli(AgentId cli) async {
+    final cubit = _cliUpdateCubit;
+    if (cubit == null || !mounted || cubit.state.isUpdating(cli)) return;
+    final jobs = context.read<InstallJobRegistry>();
+    final isRemote = context.read<ConnectionModeService>().isRemoteWorkPlane;
+    final scope = installJobScopeForProfile(
+      remoteSshProfileFromContext(context),
+    );
+    final title = context.l10n.cli.installUpgrading;
+    final plane = _currentCliUpdatePlane();
+
+    cubit.markUpdating(cli, true);
+    try {
+      final result = await jobs.installCli(
+        cli: cli,
+        scope: scope,
+        title: title,
+      );
+      if (!mounted || !result.success) return;
+
+      final path = result.executablePath?.trim() ?? '';
+      if (!isRemote && path.isNotEmpty) {
+        // Keep the settings card and future probes on the freshly installed
+        // binary, including when the installer put it somewhere new.
+        final preferences = context.read<SessionPreferencesCubit>();
+        preferences.mergeLocatedExecutables({cli: path});
+        await preferences.setCliExecutablePathFor(cli, path);
+      }
+
+      final installed = await plane.installedVersion(cli);
+      cubit.applyInstalledVersion(cli, installed);
+    } finally {
+      cubit.markUpdating(cli, false);
+    }
+  }
+
+  Future<void> _updateAllClis() async {
+    final cubit = _cliUpdateCubit;
+    if (cubit == null || !mounted) return;
+    final clis = [for (final entry in cubit.state.entries) entry.cli];
+    await Future.wait(clis.map(_updateCli));
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = TpSidebarScope.maybeOf(context)?.isMobile ?? false;
@@ -390,6 +540,57 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
       GoRouterState.of(context).uri.toString(),
     );
     final homeController = context.read<HomeTargetController>();
+    final cliUpdateCubit = _cliUpdateCubit;
+    if (cliUpdateCubit != null) {
+      final planeId = _currentCliUpdatePlane().id;
+      if (planeId != _lastCliUpdatePlaneId) {
+        _lastCliUpdatePlaneId = planeId;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _scheduleCliUpdateCheck();
+        });
+      }
+    }
+
+    final workspaceStatusBar = WorkspaceStatusBar(
+      leadingItems: [
+        ManagedProviderUsageStatusItem(
+          onManage: () => context.go(
+            HomeGlobalView.managedProviders.homeLocation,
+          ),
+        ),
+      ],
+      trailingItems: [
+        ScheduledTasksStatusItem(
+          onEditAutomation: (automation) =>
+              unawaited(_editAutomation(automation)),
+          onManage: () => unawaited(
+            showAutomationsPanelDialog(
+              context,
+              listScope: const AutomationListScope.all(),
+              allowCreate: false,
+            ),
+          ),
+        ),
+        if (cliUpdateCubit != null)
+          CliUpdatesStatusItem(
+            onRefresh: _refreshCliUpdates,
+            onUpdate: _updateCli,
+            onUpdateAll: _updateAllClis,
+          ),
+        ProgressActivitiesStatusItem(workspaceId: workspaceId),
+        ResourceUsageStatusItem(),
+        SshHostsStatusItem(
+          // Hide the current home storage-pool connection from the
+          // workload host list; it is still connectable for boot /
+          // disconnected-banner reconnect.
+          homeSshProfileId: () => homeController.current.sshProfileId,
+          onManage: () => openSshProfilesManagement(context),
+          onOpenTerminal: (profileId) =>
+              _openSshHostTerminal(profileId, workspaceId ?? ''),
+        ),
+      ],
+    );
+
     return BlocProvider<ResourceManagerCubit>.value(
       value: _cubit,
       child: ResourceManagerNavigateScope(
@@ -400,40 +601,12 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
             if (!isMobile)
               SessionUsageProgressBridge(
                 child: StorageScanProgressBridge(
-                  child: WorkspaceStatusBar(
-                    leadingItems: [
-                      ManagedProviderUsageStatusItem(
-                        onManage: () => context.go(
-                          HomeGlobalView.managedProviders.homeLocation,
+                  child: cliUpdateCubit == null
+                      ? workspaceStatusBar
+                      : BlocProvider<CliUpdateCubit>.value(
+                          value: cliUpdateCubit,
+                          child: workspaceStatusBar,
                         ),
-                      ),
-                    ],
-                    trailingItems: [
-                      ScheduledTasksStatusItem(
-                        onEditAutomation: (automation) =>
-                            unawaited(_editAutomation(automation)),
-                        onManage: () => unawaited(
-                          showAutomationsPanelDialog(
-                            context,
-                            listScope: const AutomationListScope.all(),
-                            allowCreate: false,
-                          ),
-                        ),
-                      ),
-                      ProgressActivitiesStatusItem(workspaceId: workspaceId),
-                      ResourceUsageStatusItem(),
-                      SshHostsStatusItem(
-                        // Hide the current home storage-pool connection from the
-                        // workload host list; it is still connectable for boot /
-                        // disconnected-banner reconnect.
-                        homeSshProfileId: () =>
-                            homeController.current.sshProfileId,
-                        onManage: () => openSshProfilesManagement(context),
-                        onOpenTerminal: (profileId) =>
-                            _openSshHostTerminal(profileId, workspaceId ?? ''),
-                      ),
-                    ],
-                  ),
                 ),
               ),
           ],
@@ -442,6 +615,8 @@ class _GlobalResourceManagerHostState extends State<GlobalResourceManagerHost> {
     );
   }
 }
+
+Future<String?> _noRemoteVersion(AgentId cli) async => null;
 
 /// Exposes navigate callback to descendants (status-bar item resolves at build).
 class ResourceManagerNavigateScope extends InheritedWidget {
