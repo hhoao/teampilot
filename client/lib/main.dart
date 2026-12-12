@@ -730,6 +730,7 @@ void main() async {
                     providers: [
                       BlocProvider.value(value: shell.teamCubit),
                       BlocProvider.value(value: shell.sessionUsageCubit),
+                      BlocProvider.value(value: shell.storageMaintenanceCubit),
                       BlocProvider.value(value: shell.chatCubit),
                       BlocProvider.value(value: shell.memberPresenceCubit),
                       BlocProvider.value(

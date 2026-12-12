@@ -20,6 +20,11 @@ final class QodercnAgentDefinition implements AgentDefinition {
   Iterable<AgentCapability> get capabilities => const [
     qoderCnHookSupport,
     CacheLayoutCapability([]),
+    // `logs`/`tmp` are debug/scratch output; `file-history` holds per-edit
+    // backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['logs', 'file-history', 'tmp'],
+    ),
   ];
 
   @override

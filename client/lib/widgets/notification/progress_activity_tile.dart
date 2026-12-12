@@ -14,6 +14,7 @@ IconData progressActivityKindIcon(ProgressActivityKind kind) => switch (kind) {
   ProgressActivityKind.repoClone => Icons.cloud_download_outlined,
   ProgressActivityKind.gitOperation => Icons.commit,
   ProgressActivityKind.sessionUsage => Icons.insights_outlined,
+  ProgressActivityKind.storageScan => Icons.storage_outlined,
 };
 
 /// Ongoing progress row for the notification center.

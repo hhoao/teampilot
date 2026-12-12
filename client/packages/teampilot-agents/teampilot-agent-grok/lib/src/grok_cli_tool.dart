@@ -106,6 +106,8 @@ final class GrokCliTool implements CliToolDefinition {
     acp,
     const GrokAcpUsageLog(),
     rewindExclude,
+    // `logs` is debug output.
+    const DeclaredSessionCleanupCapability(disposableLogPaths: ['logs']),
     managedProviderUsage,
   ];
 }

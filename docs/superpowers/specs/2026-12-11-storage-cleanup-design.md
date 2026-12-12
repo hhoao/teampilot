@@ -16,8 +16,8 @@ workspace (`~/.local/share/com.hhoa.teampilot/workspace/workspaces/<id>/sessions
 | Free disk at the time | 25 GB (98% used) |
 
 Split: `runtime/` 33 GB, `rewind/` 14 GB. The largest contributors are CLI
-state that is either disposable (debug logs, `-wal` files, plugin caches
-copied per session) or belongs to sessions nobody will open again:
+state that is either disposable (debug logs, plugin caches copied per session)
+or belongs to sessions nobody will open again:
 
 | Path | Size |
 |---|---|
@@ -40,7 +40,7 @@ session, requires opening the workspace, and gives no total, no preview, and no
    down by cleanup category, with byte totals.
 2. Delete old sessions by a retention window chosen from chips
    (`早于 7 天 / 30 天 / 90 天 / 1 年 / 更多`), default 30 days.
-3. Clear disposable CLI state (logs, traces, `-wal`, per-session cache copies)
+3. Clear disposable CLI state (logs, traces, per-session cache copies)
    **without** touching session history.
 4. Work against whichever plane the home lives on: local, or remote over SSH
    (remote shows counts instead of bytes — see §5).
@@ -75,15 +75,17 @@ Page layout, top to bottom:
    When the plane cannot measure bytes: `1869 个会话` and no byte figure.
 2. **Time chips** — `早于 7 天`, `早于 30 天` (default), `早于 90 天`,
    `早于 1 年`, `更多`. `更多` opens a small dialog with a days field
-   (5–3650). Chips only filter the 旧会话 item; they are disabled while that
-   item is unchecked. The chosen chip persists (§7).
+   (5–3650). The chosen chip scopes **all three** categories — 旧会话,
+   会话运行日志, CLI 缓存副本 — and stays independent of the checkboxes; it
+   persists (§7). A muted hint under the chips states
+   `时间范围作用于以下全部三类。`.
 3. **Checklist** — each row: checkbox, title, subtitle, right-aligned size
    (`—` when unmeasurable), and for 旧会话 an expand chevron:
    - `旧会话` — `N 个会话（早于 30 天）`. Expanded: grouped by workspace, one
      row per session: title, last used (`updatedAt`), size. Pinned sessions are
      hidden from the list entirely (they are never deleted).
-   - `会话运行日志` — `logs · traces · file-history · *.log · *-wal`
-   - `CLI 缓存副本` — `runtime 下的 cache · tmp · node_modules · plugins/cache`
+   - `会话运行日志` — `各会话的 CLI 日志与 trace · 早于 30 天`
+   - `CLI 缓存副本` — `各会话的 CLI 缓存副本 · 早于 30 天`
 4. **Footer** — `清理` (filled, disabled when nothing is selected or a run is in
    progress), `刷新` (re-scan). Default selection is 会话运行日志 + CLI 缓存副本;
    旧会话 is **unchecked** because it is the only destructive item.
@@ -109,20 +111,37 @@ runtime/{memberId}/{tool}/…
 runtime/_shared/{tool}/…
 ```
 
-A match is therefore `runtime/` + **at most two** leading segments + an exact
-whitelisted suffix. The depth cap is what keeps `runtime/codex/skills/<name>/logs`
-from being matched.
+A path is disposable only when the CLI that owns the tool directory declares it
+through `SessionCleanupCapability`:
 
-| Category | Suffix whitelist | Kind |
+```dart
+List<String> get disposableLogPaths;     // regenerable log output
+List<String> get disposableCachePaths;   // per-session cache mirrors
+List<String> get protectedRuntimePaths;  // wins over a broader disposable parent
+```
+
+Paths are relative to the owning tool root under `runtime/` and match
+themselves and every descendant. `protected` wins, then cache, then log, and
+finally any `*.log` file. **Deletion is decided by the owning agent, never by a
+global path-name list; a CLI that does not register the capability is never
+touched.**
+
+| Category | Declared paths | Kind |
 |---|---|---|
-| 会话运行日志 | `logs/` (whole tree), `traces/` (whole tree), `file-history/` (whole tree), `*.log`, `*-wal`, `*-shm` | tree / file |
-| CLI 缓存副本 | `cache/` (whole tree), `tmp/` (whole tree), `node_modules/` (whole tree), `plugins/cache/` (whole tree) | tree |
+| 会话运行日志 | `disposableLogPaths` + any `*.log` file | tree / file |
+| CLI 缓存副本 | `disposableCachePaths` | tree / file |
 
 Everything else under `runtime/` is kept: `skills/`, `plugins/` (non-cache),
 `agents/`, `sessions/`, `projects/`, `*.db`, `state_*.sqlite`, `thread_history_*`.
 
 `rewind/` is never touched by the disposable categories. It is removed only as
 part of deleting the session directory.
+
+**The retention window scopes all three categories.** Category byte totals for
+会话运行日志 and CLI 缓存副本 are computed only over sessions whose `updatedAt`
+is before the cutoff, and cleanup skips the logs/caches of sessions newer than
+the cutoff (busy sessions are still skipped everywhere). The header total stays
+all-time: it describes everything stored, not what a run would free.
 
 ## Safety rules
 
@@ -142,8 +161,9 @@ part of deleting the session directory.
    which also destroys CLI state, updates `sessions-index.json`, the manifest,
    and notifies the sidebar. Never `removeRecursive` a session directory
    directly from this feature.
-5. **Only whitelisted paths.** No wildcard deletion outside the table above; the
-   disposable categories never touch `session.json`, `bus/`, or workspace files.
+5. **Only declared paths.** No wildcard deletion outside the owning agent's
+   declared lists; the disposable categories never touch `session.json`, `bus/`,
+   or workspace files.
 6. **Best-effort per item.** One failure is recorded and the run continues.
 
 ## Data model
@@ -179,28 +199,32 @@ class CleanupReport {
 
 ## Scanning
 
-`StorageScanService.scan()`:
+`StorageScanService.scan()` reports progress as `StorageScanProgress(stage,
+done, total)` in two stages:
 
-1. Enumerate workspace dirs (`WorkspaceLayout.workspacesDir`) → each
-   `sessions/` → each session dir containing `session.json`.
-2. Read the session document once
+1. **`enumerating`** — enumerate workspace dirs
+   (`WorkspaceLayout.workspacesDir`) → each `sessions/` → each session dir
+   containing `session.json`, then read the session document once
    (`SessionRepository.loadSessionListForWorkspace(workspaceId)`,
    `client/lib/repositories/session_repository.dart:411`, returns
-   `SessionListEntry` with `display`, `updatedAt`, `pinned`).
-3. Measure the session tree with `DirectorySizer` and split the result into
-   `runtime/`, `rewind/`, and everything else.
-4. Aggregate into `StorageUsage`.
+   `SessionListEntry` with `display`, `updatedAt`, `pinned`). `total` counts
+   workspaces, then sessions.
+2. **`measuring`** — measure each session tree with `DirectorySizer` and split
+   the result into `runtime/`, `rewind/`, and everything else. `total` counts
+   sessions.
+3. Aggregate into `StorageUsage`.
 
 `DirectorySizer.walk(fs, root, {onProgress, isCancelled})` is a plain recursive
 walk over the `Filesystem` port (`listDir` + `lstat`), not a `du` subprocess:
 
 - `followLinks: false` semantics: symlinks contribute 0 bytes and are not
   descended into.
-- Emits `(bytesSoFar, entriesDone)` roughly every 200 entries so the UI can show
-  progress; checks `isCancelled` between directories.
-- Runs in the UI isolate (it is I/O-bound, not CPU-bound) but must be
-  cancellable and must not allocate the whole tree: one directory level at a
-  time, no accumulated entry list.
+- Emits `(bytesSoFar, entriesDone)` at most about every 100 ms (time-throttled,
+  so a fast tree does not rebuild the header per entry); checks `isCancelled`
+  between directories.
+- Must be cancellable and must not allocate the whole tree: one directory
+  level at a time, no accumulated entry list. On local planes it runs in a
+  worker isolate (see below); the fallback runs in the UI isolate.
 
 Cost on the measured tree: 453k `lstat` calls, ≈5–10 s warm. Acceptable because
 it is cancellable and only runs on page entry / 刷新 / after cleanup.
@@ -216,6 +240,51 @@ it is cancellable and only runs on page entry / 刷新 / after cleanup.
 - the 旧会话 list rows show last-used but no size.
 
 The page states this once: `远程主机不计算大小，只统计数量`.
+
+## Scan cache, resume, and the worker isolate
+
+Per-session measurements are cached at `ui/storage-scan-cursors.json` under
+`<teampilotRoot>`. The file is a whole-map JSON document,
+`{"version":1,"sessions":{"{workspaceId}/{sessionId}": {…}}}`, written with one
+atomic write per batch. A cursor stores the measured `bytes`, the
+`logBytes`/`cacheBytes` split, the `session.json` `updatedAt`, the `runtime` and
+`rewind` directory mtimes, and `scannedAtMs`.
+
+A cached entry is reused only when the session's `updatedAt` and both directory
+mtimes are unchanged **and** the session has been idle for more than two days
+(`storageScanCursorFreshWindow`). The idle rule matters because a directory
+mtime does not change when a log file inside it grows, so matching mtimes alone
+would keep reporting stale bytes for a session that is still active.
+
+There is a second reuse path for active sessions: a cursor is also reused when
+it was written by a scan at most 10 minutes ago (`_freshReuseWindow`) and the
+`updatedAt`/`runtime`/`rewind` mtimes still match. Without it every page open
+re-measures the handful of most recently active sessions (~18 s on a large
+plane) because they never satisfy the two-day idle rule. The 10-minute window
+accepts a slightly stale byte count in exchange for not re-walking hundreds of
+thousands of files; it only affects the displayed number — cleanup decisions
+read fresh sizes and never cached ones. 强制重算 (`force: true`) bypasses both
+reuse paths and measures every session.
+
+The reuse decision is made for every session before measuring starts, and the
+reusable majority is reported first. Results stay keyed by the original
+enumeration index, so the session list and `oldSessionCandidates` keep their
+order even though measurement runs cached-first.
+
+**Resume.** Cursors are flushed every 25 measured sessions and once more on
+cancel, so a cancelled scan continues from where it stopped the next time the
+page is opened. A cursor is written only for a session whose measurement
+completed, so a partially walked directory is never cached.
+
+**Prune.** After a complete, non-cancelled scan, entries whose session no longer
+appears in the enumerated set are dropped (`prune(activeKeys)`), so deleted
+sessions do not leave stale rows behind.
+
+**Worker isolate.** On local planes the measuring walk runs inside a
+`teampilot_isolate` worker (`WorkerLauncher`), so the UI isolate never blocks on
+the 453k `lstat` calls. Remote planes stay on the `Filesystem` port in-process
+because SFTP cannot cross an isolate boundary. If the worker fails to start or
+dies mid-run, the scan falls back to the in-process walk and logs a warning.
 
 ## Cleanup
 
@@ -291,7 +360,7 @@ Wiring:
 Strings go through `context.l10n.storage.*` and are generated with
 `cd client && dart run tool/generate_l10n.dart` (en/zh key parity is validated
 by the script). Generic copy only; no CLI names in strings beyond the category
-subtitles, which name generic path kinds (`cache`, `logs`, `-wal`).
+subtitles, which name generic path kinds (`cache`, `logs`, `*.log`).
 
 ## Testing
 
@@ -299,9 +368,9 @@ subtitles, which name generic path kinds (`cache`, `logs`, `-wal`).
 |---|---|
 | `directory_sizer_test.dart` | byte totals; symlink contributes 0 and is not descended; cancellation returns early; missing root → 0 |
 | `storage_scan_service_test.dart` | runtime/rewind/other split; `updatedAt` from `session.json`; pinned excluded from candidates but counted in totals; running session flagged |
-| `storage_cleanup_service_test.dart` | only whitelisted suffixes deleted; depth cap (`skills/x/logs` survives); symlink unlinked but target intact; session deletion goes through the repository fake; failures aggregated and the run continues; running/open skipped |
+| `storage_cleanup_service_test.dart` | only declared paths deleted; a path outside a tool's declaration survives (`skills/x/logs`); symlink unlinked but target intact; session deletion goes through the repository fake; failures aggregated and the run continues; running/open skipped |
 | `storage_maintenance_cubit_test.dart` | idle → scanning → ready; chip change re-filters without re-scan; selection toggles enable/disable 清理; running → done → re-scan |
-| `storage_config_section_test.dart` | chips disabled when 旧会话 unchecked; `清理` disabled with empty selection; confirm dialog text for both modes; `—` shown on remote |
+| `storage_config_section_test.dart` | chips independent of category selection; `清理` disabled with empty selection; confirm dialog text for both modes; `—` shown on remote |
 
 Use `setUpTestAppStorage()` / `tearDownTestAppStorage()` and the fakes in
 `client/test/support/post_frame_test_harness.dart`. Run with

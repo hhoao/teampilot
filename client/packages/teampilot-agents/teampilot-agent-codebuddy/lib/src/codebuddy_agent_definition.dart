@@ -34,6 +34,10 @@ final class CodebuddyAgentDefinition implements AgentDefinition {
     CodebuddyMcpCapability(),
     codebuddyHookSupport,
     CacheLayoutCapability([]),
+    // `logs`/`traces` are debug output; `file-history` holds per-edit backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['logs', 'traces', 'file-history'],
+    ),
   ];
 
   @override

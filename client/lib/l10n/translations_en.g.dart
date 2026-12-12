@@ -1005,6 +1005,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
 	late final AppLocalizations$skills$en skills = AppLocalizations$skills$en.internal(_root);
 	late final AppLocalizations$ssh$en ssh = AppLocalizations$ssh$en.internal(_root);
 	late final AppLocalizations$sshProfile$en sshProfile = AppLocalizations$sshProfile$en.internal(_root);
+	late final AppLocalizations$storage$en storage = AppLocalizations$storage$en.internal(_root);
 	late final AppLocalizations$team$en team = AppLocalizations$team$en.internal(_root);
 	late final AppLocalizations$teamHub$en teamHub = AppLocalizations$teamHub$en.internal(_root);
 	late final AppLocalizations$terminal$en terminal = AppLocalizations$terminal$en.internal(_root);
@@ -9001,6 +9002,159 @@ class AppLocalizations$sshProfile$en {
 	String get sTargetsTitle => 'Targets';
 }
 
+// Path: storage
+class AppLocalizations$storage$en {
+	AppLocalizations$storage$en.internal(this._root);
+
+	final AppLocalizations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Storage'
+	String get settingsTitle => 'Storage';
+
+	/// en: 'What TeamPilot stores on this home plane.'
+	String get settingsSubtitle => 'What TeamPilot stores on this home plane.';
+
+	/// en: 'TeamPilot data uses {size: String} · {sessions: int} sessions'
+	String headerTotal({required String size, required int sessions}) => 'TeamPilot data uses ${size} · ${sessions} sessions';
+
+	/// en: '{sessions: int} sessions'
+	String headerTotalRemote({required int sessions}) => '${sessions} sessions';
+
+	/// en: 'Calculating… {done: int}/{total: int}'
+	String scanning({required int done, required int total}) => 'Calculating… ${done}/${total}';
+
+	/// en: '{size} scanned'
+	String scannedSoFar({required Object size}) => '${size} scanned';
+
+	/// en: 'Collecting sessions… {done: int}/{total: int}'
+	String enumerating({required int done, required int total}) => 'Collecting sessions… ${done}/${total}';
+
+	/// en: 'Reading session list…'
+	String get loadingSessionList => 'Reading session list…';
+
+	/// en: 'Could not measure storage.'
+	String get scanFailed => 'Could not measure storage.';
+
+	/// en: 'A remote host is not measured byte by byte; only counts are shown.'
+	String get remoteNoSizes => 'A remote host is not measured byte by byte; only counts are shown.';
+
+	/// en: 'Older than 7 days'
+	String get cutoff7 => 'Older than 7 days';
+
+	/// en: 'Older than 30 days'
+	String get cutoff30 => 'Older than 30 days';
+
+	/// en: 'Older than 90 days'
+	String get cutoff90 => 'Older than 90 days';
+
+	/// en: 'Older than 1 year'
+	String get cutoff365 => 'Older than 1 year';
+
+	/// en: 'More…'
+	String get cutoffMore => 'More…';
+
+	/// en: 'Older than {days: int} days'
+	String cutoffDays({required int days}) => 'Older than ${days} days';
+
+	/// en: 'Delete sessions older than'
+	String get cutoffCustomTitle => 'Delete sessions older than';
+
+	/// en: 'Days (5–3650)'
+	String get cutoffCustomLabel => 'Days (5–3650)';
+
+	/// en: 'Enter a whole number of days between 5 and 3650.'
+	String get cutoffCustomInvalid => 'Enter a whole number of days between 5 and 3650.';
+
+	/// en: 'Old sessions'
+	String get categoryOldSessions => 'Old sessions';
+
+	/// en: '{count: int} sessions ({cutoff: String})'
+	String categoryOldSessionsSubtitle({required int count, required String cutoff}) => '${count} sessions (${cutoff})';
+
+	/// en: 'Session runtime logs'
+	String get categoryRuntimeLogs => 'Session runtime logs';
+
+	/// en: 'Per-session CLI logs and traces · older than {cutoff: String}'
+	String categoryRuntimeLogsSubtitle({required String cutoff}) => 'Per-session CLI logs and traces · older than ${cutoff}';
+
+	/// en: 'CLI cache copies'
+	String get categoryCliCaches => 'CLI cache copies';
+
+	/// en: 'Per-session CLI cache copies · older than {cutoff: String}'
+	String categoryCliCachesSubtitle({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}';
+
+	/// en: 'Show {count: int} sessions'
+	String expandSessions({required int count}) => 'Show ${count} sessions';
+
+	/// en: 'Hide session list'
+	String get collapseSessions => 'Hide session list';
+
+	/// en: 'Last used {date: String}'
+	String sessionLastUsed({required String date}) => 'Last used ${date}';
+
+	/// en: 'Refresh'
+	String get refresh => 'Refresh';
+
+	/// en: 'Recalculate'
+	String get recalculate => 'Recalculate';
+
+	/// en: 'Clean'
+	String get clean => 'Clean';
+
+	/// en: 'Cleaning… {done: int}/{total: int}'
+	String cleaning({required int done, required int total}) => 'Cleaning… ${done}/${total}';
+
+	/// en: 'Clean storage'
+	String get confirmTitle => 'Clean storage';
+
+	/// en: 'Delete {sessions: int} sessions and free {size: String}. This cannot be undone.'
+	String confirmSessionsBody({required int sessions, required String size}) => 'Delete ${sessions} sessions and free ${size}. This cannot be undone.';
+
+	/// en: 'Clear logs and caches to free {size: String}. Session history is kept.'
+	String confirmDisposableBody({required String size}) => 'Clear logs and caches to free ${size}. Session history is kept.';
+
+	/// en: 'Delete'
+	String get confirmDelete => 'Delete';
+
+	/// en: 'Freed {size: String}'
+	String reportReleased({required String size}) => 'Freed ${size}';
+
+	/// en: '{count: int} running sessions were skipped'
+	String reportSkippedBusy({required int count}) => '${count} running sessions were skipped';
+
+	/// en: '{count: int} items could not be removed'
+	String reportFailures({required int count}) => '${count} items could not be removed';
+
+	/// en: 'Automatic cleanup'
+	String get autoTitle => 'Automatic cleanup';
+
+	/// en: 'Every 7 days on startup, clear logs and caches. Never deletes sessions.'
+	String get autoSubtitle => 'Every 7 days on startup, clear logs and caches. Never deletes sessions.';
+
+	/// en: 'Last automatic cleanup: {date: String}'
+	String autoLastRun({required String date}) => 'Last automatic cleanup: ${date}';
+
+	/// en: 'Last automatic cleanup: never'
+	String get autoNever => 'Last automatic cleanup: never';
+
+	/// en: 'No session data'
+	String get emptyTitle => 'No session data';
+
+	/// en: 'Nothing is stored on this home plane yet.'
+	String get emptyBody => 'Nothing is stored on this home plane yet.';
+
+	/// en: 'Storage scan'
+	String get progressTitle => 'Storage scan';
+
+	/// en: 'Enumerating sessions {done: int}/{total: int}'
+	String progressEnumerating({required int done, required int total}) => 'Enumerating sessions ${done}/${total}';
+
+	/// en: 'Calculating {done: int}/{total: int}'
+	String progressMeasuring({required int done, required int total}) => 'Calculating ${done}/${total}';
+}
+
 // Path: team
 class AppLocalizations$team$en {
 	AppLocalizations$team$en.internal(this._root);
@@ -13392,6 +13546,54 @@ extension on AppLocalizations {
 			'sshProfile.sSettingsTitle' => 'SSH servers',
 			'sshProfile.sTargetsSubtitle' => 'Add a remote host to connect from TeamPilot.',
 			'sshProfile.sTargetsTitle' => 'Targets',
+			'storage.settingsTitle' => 'Storage',
+			'storage.settingsSubtitle' => 'What TeamPilot stores on this home plane.',
+			'storage.headerTotal' => ({required String size, required int sessions}) => 'TeamPilot data uses ${size} · ${sessions} sessions',
+			'storage.headerTotalRemote' => ({required int sessions}) => '${sessions} sessions',
+			'storage.scanning' => ({required int done, required int total}) => 'Calculating… ${done}/${total}',
+			'storage.scannedSoFar' => ({required Object size}) => '${size} scanned',
+			'storage.enumerating' => ({required int done, required int total}) => 'Collecting sessions… ${done}/${total}',
+			'storage.loadingSessionList' => 'Reading session list…',
+			'storage.scanFailed' => 'Could not measure storage.',
+			'storage.remoteNoSizes' => 'A remote host is not measured byte by byte; only counts are shown.',
+			'storage.cutoff7' => 'Older than 7 days',
+			'storage.cutoff30' => 'Older than 30 days',
+			'storage.cutoff90' => 'Older than 90 days',
+			'storage.cutoff365' => 'Older than 1 year',
+			'storage.cutoffMore' => 'More…',
+			'storage.cutoffDays' => ({required int days}) => 'Older than ${days} days',
+			'storage.cutoffCustomTitle' => 'Delete sessions older than',
+			'storage.cutoffCustomLabel' => 'Days (5–3650)',
+			'storage.cutoffCustomInvalid' => 'Enter a whole number of days between 5 and 3650.',
+			'storage.categoryOldSessions' => 'Old sessions',
+			'storage.categoryOldSessionsSubtitle' => ({required int count, required String cutoff}) => '${count} sessions (${cutoff})',
+			'storage.categoryRuntimeLogs' => 'Session runtime logs',
+			'storage.categoryRuntimeLogsSubtitle' => ({required String cutoff}) => 'Per-session CLI logs and traces · older than ${cutoff}',
+			'storage.categoryCliCaches' => 'CLI cache copies',
+			'storage.categoryCliCachesSubtitle' => ({required String cutoff}) => 'Per-session CLI cache copies · older than ${cutoff}',
+			'storage.expandSessions' => ({required int count}) => 'Show ${count} sessions',
+			'storage.collapseSessions' => 'Hide session list',
+			'storage.sessionLastUsed' => ({required String date}) => 'Last used ${date}',
+			'storage.refresh' => 'Refresh',
+			'storage.recalculate' => 'Recalculate',
+			'storage.clean' => 'Clean',
+			'storage.cleaning' => ({required int done, required int total}) => 'Cleaning… ${done}/${total}',
+			'storage.confirmTitle' => 'Clean storage',
+			'storage.confirmSessionsBody' => ({required int sessions, required String size}) => 'Delete ${sessions} sessions and free ${size}. This cannot be undone.',
+			'storage.confirmDisposableBody' => ({required String size}) => 'Clear logs and caches to free ${size}. Session history is kept.',
+			'storage.confirmDelete' => 'Delete',
+			'storage.reportReleased' => ({required String size}) => 'Freed ${size}',
+			'storage.reportSkippedBusy' => ({required int count}) => '${count} running sessions were skipped',
+			'storage.reportFailures' => ({required int count}) => '${count} items could not be removed',
+			'storage.autoTitle' => 'Automatic cleanup',
+			'storage.autoSubtitle' => 'Every 7 days on startup, clear logs and caches. Never deletes sessions.',
+			'storage.autoLastRun' => ({required String date}) => 'Last automatic cleanup: ${date}',
+			'storage.autoNever' => 'Last automatic cleanup: never',
+			'storage.emptyTitle' => 'No session data',
+			'storage.emptyBody' => 'Nothing is stored on this home plane yet.',
+			'storage.progressTitle' => 'Storage scan',
+			'storage.progressEnumerating' => ({required int done, required int total}) => 'Enumerating sessions ${done}/${total}',
+			'storage.progressMeasuring' => ({required int done, required int total}) => 'Calculating ${done}/${total}',
 			'team.cliComingSoon' => 'Coming soon',
 			'team.cliLabel' => 'CLI backend',
 			'team.cliLockedSubtitle' => 'Set when this team was created.',
@@ -13686,6 +13888,8 @@ extension on AppLocalizations {
 			'vault.storedInVault' => 'Stored in vault',
 			'vault.typeApiKey' => 'Provider API key',
 			'vault.typeCustom' => 'Custom',
+			_ => null,
+		} ?? switch (path) {
 			'vault.typeLogin' => 'Login',
 			'vault.typeSecureNote' => 'Secure note',
 			'vault.typeSshPassword' => 'SSH password',
@@ -13734,8 +13938,6 @@ extension on AppLocalizations {
 			'workspace.chatLandingVoiceMacOsIdeLaunch' => 'Voice input cannot request macOS speech permissions when TeamPilot is launched from the IDE. Run build/macos/Build/Products/Debug/TeamPilot.app directly, or launch from Xcode.',
 			'workspace.chatLandingVoicePermissionDenied' => 'Microphone permission denied',
 			'workspace.chatLandingVoiceStop' => 'Stop recording',
-			_ => null,
-		} ?? switch (path) {
 			'workspace.chatLandingVoiceUnavailable' => 'Voice input is not available on this device',
 			'workspace.cliAddPresetTitle' => 'Add Preset',
 			'workspace.cliConfigSummary' => ({required String provider, required String model}) => '${provider} · ${model}',

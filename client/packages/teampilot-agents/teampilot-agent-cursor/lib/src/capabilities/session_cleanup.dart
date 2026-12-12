@@ -14,6 +14,20 @@ final class CursorSessionCleanupCapability implements SessionCleanupCapability {
   @override
   bool get preventsTreeDeletionOnFailure => true;
 
+  // The shared-cache mirrors are regenerable; the conversation store under
+  // `home/.cursor/chats` is durable and must never be declared here.
+  @override
+  List<String> get disposableLogPaths => const [];
+
+  @override
+  List<String> get disposableCachePaths => const [
+    'home/.cursor/plugins/cache',
+    'home/.cursor/statsig-cache.json',
+  ];
+
+  @override
+  List<String> get protectedRuntimePaths => const [];
+
   @override
   Future<void> cleanup(SessionCleanupContext context) async {
     if (!Platform.isWindows) return;

@@ -27,6 +27,10 @@ import '../services/provider_usage/managed_provider_usage_auto_refresh.dart';
 import '../services/ssh/ssh_connection_gate.dart';
 import '../services/storage/home_storage.dart';
 import '../services/storage/home_target_store.dart';
+import '../services/storage_maintenance/session_catalog_port.dart';
+import '../services/storage_maintenance/storage_auto_clean.dart';
+import '../services/storage_maintenance/storage_path_rules.dart';
+import '../services/storage_maintenance/storage_tool_specs.dart';
 import '../utils/logging/logger.dart';
 import '../utils/ui/yield_ui_frame.dart';
 import 'app_shell.dart';
@@ -229,6 +233,18 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
       // reads are decrypted on the UI isolate, so starting them alongside
       // bootstrap would stretch the splash for every extra byte.
       unawaited(shell.warmStartupCaches());
+      unawaited(
+        runScheduledStorageCleanup(
+          storage: shell.homeStorage,
+          catalog: SessionRepositoryCatalog(shell.sessionRepo),
+          isBusy: (sessionId) =>
+              shell.chatCubit.isSessionRunning(sessionId) ||
+              shell.workbenchCubit.openSessionIds().contains(sessionId),
+          rules: StoragePathRules(
+            tools: storageSpecsFor(shell.cliToolRegistry),
+          ),
+        ),
+      );
     } on Object catch (error, stackTrace) {
       await _teardownConnect(builtShell);
       await builtShell?.managedProviderControlPlane.close();
@@ -295,6 +311,7 @@ class _TeamPilotBootstrapState extends State<TeamPilotBootstrap> {
       unawaited(_teardownConnect(shell));
       unawaited(shell.managedProviderControlPlane.close());
       unawaited(shell.sessionUsageCubit.close());
+      unawaited(shell.storageMaintenanceCubit.close());
       unawaited(shell.homeConnectionCubit.close());
       shell.sessionActivitySource.dispose();
       unawaited(shell.sessionProtocolController.applyNone());

@@ -58,6 +58,14 @@ final class CodexAgentDefinition implements AgentDefinition {
     codexHookSupport,
     codexCacheLayout,
     const CodexWorkspaceTrustCapability(),
+    // Shared-cache mirrors that are regenerated on demand; no durable state.
+    const DeclaredSessionCleanupCapability(
+      disposableCachePaths: [
+        '.tmp/plugins',
+        'plugins/cache',
+        'cache/remote_plugin_catalog',
+      ],
+    ),
   ];
 
   @override

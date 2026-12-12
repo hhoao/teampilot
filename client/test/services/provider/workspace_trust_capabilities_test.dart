@@ -63,7 +63,16 @@ void main() {
       AgentCatalog.instance.registry
           .withCapability<SessionCleanupCapability>()
           .map((definition) => definition.id.value),
-      ['cursor'],
+      unorderedEquals([
+        'antigravity',
+        'claude',
+        'codebuddy',
+        'codex',
+        'cursor',
+        'grok',
+        'qoder',
+        'qoder-cn',
+      ]),
     );
   });
 

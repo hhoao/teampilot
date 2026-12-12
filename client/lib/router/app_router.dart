@@ -367,6 +367,12 @@ final appRouter = GoRouter(
               ),
             ),
             GoRoute(
+              path: '/config/storage',
+              pageBuilder: (context, state) => const NoTransitionPage(
+                child: ConfigWorkspace(section: ConfigSection.storage),
+              ),
+            ),
+            GoRoute(
               path: '/team-config',
               redirect: (context, state) {
                 if (Platform.isAndroid) return null;

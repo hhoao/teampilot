@@ -135,6 +135,10 @@ final class ClaudeCliTool implements CliToolDefinition {
     acp,
     acpSettings,
     rewindExclude,
+    // `file-history` holds per-edit backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['file-history'],
+    ),
     managedProviderUsage,
     if (headless != null) headless!,
   ];

@@ -24,6 +24,7 @@ import 'remote_connections_config_section.dart';
 import 'session_config_section.dart';
 import 'shortcuts_config_section.dart';
 import 'ssh_profiles_config_section.dart';
+import 'storage_config_section.dart';
 import 'vault_config_section.dart';
 
 int _configSectionDialogIndex(ConfigSection section) {
@@ -40,8 +41,9 @@ int _configSectionDialogIndex(ConfigSection section) {
     ConfigSection.downloadSources => 9,
     ConfigSection.discovery => 10,
     ConfigSection.shortcuts => 11,
-    ConfigSection.about => 12,
-    ConfigSection.logs => 12,
+    ConfigSection.storage => 12,
+    ConfigSection.about => 13,
+    ConfigSection.logs => 13,
   };
 }
 
@@ -167,6 +169,13 @@ Future<void> showWorkspaceSettingsDialog(
         title: (l10n) => l10n.shortcuts.settingsTitle,
         subtitle: (l10n) => l10n.shortcuts.pageSubtitle,
         bodyBuilder: (_) => const ShortcutsConfigWorkspace(showHeading: false),
+      ),
+      SettingsDialogEntry(
+        icon: Icons.storage_outlined,
+        navLabel: (l10n) => l10n.storage.settingsTitle,
+        title: (l10n) => l10n.storage.settingsTitle,
+        subtitle: (l10n) => l10n.storage.settingsSubtitle,
+        bodyBuilder: (_) => const StorageConfigSection(showHeading: false),
       ),
       SettingsDialogEntry(
         icon: Icons.info_outline,
@@ -315,6 +324,15 @@ class ConfigSettingsHubPage extends StatelessWidget {
           }),
         ),
         WorkspaceHubEntry(
+          key: AppKeys.configStorageSectionButton,
+          title: l10n.storage.settingsTitle,
+          icon: Icons.storage_outlined,
+          onTap: throttledTap('config_hub_storage', () {
+            context.read<ConfigCubit>().selectSection(ConfigSection.storage);
+            context.push('/config/storage');
+          }),
+        ),
+        WorkspaceHubEntry(
           key: AppKeys.configAboutSectionButton,
           title: l10n.aboutTitle,
           icon: Icons.info_outline,
@@ -394,6 +412,7 @@ class ConfigWorkspace extends StatelessWidget {
         ConfigSection.shortcuts => ShortcutsConfigWorkspace(
           showHeading: showHeading,
         ),
+        ConfigSection.storage => StorageConfigSection(showHeading: showHeading),
         ConfigSection.about => AboutConfigWorkspace(showHeading: showHeading),
         ConfigSection.logs => LogConfigWorkspace(showHeading: showHeading),
       },
@@ -534,6 +553,16 @@ class ConfigNavPanel extends StatelessWidget {
           onTap: throttledTap(
             'config_nav_shortcuts',
             () => onSelectSection(ConfigSection.shortcuts),
+          ),
+        ),
+        WorkspaceHubEntry(
+          key: AppKeys.configStorageSectionButton,
+          title: l10n.storage.settingsTitle,
+          icon: Icons.storage_outlined,
+          selected: section == ConfigSection.storage,
+          onTap: throttledTap(
+            'config_nav_storage',
+            () => onSelectSection(ConfigSection.storage),
           ),
         ),
         WorkspaceHubEntry(

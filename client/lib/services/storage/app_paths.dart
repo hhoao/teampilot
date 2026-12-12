@@ -264,6 +264,12 @@ class AppPaths implements AgentAppPaths {
     'ui/team-generation-settings.json',
   );
 
+  static String storageMaintenanceJsonForTeampilotRoot(String teampilotRoot) =>
+      _pathUnderTeampilotRoot(teampilotRoot, 'ui/storage-maintenance.json');
+
+  static String storageScanCursorsJsonForTeampilotRoot(String teampilotRoot) =>
+      _pathUnderTeampilotRoot(teampilotRoot, 'ui/storage-scan-cursors.json');
+
   String get skillRepoCacheDir => skillRepoCacheDirForTeampilotRoot(basePath);
 
   String get skillPacksInstallDir =>
@@ -343,6 +349,12 @@ class AppPaths implements AgentAppPaths {
 
   String get teamGenerationSettingsJson =>
       teamGenerationSettingsJsonForTeampilotRoot(basePath);
+
+  String get storageMaintenanceJson =>
+      storageMaintenanceJsonForTeampilotRoot(basePath);
+
+  String get storageScanCursorsJson =>
+      storageScanCursorsJsonForTeampilotRoot(basePath);
 
   static String worktreeUiPrefsJsonForTeampilotRoot(String teampilotRoot) =>
       _pathUnderTeampilotRoot(teampilotRoot, 'ui/worktree-ui-prefs.json');

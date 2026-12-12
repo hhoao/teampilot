@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/io/filesystem.dart';
 import 'package:teampilot/services/io/local_filesystem.dart';
 
 void main() {
@@ -254,5 +255,35 @@ void main() {
         expect(await modeBits(p.join(root.path, 'plain-copy.txt')), equals(0));
       },
     );
+  });
+
+  test('lstat reports the byte size of a regular file', () async {
+    final path = p.join(root.path, 'sized.txt');
+    await fs.writeString(path, 'hello world');
+
+    final stat = await fs.lstat(path);
+
+    expect(stat.kind, FsEntityKind.file);
+    expect(stat.size, 11);
+    expect(stat.mtime, isNotNull);
+  });
+
+  test('lstat reports a symlink as a link with no size', () async {
+    final target = p.join(root.path, 'target.txt');
+    final link = p.join(root.path, 'link.txt');
+    await fs.writeString(target, 'hello');
+    await fs.createSymlink(target: target, linkPath: link);
+
+    final stat = await fs.lstat(link);
+
+    expect(stat.kind, FsEntityKind.symlink);
+    expect(stat.size, isNull);
+  });
+
+  test('lstat reports notFound for a missing path', () async {
+    final stat = await fs.lstat(p.join(root.path, 'missing.txt'));
+
+    expect(stat.kind, FsEntityKind.notFound);
+    expect(stat.exists, isFalse);
   });
 }

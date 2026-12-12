@@ -45,6 +45,8 @@ Typical `<teampilotRoot>` paths:
   hub-publish/                   # Hub publish credentials metadata + PR badge records
   worktrees/{repoName}/{branch}/ # app-managed git worktrees
   ui/                            # home workspace UI prefs (tabs, favorites, …)
+  ui/storage-maintenance.json    # Settings → Storage: auto-clean switch, last run, cutoff days
+  ui/storage-scan-cursors.json   # per-session measured sizes + fingerprints (incremental / resumable storage scan)
   notifications.json
   event-transport.json           # loopback Event Transport advertisement (desktop server)
   session-protocol.json          # loopback session protocol advertisement (desktop authority)
@@ -56,6 +58,14 @@ Typical `<teampilotRoot>` paths:
     info/latest.log              # info + warn + error
     debug/latest.log             # full timeline (debug builds only)
 ```
+
+`ui/storage-scan-cursors.json` is a cache, not a source of truth: it holds
+`{version, sessions}` with one entry per session keyed by
+`{workspaceId}/{sessionId}`. A cached size is reused only when the session's
+`session.json` `updatedAt` and the `runtime`/`rewind` directory mtimes are
+unchanged **and** the session has been idle for more than two days. A directory
+mtime does not change when a log file inside it grows, so recently active
+sessions are always re-measured.
 
 Install job logs live under the native app data root alongside the other
 `logs/` files. Each install job gets one `logs/install-jobs/{token}.log`

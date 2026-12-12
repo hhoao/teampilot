@@ -59,17 +59,30 @@ class LocalFilesystem
 
   Future<FsStat> lstat(String path) async {
     // Non-following stat: a symlink-to-directory reports symlink, not the
-    // target's directory kind. size/mtime of the link itself are unavailable
-    // from dart:io; only kind matters for link-aware callers.
-    final kind = FileSystemEntity.typeSync(path, followLinks: false);
-    return switch (kind) {
+    // target's directory kind. The size is read only for paths already known
+    // to be regular files, so `stat` cannot follow a link.
+    final type = await FileSystemEntity.type(path, followLinks: false);
+    return switch (type) {
       FileSystemEntityType.directory => const FsStat(
         kind: FsEntityKind.directory,
       ),
-      FileSystemEntityType.file => const FsStat(kind: FsEntityKind.file),
+      FileSystemEntityType.file => await _fileStatOf(path),
       FileSystemEntityType.link => const FsStat(kind: FsEntityKind.symlink),
       _ => const FsStat(kind: FsEntityKind.notFound),
     };
+  }
+
+  Future<FsStat> _fileStatOf(String path) async {
+    try {
+      final stat = await File(path).stat();
+      return FsStat(
+        kind: FsEntityKind.file,
+        size: stat.size,
+        mtime: stat.modified,
+      );
+    } on FileSystemException {
+      return const FsStat(kind: FsEntityKind.file);
+    }
   }
 
   @override

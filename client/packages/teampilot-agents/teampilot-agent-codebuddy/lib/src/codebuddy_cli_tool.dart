@@ -98,6 +98,10 @@ final class CodebuddyCliTool implements CliToolDefinition {
     launchSecurity,
     acp,
     rewindExclude,
+    // `logs`/`traces` are debug output; `file-history` holds per-edit backups.
+    const DeclaredSessionCleanupCapability(
+      disposableLogPaths: ['logs', 'traces', 'file-history'],
+    ),
     managedProviderUsage,
   ];
 }

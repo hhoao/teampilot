@@ -294,6 +294,24 @@ class WorkbenchCubit extends Cubit<WorkbenchState> {
   TabStrip mergedFloatingStrip(String workspaceId) =>
       _mergeGroupStrips(floatingLayout(workspaceId));
 
+  /// Every session id that currently has a tab, in any workspace.
+  Set<String> openSessionIds() {
+    final ids = <String>{};
+    for (final workspaceId in state.byWorkspace.keys) {
+      for (final strip in [
+        mergedCenterStrip(workspaceId),
+        mergedFloatingStrip(workspaceId),
+      ]) {
+        for (final tab in strip.order) {
+          if (tab.kind == WorkbenchTabKind.session && tab.id.isNotEmpty) {
+            ids.add(tab.id);
+          }
+        }
+      }
+    }
+    return ids;
+  }
+
   TabStrip _mergeGroupStrips(WorkbenchGroupLayout layout) {
     if (layout.groups.length == 1) {
       // Degenerate single group: keep the strip as-is (landing fields too).
