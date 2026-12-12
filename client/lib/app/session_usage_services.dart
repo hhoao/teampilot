@@ -9,6 +9,7 @@ import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import '../repositories/launch_profile_repository.dart';
 import '../repositories/session_repository.dart';
 import 'package:teampilot/services/cli/agent_capability_catalog.dart';
+import '../services/io/local_filesystem.dart';
 import '../services/storage/home_storage.dart';
 import '../services/usage/json_usage_cursor_store.dart';
 import '../services/usage/json_usage_pricing_store.dart';
@@ -34,6 +35,7 @@ final class SessionUsageServices {
     required this.startSync,
     required this.startFullSync,
     required this.loadUsageSource,
+    required this.loadLastSyncAtMs,
     required this.loadPricing,
     required this.savePricing,
     required this.loadUsageStats,
@@ -46,6 +48,7 @@ final class SessionUsageServices {
   final UsageSyncHandle Function() startSync;
   final UsageSyncHandle Function() startFullSync;
   final Future<UsageSource> Function() loadUsageSource;
+  final Future<int?> Function() loadLastSyncAtMs;
   final Future<UsagePricingLoad> Function() loadPricing;
   final Future<void> Function(List<UsagePriceRule> rules) savePricing;
   final Future<UsageStoreStats> Function() loadUsageStats;
@@ -61,6 +64,7 @@ final class SessionUsageServices {
     Future<List<AppSession>> Function()? loadSessions,
     Future<List<TeamProfile>> Function()? loadTeams,
     Future<List<SessionUsageEvent>> Function()? loadCursorAccountUsage,
+    UsageStoreWorker? storeWorker,
   }) {
     final registryForPlane = registry;
 
@@ -84,7 +88,7 @@ final class SessionUsageServices {
       final key = '${storage.generation}:${storage.paths.usageEventsFile}';
       if (planeStores == null || planeKey != key) {
         planeKey = key;
-        planeStores = _PlaneUsageStores(storage);
+        planeStores = _PlaneUsageStores(storage, storeWorker);
       }
       return planeStores!;
     }
@@ -125,7 +129,12 @@ final class SessionUsageServices {
       );
     }
 
-    Future<void> maybeCompact(_PlaneUsageStores stores) async {
+    Future<void> maybeCompact(
+      _PlaneUsageStores stores, {
+      required bool changed,
+    }) async {
+      // A sync that appended nothing cannot make the store more compact.
+      if (!changed) return;
       try {
         await stores.store.maybeCompact();
       } on Object {
@@ -155,7 +164,10 @@ final class SessionUsageServices {
         wasFullScan: wasFullScan,
         previous: previous,
       );
-      await maybeCompact(stores);
+      await maybeCompact(
+        stores,
+        changed: result.inserted > 0 || result.updated > 0,
+      );
       return result;
     }
 
@@ -181,12 +193,18 @@ final class SessionUsageServices {
     Future<UsageSyncResult> syncAll() => runSync(full: false);
 
     Future<UsageSource> loadUsageSource() async {
-      final bytes = await storage.fs.readBytes(storage.paths.usageEventsFile);
       // Account rows replace the legacy CSV import: keeping both would double
       // count, since the two id schemes cannot be reconciled.
       final imported =
           await (loadCursorAccountUsage?.call() ??
               Future<List<SessionUsageEvent>>.value(const []));
+      final path = storage.paths.usageEventsFile;
+      if (storage.fs is LocalFilesystem) {
+        // The resident worker opens a local store itself, so the UI isolate
+        // never copies the multi-MB JSONL just to hand it across.
+        return UsageSource.localFile(localPath: path, cursorEvents: imported);
+      }
+      final bytes = await storage.fs.readBytes(path);
       return UsageSource(
         eventsJsonl: bytes is Uint8List
             ? bytes
@@ -195,11 +213,15 @@ final class SessionUsageServices {
       );
     }
 
+    Future<int?> loadLastSyncAtMs() async =>
+        (await currentStores().syncState.load()).lastSyncAtMs;
+
     return SessionUsageServices._(
       syncAll: syncAll,
       startSync: startSync,
       startFullSync: startFullSync,
       loadUsageSource: loadUsageSource,
+      loadLastSyncAtMs: loadLastSyncAtMs,
       loadPricing: () => currentStores().pricing.load(),
       savePricing: (rules) => currentStores().pricing.save(rules),
       loadUsageStats: () => currentStores().store.stats(),
@@ -212,10 +234,12 @@ final class SessionUsageServices {
 }
 
 final class _PlaneUsageStores {
-  _PlaneUsageStores(HomeStorage storage)
+  _PlaneUsageStores(HomeStorage storage, UsageStoreWorker? worker)
     : store = JsonUsageStore(
         fs: storage.fs,
         filePath: storage.paths.usageEventsFile,
+        // Only a local store can be opened by the worker's own isolate.
+        worker: storage.fs is LocalFilesystem ? worker : null,
       ),
       cursors = JsonUsageCursorStore(
         fs: storage.fs,

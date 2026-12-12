@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:teampilot/services/io/local_filesystem.dart';
 import 'package:teampilot/services/usage/json_usage_store.dart';
+import 'package:teampilot/services/usage/usage_data_worker.dart';
 
 import '../../support/in_memory_filesystem.dart';
 
@@ -182,5 +186,77 @@ void main() {
 
     expect(result?.removedLines, 1);
     expect((await store.stats()).lineCount, 1);
+  });
+
+  group('with a store worker', () {
+    late Directory dir;
+    late LocalFilesystem localFs;
+    late InlineUsageDataWorker worker;
+    late JsonUsageStore store;
+    late String path;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('usage-store-worker-');
+      localFs = LocalFilesystem();
+      worker = InlineUsageDataWorker();
+      path = p.join(dir.path, 'events.jsonl');
+      store = JsonUsageStore(fs: localFs, filePath: path, worker: worker);
+    });
+
+    tearDown(() async {
+      worker.close();
+      await dir.delete(recursive: true);
+    });
+
+    test('appends planned lines and reloads the latest revision', () async {
+      await store.upsert([event(id: 'one', output: 1)]);
+
+      final result = await store.upsert([
+        event(id: 'one', output: 5, final_: true),
+        event(id: 'two', output: 2),
+      ]);
+
+      expect(result.updated, 1);
+      expect(result.inserted, 1);
+      final latest = await store.readLatest();
+      expect(latest, hasLength(2));
+      expect(
+        latest.firstWhere((item) => item.requestId == 'one').outputTokens,
+        5,
+      );
+      expect((await store.stats()).lineCount, 3);
+    });
+
+    test('a torn last line is separated before the append', () async {
+      await localFs.writeString(path, '{"rev":0,"event":{"requ');
+
+      final result = await store.upsert([event(id: 'one')]);
+
+      expect(result.inserted, 1);
+      final raw = await File(path).readAsString();
+      expect(raw, contains('\n{'));
+      expect(await store.readLatest(), hasLength(1));
+    });
+
+    test('skips the write when every event is already current', () async {
+      await store.upsert([event(id: 'one', output: 5, final_: true)]);
+      final before = await File(path).readAsString();
+
+      final result = await store.upsert([event(id: 'one', output: 1)]);
+
+      expect(result.skipped, 1);
+      expect(await File(path).readAsString(), before);
+    });
+
+    test('compaction rewrites the file and invalidates the index', () async {
+      await store.upsert([event(id: 'one', output: 1)]);
+      await store.upsert([event(id: 'one', output: 5)]);
+
+      final result = await store.compact();
+
+      expect(result.afterEvents, 1);
+      expect((await store.stats()).lineCount, 1);
+      expect(await store.readLatest(), hasLength(1));
+    });
   });
 }

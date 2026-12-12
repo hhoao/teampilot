@@ -4,6 +4,7 @@ import 'package:teampilot_common/teampilot_common.dart';
 import 'package:teampilot_agent_api/teampilot_agent_api.dart';
 import 'package:teampilot_isolate/teampilot_isolate.dart';
 import '../io/filesystem.dart';
+import 'usage_data_worker.dart';
 import 'usage_store.dart';
 
 final class _UsageRecord {
@@ -19,13 +20,22 @@ final class _UsageRecord {
 /// The file is never rewritten, so a crash can only leave an extra line, never
 /// a torn earlier record. JSONL (not SQLite) keeps this usable on an SSH home
 /// plane where `sqlite3` cannot open an SFTP path.
+///
+/// When a [UsageStoreWorker] is supplied (local home planes), upserts are
+/// planned by the resident worker that already decoded the store, so the UI
+/// isolate never reads the multi-MB file just to append a few lines.
 class JsonUsageStore implements UsageStore {
-  JsonUsageStore({required Filesystem fs, required String filePath})
-    : _fs = fs,
-      _path = filePath;
+  JsonUsageStore({
+    required Filesystem fs,
+    required String filePath,
+    UsageStoreWorker? worker,
+  }) : _fs = fs,
+       _path = filePath,
+       _worker = worker;
 
   final Filesystem _fs;
   final String _path;
+  final UsageStoreWorker? _worker;
   final LockPool _locks = LockPool();
 
   Map<String, _UsageRecord>? _index;
@@ -61,6 +71,20 @@ class JsonUsageStore implements UsageStore {
 
   @override
   Future<UsageAppendResult> upsert(Iterable<SessionUsageEvent> events) {
+    final batch = events is List<SessionUsageEvent>
+        ? events
+        : events.toList(growable: false);
+    // A scan that found nothing must not pull the whole store into memory just
+    // to append zero lines.
+    if (batch.isEmpty) {
+      return Future.value(const UsageAppendResult());
+    }
+    final worker = _worker;
+    if (worker != null) return _upsertWithWorker(worker, batch);
+    return _upsertLocally(batch);
+  }
+
+  Future<UsageAppendResult> _upsertLocally(List<SessionUsageEvent> batch) {
     return _locks.synchronized(_path, () async {
       final current = await _load();
       final next = Map<String, _UsageRecord>.of(current);
@@ -69,11 +93,11 @@ class JsonUsageStore implements UsageStore {
       var updated = 0;
       var skipped = 0;
 
-      if (_needsLeadingNewline && events.isNotEmpty) {
+      if (_needsLeadingNewline && batch.isNotEmpty) {
         buffer.write('\n');
       }
 
-      for (final event in events) {
+      for (final event in batch) {
         if (event.requestId.isEmpty || !event.hasBillableTokens) {
           skipped++;
           continue;
@@ -85,7 +109,7 @@ class JsonUsageStore implements UsageStore {
           inserted++;
           continue;
         }
-        if (!_shouldReplace(previous.event, event)) {
+        if (!shouldReplaceUsageEvent(previous.event, event)) {
           skipped++;
           continue;
         }
@@ -119,23 +143,82 @@ class JsonUsageStore implements UsageStore {
     });
   }
 
-  static bool _shouldReplace(
-    SessionUsageEvent previous,
-    SessionUsageEvent incoming,
+  Future<UsageAppendResult> _upsertWithWorker(
+    UsageStoreWorker worker,
+    List<SessionUsageEvent> batch,
   ) {
-    if (incoming.isFinal && !previous.isFinal) return true;
-    if (!incoming.isFinal && previous.isFinal) return false;
-    if (incoming.costMicroUsd != null &&
-        incoming.costMicroUsd != previous.costMicroUsd) {
-      return true;
-    }
-    if (incoming.model.isNotEmpty && incoming.model != previous.model) {
-      return true;
-    }
-    return incoming.outputTokens > previous.outputTokens;
+    return _locks.synchronized(_path, () async {
+      final fingerprint = await _fileFingerprint();
+      final plan = await worker.planUpsert(
+        UsageUpsertRequest(
+          path: _path,
+          fingerprint: fingerprint,
+          events: batch,
+        ),
+      );
+      if (plan.lines.isEmpty) {
+        return UsageAppendResult(
+          inserted: plan.inserted,
+          updated: plan.updated,
+          skipped: plan.skipped,
+        );
+      }
+
+      final needsLeadingNewline = await _hasTornLastLine();
+      final text = needsLeadingNewline ? '\n${plan.lines}' : plan.lines;
+      try {
+        await _fs.appendString(_path, text);
+      } on Object {
+        // The worker applied the plan optimistically; make it re-read the file.
+        try {
+          await worker.reloadStore(_path);
+        } on Object {
+          // The next plan reloads anyway when the fingerprint differs.
+        }
+        rethrow;
+      }
+
+      final nextFingerprint = await _fileFingerprint();
+      try {
+        await worker.markStoreFingerprint(_path, nextFingerprint);
+      } on Object {
+        // The append succeeded; a dead worker reloads from disk next time.
+      }
+      _index = null;
+      _lineCount = plan.lineCount;
+      _needsLeadingNewline = false;
+      return UsageAppendResult(
+        inserted: plan.inserted,
+        updated: plan.updated,
+        skipped: plan.skipped,
+      );
+    });
+  }
+
+  /// Whether the file ends without a newline (a torn last line from a crash),
+  /// so the next append needs a separating newline.
+  Future<bool> _hasTornLastLine() async {
+    final stat = await _fs.stat(_path);
+    final size = stat.size ?? 0;
+    if (size == 0) return false;
+    final tail = await _fs.readBytesRange(_path, size - 1, 1);
+    return tail != null && tail.isNotEmpty && tail.last != 0x0a;
   }
 
   Future<UsageStoreStats> stats() async {
+    final worker = _worker;
+    if (worker != null) {
+      final fingerprint = await _fileFingerprint();
+      final snapshot = await worker.storeSnapshot(
+        path: _path,
+        fingerprint: fingerprint,
+      );
+      return UsageStoreStats(
+        lineCount: snapshot.lineCount,
+        eventCount: snapshot.eventCount,
+        sizeBytes: _sizeBytes,
+      );
+    }
     final index = await _load();
     return UsageStoreStats(
       lineCount: _lineCount,
@@ -169,6 +252,14 @@ class JsonUsageStore implements UsageStore {
       _lineCount = next.length;
       _needsLeadingNewline = false;
       _fingerprint = await _fileFingerprint();
+      final worker = _worker;
+      if (worker != null) {
+        try {
+          await worker.reloadStore(_path);
+        } on Object {
+          // The next plan reloads when the fingerprint differs.
+        }
+      }
       return UsageCompactResult(
         beforeLines: beforeLines,
         afterEvents: next.length,
@@ -182,6 +273,21 @@ class JsonUsageStore implements UsageStore {
     int threshold = 20000,
     int? retainAfterMs,
   }) async {
+    final worker = _worker;
+    if (worker != null) {
+      final fingerprint = await _fileFingerprint();
+      final snapshot = await worker.storeSnapshot(
+        path: _path,
+        fingerprint: fingerprint,
+      );
+      if (snapshot.lineCount < threshold) return null;
+      // Rewriting a file with no redundant revisions costs a full encode plus
+      // a multi-MB write and shrinks nothing.
+      if (retainAfterMs == null && snapshot.lineCount == snapshot.eventCount) {
+        return null;
+      }
+      return compact(retainAfterMs: retainAfterMs);
+    }
     final index = await _load();
     if (_lineCount < threshold) return null;
     // Rewriting a file with no redundant revisions costs a full encode plus a

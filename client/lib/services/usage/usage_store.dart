@@ -38,6 +38,26 @@ final class UsageCompactResult {
   final int removedEvents;
 }
 
+/// Whether [incoming] should replace [previous] for the same request id.
+///
+/// Shared by the file-backed store and the worker's upsert planner so both
+/// apply the same correction rules.
+bool shouldReplaceUsageEvent(
+  SessionUsageEvent previous,
+  SessionUsageEvent incoming,
+) {
+  if (incoming.isFinal && !previous.isFinal) return true;
+  if (!incoming.isFinal && previous.isFinal) return false;
+  if (incoming.costMicroUsd != null &&
+      incoming.costMicroUsd != previous.costMicroUsd) {
+    return true;
+  }
+  if (incoming.model.isNotEmpty && incoming.model != previous.model) {
+    return true;
+  }
+  return incoming.outputTokens > previous.outputTokens;
+}
+
 /// Persistence seam for usage events. Implementations must be idempotent per
 /// [SessionUsageEvent.requestId].
 abstract interface class UsageStore {

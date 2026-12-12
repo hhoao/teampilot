@@ -393,6 +393,53 @@ void main() {
     expect(syncCount, 2);
   });
 
+  test('load restores the persisted sync time', () async {
+    var syncCount = 0;
+    final persisted = _now.millisecondsSinceEpoch;
+    final cubit = SessionUsageCubit(
+      loadUsageSource: () async => UsageSource.fromEvents([_event()]),
+      loadLastSyncAtMs: () async => persisted,
+      syncAll: () async {
+        syncCount++;
+        return const UsageSyncResult();
+      },
+      loadSessions: () async => const <AppSession>[],
+      loadTeams: () async => const <TeamProfile>[],
+      now: () => _now,
+    );
+    addTearDown(cubit.close);
+
+    await cubit.ensureLoaded();
+    expect(cubit.state.lastSyncAtMs, persisted);
+
+    await cubit.syncIfStale();
+    expect(syncCount, 0);
+  });
+
+  test('a sync with no new events skips the reload', () async {
+    var loadCount = 0;
+    final cubit = SessionUsageCubit(
+      loadUsageSource: () async {
+        loadCount++;
+        return UsageSource.fromEvents([_event()]);
+      },
+      syncAll: () async => const UsageSyncResult(),
+      loadSessions: () async => const <AppSession>[],
+      loadTeams: () async => const <TeamProfile>[],
+      now: () => _now,
+    );
+    addTearDown(cubit.close);
+
+    await cubit.ensureLoaded();
+    expect(loadCount, 1);
+
+    await cubit.sync();
+
+    expect(loadCount, 1);
+    expect(cubit.state.dashboard.summary.requests, 1);
+    expect(cubit.state.lastSyncAtMs, _now.millisecondsSinceEpoch);
+  });
+
   test('syncIfStale reuses an in-flight sync', () async {
     final syncCompleter = Completer<UsageSyncResult>();
     var syncCount = 0;

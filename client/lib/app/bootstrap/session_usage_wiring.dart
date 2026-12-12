@@ -91,11 +91,16 @@ SessionUsageWiring wireSessionUsage({
     ),
   );
 
+  // One resident worker serves both dashboard aggregation and the local
+  // store's upsert planning, so neither re-reads the multi-MB store on the UI
+  // isolate. The cubit owns its lifetime and closes it on dispose.
+  final usageWorker = IsolateUsageDataWorker();
   final sessionUsageServices = SessionUsageServices.forStorage(
     storage: storage,
     registry: registry,
     sessions: sessions,
     teams: teams,
+    storeWorker: usageWorker,
     loadCursorAccountUsage: () => CursorUsageEventSource(
       cli: const AgentId('cursor'),
       listAccounts: () => cursorStack().registry.list(),
@@ -104,8 +109,9 @@ SessionUsageWiring wireSessionUsage({
   );
   final sessionUsageCubit = SessionUsageCubit(
     loadUsageSource: sessionUsageServices.loadUsageSource,
+    loadLastSyncAtMs: sessionUsageServices.loadLastSyncAtMs,
     accountUsage: accountUsage,
-    worker: IsolateUsageDataWorker(),
+    worker: usageWorker,
     syncAll: sessionUsageServices.syncAll,
     startSync: sessionUsageServices.startSync,
     startFullSync: sessionUsageServices.startFullSync,

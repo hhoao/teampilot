@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:teampilot_common/teampilot_common.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:teampilot/models/session_usage_dashboard.dart';
 import 'package:teampilot/models/session_usage_pricing.dart';
 import 'package:teampilot/services/usage/usage_data_worker.dart';
@@ -139,6 +141,124 @@ void main() {
 
       expect(filtered.summary.requests, 1);
       expect(filtered.summary.totalTokens, 12);
+    });
+
+    test('load reads a local store file inside the worker', () async {
+      final dir = await Directory.systemTemp.createTemp('usage-worker-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(p.join(dir.path, 'events.jsonl'));
+      await file.writeAsBytes(_jsonl([_event(id: 'a'), _event(id: 'b')]));
+
+      final worker = IsolateUsageDataWorker();
+      addTearDown(worker.close);
+      final dashboard = await worker.load(
+        _load(UsageSource.localFile(localPath: file.path)),
+      );
+
+      expect(dashboard.summary.requests, 2);
+      expect(dashboard.summary.totalTokens, 22);
+    });
+  });
+
+  group('UsageStoreWorker', () {
+    test('plans inserts, updates, and skips against the file index', () async {
+      final dir = await Directory.systemTemp.createTemp('usage-store-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(p.join(dir.path, 'events.jsonl'));
+      await file.writeAsBytes(_jsonl([_event(id: 'a', output: 5)]));
+
+      final worker = InlineUsageDataWorker();
+      addTearDown(worker.close);
+      final plan = await worker.planUpsert(
+        UsageUpsertRequest(
+          path: file.path,
+          fingerprint: 'fp1',
+          events: [
+            _event(id: 'a', output: 9),
+            _event(id: 'b'),
+            _event(id: 'a', output: 3),
+          ],
+        ),
+      );
+
+      expect(plan.inserted, 1);
+      expect(plan.updated, 1);
+      expect(plan.skipped, 1);
+      expect(plan.lineCount, 3);
+      expect(plan.lines.trim().split('\n'), hasLength(2));
+
+      final snapshot = await worker.storeSnapshot(
+        path: file.path,
+        fingerprint: 'fp1',
+      );
+      expect(snapshot.lineCount, 3);
+      expect(snapshot.eventCount, 2);
+    });
+
+    test('the resident isolate plans against a local file', () async {
+      final dir = await Directory.systemTemp.createTemp('usage-store-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(p.join(dir.path, 'events.jsonl'));
+      await file.writeAsBytes(_jsonl([_event(id: 'a', output: 5)]));
+
+      final worker = IsolateUsageDataWorker();
+      addTearDown(worker.close);
+      final plan = await worker.planUpsert(
+        UsageUpsertRequest(
+          path: file.path,
+          fingerprint: 'fp1',
+          events: [
+            _event(id: 'a', output: 9),
+            _event(id: 'b'),
+          ],
+        ),
+      );
+
+      expect(plan.updated, 1);
+      expect(plan.inserted, 1);
+      await file.writeAsString('\n${plan.lines}', mode: FileMode.append);
+      await worker.markStoreFingerprint(file.path, 'fp2');
+
+      final snapshot = await worker.storeSnapshot(
+        path: file.path,
+        fingerprint: 'fp2',
+      );
+      expect(snapshot.lineCount, 3);
+      expect(snapshot.eventCount, 2);
+
+      final dashboard = await worker.load(
+        _load(UsageSource.localFile(localPath: file.path)),
+      );
+      expect(dashboard.summary.requests, 2);
+      expect(dashboard.summary.totalTokens, 30);
+    });
+
+    test('reloadStore drops the cached index', () async {
+      final dir = await Directory.systemTemp.createTemp('usage-store-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(p.join(dir.path, 'events.jsonl'));
+      await file.writeAsBytes(_jsonl([_event(id: 'a')]));
+
+      final worker = InlineUsageDataWorker();
+      addTearDown(worker.close);
+      await worker.storeSnapshot(path: file.path, fingerprint: 'fp1');
+
+      // Another writer appends while keeping the same fingerprint token.
+      await file.writeAsBytes(
+        Uint8List.fromList([
+          ...await file.readAsBytes(),
+          ...utf8.encode(
+            '\n${jsonEncode({'rev': 0, 'event': _event(id: 'b').toJson()})}',
+          ),
+        ]),
+      );
+      await worker.reloadStore(file.path);
+
+      final snapshot = await worker.storeSnapshot(
+        path: file.path,
+        fingerprint: 'fp1',
+      );
+      expect(snapshot.eventCount, 2);
     });
   });
 

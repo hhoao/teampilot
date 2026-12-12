@@ -215,6 +215,7 @@ final class SessionUsageState extends Equatable {
 final class SessionUsageCubit extends Cubit<SessionUsageState> {
   SessionUsageCubit({
     required Future<UsageSource> Function() loadUsageSource,
+    Future<int?> Function()? loadLastSyncAtMs,
     SessionUsageAccountCapability? accountUsage,
     required Future<UsageSyncResult> Function() syncAll,
     UsageSyncHandle Function()? startSync,
@@ -229,6 +230,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
     DateTime Function()? now,
     UsageDataWorker? worker,
   }) : _loadUsageSource = loadUsageSource,
+       _loadLastSyncAtMs = loadLastSyncAtMs,
        _worker = worker ?? InlineUsageDataWorker(),
        _accountUsage = accountUsage,
        _syncAll = syncAll,
@@ -252,6 +254,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
   }
 
   final Future<UsageSource> Function() _loadUsageSource;
+  final Future<int?> Function()? _loadLastSyncAtMs;
   final UsageDataWorker _worker;
   final SessionUsageAccountCapability? _accountUsage;
   int _accountSyncGeneration = 0;
@@ -312,6 +315,8 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
       final source = await _loadUsageSource();
       final sessions = await _loadSessions();
       final teams = await _loadTeams();
+      final persistedLastSyncAtMs =
+          await (_loadLastSyncAtMs?.call() ?? Future<int?>.value());
       var pricingCorrupted = false;
       UsagePricingCatalog pricing;
       final loadPricing = _loadPricing;
@@ -348,6 +353,7 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
           pricing: pricing,
           pricingCorrupted: pricingCorrupted,
           accounts: accounts,
+          lastSyncAtMs: state.lastSyncAtMs ?? persistedLastSyncAtMs,
           clearError: true,
         ),
       );
@@ -454,6 +460,28 @@ final class SessionUsageCubit extends Cubit<SessionUsageState> {
 
     try {
       final result = await _runSync();
+      if (result.inserted == 0 && result.updated == 0) {
+        // The scan appended nothing, so the loaded dashboard is already
+        // current. Reloading here would re-read the whole event store for no
+        // visible change.
+        if (isClosed) return;
+        emit(
+          state.copyWith(
+            status: state.hasData ? SessionUsageStatus.ready : state.status,
+            isSyncing: false,
+            isCancelling: false,
+            clearSyncProgress: true,
+            lastSyncAtMs: _now().millisecondsSinceEpoch,
+            lastSyncResult: result,
+            syncErrors: result.errors,
+            syncFailed: false,
+            syncCancelled: result.cancelled,
+            lastSyncManual: _syncManual,
+            clearError: true,
+          ),
+        );
+        return;
+      }
       final source = await _loadUsageSource();
       final sessions = await _loadSessions();
       final teams = await _loadTeams();
