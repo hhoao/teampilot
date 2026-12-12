@@ -367,6 +367,15 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # subosito/flutter-action extracts a cache-miss SDK with `unzip`, which
+      # the Windows image does not put on PATH (the setup script exits 127).
+      - name: Install unzip (Windows)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
