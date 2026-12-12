@@ -33,6 +33,7 @@ class SideBySideDiffView extends StatefulWidget {
     this.chrome = WorkspacePageChrome.workspace,
     this.writable = false,
     this.canonicalText = '',
+    this.showRightDecorations = true,
     this.onCanonicalChanged,
     this.onApplyHunk,
     super.key,
@@ -54,6 +55,12 @@ class SideBySideDiffView extends StatefulWidget {
 
   /// Working-tree text for the right pane when [writable].
   final String canonicalText;
+
+  /// Whether the writable right pane shows the diff bands. The bands are
+  /// indexed by diff row, so they only line up while the pane still matches the
+  /// working-tree text the diff was computed from; callers turn this off once
+  /// the buffer is dirty.
+  final bool showRightDecorations;
 
   /// Called when the user edits the right pane while [writable].
   final ValueChanged<String>? onCanonicalChanged;
@@ -286,7 +293,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
     final cs = Theme.of(context).colorScheme;
     final colors = diffColorsFor(cs);
     final decorations = buildDiffPaneDecorations(_result.rows, colors);
-    final rightDecorations = widget.writable
+    final rightDecorations = widget.writable && !widget.showRightDecorations
         ? const <CodeLineDecoration>[]
         : decorations.right;
     final rightNumbers = widget.writable

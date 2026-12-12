@@ -751,16 +751,19 @@ class _GitRepoBodyState extends State<_GitRepoBody> {
             untracked: change.kind == GitChangeKind.untracked,
           ),
         };
-    final diff = await load(false, false);
+    final identity = ScmDiffIdentity(
+      absolutePath,
+      mode,
+      repoRoot: git.state.repoRoot,
+      targetId: resolved.targetId,
+    );
+    // A writable diff pairs the editable working-tree file with the diff rows,
+    // which only line up when every line is present.
+    final diff = await load(false, identity.isWritableWorkingTree);
     if (!mounted || diff == null) return;
     context.read<WorkbenchEditorOpener>().openDiff(
       workspaceId: widget.workspaceId,
-      identity: ScmDiffIdentity(
-        absolutePath,
-        mode,
-        repoRoot: git.state.repoRoot,
-        targetId: resolved.targetId,
-      ),
+      identity: identity,
       title: change.path,
       diffText: diff,
       reloadDiff: (ignoreWhitespace, fullContext) =>

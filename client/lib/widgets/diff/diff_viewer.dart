@@ -310,6 +310,7 @@ class _DiffViewerState extends State<DiffViewer> {
         chrome: widget.chrome,
         writable: widget.writable,
         canonicalText: widget.canonicalText,
+        showRightDecorations: !widget.isDirty,
         onCanonicalChanged: widget.onCanonicalChanged,
         onApplyHunk: widget.onApplyHunk,
       ),
@@ -339,7 +340,9 @@ class _DiffViewerState extends State<DiffViewer> {
           showIgnoreWhitespace: widget.resolve != null,
           fullContext: _fullContext,
           onFullContextChanged: _setFullContext,
-          showFullContext: widget.supportsFullContext,
+          // The editable right pane shows the whole working-tree file, so a
+          // context-limited diff could not line up with it.
+          showFullContext: widget.supportsFullContext && !widget.writable,
           foldUnchanged: _foldUnchanged,
           onFoldUnchangedChanged: (v) => setState(() => _foldUnchanged = v),
           // Folding only exists in the single-column unified layout.

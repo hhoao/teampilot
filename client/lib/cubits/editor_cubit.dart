@@ -777,7 +777,11 @@ class EditorCubit extends Cubit<EditorState> {
     final reload = _diffReloadByKey[diffKey];
     if (reload == null) return true;
     try {
-      final newDiff = await reload(false, false);
+      // Keep the context width the tab was opened with: a writable diff needs
+      // every line to stay aligned with the editable working-tree pane.
+      final writable =
+          state.bucket(workspaceId).openDiffs[diffKey]?.writable ?? false;
+      final newDiff = await reload(false, writable);
       if (newDiff == null) {
         emit(state.copyWith(snackbarMessage: 'diffReloadAfterSaveFailed'));
         return false;

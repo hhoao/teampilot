@@ -239,6 +239,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a writable diff hides show-all and bands both panes', (
+    tester,
+  ) async {
+    const diff = '''
+--- a/f.dart
++++ b/f.dart
+@@ -1,3 +1,3 @@
+ a
+-b
++x
+ c
+''';
+    Future<void> pumpViewer({bool isDirty = false}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appLocalizationsSupportedLocales,
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 400,
+              child: DiffViewer.fromUnifiedDiff(
+                key: const ValueKey('tab'),
+                diffText: diff,
+                filePath: 'f.dart',
+                reloadDiff: (ignoreWhitespace, fullContext) async => diff,
+                initialMode: DiffViewMode.sideBySide,
+                initialFullContext: true,
+                writable: true,
+                canonicalText: 'a\nx\nc',
+                onCanonicalChanged: (_) {},
+                isDirty: isDirty,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final l10n = await const AppLocalizationsCompatDelegate().load(
+      const Locale('en'),
+    );
+    List<CodeEditor> panes() =>
+        tester.widgetList<CodeEditor>(find.byType(CodeEditor)).toList();
+
+    await pumpViewer();
+    // The editable pane always holds the whole file, so the context toggle
+    // would desync it; it is hidden instead.
+    expect(find.byTooltip(l10n.diff.showAllLines), findsNothing);
+    expect(panes(), hasLength(2));
+    expect(panes().first.lineDecorations, isNotEmpty);
+    expect(panes().last.lineDecorations, isNotEmpty);
+
+    // Once the buffer drifts from the diff it was computed from, the bands no
+    // longer line up and are dropped.
+    await pumpViewer(isDirty: true);
+    expect(panes().last.lineDecorations, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'fromUnifiedDiff remounts when key changes for a different file',
     (tester) async {

@@ -398,6 +398,7 @@ class _DiffEditorSurfaceState extends State<DiffEditorSurface> {
         initialMode: isWritable
             ? DiffViewMode.sideBySide
             : DiffViewMode.unified,
+        initialFullContext: isWritable,
         writable: isWritable,
         canonicalText: canonicalText ?? '',
         isDirty: isWritable && isDirty,
