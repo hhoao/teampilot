@@ -71,11 +71,31 @@ class CodexModelsCacheEntry {
 /// key cannot drift.
 const codexCliModelSourceKey = 'codex-cli';
 
+/// Subdirectory of `cache/codex_models` used as the probe's isolated
+/// `CODEX_HOME`.
+const _probeHomeDirName = 'probe_home';
+
+/// `config.toml` of the probe home. It stays comment-only on purpose: any
+/// provider or catalog setting here would make the CLI report a third-party
+/// catalog instead of its bundled one.
+const _probeConfigToml = '''
+# Written by TeamPilot before running `codex debug models`.
+# Intentionally empty of settings: the probe reads the CLI's bundled catalog,
+# not whatever this machine's global Codex config points at.
+''';
+
 /// Fetches and caches `codex debug models` for the model pickers.
 ///
-/// The CLI renders its bundled catalog as JSON, including the models the
-/// signed-in account can launch. That covers both ChatGPT (OAuth) and API-key
-/// logins, which the plain `/v1/models` endpoint cannot.
+/// The CLI renders its bundled catalog as JSON, so the list is available for
+/// both ChatGPT (OAuth) and API-key rows, which the plain `/v1/models`
+/// endpoint cannot serve.
+///
+/// The probe runs under an isolated `CODEX_HOME` because `debug models` follows
+/// the *ambient* config: a `model_catalog_json` (CC Switch writes one when it
+/// switches to a third-party provider) replaces the bundled catalog with that
+/// provider's model list, and a `model_provider` pointing at a proxy makes the
+/// CLI report the proxy's models. Without isolation the official row would show
+/// whatever the user's `~/.codex/config.toml` currently points at.
 class CodexModelsService {
   CodexModelsService({
     AgentHomeStorage? storage,
@@ -151,7 +171,7 @@ class CodexModelsService {
     }
     if (!forceRefresh && _isFresh(entry)) return;
 
-    final fetched = await _fetchLive(executable: executable);
+    final fetched = await _fetchLive(roots, executable: executable);
     if (fetched != null) {
       _memory[cacheKey] = fetched;
       try {
@@ -164,11 +184,20 @@ class CodexModelsService {
     }
   }
 
-  Future<CodexModelsCacheEntry?> _fetchLive({String? executable}) async {
+  Future<CodexModelsCacheEntry?> _fetchLive(
+    _ResolvedStorage roots, {
+    String? executable,
+  }) async {
     final resolved = executable?.trim().isNotEmpty == true
         ? executable!.trim()
         : (this.executable.trim().isEmpty ? 'codex' : this.executable.trim());
-    final result = await _processRunner(resolved, const ['debug', 'models']);
+    final probeHome = await _prepareProbeHome(roots);
+    final result = await _processRunner(
+      resolved,
+      const ['debug', 'models'],
+      environment: probeHome == null ? null : {'CODEX_HOME': probeHome},
+      workingDirectory: probeHome,
+    );
     if (result.exitCode != 0) return null;
     List<String> ids;
     try {
@@ -181,6 +210,29 @@ class CodexModelsService {
       fetchedAtMs: DateTime.now().millisecondsSinceEpoch,
       modelIds: List<String>.unmodifiable(ids),
     );
+  }
+
+  /// Empty `CODEX_HOME` for the probe: a bare `config.toml` with no
+  /// `model_provider` / `model_catalog_json`, so the CLI falls back to its
+  /// bundled catalog. Returns null when the home cannot be written, in which
+  /// case the probe inherits the ambient environment (pre-isolation behavior).
+  Future<String?> _prepareProbeHome(_ResolvedStorage roots) async {
+    final home = roots.fs.pathContext.join(
+      roots.basePath,
+      'cache',
+      'codex_models',
+      _probeHomeDirName,
+    );
+    try {
+      await roots.fs.ensureDir(home);
+      await roots.fs.atomicWrite(
+        roots.fs.pathContext.join(home, 'config.toml'),
+        _probeConfigToml,
+      );
+      return home;
+    } on Object {
+      return null;
+    }
   }
 
   Future<_ResolvedStorage> _resolveStorage() async {

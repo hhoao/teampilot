@@ -14,20 +14,24 @@ void main() {
 
   test('two provider ids share one probe and one cache entry', () async {
     var calls = 0;
+    const probeHome = '/app/cache/codex_models/probe_home';
     final service = CodexModelsService(
       fs: fs,
       basePath: '/app',
       executable: 'codex',
-      processRunner: (executable, arguments, {environment, workingDirectory}) async {
-        calls++;
-        expect(executable, 'codex');
-        expect(arguments, ['debug', 'models']);
-        return const CodexModelsProcessResult(
-          exitCode: 0,
-          stdout: '{"models":[{"slug":"m1"}]}',
-          stderr: '',
-        );
-      },
+      processRunner:
+          (executable, arguments, {environment, workingDirectory}) async {
+            calls++;
+            expect(executable, 'codex');
+            expect(arguments, ['debug', 'models']);
+            expect(environment?['CODEX_HOME'], probeHome);
+            expect(workingDirectory, probeHome);
+            return const CodexModelsProcessResult(
+              exitCode: 0,
+              stdout: '{"models":[{"slug":"m1"}]}',
+              stderr: '',
+            );
+          },
     );
 
     await service.ensureLoaded(providerId: 'a');
@@ -47,6 +51,38 @@ void main() {
       ),
       isEmpty,
       reason: 'no per-provider cache files',
+    );
+  });
+
+  test('probe home has no model_provider / model_catalog_json', () async {
+    final service = CodexModelsService(
+      fs: fs,
+      basePath: '/app',
+      executable: 'codex',
+      processRunner: (executable, arguments, {environment, workingDirectory}) async =>
+          const CodexModelsProcessResult(
+            exitCode: 0,
+            stdout: '{"models":[{"slug":"m1"}]}',
+            stderr: '',
+          ),
+    );
+
+    await service.ensureLoaded(providerId: 'a', forceRefresh: true);
+
+    final config = fs.files['/app/cache/codex_models/probe_home/config.toml'];
+    expect(config, isNotNull);
+    expect(
+      config,
+      isNot(matches(RegExp(r'^\s*model_provider\s*=', multiLine: true))),
+    );
+    expect(
+      config,
+      isNot(matches(RegExp(r'^\s*model_catalog_json\s*=', multiLine: true))),
+    );
+    expect(
+      fs.directories,
+      contains('/app/cache/codex_models/probe_home'),
+      reason: 'the isolated home is a real directory for the CLI',
     );
   });
 
